@@ -406,11 +406,55 @@ pub(crate) fn stereotype_text(ctx: &ShapeContext<'_>, el: &ElementContent) -> Op
         .then(|| ctx.options.guillemet(&el.stereotypes.join(",")))
 }
 
+/// Kinds that show their namespace as a `Namespace::` prefix; the others
+/// show a `(from Namespace)` label (FR-VIS-142).
+pub(crate) fn namespace_prefix_kind(kind: ElementKind) -> bool {
+    matches!(
+        kind,
+        ElementKind::Class
+            | ElementKind::Interface
+            | ElementKind::Enumeration
+            | ElementKind::Component
+            | ElementKind::Node
+            | ElementKind::Artifact
+    )
+}
+
+/// Gap between an element and its `(from ...)` label (FR-VIS-144).
+const FROM_LABEL_GAP: f64 = 6.0;
+
+/// The `(from Namespace)` label under an element (FR-VIS-142 to
+/// FR-VIS-144): italic, centred, in the element text colour.
+pub(crate) fn from_label(
+    ctx: &ShapeContext<'_>,
+    el: &ElementContent,
+    rect: Rect,
+) -> Option<DrawOp> {
+    let ns = el.namespace.as_ref()?;
+    if namespace_prefix_kind(el.kind) {
+        return None;
+    }
+    let style = ctx.style.font.clone().with_italic(true);
+    let text = format!("(from {ns})");
+    let w = ctx.fonts.measure(&text, &style);
+    let m = ctx.fonts.line_metrics(&style);
+    Some(DrawOp::Text {
+        origin: Point::new(
+            (rect.center().x - w / 2.0).round(),
+            rect.bottom() + FROM_LABEL_GAP + m.ascent,
+        ),
+        text,
+        style,
+        color: ctx.style.text,
+    })
+}
+
 /// The displayed name: namespace prefix and Object classifier
 /// (FR-VIS-023, FR-VIS-142).
 pub(crate) fn display_name(ctx: &ShapeContext<'_>, el: &ElementContent) -> String {
     let mut name = el.name.clone();
     if ctx.options.show_namespace
+        && namespace_prefix_kind(el.kind)
         && let Some(ns) = &el.namespace
     {
         name = format!("{ns}::{name}");

@@ -133,7 +133,7 @@ impl NativeShape for PackageShape {
                 11.0,
                 12.0,
             );
-            content_icon(ctx, icon, &mut ops);
+            content_icon(icon, &mut ops);
             let text = item.visibility.map_or_else(
                 || item.text.clone(),
                 |v| format!("{} {}", v.symbol(), item.text),
@@ -187,14 +187,15 @@ impl NativeShape for PackageShape {
 }
 
 /// A small generic element icon for package contents.
-fn content_icon(ctx: &ShapeContext<'_>, r: Rect, ops: &mut Vec<DrawOp>) {
+fn content_icon(r: Rect, ops: &mut Vec<DrawOp>) {
     let mut p = Path::new();
     p.rect(r);
     ops.push(DrawOp::Fill {
         path: p,
         paint: Paint::Solid(crate::Color::WHITE),
     });
-    let stroke = Stroke::solid(ctx.style.line, 1.0);
+    // An original element-type glyph: a small class box in blue.
+    let stroke = Stroke::solid(crate::Color::hex(0x4A_6FB5), 1.0);
     let mut b = Path::new();
     b.rect(border_rect(r, 1.0));
     let y = r.top() + 3.5;

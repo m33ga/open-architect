@@ -25,9 +25,15 @@ fn label_lines(ctx: &ShapeContext<'_>, el: &ElementContent) -> Vec<TextLine> {
             Align::Center,
         ));
     }
+    // Interface balls carry a regular weight name (FR-VIS-164).
+    let style = if el.circle_notation {
+        ctx.style.font.clone()
+    } else {
+        ctx.name_style(el)
+    };
     lines.push(TextLine::new(
         display_name(ctx, el),
-        ctx.name_style(el),
+        style,
         ctx.style.text,
         Align::Center,
     ));

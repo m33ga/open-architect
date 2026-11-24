@@ -298,8 +298,11 @@ impl NotationRegistry {
 
     /// Draws an element in `rect`.
     pub fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
-        self.shape_for(el)
-            .map_or_else(Vec::new, |s| s.draw(ctx, el, rect))
+        let mut ops = self
+            .shape_for(el)
+            .map_or_else(Vec::new, |s| s.draw(ctx, el, rect));
+        ops.extend(crate::shapes::from_label(ctx, el, rect));
+        ops
     }
 
     /// The attachment outline of an element in `rect`.
