@@ -273,7 +273,7 @@ mod tests {
 
     #[test]
     fn same_layer_dependency_is_rejected() {
-        let g = graph(&[("oa-render", &["oa-layout"])], &[]);
+        let g = graph(&[("oa-notation", &["oa-layout"])], &[]);
         assert_eq!(check(&g).len(), 1);
     }
 
