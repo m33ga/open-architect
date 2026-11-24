@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="436" height="286" viewBox="0 0 436 286">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="17" y1="37" x2="107" y2="37">
+      <stop offset="0" stop-color="#FDFAF7"/>
+      <stop offset="1" stop-color="#F6EADE"/>
+    </linearGradient>
+    <clipPath id="clip0"><path d="M17 37 L107 37 L107 129 L17 129 Z"/></clipPath>
+    <linearGradient id="lg1" gradientUnits="userSpaceOnUse" x1="277" y1="37" x2="367" y2="37">
+      <stop offset="0" stop-color="#FDFAF7"/>
+      <stop offset="1" stop-color="#F6EADE"/>
+    </linearGradient>
+    <clipPath id="clip1"><path d="M277 37 L367 37 L367 107 L277 107 Z"/></clipPath>
+    <linearGradient id="lg2" gradientUnits="userSpaceOnUse" x1="17" y1="197" x2="94" y2="197">
+      <stop offset="0" stop-color="#FAF3F0"/>
+      <stop offset="1" stop-color="#F2E1D9"/>
+    </linearGradient>
+    <clipPath id="clip2"><path d="M17 218 L107 218 L107 267 L17 267 Z"/></clipPath>
+    <clipPath id="clip3"><path d="M277 197 L406 197 L417 208 L417 257 L277 257 Z"/></clipPath>
+  </defs>
+  <rect width="436" height="286" fill="#FFFFFF"/>
+  <path d="M6.5 6.5 L429.5 6.5 L429.5 279.5 L6.5 279.5 Z M99.5 6.5 L99.5 12.5 L84.5 27.5 L6.5 27.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  <text x="13" y="20" font-family="Calibri" font-size="12" font-weight="bold" fill="#000000" xml:space="preserve">class</text>
+  <text x="40" y="20" font-family="Calibri" font-size="12" font-weight="bold" fill="#000000" xml:space="preserve">Profiles</text>
+  <g id="order">
+    <path d="M20 40 L110 40 L110 132 L20 132 Z" fill="#D1D1D1"/>
+    <path d="M17 37 L107 37 L107 129 L17 129 Z" fill="url(#lg0)"/>
+    <g clip-path="url(#clip0)">
+      <text x="48" y="56" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Order</text>
+      <path d="M17 68.5 L107 68.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="24" y="83" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">-</text>
+      <text x="39" y="83" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">number: int</text>
+      <text x="24" y="98" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">-</text>
+      <text x="39" y="98" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">total: Money</text>
+      <path d="M17 106.5 L107 106.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="24" y="121" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+</text>
+      <text x="39" y="121" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">close(): void</text>
+    </g>
+    <path d="M17.5 37.5 L106.5 37.5 L106.5 128.5 L17.5 128.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="line">
+    <path d="M280 40 L370 40 L370 110 L280 110 Z" fill="#D1D1D1"/>
+    <path d="M277 37 L367 37 L367 107 L277 107 Z" fill="url(#lg1)"/>
+    <g clip-path="url(#clip1)">
+      <text x="298" y="56" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">OrderLine</text>
+      <path d="M277 68.5 L367 68.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M277 78.5 L367 78.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    </g>
+    <path d="M277.5 37.5 L366.5 37.5 L366.5 106.5 L277.5 106.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="pkg">
+    <path d="M20 200 L97 200 L97 221 L110 221 L110 270 L20 270 Z" fill="#D1D1D1"/>
+    <path d="M17 197 L94 197 L94 218 L17 218 Z" fill="url(#lg2)"/>
+    <path d="M17 218 L107 218 L107 267 L17 267 Z" fill="#FAF3F0"/>
+    <path d="M17.5 197.5 L93.5 197.5 L93.5 217.5 L17.5 217.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="23" y="211" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Domain</text>
+    <g clip-path="url(#clip2)">
+      <path d="M23 225 L34 225 L34 237 L23 237 Z" fill="#FFFFFF"/>
+      <path d="M23.5 225.5 L33.5 225.5 L33.5 236.5 L23.5 236.5 Z M23 228.5 L34 228.5 M25 232.5 L32 232.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="41" y="235" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ Customer</text>
+      <path d="M23 243 L34 243 L34 255 L23 255 Z" fill="#FFFFFF"/>
+      <path d="M23.5 243.5 L33.5 243.5 L33.5 254.5 L23.5 254.5 Z M23 246.5 L34 246.5 M25 250.5 L32 250.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="41" y="253" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ Order</text>
+    </g>
+    <path d="M17.5 218.5 L106.5 218.5 L106.5 266.5 L17.5 266.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="note">
+    <path d="M280 200 L409 200 L420 211 L420 260 L280 260 Z" fill="#D1D1D1"/>
+    <path d="M277 197 L406 197 L417 208 L417 257 L277 257 Z" fill="#FFFFFF"/>
+    <g clip-path="url(#clip3)">
+      <text x="283" y="214" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">A note explains the</text>
+      <text x="283" y="229" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">diagram in a few words.</text>
+    </g>
+    <path d="M277.5 197.5 L405.5 197.5 L416.5 208.5 L416.5 256.5 L277.5 256.5 Z M405.5 197.5 L405.5 208.5 L416.5 208.5" fill="none" stroke="#658A99" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-0">
+    <path d="M277.5 73.5 L107.5 81.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M107.5 81.5 L117.259 75.582 L127.482 80.655 L117.724 86.572 Z" fill="#69738C"/>
+    <path d="M107.5 81.5 L117.259 75.582 L127.482 80.655 L117.724 86.572 Z" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="257" y="90" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">1..*</text>
+    <text x="110" y="97" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">1</text>
+  </g>
+  <g id="connector-1">
+    <path d="M342.5 197.5 L327.5 107.5" fill="none" stroke="#69738C" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
+  </g>
+</svg>

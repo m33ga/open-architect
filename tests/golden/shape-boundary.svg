@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="132" viewBox="0 0 212 132">
+  <rect width="212" height="132" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M6 6 L206 6 L206 126 L6 126 Z" fill="#FFFFFF"/>
+    <text x="94" y="21" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">Shop</text>
+    <path d="M6.5 6.5 L205.5 6.5 L205.5 125.5 L6.5 125.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>

@@ -1,0 +1,635 @@
+//! Turns a [`DiagramScene`] into a [`DisplayList`].
+
+use std::collections::HashMap;
+use std::fmt;
+
+use oa_geom::{Affine, Outline, Path, PathEl, Point, Rect, Size};
+use oa_layout::{LabelSlot, LineStyle, RouteRequest, place_label, route};
+use oa_notation::{
+    Color, ConnectorTypeDef, DrawOp, ElementKind, ElementStyle, LinePattern, NotationRegistry,
+    Paint, ProfileId, ShapeContext, ShapeOptions, Stroke, VisualProfile, marker_ops,
+};
+use oa_text::{FontDb, TextStyle};
+
+use crate::display_list::{
+    DISPLAY_LIST_VERSION, DisplayList, GlyphDef, GlyphRun, Item, PlacedGlyph,
+};
+use crate::scene::{DiagramScene, RenderMode, SceneConnector};
+
+/// Gap between the content and the export frame.
+const FRAME_GAP: f64 = 10.0;
+/// Left and right padding of the frame title.
+const FRAME_TITLE_PAD: f64 = 7.0;
+/// Height of the vertical part of the frame tab's right side (FR-VIS-297).
+const FRAME_TAB_VERTICAL: f64 = 6.0;
+/// Spacing between parallel connectors of the same pair (FR-VIS-273).
+const PARALLEL_SPACING: f64 = 12.0;
+
+/// An error building a display list.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RenderError {
+    /// A connector refers to an element id that is not in the scene.
+    UnknownElement {
+        /// The connector id or index.
+        connector: String,
+        /// The missing element id.
+        element: String,
+    },
+    /// Two elements share an id.
+    DuplicateElement(String),
+    /// The raster image would be empty or too large.
+    ImageSize {
+        /// Requested width in pixels.
+        width: f64,
+        /// Requested height in pixels.
+        height: f64,
+    },
+    /// Encoding the output failed.
+    Encode(String),
+}
+
+impl fmt::Display for RenderError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnknownElement { connector, element } => write!(
+                f,
+                "connector `{connector}` refers to the unknown element `{element}`"
+            ),
+            Self::DuplicateElement(id) => write!(f, "the element id `{id}` is used twice"),
+            Self::ImageSize { width, height } => write!(
+                f,
+                "the image size {width} x {height} pixels is empty or too large"
+            ),
+            Self::Encode(message) => write!(f, "encoding the image failed: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for RenderError {}
+
+/// Builds display lists. Holds the font database and the notation
+/// registry, which are expensive to create, so one renderer should be
+/// reused for many diagrams.
+#[derive(Debug)]
+pub struct Renderer {
+    fonts: FontDb,
+    registry: NotationRegistry,
+}
+
+struct Placed {
+    outline: Outline,
+    /// An Interface in circle notation: realizations to it draw no
+    /// arrowhead (FR-UML-256).
+    ball: bool,
+}
+
+impl Renderer {
+    /// A renderer using the given fonts and the built-in notation.
+    pub fn new(fonts: FontDb) -> Self {
+        Self {
+            fonts,
+            registry: NotationRegistry::builtin(),
+        }
+    }
+
+    /// The font database.
+    pub fn fonts(&self) -> &FontDb {
+        &self.fonts
+    }
+
+    /// The notation registry.
+    pub fn registry(&self) -> &NotationRegistry {
+        &self.registry
+    }
+
+    /// Renders a scene. `profile` overrides the scene's profile.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a connector refers to a missing element or element ids
+    /// repeat.
+    pub fn render(
+        &self,
+        scene: &DiagramScene,
+        profile: Option<ProfileId>,
+    ) -> Result<DisplayList, RenderError> {
+        let profile = VisualProfile::get(profile.or(scene.profile).unwrap_or_default());
+        let mut options = scene.options.shapes.clone();
+        let basic = scene.options.render_mode == RenderMode::Basic;
+        if basic {
+            options.gradients = false;
+        }
+        let mut groups: Vec<(String, Vec<DrawOp>)> = Vec::new();
+        let placed = self.place_elements(scene, &profile, &options, &mut groups)?;
+        self.draw_connectors(scene, &profile, &placed, &mut groups)?;
+
+        let content = groups
+            .iter()
+            .flat_map(|(_, ops)| ops.iter())
+            .filter_map(|op| self.op_bounds(op))
+            .reduce(|a, b| a.union(&b))
+            .unwrap_or_default();
+        let margin = scene.options.margin.max(0.0);
+        let mut frame_ops = Vec::new();
+        let outer = if scene.options.frame {
+            let frame = self.frame(scene, &profile, content, &mut frame_ops);
+            frame.inflate(margin)
+        } else {
+            content.inflate(margin)
+        };
+        // Half a pixel of stroke overhang at the very edge is not worth a
+        // pixel column of its own.
+        let left = (outer.left() + 0.5).floor();
+        let top = (outer.top() + 0.5).floor();
+        let width = ((outer.right() - 0.5).ceil() - left).max(1.0);
+        let height = ((outer.bottom() - 0.5).ceil() - top).max(1.0);
+        let shift = Affine::translate(-left, -top);
+
+        let mut out = Emitter {
+            fonts: &self.fonts,
+            shift,
+            items: Vec::new(),
+            glyphs: Vec::new(),
+            glyph_index: HashMap::new(),
+        };
+        for op in &frame_ops {
+            out.op(op);
+        }
+        for (id, ops) in &groups {
+            out.items.push(Item::BeginGroup { id: id.clone() });
+            for op in ops {
+                out.op(op);
+            }
+            out.items.push(Item::EndGroup);
+        }
+        Ok(DisplayList {
+            version: DISPLAY_LIST_VERSION,
+            width,
+            height,
+            background: scene.options.background.unwrap_or(profile.paper),
+            antialias: !basic,
+            items: out.items,
+            glyphs: out.glyphs,
+        })
+    }
+
+    fn place_elements(
+        &self,
+        scene: &DiagramScene,
+        profile: &VisualProfile,
+        options: &ShapeOptions,
+        groups: &mut Vec<(String, Vec<DrawOp>)>,
+    ) -> Result<HashMap<String, Placed>, RenderError> {
+        let mut placed = HashMap::new();
+        let mut order: Vec<usize> = (0..scene.elements.len()).collect();
+        order.sort_by_key(|&i| {
+            let el = &scene.elements[i];
+            (el.z, el.content.kind != ElementKind::Boundary, i)
+        });
+        for i in order {
+            let el = &scene.elements[i];
+            let style = ElementStyle::resolve(
+                profile,
+                el.content.kind,
+                options,
+                &el.appearance,
+                el.embedded,
+            );
+            let ctx = ShapeContext {
+                fonts: &self.fonts,
+                profile,
+                options,
+                style,
+            };
+            let size = match (el.width, el.height) {
+                (Some(w), Some(h)) => Size::new(w, h),
+                (w, h) => {
+                    let auto = self.registry.auto_size(&ctx, &el.content);
+                    Size::new(w.unwrap_or(auto.width), h.unwrap_or(auto.height))
+                }
+            };
+            let rect = Rect::new(el.x, el.y, size.width, size.height);
+            let outline = self.registry.outline(&ctx, &el.content, rect);
+            let ops = self.registry.draw(&ctx, &el.content, rect);
+            let ball = el.content.kind == ElementKind::Interface && el.content.circle_notation;
+            if placed
+                .insert(el.id.clone(), Placed { outline, ball })
+                .is_some()
+            {
+                return Err(RenderError::DuplicateElement(el.id.clone()));
+            }
+            groups.push((el.id.clone(), ops));
+        }
+        Ok(placed)
+    }
+
+    fn draw_connectors(
+        &self,
+        scene: &DiagramScene,
+        profile: &VisualProfile,
+        placed: &HashMap<String, Placed>,
+        groups: &mut Vec<(String, Vec<DrawOp>)>,
+    ) -> Result<(), RenderError> {
+        // Spread Direct connectors between the same pair (FR-VIS-273).
+        let mut pair_count: HashMap<(String, String), usize> = HashMap::new();
+        for (index, c) in scene.connectors.iter().enumerate() {
+            let name = if c.id.is_empty() {
+                format!("connector-{index}")
+            } else {
+                c.id.clone()
+            };
+            let lookup = |id: &str| {
+                placed.get(id).ok_or_else(|| RenderError::UnknownElement {
+                    connector: name.clone(),
+                    element: id.to_owned(),
+                })
+            };
+            let (src, tgt) = (lookup(&c.source)?, lookup(&c.target)?);
+            let key = if c.source <= c.target {
+                (c.source.clone(), c.target.clone())
+            } else {
+                (c.target.clone(), c.source.clone())
+            };
+            let offset = if c.style == LineStyle::Direct && c.source != c.target {
+                let n = pair_count.entry(key).or_insert(0);
+                let k = *n;
+                *n += 1;
+                #[expect(clippy::cast_precision_loss, reason = "small counts")]
+                let step = k.div_ceil(2) as f64 * PARALLEL_SPACING;
+                if k % 2 == 1 { step } else { -step }
+            } else {
+                0.0
+            };
+            let request = RouteRequest {
+                source: &src.outline,
+                target: &tgt.outline,
+                style: c.style,
+                waypoints: &c.waypoints,
+                offset,
+                self_loop: c.source == c.target,
+            };
+            let mut routed = route(&request);
+            let width = c.appearance.width.unwrap_or(1.0).clamp(1.0, 5.0);
+            snap_route(&mut routed, width);
+            let ops = self.connector_ops(scene, c, &routed, profile, width, tgt.ball);
+            groups.push((name, ops));
+        }
+        Ok(())
+    }
+
+    fn connector_ops(
+        &self,
+        scene: &DiagramScene,
+        c: &SceneConnector,
+        routed: &oa_layout::Route,
+        profile: &VisualProfile,
+        width: f64,
+        target_is_ball: bool,
+    ) -> Vec<DrawOp> {
+        let def = ConnectorTypeDef::of(c.kind);
+        let color = c.appearance.color.unwrap_or(profile.connector);
+        let mut stroke = Stroke::solid(color, width);
+        if def.pattern == LinePattern::Dashed {
+            // FR-VIS-246, FR-VIS-247: the dash phase starts at the source.
+            stroke = stroke.dashed(&profile.dash);
+        }
+        let mut ops = vec![DrawOp::Stroke {
+            path: routed.path.clone(),
+            stroke,
+        }];
+        let (source_marker, mut target_marker) = def.end_markers(
+            c.direction,
+            (c.source_end.navigability, c.target_end.navigability),
+            &scene.options.connectors,
+        );
+        if target_is_ball && c.kind == oa_notation::ConnectorKind::Realization {
+            target_marker = oa_notation::EndMarker::None;
+        }
+        ops.extend(marker_ops(
+            source_marker,
+            routed.start(),
+            routed.source_direction,
+            color,
+            width,
+            profile,
+        ));
+        ops.extend(marker_ops(
+            target_marker,
+            routed.end(),
+            routed.target_direction,
+            color,
+            width,
+            profile,
+        ));
+        if !scene.options.suppress_connector_labels {
+            let style = TextStyle::new(profile.font_family, profile.font_size_pt);
+            for (slot, text) in label_texts(scene, c, &def) {
+                self.label_ops(scene, profile, routed, slot, &text, &style, &mut ops);
+            }
+        }
+        ops
+    }
+
+    #[expect(clippy::too_many_arguments, reason = "internal helper")]
+    fn label_ops(
+        &self,
+        scene: &DiagramScene,
+        profile: &VisualProfile,
+        routed: &oa_layout::Route,
+        slot: LabelSlot,
+        text: &str,
+        style: &TextStyle,
+        ops: &mut Vec<DrawOp>,
+    ) {
+        let lines: Vec<&str> = text.lines().collect();
+        let metrics = self.fonts.line_metrics(style);
+        let widths: Vec<f64> = lines.iter().map(|l| self.fonts.measure(l, style)).collect();
+        let w = widths.iter().copied().fold(0.0, f64::max);
+        #[expect(clippy::cast_precision_loss, reason = "few lines")]
+        let h = metrics.height * lines.len() as f64;
+        let rect = place_label(routed, slot, Size::new(w, h));
+        let (left, top) = (rect.left().round(), rect.top().round());
+        if scene.options.opaque_labels {
+            let mut p = Path::new();
+            p.rect(Rect::new(left, top, w, h));
+            ops.push(DrawOp::Fill {
+                path: p,
+                paint: Paint::Solid(profile.paper),
+            });
+        }
+        let mut y = top;
+        for (line, lw) in lines.iter().zip(widths) {
+            ops.push(DrawOp::Text {
+                origin: Point::new((left + (w - lw) / 2.0).round(), y + metrics.ascent),
+                text: (*line).to_owned(),
+                style: style.clone(),
+                color: profile.label_text,
+            });
+            y += metrics.height;
+        }
+    }
+
+    /// Draws the export frame and returns its outer rectangle
+    /// (FR-VIS-296 to FR-VIS-299).
+    fn frame(
+        &self,
+        scene: &DiagramScene,
+        profile: &VisualProfile,
+        content: Rect,
+        ops: &mut Vec<DrawOp>,
+    ) -> Rect {
+        let style = TextStyle::new(profile.font_family, profile.font_size_pt);
+        let bold = style.clone().with_bold(true);
+        let metrics = self.fonts.line_metrics(&style);
+        let kind = scene.kind.clone().unwrap_or_else(|| "class".to_owned());
+        let name_style = if profile.id == ProfileId::Flat {
+            style.clone()
+        } else {
+            bold.clone()
+        };
+        let kind_w = self.fonts.measure(&kind, &bold);
+        let space_w = self.fonts.measure(" ", &name_style);
+        let name_w = self.fonts.measure(&scene.name, &name_style);
+        let tab_h = metrics.height + 6.0;
+        let chamfer = tab_h - FRAME_TAB_VERTICAL;
+        let tab_w =
+            (FRAME_TITLE_PAD + kind_w + space_w + name_w + FRAME_TITLE_PAD + chamfer).ceil();
+        let gapped = content.inflate(FRAME_GAP);
+        let frame = Rect::new(
+            gapped.left().floor(),
+            (gapped.top() - tab_h).floor(),
+            gapped.width().ceil().max(tab_w + FRAME_GAP),
+            (gapped.height() + tab_h).ceil(),
+        );
+        let (l, t) = (frame.left() + 0.5, frame.top() + 0.5);
+        let tab = [
+            Point::new(l, t),
+            Point::new(l + tab_w, t),
+            Point::new(l + tab_w, t + FRAME_TAB_VERTICAL),
+            Point::new(l + tab_w - chamfer, t + tab_h),
+            Point::new(l, t + tab_h),
+        ];
+        let line = Stroke::solid(profile.frame.line, 1.0);
+        if let Some(fill) = profile.frame.tab_fill {
+            let mut p = Path::new();
+            p.polygon(&tab);
+            ops.push(DrawOp::Fill {
+                path: p,
+                paint: Paint::Solid(fill),
+            });
+        }
+        let mut border = Path::new();
+        border.rect(frame.inflate(-0.5));
+        border.polyline(&tab[1..]);
+        ops.push(DrawOp::Stroke {
+            path: border,
+            stroke: line,
+        });
+        let baseline = frame.top() + ((tab_h - metrics.height) / 2.0).round() + metrics.ascent;
+        let x = frame.left() + FRAME_TITLE_PAD;
+        ops.push(DrawOp::Text {
+            origin: Point::new(x, baseline),
+            text: kind,
+            style: bold,
+            color: profile.frame.text,
+        });
+        ops.push(DrawOp::Text {
+            origin: Point::new(x + kind_w + space_w, baseline),
+            text: scene.name.clone(),
+            style: name_style,
+            color: profile.frame.text,
+        });
+        frame
+    }
+
+    /// The area an operation paints, if any.
+    fn op_bounds(&self, op: &DrawOp) -> Option<Rect> {
+        match op {
+            DrawOp::Fill { path, .. } => path.bounds(),
+            DrawOp::Stroke { path, stroke } => path.bounds().map(|b| b.inflate(stroke.width / 2.0)),
+            DrawOp::Text {
+                origin,
+                text,
+                style,
+                ..
+            } => {
+                let m = self.fonts.line_metrics(style);
+                let w = self.fonts.measure(text, style);
+                Some(Rect::new(origin.x, origin.y - m.ascent, w, m.height))
+            }
+            DrawOp::PushClip(_) | DrawOp::PopClip => None,
+        }
+    }
+}
+
+/// The default label texts of a connector (FR-VIS-255, Table VIS-T6),
+/// with the scene's overrides applied.
+fn label_texts(
+    scene: &DiagramScene,
+    c: &SceneConnector,
+    def: &ConnectorTypeDef,
+) -> Vec<(LabelSlot, String)> {
+    let opts = &scene.options.shapes;
+    let mut middle_bottom = Vec::new();
+    if !c.stereotypes.is_empty() {
+        middle_bottom.push(opts.guillemet(&c.stereotypes.join(",")));
+    } else if let Some(keyword) = def.keyword {
+        middle_bottom.push(opts.guillemet(keyword));
+    }
+    if !c.conveyed.is_empty() {
+        middle_bottom.push(c.conveyed.join(", "));
+    }
+    if !c.guard.is_empty() {
+        middle_bottom.push(format!("[{}]", c.guard));
+    }
+    let braces = |s: &str| {
+        if s.is_empty() || s.starts_with('{') {
+            s.to_owned()
+        } else {
+            format!("{{{s}}}")
+        }
+    };
+    let mut texts = vec![
+        (LabelSlot::SourceTop, c.source_end.role.clone()),
+        (LabelSlot::SourceBottom, c.source_end.multiplicity.clone()),
+        (LabelSlot::MiddleTop, c.name.clone()),
+        (LabelSlot::MiddleBottom, middle_bottom.join("\n")),
+        (LabelSlot::TargetTop, c.target_end.role.clone()),
+        (LabelSlot::TargetBottom, c.target_end.multiplicity.clone()),
+        (LabelSlot::SourceExtra, braces(&c.source_end.constraint)),
+        (LabelSlot::TargetExtra, braces(&c.target_end.constraint)),
+    ];
+    for (slot, text) in &mut texts {
+        if let Some(custom) = c.labels.get(slot) {
+            text.clone_from(custom);
+        }
+    }
+    texts.retain(|(_, t)| !t.trim().is_empty());
+    texts
+}
+
+/// Moves the vertices of a polyline route onto pixel centres (odd widths)
+/// or pixel edges (even widths), so that thin orthogonal lines cover whole
+/// pixels (FR-VIS-006).
+fn snap_route(routed: &mut oa_layout::Route, width: f64) {
+    let polyline = routed
+        .path
+        .elements()
+        .iter()
+        .all(|el| matches!(el, PathEl::MoveTo(_) | PathEl::LineTo(_)));
+    if !polyline {
+        return;
+    }
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "line widths are small integers"
+    )]
+    let odd = (width.round() as i64) % 2 == 1;
+    let offset = if odd { 0.5 } else { 0.0 };
+    let snap = |p: Point| Point::new(p.x.floor() + offset, p.y.floor() + offset);
+    for p in &mut routed.points {
+        *p = snap(*p);
+    }
+    let mut path = Path::new();
+    path.polyline(&routed.points);
+    routed.path = path;
+}
+
+/// Converts drawing operations into display list items.
+struct Emitter<'a> {
+    fonts: &'a FontDb,
+    shift: Affine,
+    items: Vec<Item>,
+    glyphs: Vec<GlyphDef>,
+    glyph_index: HashMap<(String, u16), u32>,
+}
+
+impl Emitter<'_> {
+    fn op(&mut self, op: &DrawOp) {
+        match op {
+            DrawOp::Fill { path, paint } => self.items.push(Item::Fill {
+                path: path.transform(self.shift),
+                paint: shift_paint(paint, self.shift),
+            }),
+            DrawOp::Stroke { path, stroke } => self.items.push(Item::Stroke {
+                path: path.transform(self.shift),
+                stroke: stroke.clone(),
+            }),
+            DrawOp::PushClip(path) => self.items.push(Item::PushClip {
+                path: path.transform(self.shift),
+            }),
+            DrawOp::PopClip => self.items.push(Item::PopClip),
+            DrawOp::Text {
+                origin,
+                text,
+                style,
+                color,
+            } => self.text(self.shift.apply(*origin), text, style, *color),
+        }
+    }
+
+    fn text(&mut self, origin: Point, text: &str, style: &TextStyle, color: Color) {
+        let run = self.fonts.shape(text, style);
+        let key = run.font.key();
+        let mut glyphs = Vec::with_capacity(run.glyphs.len());
+        for g in &run.glyphs {
+            let index = if let Some(i) = self.glyph_index.get(&(key.clone(), g.id)) {
+                *i
+            } else {
+                let outline = run.font.glyph_outline(g.id);
+                if outline.is_empty() {
+                    continue;
+                }
+                let i = u32::try_from(self.glyphs.len()).unwrap_or(u32::MAX);
+                self.glyphs.push(GlyphDef {
+                    font: key.clone(),
+                    id: g.id,
+                    outline,
+                });
+                self.glyph_index.insert((key.clone(), g.id), i);
+                i
+            };
+            glyphs.push(PlacedGlyph {
+                glyph: index,
+                x: g.x,
+                y: g.y,
+            });
+        }
+        self.items.push(Item::Glyphs(GlyphRun {
+            origin,
+            size: style.size_px(),
+            color,
+            text: text.to_owned(),
+            family: style.family.clone(),
+            bold: style.bold,
+            italic: style.italic,
+            width: run.width,
+            glyphs,
+        }));
+        if style.underline && run.width > 0.0 {
+            let m = run.metrics;
+            let mut p = Path::new();
+            p.rect(Rect::new(
+                origin.x,
+                origin.y + m.underline_offset,
+                run.width,
+                m.underline_thickness,
+            ));
+            self.items.push(Item::Fill {
+                path: p,
+                paint: Paint::Solid(color),
+            });
+        }
+    }
+}
+
+fn shift_paint(paint: &Paint, shift: Affine) -> Paint {
+    match paint {
+        Paint::Solid(c) => Paint::Solid(*c),
+        Paint::LinearGradient { start, end, stops } => Paint::LinearGradient {
+            start: shift.apply(*start),
+            end: shift.apply(*end),
+            stops: stops.clone(),
+        },
+    }
+}

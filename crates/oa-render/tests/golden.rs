@@ -1,0 +1,333 @@
+//! Golden SVG tests (D-12): every shape, every connector marker, every line
+//! style and every visual profile, rendered with the bundled fonts only so
+//! that the files are identical on every machine.
+//!
+//! The expected files live in `tests/golden/` at the workspace root. Run
+//! with `UPDATE_GOLDEN=1` to rewrite them after an intended change, then
+//! review the diff:
+//!
+//! ```text
+//! UPDATE_GOLDEN=1 cargo test -p oa-render --test golden
+//! ```
+
+use std::path::PathBuf;
+
+use oa_geom::Point;
+use oa_layout::{LabelSlot, LineStyle};
+use oa_notation::{
+    Compartment, CompartmentKind, ConnectorKind, Direction, ElementContent, ElementKind, Feature,
+    ProfileId, Visibility,
+};
+use oa_render::{
+    ConnectorEnd, DiagramScene, Renderer, SceneConnector, SceneElement, SvgOptions, SvgText, to_svg,
+};
+use oa_text::FontDb;
+
+fn golden_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/golden")
+}
+
+fn renderer() -> Renderer {
+    Renderer::new(FontDb::bundled())
+}
+
+/// Compares `actual` with the golden file, or rewrites it when
+/// `UPDATE_GOLDEN` is set. Returns a failure message instead of panicking
+/// so that one run reports every mismatch.
+fn check(name: &str, actual: &str) -> Option<String> {
+    let path = golden_dir().join(format!("{name}.svg"));
+    if std::env::var_os("UPDATE_GOLDEN").is_some() {
+        std::fs::create_dir_all(golden_dir()).expect("create tests/golden");
+        std::fs::write(&path, actual).expect("write golden file");
+        return None;
+    }
+    match std::fs::read_to_string(&path) {
+        Ok(expected) if expected.replace("\r\n", "\n") == actual => None,
+        Ok(_) => Some(format!(
+            "{name}: output differs from {}; rerun with UPDATE_GOLDEN=1 and review the diff",
+            path.display()
+        )),
+        Err(e) => Some(format!(
+            "{name}: cannot read {} ({e}); run with UPDATE_GOLDEN=1",
+            path.display()
+        )),
+    }
+}
+
+fn assert_all(failures: Vec<Option<String>>) {
+    let failures: Vec<String> = failures.into_iter().flatten().collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+fn svg(scene: &DiagramScene) -> String {
+    let list = renderer().render(scene, None).expect("scene renders");
+    to_svg(&list, &SvgOptions::default())
+}
+
+fn features(kind: CompartmentKind, items: &[(Option<Visibility>, &str)]) -> Compartment {
+    Compartment::new(
+        kind,
+        items.iter().map(|(v, t)| Feature::new(*v, *t)).collect(),
+    )
+}
+
+/// A representative element of each kind.
+fn sample(kind: ElementKind) -> ElementContent {
+    let mut el = ElementContent::new(kind, kind.name().replace('_', " "));
+    let attrs = features(
+        CompartmentKind::Attributes,
+        &[
+            (Some(Visibility::Private), "id: int"),
+            (Some(Visibility::Protected), "name: String"),
+        ],
+    );
+    let ops = features(
+        CompartmentKind::Operations,
+        &[(Some(Visibility::Public), "getName(): String")],
+    );
+    match kind {
+        ElementKind::Class => {
+            el.name = "Customer".into();
+            el.compartments = vec![attrs, ops];
+        }
+        ElementKind::Interface => {
+            el.name = "Repository".into();
+            el.is_abstract = true;
+            el.compartments = vec![ops];
+        }
+        ElementKind::Enumeration => {
+            el.name = "Colour".into();
+            el.compartments = vec![features(
+                CompartmentKind::Literals,
+                &[(None, "Red"), (None, "Green"), (None, "Blue")],
+            )];
+        }
+        ElementKind::DataType | ElementKind::Signal => el.compartments = vec![attrs],
+        ElementKind::Object => {
+            el.name = "alice".into();
+            el.classifier = Some("Customer".into());
+        }
+        ElementKind::Package => {
+            el.name = "Domain".into();
+            el.compartments = vec![features(
+                CompartmentKind::Contents,
+                &[
+                    (Some(Visibility::Public), "Customer"),
+                    (Some(Visibility::Public), "Order"),
+                ],
+            )];
+        }
+        ElementKind::Note => el.notes = "A note explains the diagram in a few words.".into(),
+        ElementKind::Constraint => el.notes = "amount > 0".into(),
+        ElementKind::Text => el.notes = "Free text".into(),
+        ElementKind::UseCase => {
+            el.name = "Place Order".into();
+            el.compartments = vec![features(
+                CompartmentKind::ExtensionPoints,
+                &[(None, "payment")],
+            )];
+        }
+        ElementKind::Actor => el.name = "Customer".into(),
+        ElementKind::Component => el.name = "Billing".into(),
+        ElementKind::Artifact => el.name = "billing.jar".into(),
+        ElementKind::Requirement => el.name = "REQ-001 Secure login".into(),
+        ElementKind::Node | ElementKind::Device | ElementKind::ExecutionEnvironment => {
+            el.name = "Server".into();
+            el.compartments = vec![features(CompartmentKind::Tags, &[(None, "os = Linux")])];
+        }
+        ElementKind::Boundary => el.name = "Shop".into(),
+        ElementKind::PrimitiveType => el.name = "Money".into(),
+    }
+    el
+}
+
+fn class(name: &str) -> ElementContent {
+    ElementContent::new(ElementKind::Class, name)
+}
+
+/// FR-VIS-148, FR-VIS-149 and the shape requirements of sections 5.9 to
+/// 5.13: one golden file per element kind.
+#[test]
+fn every_shape() {
+    let mut failures = Vec::new();
+    for kind in ElementKind::ALL {
+        let mut scene = DiagramScene {
+            profile: Some(ProfileId::GroupStyle),
+            ..DiagramScene::default()
+        };
+        let mut el = SceneElement::new("e", 20.0, 20.0, sample(kind));
+        if kind == ElementKind::Boundary {
+            el = el.sized(200.0, 120.0);
+        }
+        scene.elements.push(el);
+        failures.push(check(&format!("shape-{}", kind.name()), &svg(&scene)));
+    }
+    let mut circle = sample(ElementKind::Interface);
+    circle.circle_notation = true;
+    let mut scene = DiagramScene::default();
+    scene
+        .elements
+        .push(SceneElement::new("e", 20.0, 20.0, circle));
+    failures.push(check("shape-interface-circle", &svg(&scene)));
+    assert_all(failures);
+}
+
+/// FR-VIS-242 to FR-VIS-253 and FR-VIS-255: one golden file per connector
+/// kind, with roles, multiplicities and constraints in all label slots.
+#[test]
+fn every_connector_marker() {
+    let mut failures = Vec::new();
+    for kind in ConnectorKind::ALL {
+        let mut scene = DiagramScene {
+            profile: Some(ProfileId::Classic),
+            ..DiagramScene::default()
+        };
+        scene
+            .elements
+            .push(SceneElement::new("a", 20.0, 20.0, class("Source")));
+        scene
+            .elements
+            .push(SceneElement::new("b", 300.0, 20.0, class("Target")));
+        let mut c = SceneConnector::new(kind, "a", "b");
+        if matches!(
+            kind,
+            ConnectorKind::Association | ConnectorKind::Aggregation | ConnectorKind::Composition
+        ) {
+            c.name = "owns".into();
+            c.direction = if kind == ConnectorKind::Association {
+                Direction::SourceToTarget
+            } else {
+                Direction::Unspecified
+            };
+            c.source_end = ConnectorEnd {
+                role: "+part".into(),
+                multiplicity: "0..*".into(),
+                constraint: "ordered".into(),
+                ..ConnectorEnd::default()
+            };
+            c.target_end = ConnectorEnd {
+                role: "+whole".into(),
+                multiplicity: "1".into(),
+                ..ConnectorEnd::default()
+            };
+        }
+        if kind == ConnectorKind::InformationFlow {
+            c.conveyed = vec!["Invoice".into()];
+        }
+        scene.connectors.push(c);
+        failures.push(check(&format!("connector-{}", kind.name()), &svg(&scene)));
+    }
+    assert_all(failures);
+}
+
+/// FR-VIS-220 to FR-VIS-232 and FR-VIS-241: one golden file per line style.
+#[test]
+fn every_line_style() {
+    let mut failures = Vec::new();
+    for style in LineStyle::ALL {
+        let mut scene = DiagramScene {
+            profile: Some(ProfileId::Flat),
+            ..DiagramScene::default()
+        };
+        scene
+            .elements
+            .push(SceneElement::new("a", 20.0, 20.0, class("Child")));
+        scene
+            .elements
+            .push(SceneElement::new("b", 260.0, 200.0, class("Parent")));
+        let mut c = SceneConnector::new(ConnectorKind::Generalization, "a", "b");
+        c.style = style;
+        if matches!(
+            style,
+            LineStyle::CustomLine | LineStyle::OrthogonalSquare | LineStyle::OrthogonalRounded
+        ) {
+            c.waypoints = vec![Point::new(180.0, 55.0), Point::new(180.0, 150.0)];
+        }
+        c.labels.insert(LabelSlot::MiddleTop, style.name().into());
+        scene.connectors.push(c);
+        failures.push(check(&format!("line-style-{}", style.name()), &svg(&scene)));
+    }
+    let mut scene = DiagramScene::default();
+    scene
+        .elements
+        .push(SceneElement::new("a", 20.0, 20.0, class("Node")));
+    let mut c = SceneConnector::new(ConnectorKind::Association, "a", "a");
+    c.source_end.role = "+parent".into();
+    c.target_end.role = "+child".into();
+    scene.connectors.push(c);
+    failures.push(check("line-style-self-loop", &svg(&scene)));
+    assert_all(failures);
+}
+
+fn profile_scene() -> DiagramScene {
+    let mut scene = DiagramScene {
+        name: "Profiles".into(),
+        kind: Some("class".into()),
+        ..DiagramScene::default()
+    };
+    scene.options.frame = true;
+    let mut order = class("Order");
+    order.compartments = vec![
+        features(
+            CompartmentKind::Attributes,
+            &[
+                (Some(Visibility::Private), "number: int"),
+                (Some(Visibility::Private), "total: Money"),
+            ],
+        ),
+        features(
+            CompartmentKind::Operations,
+            &[(Some(Visibility::Public), "close(): void")],
+        ),
+    ];
+    scene
+        .elements
+        .push(SceneElement::new("order", 20.0, 40.0, order));
+    scene
+        .elements
+        .push(SceneElement::new("line", 280.0, 40.0, class("OrderLine")));
+    scene.elements.push(SceneElement::new(
+        "pkg",
+        20.0,
+        200.0,
+        sample(ElementKind::Package),
+    ));
+    scene.elements.push(
+        SceneElement::new("note", 280.0, 200.0, sample(ElementKind::Note)).sized(140.0, 60.0),
+    );
+    let mut comp = SceneConnector::new(ConnectorKind::Composition, "line", "order");
+    comp.source_end.multiplicity = "1..*".into();
+    comp.target_end.multiplicity = "1".into();
+    scene.connectors.push(comp);
+    scene
+        .connectors
+        .push(SceneConnector::new(ConnectorKind::NoteLink, "note", "line"));
+    scene
+}
+
+/// FR-VIS-076, FR-VIS-093: the same model under each visual profile.
+#[test]
+fn every_profile() {
+    let r = renderer();
+    let scene = profile_scene();
+    let mut failures = Vec::new();
+    for profile in ProfileId::ALL {
+        let list = r.render(&scene, Some(profile)).expect("renders");
+        let svg = to_svg(&list, &SvgOptions::default());
+        failures.push(check(
+            &format!("profile-{}", profile.code().to_ascii_lowercase()),
+            &svg,
+        ));
+    }
+    let list = r
+        .render(&scene, Some(ProfileId::GroupStyle))
+        .expect("renders");
+    let outlines = to_svg(
+        &list,
+        &SvgOptions {
+            text: SvgText::Outlines,
+        },
+    );
+    failures.push(check("profile-vp-b-outlines", &outlines));
+    assert_all(failures);
+}

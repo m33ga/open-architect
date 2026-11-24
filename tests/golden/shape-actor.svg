@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="59" height="90" viewBox="0 0 59 90">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="23.5" y1="6.5" x2="35.5" y2="6.5">
+      <stop offset="0" stop-color="#FDFAF7"/>
+      <stop offset="1" stop-color="#F6EADE"/>
+    </linearGradient>
+  </defs>
+  <rect width="59" height="90" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M38.5 15.5 C38.5 18.814 35.814 21.5 32.5 21.5 C29.186 21.5 26.5 18.814 26.5 15.5 C26.5 12.186 29.186 9.5 32.5 9.5 C35.814 9.5 38.5 12.186 38.5 15.5 Z" fill="#D1D1D1"/>
+    <path d="M35.5 12.5 C35.5 15.814 32.814 18.5 29.5 18.5 C26.186 18.5 23.5 15.814 23.5 12.5 C23.5 9.186 26.186 6.5 29.5 6.5 C32.814 6.5 35.5 9.186 35.5 12.5 Z" fill="url(#lg0)"/>
+    <path d="M35.5 12.5 C35.5 15.814 32.814 18.5 29.5 18.5 C26.186 18.5 23.5 15.814 23.5 12.5 C23.5 9.186 26.186 6.5 29.5 6.5 C32.814 6.5 35.5 9.186 35.5 12.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M29.5 18.5 L29.5 42.5 M14.5 26.5 L43.5 26.5 M14.5 65.5 L29.5 42.5 L43.5 65.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="6" y="80" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Customer</text>
+  </g>
+</svg>

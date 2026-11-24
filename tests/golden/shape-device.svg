@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="105" height="107" viewBox="0 0 105 107">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="14" x2="88" y2="14">
+      <stop offset="0" stop-color="#FDFAF7"/>
+      <stop offset="1" stop-color="#F6EADE"/>
+    </linearGradient>
+    <clipPath id="clip0"><path d="M6 14 L88 14 L88 98 L6 98 Z"/></clipPath>
+  </defs>
+  <rect width="105" height="107" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M9 17 L17 9 L99 9 L99 93 L91 101 L9 101 Z" fill="#D1D1D1"/>
+    <path d="M6 14 L88 14 L88 98 L6 98 Z" fill="url(#lg0)"/>
+    <path d="M6 14 L14 6 L96 6 L88 14 Z" fill="#F3EBE4"/>
+    <path d="M6.5 14.5 L14.5 6.5 L96.5 6.5 L88.5 14.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M88 14 L96 6 L96 90 L88 98 Z" fill="#E6DFD8"/>
+    <path d="M88.5 14.5 L96.5 6.5 L96.5 90.5 L88.5 98.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <g clip-path="url(#clip0)">
+      <text x="26" y="33" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">«device»</text>
+      <text x="31" y="48" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Server</text>
+      <path d="M6 60.5 L88 60.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="37" y="75" font-family="Calibri" font-size="12" font-style="italic" fill="#595959" xml:space="preserve">tags</text>
+      <text x="12" y="90" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">os = Linux</text>
+    </g>
+    <path d="M6.5 14.5 L87.5 14.5 L87.5 97.5 L6.5 97.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>

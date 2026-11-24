@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="145" height="87" viewBox="0 0 145 87">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="136" y2="6">
+      <stop offset="0" stop-color="#FDFAF7"/>
+      <stop offset="1" stop-color="#F6EADE"/>
+    </linearGradient>
+  </defs>
+  <rect width="145" height="87" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M139 45 C139 64.882 109.899 81 74 81 C38.101 81 9 64.882 9 45 C9 25.118 38.101 9 74 9 C109.899 9 139 25.118 139 45 Z" fill="#D1D1D1"/>
+    <path d="M136 42 C136 61.882 106.899 78 71 78 C35.101 78 6 61.882 6 42 C6 22.118 35.101 6 71 6 C106.899 6 136 22.118 136 42 Z" fill="url(#lg0)"/>
+    <text x="43" y="29" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Place Order</text>
+    <path d="M7.241 35.5 L134.759 35.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="31" y="48" font-family="Calibri" font-size="12" font-style="italic" fill="#595959" xml:space="preserve">extension points</text>
+    <text x="50" y="63" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">payment</text>
+    <path d="M135.5 42 C135.5 61.606 106.622 77.5 71 77.5 C35.378 77.5 6.5 61.606 6.5 42 C6.5 22.394 35.378 6.5 71 6.5 C106.622 6.5 135.5 22.394 135.5 42 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>

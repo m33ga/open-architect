@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="342" height="262" viewBox="0 0 342 262">
+  <defs>
+    <clipPath id="clip0"><path d="M10 6 L92 6 C94.209 6 96 7.791 96 10 L96 72 C96 74.209 94.209 76 92 76 L10 76 C7.791 76 6 74.209 6 72 L6 10 C6 7.791 7.791 6 10 6 Z"/></clipPath>
+    <clipPath id="clip1"><path d="M250 186 L332 186 C334.209 186 336 187.791 336 190 L336 252 C336 254.209 334.209 256 332 256 L250 256 C247.791 256 246 254.209 246 252 L246 190 C246 187.791 247.791 186 250 186 Z"/></clipPath>
+  </defs>
+  <rect width="342" height="262" fill="#FFFFFF"/>
+  <g id="a">
+    <path d="M10 6 L92 6 C94.209 6 96 7.791 96 10 L96 72 C96 74.209 94.209 76 92 76 L10 76 C7.791 76 6 74.209 6 72 L6 10 C6 7.791 7.791 6 10 6 Z" fill="#FDFAF7"/>
+    <g clip-path="url(#clip0)">
+      <text x="39" y="25" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Child</text>
+      <path d="M6 37.5 L96 37.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M6 47.5 L96 47.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    </g>
+    <path d="M10.5 6.5 L91.5 6.5 C93.709 6.5 95.5 8.291 95.5 10.5 L95.5 71.5 C95.5 73.709 93.709 75.5 91.5 75.5 L10.5 75.5 C8.291 75.5 6.5 73.709 6.5 71.5 L6.5 10.5 C6.5 8.291 8.291 6.5 10.5 6.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="b">
+    <path d="M250 186 L332 186 C334.209 186 336 187.791 336 190 L336 252 C336 254.209 334.209 256 332 256 L250 256 C247.791 256 246 254.209 246 252 L246 190 C246 187.791 247.791 186 250 186 Z" fill="#FDFAF7"/>
+    <g clip-path="url(#clip1)">
+      <text x="275" y="205" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Parent</text>
+      <path d="M246 217.5 L336 217.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M246 227.5 L336 227.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    </g>
+    <path d="M250.5 186.5 L331.5 186.5 C333.709 186.5 335.5 188.291 335.5 190.5 L335.5 251.5 C335.5 253.709 333.709 255.5 331.5 255.5 L250.5 255.5 C248.291 255.5 246.5 253.709 246.5 251.5 L246.5 190.5 C246.5 188.291 248.291 186.5 250.5 186.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-0">
+    <path d="M96 41 L156 41 C161.523 41 166 45.477 166 51 L166 126 C166 131.523 170.477 136 176 136 L281 136 C286.523 136 291 140.477 291 146 L291 186" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M291 186 L284 171 L298 171 Z" fill="#FFFFFF"/>
+    <path d="M291 186 L284 171 L298 171 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="117" y="128" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">orthogonal_rounded</text>
+  </g>
+</svg>
