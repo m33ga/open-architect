@@ -184,7 +184,14 @@ impl ConnectorTypeDef {
                 }
             }
             ConnectorKind::Aggregation | ConnectorKind::Composition => {
-                if direction == Direction::SourceToTarget {
+                // The diamond sits at the whole (target) end, so a
+                // direction toward the target adds nothing there; only
+                // navigation toward the part draws an arrowhead at the
+                // source (Table VIS-T5, `d-compose.png`).
+                if matches!(
+                    direction,
+                    Direction::TargetToSource | Direction::BiDirectional
+                ) {
                     source = EndMarker::OpenArrow;
                 }
                 if options.aggregations_reversed {
@@ -383,6 +390,21 @@ mod tests {
         assert_eq!(
             def.end_markers(Direction::Unspecified, nav, &o),
             (EndMarker::Cross, EndMarker::OpenArrow)
+        );
+    }
+
+    #[test]
+    fn aggregation_direction_toward_the_whole_draws_only_the_diamond() {
+        let def = ConnectorTypeDef::of(ConnectorKind::Composition);
+        let o = ConnectorOptions::default();
+        let none = (Navigability::Unspecified, Navigability::Unspecified);
+        assert_eq!(
+            def.end_markers(Direction::SourceToTarget, none, &o),
+            (EndMarker::None, EndMarker::FilledDiamond)
+        );
+        assert_eq!(
+            def.end_markers(Direction::TargetToSource, none, &o),
+            (EndMarker::OpenArrow, EndMarker::FilledDiamond)
         );
     }
 
