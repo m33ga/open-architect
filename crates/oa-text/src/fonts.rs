@@ -4,6 +4,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use oa_geom::{Affine, Path, Point};
+use skrifa::raw::types::NameId;
+use skrifa::raw::{FontRef, TableProvider};
+use skrifa::{DrawMemory, PathSink};
 
 use crate::TextStyle;
 use crate::bundled::{BUNDLED_FONTS, substitute};
@@ -57,6 +60,18 @@ pub struct Font {
     underline_position: f64,
     underline_thickness: f64,
     outlines: Mutex<HashMap<u16, Path>>,
+    model: ModelFont,
+    scaler: skrifa::ScalerFont,
+}
+
+/// The parsed font shared by the shaper and the outline scaler.
+#[derive(Clone)]
+struct ModelFont(harfrust::Font);
+
+impl std::fmt::Debug for ModelFont {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ModelFont")
+    }
 }
 
 impl Font {
@@ -71,36 +86,59 @@ impl Font {
             FontData::Static(b) => *b,
             FontData::Owned(b) => b.as_slice(),
         };
-        let face = ttf_parser::Face::parse(bytes, index).ok()?;
-        let name = |id: u16| {
-            face.names()
-                .into_iter()
-                .filter(|n| n.name_id == id && n.is_unicode())
-                .find_map(|n| n.to_string())
+        let face = FontRef::from_index(bytes, index).ok()?;
+        let name = |id: NameId| {
+            let table = face.name().ok()?;
+            table
+                .name_record()
+                .iter()
+                .filter(|r| r.name_id() == id && r.is_unicode())
+                .find_map(|r| {
+                    r.string(table.string_data())
+                        .ok()
+                        .map(|s| s.chars().collect::<String>())
+                })
         };
-        let family = name(ttf_parser::name_id::TYPOGRAPHIC_FAMILY)
-            .or_else(|| name(ttf_parser::name_id::FAMILY))
+        let family = name(NameId::TYPOGRAPHIC_FAMILY_NAME)
+            .or_else(|| name(NameId::FAMILY_NAME))
             .unwrap_or_default();
         let postscript_name =
-            name(ttf_parser::name_id::POST_SCRIPT_NAME).unwrap_or_else(|| family.replace(' ', ""));
-        let units_per_em = f64::from(face.units_per_em());
-        let (win_ascent, win_descent) = face.tables().os2.map_or_else(
-            || (f64::from(face.ascender()), -f64::from(face.descender())),
-            |os2| {
-                (
-                    f64::from(os2.windows_ascender()),
-                    f64::from(os2.windows_descender()).abs(),
-                )
-            },
-        );
-        let (underline_position, underline_thickness) = face
-            .underline_metrics()
-            .map_or((-units_per_em * 0.1, units_per_em * 0.05), |m| {
-                (f64::from(m.position), f64::from(m.thickness))
-            });
+            name(NameId::POSTSCRIPT_NAME).unwrap_or_else(|| family.replace(' ', ""));
+        let units_per_em = f64::from(face.head().ok()?.units_per_em());
+        let (win_ascent, win_descent) = if let Ok(os2) = face.os2() {
+            (
+                f64::from(os2.us_win_ascent()),
+                f64::from(os2.us_win_descent()),
+            )
+        } else {
+            let hhea = face.hhea().ok()?;
+            (
+                f64::from(hhea.ascender().to_i16()),
+                -f64::from(hhea.descender().to_i16()),
+            )
+        };
+        let (underline_position, underline_thickness) =
+            face.post()
+                .map_or((-units_per_em * 0.1, units_per_em * 0.05), |post| {
+                    (
+                        f64::from(post.underline_position().to_i16()),
+                        f64::from(post.underline_thickness().to_i16()),
+                    )
+                });
+        let blob: harfrust::font::Blob = match &data {
+            FontData::Static(b) => (*b).into(),
+            FontData::Owned(b) => {
+                let shared: Arc<dyn AsRef<[u8]> + Send + Sync> = b.clone();
+                shared.into()
+            }
+        };
+        let model = harfrust::Font::new(blob, index)?;
+        let scaler = skrifa::ScalerFont::unhinted(model.clone(), None);
         Some(Self {
             data,
             index,
+            model: ModelFont(model),
+            scaler,
             family,
             postscript_name,
             source,
@@ -171,8 +209,15 @@ impl Font {
         self.units_per_em
     }
 
-    pub(crate) fn face(&self) -> Option<ttf_parser::Face<'_>> {
-        ttf_parser::Face::parse(self.bytes(), self.index).ok()
+    /// The font as the shaper and scaler see it.
+    pub(crate) fn model(&self) -> &harfrust::Font {
+        &self.model.0
+    }
+
+    /// The glyph mapped to a character, if any.
+    pub fn glyph_for(&self, c: char) -> Option<u16> {
+        let gid = self.model().charmap().map_unicode(u32::from(c))?;
+        u16::try_from(gid.to_u32()).ok()
     }
 
     /// Line metrics at the em size `size_px`, rounded like GDI: the line
@@ -203,8 +248,11 @@ impl Font {
             path: Path::new(),
             scale: 1.0 / self.units_per_em,
         };
-        if let Some(face) = self.face() {
-            face.outline_glyph(ttf_parser::GlyphId(glyph), &mut builder);
+        if let Some(outline) = self.scaler.outline(skrifa::GlyphId::new(u32::from(glyph))) {
+            // A glyph that fails to draw is left empty rather than partial.
+            if outline.draw(DrawMemory::Scratch, &mut builder).is_err() {
+                builder.path = Path::new();
+            }
         }
         let mut path = builder.path;
         if self.synthetic_italic {
@@ -226,7 +274,7 @@ impl OutlineBuilder {
     }
 }
 
-impl ttf_parser::OutlineBuilder for OutlineBuilder {
+impl PathSink for OutlineBuilder {
     fn move_to(&mut self, x: f32, y: f32) {
         let p = self.pt(x, y);
         self.path.move_to(p);
@@ -283,7 +331,12 @@ impl FontDb {
     }
 
     /// Resolves the face for a style: the installed family when present,
-    /// otherwise the bundled substitute. Never fails.
+    /// otherwise the bundled substitute.
+    ///
+    /// # Panics
+    ///
+    /// Only if the compiled-in Carlito font could not be parsed, which the
+    /// tests rule out.
     pub fn font(&self, style: &TextStyle) -> Arc<Font> {
         let key = (style.family.to_ascii_lowercase(), style.bold, style.italic);
         let mut cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
@@ -294,7 +347,10 @@ impl FontDb {
             .installed_font(style)
             .or_else(|| bundled_font(&style.family, style.bold, style.italic))
             .or_else(|| bundled_font("Carlito", false, false))
-            .map_or_else(|| Arc::new(empty_font()), Arc::new);
+            .map(Arc::new)
+            // The bundled Carlito face is compiled in and checked by the
+            // tests, so this fallback always exists.
+            .expect("the bundled Carlito font parses");
         cache.insert(key, Arc::clone(&font));
         font
     }
@@ -369,26 +425,6 @@ fn bundled_font(family: &str, bold: bool, italic: bool) -> Option<Font> {
     )
 }
 
-/// A placeholder used only if the bundled data were unreadable, which the
-/// tests rule out; it measures every string as empty.
-fn empty_font() -> Font {
-    Font {
-        data: FontData::Static(&[]),
-        index: 0,
-        family: String::new(),
-        postscript_name: String::from("empty"),
-        source: FontSource::Bundled,
-        synthetic_italic: false,
-        synthetic_bold: false,
-        units_per_em: 1000.0,
-        win_ascent: 800.0,
-        win_descent: 200.0,
-        underline_position: -100.0,
-        underline_thickness: 50.0,
-        outlines: Mutex::new(HashMap::new()),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::{FontDb, FontSource};
@@ -425,13 +461,12 @@ mod tests {
     fn glyph_outline_is_in_em_units() {
         let db = FontDb::bundled();
         let font = db.font(&TextStyle::default());
-        let face = font.face().unwrap();
-        let gid = face.glyph_index('H').unwrap();
-        let bounds = font.glyph_outline(gid.0).bounds().unwrap();
+        let gid = font.glyph_for('H').unwrap();
+        let bounds = font.glyph_outline(gid).bounds().unwrap();
         // Cap height of Carlito is about 0.63 em, above the baseline.
         assert!(bounds.top() < -0.5 && bounds.top() > -0.8, "{bounds:?}");
         assert!(bounds.bottom().abs() < 0.01);
-        let space = face.glyph_index(' ').unwrap();
-        assert!(font.glyph_outline(space.0).is_empty());
+        let space = font.glyph_for(' ').unwrap();
+        assert!(font.glyph_outline(space).is_empty());
     }
 }

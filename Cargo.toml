@@ -38,9 +38,9 @@ ts-rs = "12.0.1"
 fontdb = { version = "0.24.0", default-features = false, features = ["fs", "memmap"] }
 png = "0.18.1"
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
-rustybuzz = "0.20.1"
+harfrust = "0.16.1"
 tiny-skia = { version = "0.12.0", default-features = false, features = ["std", "simd"] }
-ttf-parser = "0.25.1"
+skrifa = "0.50.0"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

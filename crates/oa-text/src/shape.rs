@@ -57,8 +57,8 @@ impl TextSpan {
 }
 
 /// Features disabled to match GDI text output: no kerning, no ligatures.
-fn gdi_features() -> [rustybuzz::Feature; 3] {
-    let off = |tag: &[u8; 4]| rustybuzz::Feature::new(ttf_parser::Tag::from_bytes(tag), 0, ..);
+fn gdi_features() -> [harfrust::Feature; 3] {
+    let off = |tag: &[u8; 4]| harfrust::Feature::new(harfrust::Tag::new(tag), 0, ..);
     [off(b"kern"), off(b"liga"), off(b"clig")]
 }
 
@@ -71,11 +71,14 @@ impl FontDb {
         let metrics = font.line_metrics(size);
         let mut glyphs = Vec::new();
         let mut pen = 0.0;
-        if let Some(face) = rustybuzz::Face::from_slice(font.bytes(), font.index()) {
+        let shaper = harfrust::ShaperFont::new(font.model());
+        let mut output = harfrust::Buffer::new();
+        output.push_str(text);
+        output.guess_segment_properties();
+        let features = gdi_features();
+        let options = harfrust::ShapeOptions::new().features(&features);
+        if harfrust::shape(&shaper, &mut output, options).is_ok() {
             let scale = size / font.units_per_em();
-            let mut buffer = rustybuzz::UnicodeBuffer::new();
-            buffer.push_str(text);
-            let output = rustybuzz::shape(&face, &gdi_features(), buffer);
             let bold_extra = if font.synthetic_bold() { 1.0 } else { 0.0 };
             for (info, pos) in output.glyph_infos().iter().zip(output.glyph_positions()) {
                 // GDI places glyphs on whole pixels with integer advances.

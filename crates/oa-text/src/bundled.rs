@@ -86,7 +86,7 @@ mod tests {
     fn every_bundled_font_parses() {
         for font in BUNDLED_FONTS {
             assert!(
-                ttf_parser::Face::parse(font.data, 0).is_ok(),
+                skrifa::raw::FontRef::from_index(font.data, 0).is_ok(),
                 "{} does not parse",
                 font.file
             );

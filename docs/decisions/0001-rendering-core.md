@@ -6,9 +6,10 @@ Status: accepted. Extends D-05, D-06, D-07 and D-08.
 
 The renderer draws routed connectors, so it needs `oa-layout`. Both crates were on layer 3, where same-layer dependencies are not allowed. Routing works on plain geometry (D-08) and needs nothing from the notation or the renderer, so `oa-layout` moves to layer 2 next to `oa-notation`, and `oa-render` (layer 3) depends on it. `oa-notation` no longer depends on `oa-model`: shapes draw plain element content, and `oa-app` maps repository data into the renderer's scene type.
 
-## Text: rustybuzz, fontdb and GDI compatible metrics
+## Text: harfrust, skrifa, fontdb and GDI compatible metrics
 
-- Shaping uses `rustybuzz` (as D-06 names), not `cosmic-text`. `cosmic-text` brings its own line breaking, font fallback and layout, which would have to be worked around to reproduce the baseline's GDI text; with `rustybuzz` the line layout stays in our code.
+- Shaping uses `harfrust`, not `cosmic-text`. `cosmic-text` brings its own line breaking, font fallback and layout, which would have to be worked around to reproduce the baseline's GDI text; with a plain shaper the line layout stays in our code.
+- D-06 names `rustybuzz`. Its maintainer has declared it unmaintained (RUSTSEC-2026-0206) and the same holds for `ttf-parser` (RUSTSEC-2026-0192), so `cargo deny` rejects them as direct dependencies. `harfrust` is the HarfBuzz project's maintained port with the same algorithm; font tables, metrics and glyph outlines come from `read-fonts` and `skrifa` (Google Fonts "fontations"), which share one parsed font with `harfrust`. `fontdb` is only used to find installed fonts.
 - Kerning and ligatures are disabled and every glyph advance is rounded to whole pixels, which is how GDI `TextOut` positions glyphs.
 - Line height is the font's Windows ascent plus descent at the em size, rounded up (Calibri 9 pt gives the 15 px pitch of FR-VIS-138).
 - Fonts resolve in the D-06 order: the installed original, then a bundled substitute. Tests use `FontDb::bundled()` so they never see the machine's fonts. Bundled: Carlito (Calibri, metric compatible, OFL), Selawik (Segoe UI, metric compatible, OFL), DejaVu Sans Condensed (closest permissive design to Tahoma; no openly licensed metric compatible Tahoma exists). Licences are in `THIRD_PARTY_LICENSES.md`.

@@ -10,7 +10,9 @@
 //!   closest open substitute for Tahoma). Tests use [`FontDb::bundled`], which
 //!   never looks at the fonts installed on the machine, so results are
 //!   deterministic across platforms.
-//! - Shaping uses `rustybuzz` with kerning and ligatures disabled and glyph
+//! - Shaping uses `harfrust` (the maintained `HarfBuzz` port that succeeds
+//!   `rustybuzz`, see `docs/decisions/0001-rendering-core.md`) with kerning
+//!   and ligatures disabled and glyph
 //!   advances rounded to whole pixels, which is how the GDI text output of the
 //!   baseline positions glyphs.
 //! - Line metrics follow the GDI rules: the line height is the Windows ascent
