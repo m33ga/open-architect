@@ -19,7 +19,7 @@ This specification defines what Open Architect must do. The functional baseline 
 | [11 Application shell and user interface](11-user-interface.md) | UI | 1,631 | 897 | 102 | 321 | 230 | 81 |
 | [12 MCP integration](12-mcp-integration.md) | MCP | 78 | 52 | 17 | 3 | 4 | 2 |
 | [13 Non-functional requirements and distribution](13-non-functional.md) | NFR | 58 | 45 | 12 | 0 | 1 | 0 |
-| **Total** | | **7,418** | **2,159** | **2,501** | **1,490** | **832** | **436** |
+| **Total** | | **7,418** | **2,159** | **2,501** | **1,493** | **832** | **433** |
 
 ## How to read the markers
 
