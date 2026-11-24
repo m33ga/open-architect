@@ -70,11 +70,12 @@ fn check(
     }
     if x.options.strict_syntax {
         x.notation
+            .metamodel()
             .check_connection(
-                connector_type,
+                connector_type.as_str(),
                 stereotype,
-                &source.element_type,
-                &target.element_type,
+                source.element_type.as_str(),
+                target.element_type.as_str(),
             )
             .map_err(AppError::Invalid)?;
     }

@@ -17,9 +17,9 @@ use oa_repo::{ModelRead, ModelWrite};
 
 use crate::command::Command;
 use crate::error::{AppError, AppResult};
-use crate::notation::Notation;
 use crate::refs::Resolver;
 use crate::session::SessionOptions;
+use oa_notation::NotationRegistry;
 
 /// An item created by a command.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -37,7 +37,7 @@ pub struct CreatedItem {
 /// Execution context of one batch.
 pub(crate) struct Exec<'a> {
     pub(crate) w: &'a mut dyn ModelWrite,
-    pub(crate) notation: &'a dyn Notation,
+    pub(crate) notation: &'a NotationRegistry,
     pub(crate) options: &'a SessionOptions,
     pub(crate) aliases: &'a mut HashMap<String, Guid>,
     pub(crate) created: &'a mut Vec<CreatedItem>,

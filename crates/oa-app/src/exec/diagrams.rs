@@ -136,7 +136,10 @@ fn place(x: &mut Exec<'_>, diagram: &Diagram, placement: &Placement) -> AppResul
             element.name, diagram.name
         )));
     }
-    let (default_width, default_height) = x.notation.default_size(&element.element_type);
+    // Table VIS-T4 sizes are whole pixels.
+    let size = x.notation.type_default_size(element.element_type.as_str());
+    #[expect(clippy::cast_possible_truncation, reason = "whole pixel sizes")]
+    let (default_width, default_height) = (size.width.round() as i64, size.height.round() as i64);
     let width = placement.width.unwrap_or(default_width).max(1);
     let height = placement.height.unwrap_or(default_height).max(1);
     let (left, top) = if let (Some(left), Some(top)) = (placement.x, placement.y) {

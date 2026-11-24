@@ -4,10 +4,12 @@
 use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use serde::Serialize;
 
 use oa_model::Guid;
+use oa_notation::NotationRegistry;
 use oa_repo::{
     IntegrityReport, ModelChange, ModelRead, ModelWrite, OpenMode, Repository, SqliteRepository,
 };
@@ -17,7 +19,6 @@ use crate::error::{AppError, AppResult};
 use crate::events::{ChangeEvent, Origin, Subscriber, SubscriptionId};
 use crate::exec::{CreatedItem, Exec};
 use crate::history::{DEFAULT_HISTORY_LIMIT, History, Step};
-use crate::notation::{Notation, UmlNotation};
 use crate::query::Queries;
 
 /// Behaviour switches of a session.
@@ -58,7 +59,7 @@ pub struct Outcome {
 /// A session over one repository.
 pub struct Session {
     repo: Box<dyn Repository>,
-    notation: Box<dyn Notation>,
+    notation: Arc<NotationRegistry>,
     options: SessionOptions,
     history: History,
     subscribers: Vec<(SubscriptionId, Subscriber)>,
@@ -76,11 +77,12 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 impl Session {
     /// A session over `repo` with the built-in UML notation.
     pub fn new(repo: Box<dyn Repository>) -> Self {
-        Self::with_notation(repo, Box::new(UmlNotation))
+        Self::with_notation(repo, Arc::new(NotationRegistry::builtin()))
     }
 
-    /// A session over `repo` validating against `notation`.
-    pub fn with_notation(repo: Box<dyn Repository>, notation: Box<dyn Notation>) -> Self {
+    /// A session over `repo` validating against the metamodel of
+    /// `notation` (decision D-07).
+    pub fn with_notation(repo: Box<dyn Repository>, notation: Arc<NotationRegistry>) -> Self {
         let options = SessionOptions::default();
         Self {
             repo,
@@ -130,9 +132,10 @@ impl Session {
         self.options = options;
     }
 
-    /// The notation commands are validated against.
-    pub fn notation(&self) -> &dyn Notation {
-        &*self.notation
+    /// The notation registry commands are validated against and diagrams
+    /// are projected with.
+    pub fn notation(&self) -> &NotationRegistry {
+        &self.notation
     }
 
     /// Read access to the model.
@@ -186,7 +189,7 @@ impl Session {
             repo.transact(&mut |w| {
                 let mut exec = Exec {
                     w,
-                    notation: &**notation,
+                    notation,
                     options,
                     aliases: &mut aliases,
                     created: &mut created,

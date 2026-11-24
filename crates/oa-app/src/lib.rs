@@ -14,9 +14,9 @@
 //! - [`Queries`]: typed reads for the front ends (project information, the
 //!   package tree, element, connector and diagram details, search and
 //!   relationships).
-//! - [`Notation`]: the language rules commands are validated against, with the
-//!   built-in [`UmlNotation`]; the metamodel registry of `oa-notation` takes
-//!   its place later (decision D-07).
+//! - Validation reads the language rules from the metamodel of the
+//!   `oa-notation` registry (decision D-07, docs/decisions/0003), the same
+//!   registry the renderer draws with.
 //! - [`AppInfo`]: the product identity every front end reports.
 //!
 //! Layering: depends on `oa-render`, `oa-layout`, `oa-notation`, `oa-repo`,
@@ -27,7 +27,6 @@
 // them, so the layering check always sees the intended graph.
 use oa_geom as _;
 use oa_layout as _;
-use oa_notation as _;
 use oa_render as _;
 
 mod command;
@@ -35,7 +34,6 @@ mod error;
 mod events;
 mod exec;
 mod history;
-mod notation;
 mod query;
 mod refs;
 mod session;
@@ -49,7 +47,6 @@ pub use error::{AppError, AppResult};
 pub use events::{ChangeEvent, Origin, SubscriptionId};
 pub use exec::CreatedItem;
 pub use history::DEFAULT_HISTORY_LIMIT;
-pub use notation::{ElementKind, Notation, UmlNotation};
 pub use oa_repo::{IntegrityReport, OpenMode, SearchKind, SearchQuery};
 pub use query::{
     AttributeDetails, ConnectorDetails, ConstraintDetails, Details, DiagramDetails, ElementDetails,
@@ -89,6 +86,38 @@ mod tests {
     fn current_reports_product_name() {
         assert_eq!(AppInfo::current().name, PRODUCT_NAME);
         assert_eq!(PRODUCT_NAME, "Open Architect");
+    }
+
+    /// The repository vocabularies and the notation registry name the same
+    /// types (decision D-07): every type `oa-model` knows has a metamodel
+    /// entry, and every metamodel entry is a type `oa-model` knows.
+    #[test]
+    fn metamodel_covers_the_model_vocabularies() {
+        use oa_model::{ConnectorType, DiagramType, ElementType};
+        let registry = oa_notation::NotationRegistry::builtin();
+        let m = registry.metamodel();
+        for t in ElementType::KNOWN {
+            assert!(m.element_type(t.as_str()).is_some(), "element type {t}");
+        }
+        for t in m.element_types() {
+            assert!(!ElementType::parse(&t.name).is_other(), "{}", t.name);
+        }
+        for t in ConnectorType::KNOWN {
+            assert!(m.connector_type(t.as_str()).is_some(), "connector type {t}");
+        }
+        for t in m.connector_types() {
+            assert!(!ConnectorType::parse(&t.name).is_other(), "{}", t.name);
+        }
+        for t in DiagramType::KNOWN {
+            assert!(m.diagram_type(t.as_str()).is_some(), "diagram type {t}");
+        }
+        for rule in m.connection_rules() {
+            assert!(
+                !ConnectorType::parse(&rule.connector_type).is_other(),
+                "{}",
+                rule.connector_type
+            );
+        }
     }
 
     #[test]

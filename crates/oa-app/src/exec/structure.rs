@@ -234,7 +234,8 @@ fn create_element(
         Owner::Element(parent) => {
             if !x
                 .notation
-                .can_nest(&parent.element_type, &spec.element_type)
+                .metamodel()
+                .can_nest(parent.element_type.as_str(), spec.element_type.as_str())
             {
                 return Err(AppError::invalid(format!(
                     "a {} cannot be nested in a {} ({})",
@@ -244,7 +245,10 @@ fn create_element(
             element.parent = Some(parent.id);
         }
         Owner::Package(_) => {
-            if x.notation.needs_owner(&spec.element_type) {
+            if x.notation
+                .metamodel()
+                .needs_owner(spec.element_type.as_str())
+            {
                 return Err(AppError::invalid(format!(
                     "a {} must be owned by an element, not placed directly in a package",
                     spec.element_type
@@ -331,7 +335,7 @@ fn move_element(x: &mut Exec<'_>, element: &Ref, owner: &Ref) -> AppResult<()> {
     }
     match x.resolver().owner(owner)? {
         Owner::Package(p) => {
-            if x.notation.needs_owner(&e.element_type) {
+            if x.notation.metamodel().needs_owner(e.element_type.as_str()) {
                 return Err(AppError::invalid(format!(
                     "a {} must stay owned by an element",
                     e.element_type
@@ -347,7 +351,11 @@ fn move_element(x: &mut Exec<'_>, element: &Ref, owner: &Ref) -> AppResult<()> {
                     e.name
                 )));
             }
-            if !x.notation.can_nest(&parent.element_type, &e.element_type) {
+            if !x
+                .notation
+                .metamodel()
+                .can_nest(parent.element_type.as_str(), e.element_type.as_str())
+            {
                 return Err(AppError::invalid(format!(
                     "a {} cannot be nested in a {}",
                     e.element_type, parent.element_type
