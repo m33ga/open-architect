@@ -20,7 +20,7 @@ Group requirements into numbered sections by feature. Each section starts with o
 | ID | Requirement | Acceptance | Phase |
 |----|-------------|------------|-------|
 
-- **ID**: `FR-<AREA>-<NNN>`, three digit number, unique and never reused. Number in steps of 1 within the chapter. `<AREA>` is the chapter's area code.
+- **ID**: `FR-<AREA>-<NNN>`, three digit number, unique and never reused. Number in steps of 1 within the chapter. `<AREA>` is the chapter's area code. A chapter with more than 999 requirements continues with four digits (`FR-LANG-1000`). Non-functional requirements use `NFR-<NNN>` and product constraints use `CON-<NNN>`.
 - **Requirement**: one testable statement using "shall". One behaviour per row. Name concrete values (types, options, defaults, limits, keyboard shortcuts) instead of saying "as in EA".
 - **Acceptance**: how a tester verifies it, concretely.
 - **Phase**: delivery phase, one of:
