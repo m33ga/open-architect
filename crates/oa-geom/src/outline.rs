@@ -63,9 +63,13 @@ impl Outline {
                 .collect(),
             Self::RoundedRect { .. } | Self::Polygon(_) => {
                 let mut hits = Vec::new();
-                for (points, _) in self.to_path().flatten(0.05) {
-                    for w in points.windows(2) {
-                        if let Some(p) = segment_intersection(a, b, w[0], w[1]) {
+                for (points, closed) in self.to_path().flatten(0.05) {
+                    let closing = closed
+                        .then(|| Some((*points.last()?, *points.first()?)))
+                        .flatten();
+                    let edges = points.windows(2).map(|w| (w[0], w[1])).chain(closing);
+                    for (e1, e2) in edges {
+                        if let Some(p) = segment_intersection(a, b, e1, e2) {
                             hits.push(p);
                         }
                     }
@@ -163,6 +167,19 @@ mod tests {
         let o = Outline::Ellipse(Rect::new(-10.0, -10.0, 20.0, 20.0));
         let p = o.boundary_toward(Point::ORIGIN, Point::new(100.0, 100.0));
         assert!((p.length() - 10.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn polygon_closing_edge_is_hit() {
+        // The left edge is the edge that closes the polygon.
+        let o = Outline::Polygon(vec![
+            Point::new(0.0, 0.0),
+            Point::new(10.0, 0.0),
+            Point::new(10.0, 10.0),
+            Point::new(0.0, 10.0),
+        ]);
+        let p = o.boundary_toward(Point::new(5.0, 5.0), Point::new(-100.0, 5.0));
+        assert!(p.distance_to(Point::new(0.0, 5.0)) < 1e-9, "{p:?}");
     }
 
     #[test]
