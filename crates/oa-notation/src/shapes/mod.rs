@@ -424,14 +424,16 @@ pub(crate) fn namespace_prefix_kind(kind: ElementKind) -> bool {
 const FROM_LABEL_GAP: f64 = 6.0;
 
 /// The `(from Namespace)` label under an element (FR-VIS-142 to
-/// FR-VIS-144): italic, centred, in the element text colour.
+/// FR-VIS-144): italic, centred, in the element text colour. Every element
+/// with a namespace gets it, except that "Show Namespace" turns it into a
+/// `Namespace::` name prefix for the kinds that take one.
 pub(crate) fn from_label(
     ctx: &ShapeContext<'_>,
     el: &ElementContent,
     rect: Rect,
 ) -> Option<DrawOp> {
     let ns = el.namespace.as_ref()?;
-    if namespace_prefix_kind(el.kind) {
+    if ctx.options.show_namespace && namespace_prefix_kind(el.kind) {
         return None;
     }
     let style = ctx.style.font.clone().with_italic(true);

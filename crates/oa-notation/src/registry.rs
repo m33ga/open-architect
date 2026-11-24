@@ -479,6 +479,36 @@ mod tests {
         )));
     }
 
+    /// FR-VIS-142, FR-VIS-144: a foreign element shows `(from Namespace)`;
+    /// with Show Namespace, Classes take a `Namespace::` prefix instead.
+    #[test]
+    fn fr_vis_144_from_label_and_namespace_prefix() {
+        let r = NotationRegistry::builtin();
+        let fonts = FontDb::bundled();
+        let p = VisualProfile::get(ProfileId::Flat);
+        let mut el = ElementContent::new(ElementKind::Class, "Order");
+        el.namespace = Some("Sales".into());
+        let texts = |o: &ShapeOptions| -> Vec<String> {
+            let c = ctx(&fonts, &p, o, ElementKind::Class);
+            r.draw(&c, &el, Rect::new(0.0, 0.0, 90.0, 70.0))
+                .into_iter()
+                .filter_map(|op| match op {
+                    DrawOp::Text { text, .. } => Some(text),
+                    _ => None,
+                })
+                .collect()
+        };
+        let plain = texts(&ShapeOptions::default());
+        assert!(plain.contains(&"(from Sales)".to_owned()), "{plain:?}");
+        assert!(plain.contains(&"Order".to_owned()));
+        let shown = texts(&ShapeOptions {
+            show_namespace: true,
+            ..ShapeOptions::default()
+        });
+        assert!(shown.contains(&"Sales::Order".to_owned()), "{shown:?}");
+        assert!(!shown.iter().any(|t| t.starts_with("(from")));
+    }
+
     #[test]
     fn fr_vis_122_element_overrides_diagram_compartment_visibility() {
         let r = NotationRegistry::builtin();
