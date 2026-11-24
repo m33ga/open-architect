@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/brand/logo-mark.svg" width="88" height="88" alt="">
+</p>
+
 # Open Architect
 
 An open source, native desktop modeling tool written in Rust, functionally compatible with Sparx Systems Enterprise Architect: the same modeling languages, the same repository concepts and the same diagram appearance, with a modernised user interface and a built-in Model Context Protocol (MCP) server so that AI assistants such as Claude can read and build models.
