@@ -13,6 +13,10 @@ tauri-build.workspace = true
 
 [dependencies]
 oa-app.workspace = true
+oa-geom.workspace = true
+oa-notation.workspace = true
+oa-render.workspace = true
+oa-text.workspace = true
 serde.workspace = true
 tauri.workspace = true
 ts-rs.workspace = true

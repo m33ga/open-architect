@@ -1,4 +1,4 @@
-// Generated from apps/desktop/src-tauri/src/lib.rs by ts-rs. Do not edit.
+// Generated from apps/desktop/src-tauri/src by ts-rs. Do not edit.
 
 export type AppInfo = {
 /**

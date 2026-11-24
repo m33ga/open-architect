@@ -7,9 +7,8 @@ fn main() {
     // Tauri build step does not watch the icon files, so a regenerated icon
     // set would otherwise leave a stale icon in the binary.
     println!("cargo:rerun-if-changed=icons");
-    tauri_build::try_build(
-        tauri_build::Attributes::new()
-            .app_manifest(tauri_build::AppManifest::new().commands(&["app_info"])),
-    )
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
+        tauri_build::AppManifest::new().commands(&["app_info", "list_diagrams", "render_diagram"]),
+    ))
     .expect("the Tauri build step succeeds");
 }
