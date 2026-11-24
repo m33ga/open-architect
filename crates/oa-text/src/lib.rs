@@ -3,20 +3,33 @@
 //! Decision D-06: Open Architect measures and shapes diagram text itself, with
 //! bundled metric compatible fonts as a fallback, so that line breaks and label
 //! sizes are identical on every platform. No operating system text API is used.
-//! The shaping and measurement code arrives with milestone M2.
+//!
+//! - [`FontDb`] resolves a requested face in the D-06 order: the installed
+//!   original font first, then a bundled metric compatible open font
+//!   (Carlito for Calibri, Selawik for Segoe UI, `DejaVu Sans Condensed` as the
+//!   closest open substitute for Tahoma). Tests use [`FontDb::bundled`], which
+//!   never looks at the fonts installed on the machine, so results are
+//!   deterministic across platforms.
+//! - Shaping uses `rustybuzz` with kerning and ligatures disabled and glyph
+//!   advances rounded to whole pixels, which is how the GDI text output of the
+//!   baseline positions glyphs.
+//! - Line metrics follow the GDI rules: the line height is the Windows ascent
+//!   plus descent of the font, rounded up to whole pixels (FR-VIS-017,
+//!   FR-VIS-138).
+//! - [`wrap`](FontDb::wrap) breaks text at word boundaries and breaks a single
+//!   word only when it does not fit on a line by itself (FR-VIS-029).
+//! - Glyph outlines are extracted as [`oa_geom::Path`]s in em units, so the
+//!   renderer can draw text without any platform text engine (D-05).
 //!
 //! Layering: depends only on `oa-geom`.
 
-// Lower layers this crate builds on (docs/architecture.md section 3). The
-// imports keep the declared dependency edges in place until real code uses
-// them, so the layering check always sees the intended graph.
-use oa_geom as _;
+mod bundled;
+mod fonts;
+mod shape;
+mod style;
+mod wrap;
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn builds_on_the_geometry_layer() {
-        let line_box = oa_geom::Rect::new(0.0, 0.0, 120.0, 14.0);
-        assert!(!line_box.size.is_empty());
-    }
-}
+pub use bundled::{BUNDLED_FONTS, BundledFont};
+pub use fonts::{Font, FontDb, FontSource, LineMetrics};
+pub use shape::{ShapedGlyph, ShapedText, TextSpan};
+pub use style::{TextStyle, pt_to_px};
