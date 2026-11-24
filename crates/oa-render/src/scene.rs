@@ -191,6 +191,14 @@ pub struct SceneConnector {
     /// User line points.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub waypoints: Vec<Point>,
+    /// Stored source attach point as an offset from the source element's
+    /// centre, y-down (FR-VIS-271); the centre when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_anchor: Option<Point>,
+    /// Stored target attach point as an offset from the target element's
+    /// centre, y-down; the centre when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_anchor: Option<Point>,
     /// Direction.
     #[serde(default, skip_serializing_if = "is_default")]
     pub direction: Direction,
@@ -215,6 +223,10 @@ pub struct SceneConnector {
     /// Label texts replacing the defaults; an empty text hides the label.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub labels: BTreeMap<LabelSlot, String>,
+    /// Offsets of moved labels from their default position, y-down
+    /// (FR-VIS-259).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub label_offsets: BTreeMap<LabelSlot, Point>,
     /// Appearance overrides.
     #[serde(default, skip_serializing_if = "is_default")]
     pub appearance: ConnectorAppearance,
@@ -230,6 +242,8 @@ impl SceneConnector {
             target: target.into(),
             style: LineStyle::Direct,
             waypoints: Vec::new(),
+            source_anchor: None,
+            target_anchor: None,
             direction: Direction::Unspecified,
             name: String::new(),
             stereotypes: Vec::new(),
@@ -238,6 +252,7 @@ impl SceneConnector {
             source_end: ConnectorEnd::default(),
             target_end: ConnectorEnd::default(),
             labels: BTreeMap::new(),
+            label_offsets: BTreeMap::new(),
             appearance: ConnectorAppearance::default(),
         }
     }

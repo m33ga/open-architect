@@ -76,6 +76,14 @@ pub struct Renderer {
     registry: NotationRegistry,
 }
 
+/// Where a connector label goes: its slot and the offset of a moved
+/// label from the slot's default position.
+#[derive(Clone, Copy)]
+struct Placement {
+    slot: LabelSlot,
+    offset: Point,
+}
+
 struct Placed {
     outline: Outline,
     /// An Interface in circle notation: realizations to it draw no
@@ -250,7 +258,8 @@ impl Renderer {
             } else {
                 (c.target.clone(), c.source.clone())
             };
-            let offset = if c.style == LineStyle::Direct && c.source != c.target {
+            let anchored = c.source_anchor.is_some() || c.target_anchor.is_some();
+            let offset = if c.style == LineStyle::Direct && c.source != c.target && !anchored {
                 let n = pair_count.entry(key).or_insert(0);
                 let k = *n;
                 *n += 1;
@@ -267,6 +276,8 @@ impl Renderer {
                 waypoints: &c.waypoints,
                 offset,
                 self_loop: c.source == c.target,
+                source_anchor: c.source_anchor.map(|o| src.outline.center() + o),
+                target_anchor: c.target_anchor.map(|o| tgt.outline.center() + o),
             };
             let mut routed = route(&request);
             let width = c.appearance.width.unwrap_or(1.0).clamp(1.0, 5.0);
@@ -324,7 +335,12 @@ impl Renderer {
         if !scene.options.suppress_connector_labels {
             let style = TextStyle::new(profile.font_family, profile.font_size_pt);
             for (slot, text) in label_texts(scene, c, &def) {
-                self.label_ops(scene, profile, routed, slot, &text, &style, &mut ops);
+                let moved = c.label_offsets.get(&slot).copied().unwrap_or_default();
+                let placed = Placement {
+                    slot,
+                    offset: moved,
+                };
+                self.label_ops(scene, profile, routed, placed, &text, &style, &mut ops);
             }
         }
         ops
@@ -336,7 +352,7 @@ impl Renderer {
         scene: &DiagramScene,
         profile: &VisualProfile,
         routed: &oa_layout::Route,
-        slot: LabelSlot,
+        placement: Placement,
         text: &str,
         style: &TextStyle,
         ops: &mut Vec<DrawOp>,
@@ -347,7 +363,8 @@ impl Renderer {
         let w = widths.iter().copied().fold(0.0, f64::max);
         #[expect(clippy::cast_precision_loss, reason = "few lines")]
         let h = metrics.height * lines.len() as f64;
-        let rect = place_label(routed, slot, Size::new(w, h));
+        let rect = place_label(routed, placement.slot, Size::new(w, h))
+            .translate(placement.offset.x, placement.offset.y);
         let (left, top) = (rect.left().round(), rect.top().round());
         if scene.options.opaque_labels {
             let mut p = Path::new();

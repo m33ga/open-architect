@@ -228,3 +228,58 @@ fn content_is_clipped_to_the_element() {
             .any(|i| matches!(i, Item::PushClip { .. }))
     );
 }
+
+fn glyph_origin(list: &DisplayList, text: &str) -> oa_geom::Point {
+    list.items
+        .iter()
+        .find_map(|item| match item {
+            Item::Glyphs(run) if run.text == text => Some(run.origin),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no text {text}"))
+}
+
+/// FR-VIS-259: a moved label keeps its offset from the default position.
+#[test]
+fn fr_vis_259_moved_labels_keep_their_offset() {
+    let renderer = Renderer::new(FontDb::bundled());
+    let mut scene = two_classes(ProfileId::Flat);
+    scene.connectors[0].name = "owns".into();
+    let before = glyph_origin(&renderer.render(&scene, None).unwrap(), "owns");
+    scene.connectors[0].label_offsets.insert(
+        oa_layout::LabelSlot::MiddleTop,
+        oa_geom::Point::new(7.0, -5.0),
+    );
+    let after = glyph_origin(&renderer.render(&scene, None).unwrap(), "owns");
+    assert!(
+        (after.x - before.x - 7.0).abs() < 1e-9,
+        "{before:?} {after:?}"
+    );
+    assert!(
+        (after.y - before.y + 5.0).abs() < 1e-9,
+        "{before:?} {after:?}"
+    );
+}
+
+/// FR-VIS-271: stored attach points move the connector ends.
+#[test]
+fn fr_vis_271_stored_anchors_move_the_line() {
+    let renderer = Renderer::new(FontDb::bundled());
+    let mut scene = two_classes(ProfileId::Flat);
+    // Straight down from the left part of A to the left part of B's top
+    // edge would need B below A; put B right below A for a vertical line.
+    scene.elements[1].x = 0.0;
+    scene.connectors[0].source_anchor = Some(oa_geom::Point::new(-30.0, 0.0));
+    scene.connectors[0].target_anchor = Some(oa_geom::Point::new(-30.0, 0.0));
+    let list = renderer.render(&scene, None).unwrap();
+    let line = list
+        .items
+        .iter()
+        .find_map(|item| match item {
+            Item::Stroke { path, .. } => path.bounds().filter(|b| b.width() < 2.0),
+            _ => None,
+        })
+        .expect("a vertical connector line");
+    // Margin 0: the content starts at x = 0, the anchor is at x = 15.
+    assert!((line.left() - 15.0).abs() <= 0.5, "{line:?}");
+}
