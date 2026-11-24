@@ -1,0 +1,481 @@
+{
+  "name": "Order Domain Model",
+  "kind": "class",
+  "profile": "VP-A",
+  "options": {
+    "frame": true
+  },
+  "elements": [
+    {
+      "id": "address",
+      "kind": "class",
+      "name": "Address",
+      "x": 20,
+      "y": 40,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "private",
+              "text": "street: String"
+            },
+            {
+              "visibility": "private",
+              "text": "city: String"
+            },
+            {
+              "visibility": "private",
+              "text": "postcode: String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "customer",
+      "kind": "class",
+      "name": "Customer",
+      "x": 260,
+      "y": 40,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "private",
+              "text": "name: String"
+            },
+            {
+              "visibility": "private",
+              "text": "email: String"
+            }
+          ]
+        },
+        {
+          "kind": "operations",
+          "items": [
+            {
+              "visibility": "public",
+              "text": "placeOrder(): Order"
+            },
+            {
+              "visibility": "public",
+              "text": "find(email: String): Customer",
+              "is_static": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "kind": "class",
+      "name": "Account",
+      "x": 600,
+      "y": 40,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "private",
+              "text": "number: int"
+            },
+            {
+              "visibility": "private",
+              "text": "balance: Money"
+            }
+          ]
+        },
+        {
+          "kind": "operations",
+          "items": [
+            {
+              "visibility": "public",
+              "text": "deposit(amount: Money): void"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "note",
+      "kind": "note",
+      "x": 880,
+      "y": 40,
+      "width": 150,
+      "height": 62,
+      "notes": "An account belongs to exactly one customer and is charged by payments."
+    },
+    {
+      "id": "order",
+      "kind": "class",
+      "name": "Order",
+      "x": 260,
+      "y": 260,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "private",
+              "text": "number: int"
+            },
+            {
+              "visibility": "private",
+              "text": "date: Date"
+            },
+            {
+              "visibility": "private",
+              "text": "status: OrderStatus"
+            }
+          ]
+        },
+        {
+          "kind": "operations",
+          "items": [
+            {
+              "visibility": "public",
+              "text": "total(): Money"
+            },
+            {
+              "visibility": "public",
+              "text": "close(): void"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "line",
+      "kind": "class",
+      "name": "OrderLine",
+      "x": 540,
+      "y": 260,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "private",
+              "text": "quantity: int"
+            }
+          ]
+        },
+        {
+          "kind": "operations",
+          "items": [
+            {
+              "visibility": "public",
+              "text": "subtotal(): Money"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "product",
+      "kind": "class",
+      "name": "Product",
+      "x": 800,
+      "y": 260,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "private",
+              "text": "name: String"
+            },
+            {
+              "visibility": "private",
+              "text": "price: Money"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "category",
+      "kind": "class",
+      "name": "Category",
+      "x": 1060,
+      "y": 260,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "private",
+              "text": "title: String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "status",
+      "kind": "enumeration",
+      "name": "OrderStatus",
+      "x": 20,
+      "y": 470,
+      "compartments": [
+        {
+          "kind": "literals",
+          "items": [
+            {
+              "text": "New"
+            },
+            {
+              "text": "Paid"
+            },
+            {
+              "text": "Shipped"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "kind": "class",
+      "name": "Payment",
+      "is_abstract": true,
+      "x": 260,
+      "y": 470,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "protected",
+              "text": "amount: Money"
+            }
+          ]
+        },
+        {
+          "kind": "operations",
+          "items": [
+            {
+              "visibility": "public",
+              "text": "authorize(): bool",
+              "is_abstract": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "payable",
+      "kind": "interface",
+      "name": "IPayable",
+      "x": 540,
+      "y": 470,
+      "compartments": [
+        {
+          "kind": "operations",
+          "items": [
+            {
+              "visibility": "public",
+              "text": "pay(amount: Money): void"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "kind": "class",
+      "name": "CardPayment",
+      "x": 150,
+      "y": 660,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "private",
+              "text": "cardNumber: String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cash",
+      "kind": "class",
+      "name": "CashPayment",
+      "x": 380,
+      "y": 660
+    }
+  ],
+  "connectors": [
+    {
+      "kind": "aggregation",
+      "source": "address",
+      "target": "customer",
+      "source_end": {
+        "role": "+addresses",
+        "multiplicity": "0..2"
+      },
+      "target_end": {
+        "multiplicity": "1"
+      }
+    },
+    {
+      "kind": "association",
+      "source": "customer",
+      "target": "account",
+      "name": "holds",
+      "direction": "source_to_target",
+      "source_end": {
+        "role": "+owner",
+        "multiplicity": "1"
+      },
+      "target_end": {
+        "role": "+accounts",
+        "multiplicity": "0..*"
+      }
+    },
+    {
+      "kind": "note_link",
+      "source": "note",
+      "target": "account"
+    },
+    {
+      "kind": "association",
+      "source": "customer",
+      "target": "order",
+      "source_end": {
+        "role": "+customer",
+        "multiplicity": "1"
+      },
+      "target_end": {
+        "role": "+orders",
+        "multiplicity": "0..*"
+      }
+    },
+    {
+      "kind": "information_flow",
+      "source": "order",
+      "target": "customer",
+      "conveyed": [
+        "Invoice"
+      ]
+    },
+    {
+      "kind": "composition",
+      "source": "line",
+      "target": "order",
+      "source_end": {
+        "role": "+lines",
+        "multiplicity": "1..*",
+        "constraint": "ordered"
+      },
+      "target_end": {
+        "multiplicity": "1"
+      }
+    },
+    {
+      "kind": "association",
+      "source": "line",
+      "target": "product",
+      "direction": "source_to_target",
+      "target_end": {
+        "role": "+product",
+        "multiplicity": "1"
+      }
+    },
+    {
+      "kind": "aggregation",
+      "source": "product",
+      "target": "category",
+      "source_end": {
+        "multiplicity": "0..*"
+      },
+      "target_end": {
+        "multiplicity": "1..*"
+      }
+    },
+    {
+      "kind": "trace",
+      "source": "category",
+      "target": "product"
+    },
+    {
+      "kind": "association",
+      "source": "category",
+      "target": "category",
+      "source_end": {
+        "role": "+parent",
+        "multiplicity": "0..1"
+      },
+      "target_end": {
+        "role": "+children",
+        "multiplicity": "0..*"
+      }
+    },
+    {
+      "kind": "nesting",
+      "source": "status",
+      "target": "order"
+    },
+    {
+      "kind": "association",
+      "source": "payment",
+      "target": "order",
+      "name": "settles",
+      "source_end": {
+        "multiplicity": "0..1"
+      },
+      "target_end": {
+        "multiplicity": "1"
+      }
+    },
+    {
+      "kind": "dependency",
+      "source": "payment",
+      "target": "status"
+    },
+    {
+      "kind": "realization",
+      "source": "payment",
+      "target": "payable"
+    },
+    {
+      "kind": "usage",
+      "source": "payable",
+      "target": "account",
+      "style": "orthogonal_rounded",
+      "waypoints": [
+        [
+          745,
+          500
+        ],
+        [
+          745,
+          400
+        ]
+      ]
+    },
+    {
+      "kind": "generalization",
+      "source": "card",
+      "target": "payment",
+      "style": "tree_vertical"
+    },
+    {
+      "kind": "generalization",
+      "source": "cash",
+      "target": "payment",
+      "style": "tree_vertical"
+    },
+    {
+      "kind": "abstraction",
+      "source": "cash",
+      "target": "payable",
+      "style": "auto_routing"
+    }
+  ]
+}

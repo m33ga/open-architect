@@ -1,0 +1,154 @@
+{
+  "name": "Bodywork Notes",
+  "kind": "class",
+  "profile": "VP-C",
+  "options": {
+    "frame": true,
+    "italic_notes": true
+  },
+  "elements": [
+    {
+      "id": "title",
+      "kind": "text",
+      "x": 20,
+      "y": 10,
+      "width": 320,
+      "height": 18,
+      "notes": "Bodywork: notes, constraints and a system boundary"
+    },
+    {
+      "id": "boundary",
+      "kind": "boundary",
+      "name": "Body Shop",
+      "x": 20,
+      "y": 40,
+      "width": 480,
+      "height": 440
+    },
+    {
+      "id": "body",
+      "kind": "class",
+      "name": "Bodywork",
+      "x": 40,
+      "y": 70,
+      "width": 190,
+      "height": 390,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "private",
+              "text": "Base Metal: int"
+            },
+            {
+              "visibility": "private",
+              "text": "Primer Paint: int"
+            },
+            {
+              "visibility": "private",
+              "text": "Color Paint: int"
+            }
+          ]
+        },
+        {
+          "kind": "operations",
+          "items": [
+            {
+              "visibility": "public",
+              "text": "operatA(): void"
+            },
+            {
+              "visibility": "public",
+              "text": "OperatB(): void"
+            }
+          ]
+        },
+        {
+          "kind": "custom",
+          "heading": "requirements",
+          "items": [
+            {
+              "text": "Crumple Zones on front and rear"
+            }
+          ]
+        },
+        {
+          "kind": "constraints",
+          "items": [
+            {
+              "text": "Const01"
+            }
+          ]
+        },
+        {
+          "kind": "tags",
+          "items": [
+            {
+              "text": "Rear Type = Wagon"
+            },
+            {
+              "text": "Tag-Metallic Finish = Yes"
+            }
+          ]
+        },
+        {
+          "kind": "notes",
+          "heading": "",
+          "items": [
+            {
+              "text": "Bodywork includes separate door panels, bonnet, hatch or boot."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "req",
+      "kind": "requirement",
+      "name": "Crumple Zones",
+      "stereotypes": [
+        "functional"
+      ],
+      "x": 300,
+      "y": 80,
+      "width": 160,
+      "height": 60
+    },
+    {
+      "id": "note",
+      "kind": "note",
+      "x": 300,
+      "y": 210,
+      "width": 170,
+      "height": 70,
+      "notes": "Every panel is primed before the colour coat is applied."
+    },
+    {
+      "id": "constraint",
+      "kind": "constraint",
+      "x": 300,
+      "y": 340,
+      "width": 170,
+      "height": 50,
+      "notes": "Base Metal > 0"
+    }
+  ],
+  "connectors": [
+    {
+      "kind": "realization",
+      "source": "body",
+      "target": "req"
+    },
+    {
+      "kind": "note_link",
+      "source": "note",
+      "target": "body"
+    },
+    {
+      "kind": "note_link",
+      "source": "constraint",
+      "target": "body"
+    }
+  ]
+}

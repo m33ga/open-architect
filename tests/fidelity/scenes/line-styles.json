@@ -1,0 +1,195 @@
+{
+  "name": "Line Styles",
+  "kind": "class",
+  "profile": "VP-D",
+  "options": {
+    "frame": true
+  },
+  "elements": [
+    {
+      "id": "base",
+      "kind": "class",
+      "name": "Shape",
+      "is_abstract": true,
+      "x": 300,
+      "y": 20
+    },
+    {
+      "id": "grid",
+      "kind": "class",
+      "name": "Grid",
+      "x": 800,
+      "y": 120
+    },
+    {
+      "id": "circle",
+      "kind": "class",
+      "name": "Circle",
+      "x": 60,
+      "y": 200
+    },
+    {
+      "id": "square",
+      "kind": "class",
+      "name": "Square",
+      "x": 300,
+      "y": 200
+    },
+    {
+      "id": "poly",
+      "kind": "class",
+      "name": "Polygon",
+      "x": 540,
+      "y": 200
+    },
+    {
+      "id": "canvas",
+      "kind": "class",
+      "name": "Canvas",
+      "x": 60,
+      "y": 420
+    },
+    {
+      "id": "layer",
+      "kind": "class",
+      "name": "Layer",
+      "x": 300,
+      "y": 420
+    },
+    {
+      "id": "style",
+      "kind": "class",
+      "name": "Style",
+      "x": 540,
+      "y": 420
+    },
+    {
+      "id": "palette",
+      "kind": "class",
+      "name": "Palette",
+      "x": 800,
+      "y": 420
+    },
+    {
+      "id": "ink",
+      "kind": "class",
+      "name": "Ink",
+      "x": 60,
+      "y": 580
+    },
+    {
+      "id": "pen",
+      "kind": "class",
+      "name": "Pen",
+      "x": 300,
+      "y": 620
+    }
+  ],
+  "connectors": [
+    {
+      "kind": "generalization",
+      "source": "circle",
+      "target": "base",
+      "style": "tree_vertical"
+    },
+    {
+      "kind": "generalization",
+      "source": "square",
+      "target": "base",
+      "style": "tree_vertical"
+    },
+    {
+      "kind": "generalization",
+      "source": "poly",
+      "target": "base",
+      "style": "tree_vertical"
+    },
+    {
+      "kind": "association",
+      "source": "canvas",
+      "target": "layer",
+      "name": "direct"
+    },
+    {
+      "kind": "association",
+      "source": "canvas",
+      "target": "circle",
+      "name": "custom line",
+      "style": "custom_line",
+      "waypoints": [
+        [
+          25,
+          455
+        ],
+        [
+          25,
+          235
+        ]
+      ]
+    },
+    {
+      "kind": "dependency",
+      "source": "layer",
+      "target": "poly",
+      "name": "orthogonal square",
+      "style": "orthogonal_square",
+      "waypoints": [
+        [
+          345,
+          350
+        ],
+        [
+          585,
+          350
+        ]
+      ]
+    },
+    {
+      "kind": "association",
+      "source": "style",
+      "target": "palette",
+      "name": "auto routing",
+      "style": "auto_routing"
+    },
+    {
+      "kind": "association",
+      "source": "poly",
+      "target": "grid",
+      "name": "lateral",
+      "style": "lateral_vertical"
+    },
+    {
+      "kind": "dependency",
+      "source": "style",
+      "target": "grid",
+      "name": "bezier",
+      "style": "bezier"
+    },
+    {
+      "kind": "usage",
+      "source": "palette",
+      "target": "grid",
+      "name": "rounded",
+      "style": "orthogonal_rounded",
+      "waypoints": [
+        [
+          960,
+          455
+        ],
+        [
+          960,
+          155
+        ]
+      ]
+    },
+    {
+      "kind": "aggregation",
+      "source": "pen",
+      "target": "ink",
+      "style": "tree_horizontal",
+      "labels": {
+        "middle_bottom": "tree horizontal"
+      }
+    }
+  ]
+}

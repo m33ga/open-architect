@@ -16,6 +16,9 @@ path = "src/main.rs"
 clap.workspace = true
 oa-app.workspace = true
 oa-mcp.workspace = true
+oa-notation.workspace = true
+oa-render.workspace = true
+oa-text.workspace = true
 
 [lints]
 workspace = true

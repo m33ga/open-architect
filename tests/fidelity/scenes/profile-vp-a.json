@@ -1,0 +1,197 @@
+{
+  "name": "Vehicles VP-A",
+  "kind": "class",
+  "profile": "VP-A",
+  "options": {
+    "frame": true
+  },
+  "elements": [
+    {
+      "id": "vehicle",
+      "kind": "class",
+      "name": "Vehicle",
+      "is_abstract": true,
+      "x": 200,
+      "y": 20,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "protected",
+              "text": "wheels: int"
+            },
+            {
+              "visibility": "private",
+              "text": "count: int",
+              "is_static": true
+            }
+          ]
+        },
+        {
+          "kind": "operations",
+          "items": [
+            {
+              "visibility": "public",
+              "text": "drive(): void",
+              "is_abstract": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "car",
+      "kind": "class",
+      "name": "Car",
+      "x": 60,
+      "y": 230,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "private",
+              "text": "doors: int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "truck",
+      "kind": "class",
+      "name": "Truck",
+      "x": 340,
+      "y": 230,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "private",
+              "text": "payload: double"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "engine",
+      "kind": "class",
+      "name": "Engine",
+      "x": 500,
+      "y": 20,
+      "compartments": [
+        {
+          "kind": "attributes",
+          "items": [
+            {
+              "visibility": "private",
+              "text": "power: int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fleet",
+      "kind": "package",
+      "name": "Fleet",
+      "x": 520,
+      "y": 220,
+      "width": 120,
+      "height": 80,
+      "compartments": [
+        {
+          "kind": "contents",
+          "items": [
+            {
+              "visibility": "public",
+              "text": "Car"
+            },
+            {
+              "visibility": "public",
+              "text": "Truck"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "note",
+      "kind": "note",
+      "x": 20,
+      "y": 30,
+      "width": 130,
+      "height": 60,
+      "notes": "The same model drawn with profile VP-A."
+    },
+    {
+      "id": "drive",
+      "kind": "use_case",
+      "name": "Drive",
+      "x": 700,
+      "y": 60
+    },
+    {
+      "id": "driver",
+      "kind": "actor",
+      "name": "Driver",
+      "x": 860,
+      "y": 50
+    },
+    {
+      "id": "cmp",
+      "kind": "component",
+      "name": "Telemetry",
+      "x": 700,
+      "y": 220
+    }
+  ],
+  "connectors": [
+    {
+      "kind": "generalization",
+      "source": "car",
+      "target": "vehicle",
+      "style": "tree_vertical"
+    },
+    {
+      "kind": "generalization",
+      "source": "truck",
+      "target": "vehicle",
+      "style": "tree_vertical"
+    },
+    {
+      "kind": "composition",
+      "source": "engine",
+      "target": "vehicle",
+      "source_end": {
+        "multiplicity": "1"
+      },
+      "target_end": {
+        "multiplicity": "1"
+      }
+    },
+    {
+      "kind": "note_link",
+      "source": "note",
+      "target": "vehicle"
+    },
+    {
+      "kind": "dependency",
+      "source": "fleet",
+      "target": "truck"
+    },
+    {
+      "kind": "association",
+      "source": "driver",
+      "target": "drive"
+    },
+    {
+      "kind": "usage",
+      "source": "cmp",
+      "target": "fleet"
+    }
+  ]
+}
