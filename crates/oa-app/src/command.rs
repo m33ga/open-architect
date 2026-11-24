@@ -1,0 +1,867 @@
+//! The typed command set (decision D-04, SRS 12.3 and 12.4).
+//!
+//! Commands are plain data: front ends build them (the MCP server from JSON,
+//! hence the serde derives) and a [`crate::Session`] executes them. Items are
+//! addressed with [`Ref`]; commands that create an item accept a local alias
+//! (`"as"`) by which later commands of the same batch can refer to it.
+
+use serde::{Deserialize, Serialize};
+
+use oa_model::codec::{Appearance, DiagramPoint, LineStyle};
+use oa_model::{Aggregation, ConnectorType, DiagramType, Direction, ElementType, Navigability};
+
+use crate::refs::Ref;
+
+/// One end of a connector, for commands that address connector ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum End {
+    /// The source (client) end.
+    Source,
+    /// The target (supplier) end.
+    Target,
+}
+
+/// A tagged value to set when creating an item.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TagSpec {
+    /// Tag name.
+    pub name: String,
+    /// Tag value.
+    pub value: String,
+}
+
+/// An attribute to create.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AttributeSpec {
+    /// Name.
+    pub name: String,
+    /// Type name (default `int` per FR-UML-289 when empty and not a literal).
+    #[serde(rename = "type")]
+    pub type_name: String,
+    /// Classifying element of the type.
+    pub classifier: Option<Ref>,
+    /// Scope; default `Private`.
+    pub scope: Option<String>,
+    /// Stereotypes, first one stored in the stereotype column.
+    pub stereotypes: Vec<String>,
+    /// Initial value.
+    pub default: String,
+    /// Static flag.
+    pub is_static: bool,
+    /// Enumeration literal flag.
+    pub is_literal: bool,
+    /// Multiplicity as `lower..upper` or a single bound.
+    pub multiplicity: Option<String>,
+    /// Notes.
+    pub notes: String,
+    /// Local alias.
+    #[serde(rename = "as")]
+    pub local: Option<String>,
+}
+
+/// A parameter to create.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ParameterSpec {
+    /// Name.
+    pub name: String,
+    /// Type name.
+    #[serde(rename = "type")]
+    pub type_name: String,
+    /// Direction: `in` (default), `out`, `inout`, `return`.
+    pub kind: Option<String>,
+    /// Default value.
+    pub default: String,
+    /// Notes.
+    pub notes: String,
+}
+
+/// An operation to create.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OperationSpec {
+    /// Name.
+    pub name: String,
+    /// Return type; default `void`.
+    pub return_type: Option<String>,
+    /// Scope; default `Public`.
+    pub scope: Option<String>,
+    /// Parameters in order.
+    pub parameters: Vec<ParameterSpec>,
+    /// Static flag.
+    pub is_static: bool,
+    /// Abstract flag.
+    pub is_abstract: bool,
+    /// Stereotypes.
+    pub stereotypes: Vec<String>,
+    /// Notes.
+    pub notes: String,
+    /// Local alias.
+    #[serde(rename = "as")]
+    pub local: Option<String>,
+}
+
+/// An element to create (FR-MCP-041).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ElementSpec {
+    /// Element type.
+    #[serde(rename = "type")]
+    pub element_type: ElementType,
+    /// Name.
+    pub name: String,
+    /// Alias property.
+    #[serde(default)]
+    pub alias: String,
+    /// Notes.
+    #[serde(default)]
+    pub notes: String,
+    /// Stereotypes.
+    #[serde(default)]
+    pub stereotypes: Vec<String>,
+    /// Status; default `Proposed`.
+    #[serde(default)]
+    pub status: Option<String>,
+    /// Scope; default `Public`.
+    #[serde(default)]
+    pub scope: Option<String>,
+    /// Abstract flag.
+    #[serde(default)]
+    pub is_abstract: bool,
+    /// Attributes.
+    #[serde(default)]
+    pub attributes: Vec<AttributeSpec>,
+    /// Operations.
+    #[serde(default)]
+    pub operations: Vec<OperationSpec>,
+    /// Tagged values.
+    #[serde(default)]
+    pub tags: Vec<TagSpec>,
+}
+
+impl ElementSpec {
+    /// A spec with only type and name.
+    pub fn new(element_type: ElementType, name: impl Into<String>) -> Self {
+        Self {
+            element_type,
+            name: name.into(),
+            alias: String::new(),
+            notes: String::new(),
+            stereotypes: Vec::new(),
+            status: None,
+            scope: None,
+            is_abstract: false,
+            attributes: Vec::new(),
+            operations: Vec::new(),
+            tags: Vec::new(),
+        }
+    }
+}
+
+/// Role properties of a connector end.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct EndSpec {
+    /// Role name.
+    pub role: Option<String>,
+    /// Multiplicity.
+    pub multiplicity: Option<String>,
+    /// Aggregation kind at this end.
+    pub aggregation: Option<Aggregation>,
+    /// Navigability.
+    pub navigability: Option<Navigability>,
+    /// Access (`Public`, ...).
+    pub access: Option<String>,
+    /// Owned by the opposite classifier.
+    pub owned: Option<bool>,
+    /// Ordered.
+    pub ordered: Option<bool>,
+    /// Role notes.
+    pub notes: Option<String>,
+}
+
+/// Partial update of an element; absent fields keep their value (FR-MCP-042).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ElementPatch {
+    /// Name.
+    pub name: Option<String>,
+    /// Alias.
+    pub alias: Option<String>,
+    /// Notes.
+    pub notes: Option<String>,
+    /// Status.
+    pub status: Option<String>,
+    /// Version.
+    pub version: Option<String>,
+    /// Phase.
+    pub phase: Option<String>,
+    /// Author.
+    pub author: Option<String>,
+    /// Scope.
+    pub scope: Option<String>,
+    /// Keywords.
+    pub keywords: Option<String>,
+    /// Multiplicity.
+    pub multiplicity: Option<String>,
+    /// Complexity.
+    pub complexity: Option<String>,
+    /// Abstract flag.
+    pub is_abstract: Option<bool>,
+    /// Leaf flag.
+    pub is_leaf: Option<bool>,
+    /// Root flag.
+    pub is_root: Option<bool>,
+    /// Active flag.
+    pub is_active: Option<bool>,
+    /// Specification flag.
+    pub is_spec: Option<bool>,
+    /// Classifier of an instance; an empty path clears it.
+    pub classifier: Option<Ref>,
+}
+
+/// Partial update of a package.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PackagePatch {
+    /// Name.
+    pub name: Option<String>,
+    /// Notes.
+    pub notes: Option<String>,
+    /// Version.
+    pub version: Option<String>,
+}
+
+/// Partial update of an attribute (FR-MCP-043).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AttributePatch {
+    /// Name.
+    pub name: Option<String>,
+    /// Type name.
+    #[serde(rename = "type")]
+    pub type_name: Option<String>,
+    /// Scope.
+    pub scope: Option<String>,
+    /// Initial value.
+    pub default: Option<String>,
+    /// Static flag.
+    pub is_static: Option<bool>,
+    /// Constant flag.
+    pub is_const: Option<bool>,
+    /// Derived flag.
+    pub is_derived: Option<bool>,
+    /// Enumeration literal flag.
+    pub is_literal: Option<bool>,
+    /// Multiplicity `lower..upper`.
+    pub multiplicity: Option<String>,
+    /// Containment.
+    pub containment: Option<String>,
+    /// Notes.
+    pub notes: Option<String>,
+}
+
+/// Partial update of an operation.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OperationPatch {
+    /// Name.
+    pub name: Option<String>,
+    /// Return type.
+    pub return_type: Option<String>,
+    /// Scope.
+    pub scope: Option<String>,
+    /// Concurrency.
+    pub concurrency: Option<String>,
+    /// Static flag.
+    pub is_static: Option<bool>,
+    /// Abstract flag.
+    pub is_abstract: Option<bool>,
+    /// Query flag.
+    pub is_query: Option<bool>,
+    /// Notes.
+    pub notes: Option<String>,
+}
+
+/// Partial update of a parameter.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ParameterPatch {
+    /// Name.
+    pub name: Option<String>,
+    /// Type name.
+    #[serde(rename = "type")]
+    pub type_name: Option<String>,
+    /// Direction.
+    pub kind: Option<String>,
+    /// Default value.
+    pub default: Option<String>,
+    /// Notes.
+    pub notes: Option<String>,
+}
+
+/// Partial update of a connector (FR-MCP-044).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ConnectorPatch {
+    /// Name.
+    pub name: Option<String>,
+    /// Notes.
+    pub notes: Option<String>,
+    /// Direction.
+    pub direction: Option<Direction>,
+    /// Guard (flows and transitions).
+    pub guard: Option<String>,
+    /// Source end properties.
+    pub source: Option<EndSpec>,
+    /// Target end properties.
+    pub target: Option<EndSpec>,
+}
+
+/// Partial update of a diagram.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DiagramPatch {
+    /// Name.
+    pub name: Option<String>,
+    /// Notes.
+    pub notes: Option<String>,
+    /// Zoom percent.
+    pub scale: Option<i64>,
+    /// `P` or `L`.
+    pub orientation: Option<String>,
+    /// Locked flag.
+    pub locked: Option<bool>,
+    /// Show the diagram details note.
+    pub show_details: Option<bool>,
+}
+
+/// An element to place on a diagram (FR-MCP-062).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Placement {
+    /// The element.
+    pub element: Ref,
+    /// Left edge; chosen automatically when absent.
+    #[serde(default)]
+    pub x: Option<i64>,
+    /// Top edge (y-down); chosen automatically when absent.
+    #[serde(default)]
+    pub y: Option<i64>,
+    /// Width; the type's default size when absent.
+    #[serde(default)]
+    pub width: Option<i64>,
+    /// Height; the type's default size when absent.
+    #[serde(default)]
+    pub height: Option<i64>,
+}
+
+/// A model change. See the module documentation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum Command {
+    /// Creates a model root node (FR-REPO-168).
+    CreateRoot {
+        /// Name.
+        name: String,
+        /// Local alias.
+        #[serde(default, rename = "as")]
+        local: Option<String>,
+    },
+    /// Creates a package under a package (FR-MCP-040).
+    CreatePackage {
+        /// Parent package.
+        parent: Ref,
+        /// Name.
+        name: String,
+        /// Notes.
+        #[serde(default)]
+        notes: String,
+        /// Local alias.
+        #[serde(default, rename = "as")]
+        local: Option<String>,
+    },
+    /// Updates package properties.
+    UpdatePackage {
+        /// The package.
+        package: Ref,
+        /// Changes.
+        #[serde(flatten)]
+        patch: PackagePatch,
+    },
+    /// Moves a package under another package.
+    MovePackage {
+        /// The package.
+        package: Ref,
+        /// New parent.
+        parent: Ref,
+    },
+    /// Deletes a package with its contents.
+    DeletePackage {
+        /// The package.
+        package: Ref,
+    },
+    /// Creates an element in a package or nested in an element.
+    CreateElement {
+        /// Package or owning element.
+        owner: Ref,
+        /// What to create.
+        #[serde(flatten)]
+        spec: ElementSpec,
+        /// Local alias.
+        #[serde(default, rename = "as")]
+        local: Option<String>,
+    },
+    /// Updates element properties.
+    UpdateElement {
+        /// The element.
+        element: Ref,
+        /// Changes.
+        #[serde(flatten)]
+        patch: ElementPatch,
+    },
+    /// Moves an element to another package or owning element.
+    MoveElement {
+        /// The element.
+        element: Ref,
+        /// New package or owning element.
+        owner: Ref,
+    },
+    /// Sets an element's position among its siblings (FR-REPO-208).
+    ReorderElement {
+        /// The element.
+        element: Ref,
+        /// New position.
+        position: i64,
+    },
+    /// Deletes an element with what it owns.
+    DeleteElement {
+        /// The element.
+        element: Ref,
+    },
+    /// Changes an element's type.
+    ChangeElementType {
+        /// The element.
+        element: Ref,
+        /// New type.
+        #[serde(rename = "type")]
+        element_type: ElementType,
+    },
+    /// Adds an attribute.
+    AddAttribute {
+        /// Owning element.
+        owner: Ref,
+        /// The attribute.
+        #[serde(flatten)]
+        spec: AttributeSpec,
+        /// Position; the end when absent.
+        #[serde(default)]
+        position: Option<i64>,
+    },
+    /// Updates an attribute.
+    UpdateAttribute {
+        /// The attribute.
+        attribute: Ref,
+        /// Changes.
+        #[serde(flatten)]
+        patch: AttributePatch,
+    },
+    /// Adds an operation.
+    AddOperation {
+        /// Owning element.
+        owner: Ref,
+        /// The operation.
+        #[serde(flatten)]
+        spec: OperationSpec,
+        /// Position; the end when absent.
+        #[serde(default)]
+        position: Option<i64>,
+    },
+    /// Updates an operation.
+    UpdateOperation {
+        /// The operation.
+        operation: Ref,
+        /// Changes.
+        #[serde(flatten)]
+        patch: OperationPatch,
+    },
+    /// Adds a parameter.
+    AddParameter {
+        /// Owning operation.
+        operation: Ref,
+        /// The parameter.
+        #[serde(flatten)]
+        spec: ParameterSpec,
+        /// Position; the end when absent.
+        #[serde(default)]
+        position: Option<i64>,
+    },
+    /// Updates a parameter.
+    UpdateParameter {
+        /// The parameter.
+        parameter: Ref,
+        /// Changes.
+        #[serde(flatten)]
+        patch: ParameterPatch,
+    },
+    /// Removes an attribute, operation or parameter.
+    RemoveFeature {
+        /// The feature.
+        feature: Ref,
+    },
+    /// Moves a feature to a position in its list (FR-UML-295).
+    ReorderFeature {
+        /// The feature.
+        feature: Ref,
+        /// New position.
+        position: i64,
+    },
+    /// Moves an attribute or operation to another element (FR-REPO-243).
+    MoveFeature {
+        /// The feature.
+        feature: Ref,
+        /// New owner.
+        owner: Ref,
+    },
+    /// Creates a connector (FR-MCP-044).
+    CreateConnector {
+        /// Connector type.
+        #[serde(rename = "type")]
+        connector_type: ConnectorType,
+        /// Source element.
+        source: Ref,
+        /// Target element.
+        target: Ref,
+        /// Name.
+        #[serde(default)]
+        name: String,
+        /// Stereotypes.
+        #[serde(default)]
+        stereotypes: Vec<String>,
+        /// Direction; the type's default when absent.
+        #[serde(default)]
+        direction: Option<Direction>,
+        /// Source end properties.
+        #[serde(default)]
+        source_end: EndSpec,
+        /// Target end properties.
+        #[serde(default)]
+        target_end: EndSpec,
+        /// Guard (flows and transitions).
+        #[serde(default)]
+        guard: String,
+        /// Notes.
+        #[serde(default)]
+        notes: String,
+        /// Local alias.
+        #[serde(default, rename = "as")]
+        local: Option<String>,
+    },
+    /// Updates a connector.
+    UpdateConnector {
+        /// The connector.
+        connector: Ref,
+        /// Changes.
+        #[serde(flatten)]
+        patch: ConnectorPatch,
+    },
+    /// Swaps source and target (FR-UML-305).
+    ReverseConnector {
+        /// The connector.
+        connector: Ref,
+    },
+    /// Changes a connector's type (FR-ELM-274).
+    ChangeConnectorType {
+        /// The connector.
+        connector: Ref,
+        /// New type.
+        #[serde(rename = "type")]
+        connector_type: ConnectorType,
+    },
+    /// Reattaches one or both ends (FR-ELM-274).
+    SetConnectorEnds {
+        /// The connector.
+        connector: Ref,
+        /// New source.
+        #[serde(default)]
+        source: Option<Ref>,
+        /// New target.
+        #[serde(default)]
+        target: Option<Ref>,
+    },
+    /// Deletes a connector.
+    DeleteConnector {
+        /// The connector.
+        connector: Ref,
+    },
+    /// Sets a tagged value (FR-MCP-046).
+    SetTaggedValue {
+        /// Owner: element, package, attribute, operation, parameter or
+        /// connector.
+        owner: Ref,
+        /// Connector end, for role tags.
+        #[serde(default)]
+        end: Option<End>,
+        /// Tag name.
+        name: String,
+        /// Value.
+        value: String,
+    },
+    /// Removes a tagged value.
+    RemoveTaggedValue {
+        /// Owner.
+        owner: Ref,
+        /// Connector end, for role tags.
+        #[serde(default)]
+        end: Option<End>,
+        /// Tag name.
+        name: String,
+    },
+    /// Replaces the stereotypes of an item.
+    SetStereotypes {
+        /// Owner.
+        owner: Ref,
+        /// Connector end.
+        #[serde(default)]
+        end: Option<End>,
+        /// Stereotypes (`name` or `Profile::name`), first is the primary.
+        stereotypes: Vec<String>,
+    },
+    /// Adds one stereotype.
+    ApplyStereotype {
+        /// Owner.
+        owner: Ref,
+        /// Connector end.
+        #[serde(default)]
+        end: Option<End>,
+        /// Stereotype (`name` or `Profile::name`).
+        stereotype: String,
+    },
+    /// Removes one stereotype.
+    RemoveStereotype {
+        /// Owner.
+        owner: Ref,
+        /// Connector end.
+        #[serde(default)]
+        end: Option<End>,
+        /// Stereotype name.
+        stereotype: String,
+    },
+    /// Adds or replaces a constraint (FR-UML-292).
+    PutConstraint {
+        /// Owner: element, attribute, operation or connector.
+        owner: Ref,
+        /// Constraint text.
+        name: String,
+        /// Type; for operations `Pre-condition` or `Post-condition`.
+        #[serde(rename = "type")]
+        kind: String,
+        /// Notes.
+        #[serde(default)]
+        notes: String,
+    },
+    /// Removes a constraint.
+    RemoveConstraint {
+        /// Owner.
+        owner: Ref,
+        /// Constraint text.
+        name: String,
+        /// Type, needed for operations.
+        #[serde(default, rename = "type")]
+        kind: String,
+    },
+    /// Creates a diagram (FR-MCP-060).
+    CreateDiagram {
+        /// Package or owning element.
+        owner: Ref,
+        /// Diagram type.
+        #[serde(rename = "type")]
+        diagram_type: DiagramType,
+        /// Name.
+        name: String,
+        /// Notes.
+        #[serde(default)]
+        notes: String,
+        /// Local alias.
+        #[serde(default, rename = "as")]
+        local: Option<String>,
+    },
+    /// Updates diagram properties.
+    UpdateDiagram {
+        /// The diagram.
+        diagram: Ref,
+        /// Changes.
+        #[serde(flatten)]
+        patch: DiagramPatch,
+    },
+    /// Moves a diagram to another package or owning element.
+    MoveDiagram {
+        /// The diagram.
+        diagram: Ref,
+        /// New owner.
+        owner: Ref,
+    },
+    /// Deletes a diagram (not its elements).
+    DeleteDiagram {
+        /// The diagram.
+        diagram: Ref,
+    },
+    /// Places elements on a diagram; connectors between placed elements
+    /// appear automatically (FR-MCP-062, FR-MCP-063).
+    AddToDiagram {
+        /// The diagram.
+        diagram: Ref,
+        /// Elements and optional bounds.
+        elements: Vec<Placement>,
+    },
+    /// Sets bounds and z-order of a placed element (FR-MCP-064).
+    MoveDiagramObject {
+        /// The diagram.
+        diagram: Ref,
+        /// The placed element.
+        element: Ref,
+        /// New left edge.
+        #[serde(default)]
+        x: Option<i64>,
+        /// New top edge.
+        #[serde(default)]
+        y: Option<i64>,
+        /// New width.
+        #[serde(default)]
+        width: Option<i64>,
+        /// New height.
+        #[serde(default)]
+        height: Option<i64>,
+        /// New z-order (1 is in front).
+        #[serde(default)]
+        z_order: Option<i64>,
+    },
+    /// Removes elements from a diagram, not from the model.
+    RemoveFromDiagram {
+        /// The diagram.
+        diagram: Ref,
+        /// The elements.
+        elements: Vec<Ref>,
+    },
+    /// Shows, hides or styles a connector on a diagram (FR-MCP-063).
+    SetDiagramLink {
+        /// The diagram.
+        diagram: Ref,
+        /// The connector.
+        connector: Ref,
+        /// Hidden flag.
+        #[serde(default)]
+        hidden: Option<bool>,
+        /// Line style.
+        #[serde(default)]
+        line_style: Option<LineStyle>,
+        /// Bend points, y-down.
+        #[serde(default)]
+        waypoints: Option<Vec<DiagramPoint>>,
+    },
+    /// Sets appearance overrides of a placed element (FR-MCP-067).
+    SetAppearance {
+        /// The diagram.
+        diagram: Ref,
+        /// The placed element.
+        element: Ref,
+        /// Overrides; absent fields remove the override.
+        appearance: Appearance,
+    },
+}
+
+impl Command {
+    /// A short name for the undo history.
+    pub fn label(&self) -> String {
+        match self {
+            Self::CreateRoot { name, .. } => format!("Create root {name}"),
+            Self::CreatePackage { name, .. } => format!("Create package {name}"),
+            Self::UpdatePackage { .. } => "Update package".to_owned(),
+            Self::MovePackage { .. } => "Move package".to_owned(),
+            Self::DeletePackage { .. } => "Delete package".to_owned(),
+            Self::CreateElement { spec, .. } => {
+                format!("Create {} {}", spec.element_type, spec.name)
+            }
+            Self::UpdateElement { .. } => "Update element".to_owned(),
+            Self::MoveElement { .. } => "Move element".to_owned(),
+            Self::ReorderElement { .. } => "Reorder element".to_owned(),
+            Self::DeleteElement { .. } => "Delete element".to_owned(),
+            Self::ChangeElementType { element_type, .. } => {
+                format!("Change element type to {element_type}")
+            }
+            Self::AddAttribute { spec, .. } => format!("Add attribute {}", spec.name),
+            Self::UpdateAttribute { .. } => "Update attribute".to_owned(),
+            Self::AddOperation { spec, .. } => format!("Add operation {}", spec.name),
+            Self::UpdateOperation { .. } => "Update operation".to_owned(),
+            Self::AddParameter { spec, .. } => format!("Add parameter {}", spec.name),
+            Self::UpdateParameter { .. } => "Update parameter".to_owned(),
+            Self::RemoveFeature { .. } => "Remove feature".to_owned(),
+            Self::ReorderFeature { .. } => "Reorder feature".to_owned(),
+            Self::MoveFeature { .. } => "Move feature".to_owned(),
+            Self::CreateConnector { connector_type, .. } => format!("Create {connector_type}"),
+            Self::UpdateConnector { .. } => "Update connector".to_owned(),
+            Self::ReverseConnector { .. } => "Reverse connector".to_owned(),
+            Self::ChangeConnectorType { connector_type, .. } => {
+                format!("Change connector type to {connector_type}")
+            }
+            Self::SetConnectorEnds { .. } => "Set connector ends".to_owned(),
+            Self::DeleteConnector { .. } => "Delete connector".to_owned(),
+            Self::SetTaggedValue { name, .. } => format!("Set tagged value {name}"),
+            Self::RemoveTaggedValue { name, .. } => format!("Remove tagged value {name}"),
+            Self::SetStereotypes { .. } => "Set stereotypes".to_owned(),
+            Self::ApplyStereotype { stereotype, .. } => format!("Apply stereotype {stereotype}"),
+            Self::RemoveStereotype { stereotype, .. } => {
+                format!("Remove stereotype {stereotype}")
+            }
+            Self::PutConstraint { .. } => "Set constraint".to_owned(),
+            Self::RemoveConstraint { .. } => "Remove constraint".to_owned(),
+            Self::CreateDiagram { name, .. } => format!("Create diagram {name}"),
+            Self::UpdateDiagram { .. } => "Update diagram".to_owned(),
+            Self::MoveDiagram { .. } => "Move diagram".to_owned(),
+            Self::DeleteDiagram { .. } => "Delete diagram".to_owned(),
+            Self::AddToDiagram { .. } => "Add to diagram".to_owned(),
+            Self::MoveDiagramObject { .. } => "Move diagram object".to_owned(),
+            Self::RemoveFromDiagram { .. } => "Remove from diagram".to_owned(),
+            Self::SetDiagramLink { .. } => "Set diagram link".to_owned(),
+            Self::SetAppearance { .. } => "Set appearance".to_owned(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Command, ElementSpec};
+    use crate::refs::Ref;
+    use oa_model::ElementType;
+
+    /// Commands are plain JSON for the MCP layer (FR-MCP-048).
+    #[test]
+    fn commands_read_from_json() {
+        let json = r#"[
+            {"op": "create_element", "owner": "Model", "type": "Class", "name": "Order",
+             "attributes": [{"name": "id", "type": "int"}], "as": "order"},
+            {"op": "create_connector", "type": "Association", "source": "$order",
+             "target": "Model/Customer", "target_end": {"multiplicity": "1"}}
+        ]"#;
+        let commands: Vec<Command> = serde_json::from_str(json).unwrap();
+        let Command::CreateElement { owner, spec, local } = &commands[0] else {
+            panic!("{:?}", commands[0]);
+        };
+        assert_eq!(owner, &Ref::Path("Model".into()));
+        assert_eq!(spec.element_type, ElementType::Class);
+        assert_eq!(spec.attributes[0].type_name, "int");
+        assert_eq!(local.as_deref(), Some("order"));
+        let back = serde_json::to_string(&commands).unwrap();
+        let again: Vec<Command> = serde_json::from_str(&back).unwrap();
+        assert_eq!(again, commands);
+        assert_eq!(
+            Command::CreateElement {
+                owner: Ref::Path("Model".into()),
+                spec: ElementSpec::new(ElementType::Class, "A"),
+                local: None
+            }
+            .label(),
+            "Create Class A"
+        );
+    }
+}

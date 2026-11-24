@@ -15,6 +15,13 @@ oa-model.workspace = true
 oa-notation.workspace = true
 oa-render.workspace = true
 oa-repo.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+rusqlite.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

@@ -1,22 +1,47 @@
 //! Domain types and identifiers of an Open Architect model.
 //!
-//! This crate will hold the typed domain objects (packages, elements,
-//! connectors, diagrams and their identifiers) that every other layer works
-//! with. Storage encodings stay in `oa-repo` (decision D-03). The types arrive
-//! with milestone M1.
+//! The types mirror the baseline's repository model (decision D-03): a
+//! package tree, elements with features, connectors with two ends, diagrams
+//! with placed objects and links, tagged values, stereotypes and constraints.
+//! The [`codec`] module holds the typed parsers and writers for every encoded
+//! string the repository stores; they round trip byte for byte so that data
+//! Open Architect does not change is never rewritten (FR-REPO-144). Mapping
+//! to rows stays in `oa-repo`.
 //!
 //! Layering: depends only on `oa-geom`.
 
-// Lower layers this crate builds on (docs/architecture.md section 3). The
-// imports keep the declared dependency edges in place until real code uses
-// them, so the layering check always sees the intended graph.
+// The domain structs mirror the stored flag columns one to one.
+#![allow(
+    clippy::struct_excessive_bools,
+    reason = "domain structs mirror the stored flag columns"
+)]
+
+// Lower layer this crate builds on (docs/architecture.md section 3). Diagram
+// geometry here is integer based like the stored format; conversion to
+// `oa-geom` happens in the layers that render.
 use oa_geom as _;
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn builds_on_the_geometry_layer() {
-        let bounds = oa_geom::Rect::new(10.0, 10.0, 90.0, 60.0);
-        assert!(bounds.contains(bounds.center()));
-    }
-}
+mod annotation;
+pub mod codec;
+mod connector;
+mod diagram;
+mod element;
+mod feature;
+mod id;
+mod package;
+mod vocab;
+
+pub use annotation::{
+    Constraint, ConstraintOwner, MAX_INLINE_TAG_VALUE, MEMO, StereotypeOwner, TagId, TagOwner,
+    TaggedValue,
+};
+pub use connector::{Aggregation, CachedLabels, Connector, ConnectorEnd, Direction, Navigability};
+pub use diagram::{DEFAULT_DIAGRAM_PDATA, DEFAULT_SWIMLANES, Diagram, DiagramLink, DiagramObject};
+pub use element::Element;
+pub use feature::{Attribute, Operation, Parameter, ParameterKind, parse_parameter_list};
+pub use id::{
+    AttributeId, ConnectorId, DiagramId, DiagramLinkId, DiagramObjectId, ElementId, Guid,
+    InvalidGuid, OperationId, PackageId, new_duid,
+};
+pub use package::Package;
+pub use vocab::{ConnectorType, DiagramType, ElementType};

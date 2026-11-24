@@ -19,6 +19,13 @@ oa-mcp.workspace = true
 oa-notation.workspace = true
 oa-render.workspace = true
 oa-text.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+oa-model.workspace = true
+rusqlite.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

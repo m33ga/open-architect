@@ -4,10 +4,20 @@
 //! inside a repository transaction, with validation against the notation,
 //! undo history, permission checks and change events. The desktop shell, the
 //! MCP server and the command line are thin adapters over this crate, so they
-//! behave identically. Commands, queries and sessions arrive with milestone M1.
+//! behave identically.
 //!
-//! Today the crate only provides [`AppInfo`], the product identity every front
-//! end reports.
+//! - [`Session`]: a session over an open repository. It executes typed
+//!   [`Command`]s alone or as atomic batches with local aliases, records each
+//!   as one named undo step, undoes and redoes them, catches panics at the
+//!   command boundary (NFR-026) and notifies subscribers with
+//!   [`ChangeEvent`]s.
+//! - [`Queries`]: typed reads for the front ends (project information, the
+//!   package tree, element, connector and diagram details, search and
+//!   relationships).
+//! - [`Notation`]: the language rules commands are validated against, with the
+//!   built-in [`UmlNotation`]; the metamodel registry of `oa-notation` takes
+//!   its place later (decision D-07).
+//! - [`AppInfo`]: the product identity every front end reports.
 //!
 //! Layering: depends on `oa-render`, `oa-layout`, `oa-notation`, `oa-repo`,
 //! `oa-model` and `oa-geom`. It must never depend on a front end.
@@ -17,10 +27,37 @@
 // them, so the layering check always sees the intended graph.
 use oa_geom as _;
 use oa_layout as _;
-use oa_model as _;
 use oa_notation as _;
 use oa_render as _;
-use oa_repo as _;
+
+mod command;
+mod error;
+mod events;
+mod exec;
+mod history;
+mod notation;
+mod query;
+mod refs;
+mod session;
+
+pub use command::{
+    AttributePatch, AttributeSpec, Command, ConnectorPatch, DiagramPatch, ElementPatch,
+    ElementSpec, End, EndSpec, OperationPatch, OperationSpec, PackagePatch, ParameterPatch,
+    ParameterSpec, Placement, TagSpec,
+};
+pub use error::{AppError, AppResult};
+pub use events::{ChangeEvent, Origin, SubscriptionId};
+pub use exec::CreatedItem;
+pub use history::DEFAULT_HISTORY_LIMIT;
+pub use notation::{ElementKind, Notation, UmlNotation};
+pub use oa_repo::{IntegrityReport, OpenMode, SearchKind, SearchQuery};
+pub use query::{
+    AttributeDetails, ConnectorDetails, ConstraintDetails, Details, DiagramDetails, ElementDetails,
+    EndDetails, ItemSummary, LinkDetails, LinkedConnector, ObjectDetails, OperationDetails,
+    ParameterDetails, ProjectInfo, Queries, RelatedElement, TagDetails, Traverse, TreeNode,
+};
+pub use refs::{Item, Owner, Ref, Resolver};
+pub use session::{Outcome, Session, SessionOptions};
 
 /// Product name shown to users.
 pub const PRODUCT_NAME: &str = "Open Architect";
