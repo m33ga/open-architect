@@ -15,7 +15,7 @@ const MIN_OVERLAP: f64 = 10.0;
 const TREE_BUS_OFFSET: f64 = 20.0;
 
 /// Size of the loop drawn for a connector from an element to itself.
-const SELF_LOOP_REACH: f64 = 20.0;
+const SELF_LOOP_REACH: f64 = 25.0;
 
 /// The input of [`route`].
 #[derive(Debug, Clone)]
@@ -64,6 +64,8 @@ pub struct Route {
     /// Unit vector of the line direction arriving at the target end, pointing
     /// into the target element.
     pub target_direction: Point,
+    /// `true` for a loop from an element to itself (FR-VIS-241).
+    pub self_loop: bool,
 }
 
 impl Route {
@@ -88,6 +90,7 @@ impl Route {
             path,
             source_direction,
             target_direction,
+            self_loop: false,
         }
     }
 
@@ -444,14 +447,16 @@ fn bezier(req: &RouteRequest<'_>) -> Route {
 fn self_loop(b: Rect) -> Route {
     let x0 = b.right();
     let x1 = x0 + SELF_LOOP_REACH;
-    let y0 = b.top() + b.height() * 0.25;
-    let y1 = b.top() + b.height() * 0.75;
-    Route::polyline(vec![
+    let y0 = b.top() + b.height() * 0.2;
+    let y1 = b.top() + b.height() * 0.8;
+    let mut r = Route::polyline(vec![
         Point::new(x0, y0),
         Point::new(x1, y0),
         Point::new(x1, y1),
         Point::new(x0, y1),
-    ])
+    ]);
+    r.self_loop = true;
+    r
 }
 
 /// A polyline path with every corner replaced by a circular arc of

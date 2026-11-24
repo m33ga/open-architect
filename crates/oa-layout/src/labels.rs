@@ -14,9 +14,9 @@ use crate::Route;
 pub const MIDDLE_GAP: f64 = 4.0;
 /// Distance of an end label anchor from the attach point along the line
 /// (FR-VIS-258, provisional).
-pub const END_ALONG: f64 = 6.0;
+pub const END_ALONG: f64 = 3.0;
 /// Perpendicular gap between an end label and the line (FR-VIS-258).
-pub const END_GAP: f64 = 4.0;
+pub const END_GAP: f64 = 5.0;
 
 /// A connector label position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -97,8 +97,38 @@ fn place(anchor: Point, size: Size, normal: Point, gap: f64, along: Option<Point
     Rect::new(x, y, w, h)
 }
 
+/// Labels of a self loop: roles outside the loop (source above the upper
+/// segment, target below the lower one), multiplicities inside it.
+fn place_self_loop(route: &Route, slot: LabelSlot, size: Size) -> Rect {
+    let pts = &route.points;
+    let (start, end) = (route.start(), route.end());
+    let reach = pts.get(1).map_or(start.x, |p| p.x);
+    let above = |x: f64, y: f64| Rect::new(x, y - END_GAP - size.height, size.width, size.height);
+    let below = |x: f64, y: f64| Rect::new(x, y + END_GAP, size.width, size.height);
+    match slot {
+        LabelSlot::SourceTop => above(start.x + END_GAP, start.y),
+        LabelSlot::SourceBottom => below(start.x + END_GAP, start.y),
+        LabelSlot::SourceExtra => above(reach + END_GAP, start.y - size.height),
+        LabelSlot::TargetTop => below(end.x + END_GAP, end.y),
+        LabelSlot::TargetBottom => above(end.x + END_GAP, end.y),
+        LabelSlot::TargetExtra => below(reach + END_GAP, end.y + size.height),
+        LabelSlot::MiddleTop | LabelSlot::MiddleBottom => {
+            let (anchor, _) = route.middle();
+            let x = if slot == LabelSlot::MiddleTop {
+                anchor.x + MIDDLE_GAP
+            } else {
+                anchor.x + MIDDLE_GAP + size.width
+            };
+            Rect::new(x, anchor.y - size.height / 2.0, size.width, size.height)
+        }
+    }
+}
+
 /// The default box of a label of `size` in `slot` along `route`.
 pub fn place_label(route: &Route, slot: LabelSlot, size: Size) -> Rect {
+    if route.self_loop {
+        return place_self_loop(route, slot, size);
+    }
     match slot {
         LabelSlot::MiddleTop | LabelSlot::MiddleBottom => {
             let (anchor, dir) = route.middle();
@@ -169,11 +199,11 @@ mod tests {
         let size = Size::new(30.0, 15.0);
         let role = place_label(&r, LabelSlot::SourceTop, size);
         let mult = place_label(&r, LabelSlot::SourceBottom, size);
-        assert!((role.left() - 96.0).abs() < 1e-9, "{role:?}");
+        assert!((role.left() - 93.0).abs() < 1e-9, "{role:?}");
         assert!(role.bottom() <= 35.0 && mult.top() >= 35.0);
         let target_role = place_label(&r, LabelSlot::TargetTop, size);
         assert!(
-            (target_role.right() - 294.0).abs() < 1e-9,
+            (target_role.right() - 297.0).abs() < 1e-9,
             "{target_role:?}"
         );
     }
