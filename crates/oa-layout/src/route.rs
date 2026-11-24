@@ -34,6 +34,13 @@ pub struct RouteRequest<'a> {
     pub offset: f64,
     /// `true` when source and target are the same element.
     pub self_loop: bool,
+    /// Point inside or on the source outline the line starts from instead
+    /// of the centre (a stored attach point); used by the Direct, Custom
+    /// Line and Bezier styles.
+    pub source_anchor: Option<Point>,
+    /// Point inside or on the target outline the line ends at instead of
+    /// the centre.
+    pub target_anchor: Option<Point>,
 }
 
 impl<'a> RouteRequest<'a> {
@@ -46,7 +53,19 @@ impl<'a> RouteRequest<'a> {
             waypoints: &[],
             offset: 0.0,
             self_loop: false,
+            source_anchor: None,
+            target_anchor: None,
         }
+    }
+
+    /// The point the line leaves the source from.
+    fn source_point(&self) -> Point {
+        self.source_anchor.unwrap_or_else(|| self.source.center())
+    }
+
+    /// The point the line enters the target toward.
+    fn target_point(&self) -> Point {
+        self.target_anchor.unwrap_or_else(|| self.target.center())
     }
 }
 
@@ -169,7 +188,13 @@ impl Route {
 /// Routes a connector.
 pub fn route(req: &RouteRequest<'_>) -> Route {
     if req.self_loop {
-        return self_loop(req.source.bounds());
+        // A stored loop follows its bend points, and its labels sit at its
+        // ends like those of any other line; otherwise the default loop out
+        // of the right-hand side.
+        if req.waypoints.is_empty() {
+            return self_loop(req.source.bounds());
+        }
+        return custom_line(req);
     }
     match req.style {
         LineStyle::Direct => direct(req),
@@ -190,7 +215,7 @@ pub fn route(req: &RouteRequest<'_>) -> Route {
 }
 
 fn direct(req: &RouteRequest<'_>) -> Route {
-    let (sc, tc) = (req.source.center(), req.target.center());
+    let (sc, tc) = (req.source_point(), req.target_point());
     let normal = (tc - sc).normalize().perp() * req.offset;
     let (sc, tc) = (sc + normal, tc + normal);
     let start = req.source.boundary_toward(sc, tc);
@@ -202,8 +227,8 @@ fn custom_line(req: &RouteRequest<'_>) -> Route {
     let (Some(first), Some(last)) = (req.waypoints.first(), req.waypoints.last()) else {
         return direct(req);
     };
-    let start = req.source.boundary_toward(req.source.center(), *first);
-    let end = req.target.boundary_toward(req.target.center(), *last);
+    let start = req.source.boundary_toward(req.source_point(), *first);
+    let end = req.target.boundary_toward(req.target_point(), *last);
     let mut points = vec![start];
     points.extend_from_slice(req.waypoints);
     points.push(end);
@@ -414,7 +439,7 @@ fn lateral(req: &RouteRequest<'_>, vertical_first: bool) -> Route {
 
 /// FR-VIS-226: a cubic curve leaving and entering along the dominant axis.
 fn bezier(req: &RouteRequest<'_>) -> Route {
-    let (sc, tc) = (req.source.center(), req.target.center());
+    let (sc, tc) = (req.source_point(), req.target_point());
     let start = req.source.boundary_toward(sc, tc);
     let end = req.target.boundary_toward(tc, sc);
     let d = end - start;
@@ -519,6 +544,40 @@ mod tests {
         );
         assert_eq!(r.target_direction, Point::new(1.0, 0.0));
         assert_eq!(r.source_direction, Point::new(-1.0, 0.0));
+    }
+
+    /// FR-VIS-271: a stored attach point moves the line off the centres.
+    #[test]
+    fn fr_vis_271_direct_starts_at_stored_anchors() {
+        let (a, b) = (rect(0.0, 0.0), rect(200.0, 0.0));
+        let mut req = RouteRequest::new(&a, &b, LineStyle::Direct);
+        req.source_anchor = Some(Point::new(45.0, 20.0));
+        req.target_anchor = Some(Point::new(245.0, 20.0));
+        let r = route(&req);
+        assert_eq!(
+            r.points,
+            vec![Point::new(90.0, 20.0), Point::new(200.0, 20.0)]
+        );
+        // An anchor already on the border is the attach point itself.
+        req.source_anchor = Some(Point::new(90.0, 60.0));
+        req.target_anchor = Some(Point::new(200.0, 60.0));
+        assert_eq!(route(&req).start(), Point::new(90.0, 60.0));
+        assert_eq!(route(&req).end(), Point::new(200.0, 60.0));
+    }
+
+    #[test]
+    fn stored_self_loop_follows_its_bend_points() {
+        let a = rect(0.0, 0.0);
+        let pts = [Point::new(20.0, -20.0), Point::new(60.0, -20.0)];
+        let mut req = RouteRequest::new(&a, &a, LineStyle::CustomLine);
+        req.self_loop = true;
+        req.waypoints = &pts;
+        let r = route(&req);
+        assert_eq!(r.points.len(), 4);
+        assert_eq!(r.points[1], pts[0]);
+        assert_eq!(r.points[2], pts[1]);
+        assert!((r.start().y - 0.0).abs() < 1e-9 && (r.end().y - 0.0).abs() < 1e-9);
+        assert!(!r.self_loop, "stored loops label their ends normally");
     }
 
     #[test]
