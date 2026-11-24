@@ -1,0 +1,20 @@
+[package]
+name = "oa-app"
+description = "Command layer of Open Architect: commands, queries, undo history, sessions and change events."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+oa-geom.workspace = true
+oa-layout.workspace = true
+oa-model.workspace = true
+oa-notation.workspace = true
+oa-render.workspace = true
+oa-repo.workspace = true
+
+[lints]
+workspace = true

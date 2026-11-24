@@ -1,0 +1,21 @@
+[package]
+name = "oa-cli"
+description = "Command line entry points of Open Architect (the `open-architect` executable)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "open-architect"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+oa-app.workspace = true
+oa-mcp.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "oa-repo"
+description = "Repository access for Open Architect: the repository trait and SQLite project files."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+oa-model.workspace = true
+
+[lints]
+workspace = true

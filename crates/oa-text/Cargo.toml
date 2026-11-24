@@ -1,0 +1,15 @@
+[package]
+name = "oa-text"
+description = "Font loading, text shaping and text measurement for Open Architect diagrams."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+oa-geom.workspace = true
+
+[lints]
+workspace = true

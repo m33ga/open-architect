@@ -1,0 +1,12 @@
+[package]
+name = "oa-geom"
+description = "Geometry primitives for Open Architect: points, sizes, rectangles, paths and transforms."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

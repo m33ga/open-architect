@@ -1,0 +1,18 @@
+[package]
+name = "oa-render"
+description = "Display list construction and the SVG and raster back ends of Open Architect."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+oa-geom.workspace = true
+oa-model.workspace = true
+oa-notation.workspace = true
+oa-text.workspace = true
+
+[lints]
+workspace = true
