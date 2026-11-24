@@ -1,0 +1,517 @@
+//! Rectangle notation with compartments: Class, Interface, Enumeration,
+//! Data Type, Primitive Type, Signal, Object, Component, Node, Artifact and
+//! Requirement (FR-VIS-115 to FR-VIS-140, FR-VIS-159, FR-VIS-160).
+
+use oa_geom::{Outline, Path, Point, Rect, Size};
+
+use super::{
+    Align, NativeShape, ShapeContext, TextLine, border_rect, display_name, layout_lines,
+    lines_height, lines_width, stereotype_text, wrapped,
+};
+use crate::{Compartment, CompartmentKind, DrawOp, ElementContent, Paint, Stroke};
+
+/// Padding above the first and below the last line of a feature
+/// compartment (FR-VIS-138).
+pub(crate) const COMPARTMENT_PADDING: f64 = 4.0;
+/// Height of an empty feature compartment (FR-VIS-121, provisional).
+pub(crate) const EMPTY_COMPARTMENT: f64 = 10.0;
+/// Left offset of the visibility symbol (FR-VIS-124).
+pub(crate) const SYMBOL_X: f64 = 7.0;
+/// Left offset of feature text after a visibility column (FR-VIS-124).
+pub(crate) const FEATURE_X: f64 = 22.0;
+/// Left offset of compartment lines without a visibility column.
+pub(crate) const PLAIN_X: f64 = 6.0;
+/// Horizontal padding of the name compartment text.
+pub(crate) const NAME_HPAD: f64 = 6.0;
+/// Depth of the Node 3D effect (FR-VIS-160, provisional).
+pub(crate) const NODE_DEPTH: f64 = 8.0;
+/// Inset of corner icons (Table VIS-T4).
+pub(crate) const ICON_INSET: f64 = 5.0;
+
+/// A corner icon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Icon {
+    None,
+    /// Rectangle with two small bars on its left edge (FR-VIS-159).
+    Component,
+    /// Dog-eared document (Table VIS-T4).
+    Artifact,
+}
+
+impl Icon {
+    const fn size(self) -> Size {
+        match self {
+            Self::None => Size::ZERO,
+            Self::Component => Size::new(13.0, 15.0),
+            Self::Artifact => Size::new(10.0, 13.0),
+        }
+    }
+}
+
+/// The rectangle notation shape.
+#[derive(Debug)]
+pub(crate) struct ClassifierShape {
+    /// Keyword shown above the name, for example `interface`.
+    pub(crate) keyword: Option<&'static str>,
+    /// Corner icon.
+    pub(crate) icon: Icon,
+    /// Draw the Node 3D box.
+    pub(crate) node: bool,
+    /// Show empty Attributes and Operations compartments when the element
+    /// has none (FR-VIS-121).
+    pub(crate) implicit_features: bool,
+}
+
+/// Lines of a laid out compartment.
+struct CompartmentLayout {
+    heading: Option<TextLine>,
+    items: Vec<ItemLine>,
+    height: f64,
+}
+
+struct ItemLine {
+    symbol: Option<&'static str>,
+    line: TextLine,
+}
+
+impl ClassifierShape {
+    fn name_lines(&self, ctx: &ShapeContext<'_>, el: &ElementContent, width: f64) -> Vec<TextLine> {
+        let regular = ctx.style.font.clone();
+        let mut lines = Vec::new();
+        if let Some(st) = stereotype_text(ctx, el) {
+            lines.extend(wrapped(
+                ctx.fonts,
+                &st,
+                &regular,
+                ctx.style.text,
+                Align::Center,
+                width,
+            ));
+        }
+        if let Some(keyword) = self.keyword {
+            lines.push(TextLine::new(
+                ctx.options.guillemet(keyword),
+                regular.clone(),
+                ctx.style.text,
+                Align::Center,
+            ));
+        }
+        let name = display_name(ctx, el);
+        lines.extend(wrapped(
+            ctx.fonts,
+            &name,
+            &ctx.name_style(el),
+            ctx.style.text,
+            Align::Center,
+            width,
+        ));
+        if ctx.options.highlight_abstract && el.is_abstract {
+            lines.push(TextLine::new(
+                "{abstract}",
+                regular,
+                ctx.style.text,
+                Align::Right,
+            ));
+        }
+        lines
+    }
+
+    /// The compartments to draw, after visibility options (FR-VIS-122) and
+    /// the implicit empty compartments (FR-VIS-121).
+    fn visible_compartments(
+        &self,
+        ctx: &ShapeContext<'_>,
+        el: &ElementContent,
+    ) -> Vec<Compartment> {
+        let show_attrs = el.show_attributes.unwrap_or(ctx.options.show_attributes);
+        let show_ops = el.show_operations.unwrap_or(ctx.options.show_operations);
+        let mut list = el.compartments.clone();
+        if self.implicit_features {
+            let has = |list: &[Compartment], k| list.iter().any(|c| c.kind == k);
+            if !has(&list, CompartmentKind::Attributes) {
+                list.insert(0, Compartment::new(CompartmentKind::Attributes, Vec::new()));
+            }
+            if !has(&list, CompartmentKind::Operations) {
+                let at = list
+                    .iter()
+                    .position(|c| c.kind == CompartmentKind::Attributes)
+                    .map_or(0, |i| i + 1);
+                list.insert(
+                    at,
+                    Compartment::new(CompartmentKind::Operations, Vec::new()),
+                );
+            }
+        }
+        list.retain(|c| match c.kind {
+            CompartmentKind::Attributes => show_attrs,
+            CompartmentKind::Operations => show_ops,
+            _ => true,
+        });
+        list
+    }
+
+    fn layout_compartment(
+        ctx: &ShapeContext<'_>,
+        c: &Compartment,
+        width: f64,
+    ) -> CompartmentLayout {
+        let regular = ctx.style.font.clone();
+        let color = match c.kind {
+            CompartmentKind::Attributes | CompartmentKind::Literals => ctx.style.attributes,
+            CompartmentKind::Operations => ctx.style.methods,
+            CompartmentKind::Notes => ctx.style.notes,
+            _ => ctx.style.label_text,
+        };
+        let heading = c.heading_text().map(|h| {
+            TextLine::new(
+                h,
+                regular.clone().with_italic(true),
+                ctx.style.label_text,
+                Align::Center,
+            )
+        });
+        let mut items = Vec::new();
+        if c.kind == CompartmentKind::Notes {
+            let style = regular.clone().with_italic(ctx.options.italic_notes);
+            for item in &c.items {
+                for line in wrapped(
+                    ctx.fonts,
+                    &item.text,
+                    &style,
+                    color,
+                    Align::Left,
+                    width - 2.0 * PLAIN_X,
+                ) {
+                    items.push(ItemLine { symbol: None, line });
+                }
+            }
+        } else {
+            for item in &c.items {
+                let text = if c.kind == CompartmentKind::Constraints && !item.text.starts_with('{')
+                {
+                    format!("{{{}}}", item.text)
+                } else {
+                    item.text.clone()
+                };
+                let style = regular
+                    .clone()
+                    .with_underline(item.is_static)
+                    .with_italic(item.is_abstract);
+                items.push(ItemLine {
+                    symbol: item.visibility.map(crate::Visibility::symbol),
+                    line: TextLine::new(text, style, color, Align::Left),
+                });
+            }
+        }
+        let lh = ctx.line_height();
+        let content = heading.as_ref().map_or(0.0, |_| lh)
+            + items
+                .iter()
+                .map(|i| ctx.fonts.line_metrics(&i.line.style).height)
+                .sum::<f64>();
+        let height = if content > 0.0 {
+            content + 2.0 * COMPARTMENT_PADDING
+        } else {
+            EMPTY_COMPARTMENT
+        };
+        CompartmentLayout {
+            heading,
+            items,
+            height,
+        }
+    }
+
+    fn item_x(c: &CompartmentLayout) -> f64 {
+        if c.items.iter().any(|i| i.symbol.is_some()) {
+            FEATURE_X
+        } else {
+            PLAIN_X
+        }
+    }
+
+    /// The body rectangle (the front face of a Node).
+    fn body(&self, rect: Rect) -> Rect {
+        if self.node {
+            Rect::new(
+                rect.left(),
+                rect.top() + NODE_DEPTH,
+                rect.width() - NODE_DEPTH,
+                rect.height() - NODE_DEPTH,
+            )
+        } else {
+            rect
+        }
+    }
+
+    fn outline_path(&self, ctx: &ShapeContext<'_>, rect: Rect) -> Path {
+        let mut p = Path::new();
+        if self.node {
+            let d = NODE_DEPTH;
+            p.polygon(&[
+                Point::new(rect.left(), rect.top() + d),
+                Point::new(rect.left() + d, rect.top()),
+                Point::new(rect.right(), rect.top()),
+                Point::new(rect.right(), rect.bottom() - d),
+                Point::new(rect.right() - d, rect.bottom()),
+                Point::new(rect.left(), rect.bottom()),
+            ]);
+        } else {
+            p.rounded_rect(rect, ctx.style.corner_radius);
+        }
+        p
+    }
+}
+
+impl NativeShape for ClassifierShape {
+    #[expect(clippy::too_many_lines, reason = "one linear drawing sequence")]
+    fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
+        let mut ops = Vec::new();
+        let outline = self.outline_path(ctx, rect);
+        if let Some(shadow) = ctx.shadow(&outline) {
+            ops.push(shadow);
+        }
+        let body = self.body(rect);
+        let lw = ctx.style.line_width;
+        let border = ctx.style.border();
+        let mut body_path = Path::new();
+        body_path.rounded_rect(body, ctx.style.corner_radius);
+        ops.push(DrawOp::Fill {
+            path: body_path,
+            paint: ctx.style.fill_paint(body),
+        });
+        if self.node {
+            node_faces(ctx, rect, &mut ops);
+        }
+        let mut border_path = Path::new();
+        border_path.rounded_rect(border_rect(body, lw), ctx.style.corner_radius);
+        ops.push(DrawOp::PushClip({
+            let mut clip = Path::new();
+            clip.rounded_rect(body, ctx.style.corner_radius);
+            clip
+        }));
+        // Name compartment.
+        let text_width = body.width() - 2.0 * NAME_HPAD;
+        let name_lines = self.name_lines(ctx, el, text_width);
+        let compartments: Vec<CompartmentLayout> = self
+            .visible_compartments(ctx, el)
+            .iter()
+            .map(|c| Self::layout_compartment(ctx, c, body.width()))
+            .collect();
+        let name_h = lines_height(ctx.fonts, &name_lines);
+        let pad = ctx.profile.name_padding;
+        let name_top = if compartments.is_empty() {
+            // Without compartments the name is centred in the body.
+            (body.top() + (body.height() - name_h) / 2.0)
+                .round()
+                .max(body.top() + pad)
+        } else {
+            body.top() + pad
+        };
+        let (text_ops, _) = layout_lines(
+            ctx.fonts,
+            &name_lines,
+            body.left() + NAME_HPAD,
+            text_width,
+            name_top,
+        );
+        ops.extend(text_ops);
+        // Feature compartments.
+        let mut y = body.top() + pad + name_h + pad;
+        let divider = Stroke::solid(ctx.style.divider, lw);
+        for c in &compartments {
+            let line_y = y + lw / 2.0;
+            let mut d = Path::new();
+            d.move_to(Point::new(body.left(), line_y))
+                .line_to(Point::new(body.right(), line_y));
+            ops.push(DrawOp::Stroke {
+                path: d,
+                stroke: divider.clone(),
+            });
+            let mut ty = y + COMPARTMENT_PADDING;
+            if let Some(h) = &c.heading {
+                let (o, hh) = layout_lines(
+                    ctx.fonts,
+                    std::slice::from_ref(h),
+                    body.left() + PLAIN_X,
+                    body.width() - 2.0 * PLAIN_X,
+                    ty,
+                );
+                ops.extend(o);
+                ty += hh;
+            }
+            let x = body.left() + Self::item_x(c);
+            for item in &c.items {
+                let m = ctx.fonts.line_metrics(&item.line.style);
+                if let Some(sym) = item.symbol {
+                    ops.push(DrawOp::Text {
+                        origin: Point::new(body.left() + SYMBOL_X, ty + m.ascent),
+                        text: sym.to_owned(),
+                        style: ctx.style.font.clone(),
+                        color: item.line.color,
+                    });
+                }
+                if !item.line.text.is_empty() {
+                    ops.push(DrawOp::Text {
+                        origin: Point::new(x, ty + m.ascent),
+                        text: item.line.text.clone(),
+                        style: item.line.style.clone(),
+                        color: item.line.color,
+                    });
+                }
+                ty += m.height;
+            }
+            y += c.height;
+        }
+        if self.icon != Icon::None {
+            corner_icon(ctx, self.icon, body, &mut ops);
+        }
+        ops.push(DrawOp::PopClip);
+        ops.push(DrawOp::Stroke {
+            path: border_path,
+            stroke: border,
+        });
+        ops
+    }
+
+    fn content_size(&self, ctx: &ShapeContext<'_>, el: &ElementContent) -> Size {
+        let name_lines = self.name_lines(ctx, el, f64::INFINITY);
+        let icon = self.icon.size();
+        let icon_room = if icon.width > 0.0 {
+            2.0 * (icon.width + ICON_INSET)
+        } else {
+            0.0
+        };
+        let mut width = lines_width(ctx.fonts, &name_lines) + 2.0 * NAME_HPAD + icon_room;
+        let pad = ctx.profile.name_padding;
+        let mut height = lines_height(ctx.fonts, &name_lines) + 2.0 * pad;
+        for c in &self.visible_compartments(ctx, el) {
+            let layout = Self::layout_compartment(ctx, c, f64::INFINITY);
+            let x = Self::item_x(&layout);
+            let items_w = layout
+                .items
+                .iter()
+                .map(|i| ctx.measure(&i.line.text, &i.line.style))
+                .fold(0.0, f64::max);
+            let heading_w = layout
+                .heading
+                .as_ref()
+                .map_or(0.0, |h| ctx.measure(&h.text, &h.style) + 2.0 * PLAIN_X);
+            width = width.max(x + items_w + PLAIN_X).max(heading_w);
+            height += layout.height;
+        }
+        if self.node {
+            width += NODE_DEPTH;
+            height += NODE_DEPTH;
+        }
+        Size::new(width.ceil(), height.ceil())
+    }
+
+    fn outline(&self, ctx: &ShapeContext<'_>, _el: &ElementContent, rect: Rect) -> Outline {
+        if self.node {
+            let d = NODE_DEPTH;
+            Outline::Polygon(vec![
+                Point::new(rect.left(), rect.top() + d),
+                Point::new(rect.left() + d, rect.top()),
+                Point::new(rect.right(), rect.top()),
+                Point::new(rect.right(), rect.bottom() - d),
+                Point::new(rect.right() - d, rect.bottom()),
+                Point::new(rect.left(), rect.bottom()),
+            ])
+        } else if ctx.style.corner_radius > 0.0 {
+            Outline::RoundedRect {
+                rect,
+                radius: ctx.style.corner_radius,
+            }
+        } else {
+            Outline::Rect(rect)
+        }
+    }
+}
+
+/// The Node top and right faces, shaded slightly darker (FR-VIS-160).
+fn node_faces(ctx: &ShapeContext<'_>, rect: Rect, ops: &mut Vec<DrawOp>) {
+    let d = NODE_DEPTH;
+    let (l, t, r, b) = (rect.left(), rect.top(), rect.right(), rect.bottom());
+    let top = [
+        Point::new(l, t + d),
+        Point::new(l + d, t),
+        Point::new(r, t),
+        Point::new(r - d, t + d),
+    ];
+    let right = [
+        Point::new(r - d, t + d),
+        Point::new(r, t),
+        Point::new(r, b - d),
+        Point::new(r - d, b),
+    ];
+    let shade = |f: f64| Paint::Solid(ctx.style.fill_end.lerp(ctx.style.fill_start, 0.5).scale(f));
+    for (pts, f) in [(&top, 0.97), (&right, 0.92)] {
+        let mut p = Path::new();
+        p.polygon(pts);
+        ops.push(DrawOp::Fill {
+            path: p.clone(),
+            paint: shade(f),
+        });
+        // Offset by half a pixel so 1 px edges cover whole pixels.
+        ops.push(DrawOp::Stroke {
+            path: p.transform(oa_geom::Affine::translate(0.5, 0.5)),
+            stroke: ctx.style.border(),
+        });
+    }
+}
+
+/// Draws a corner icon in the top right corner of `body`.
+fn corner_icon(ctx: &ShapeContext<'_>, icon: Icon, body: Rect, ops: &mut Vec<DrawOp>) {
+    let size = icon.size();
+    let x = (body.right() - ICON_INSET - size.width).round();
+    let y = (body.top() + ICON_INSET).round();
+    let stroke = Stroke::solid(ctx.style.line, 1.0);
+    let fill = Paint::Solid(ctx.style.fill_start);
+    let mut rect_op = |r: Rect| {
+        let mut p = Path::new();
+        p.rect(r);
+        ops.push(DrawOp::Fill {
+            path: p,
+            paint: fill.clone(),
+        });
+        let mut b = Path::new();
+        b.rect(border_rect(r, 1.0));
+        ops.push(DrawOp::Stroke {
+            path: b,
+            stroke: stroke.clone(),
+        });
+    };
+    match icon {
+        Icon::None => {}
+        Icon::Component => {
+            rect_op(Rect::new(x + 3.0, y, size.width - 3.0, size.height));
+            rect_op(Rect::new(x, y + 3.0, 7.0, 3.0));
+            rect_op(Rect::new(x, y + 9.0, 7.0, 3.0));
+        }
+        Icon::Artifact => {
+            let fold = 4.0;
+            let (l, t, r, b) = (
+                x + 0.5,
+                y + 0.5,
+                x + size.width - 0.5,
+                y + size.height - 0.5,
+            );
+            let mut p = Path::new();
+            p.polygon(&[
+                Point::new(l, t),
+                Point::new(r - fold, t),
+                Point::new(r, t + fold),
+                Point::new(r, b),
+                Point::new(l, b),
+            ]);
+            ops.push(DrawOp::Fill {
+                path: p.clone(),
+                paint: fill,
+            });
+            p.move_to(Point::new(r - fold, t))
+                .line_to(Point::new(r - fold, t + fold))
+                .line_to(Point::new(r, t + fold));
+            ops.push(DrawOp::Stroke { path: p, stroke });
+        }
+    }
+}

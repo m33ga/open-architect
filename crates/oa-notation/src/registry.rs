@@ -1,0 +1,467 @@
+//! The notation registry (D-07): element and connector types, default and
+//! minimum sizes, and the shapes that draw them.
+
+use std::collections::BTreeMap;
+
+use oa_geom::{Outline, Rect, Size};
+
+use crate::shapes::{
+    ActorShape, BoundaryShape, ClassifierShape, Icon, InterfaceCircleShape, NativeShape, NoteShape,
+    PackageShape, TextShape, UseCaseShape,
+};
+use crate::{ConnectorKind, ConnectorTypeDef, DrawOp, ElementContent, ElementKind, ShapeContext};
+
+/// The built-in definition of an element type.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ElementTypeDef {
+    /// Kind.
+    pub kind: ElementKind,
+    /// Display name.
+    pub name: &'static str,
+    /// Keyword shown in the name compartment, for example `interface`.
+    pub keyword: Option<&'static str>,
+    /// Size of a new element at 100 percent zoom (Table VIS-T4,
+    /// FR-VIS-148).
+    pub default_size: Size,
+    /// Smallest size the element may be resized to (FR-VIS-151).
+    pub min_size: Size,
+    /// Registered shape that draws the element.
+    pub shape: &'static str,
+}
+
+/// Shape id of the Interface circle notation.
+pub const INTERFACE_CIRCLE_SHAPE: &str = "interface-circle";
+/// Default size of an Interface in circle notation (Table VIS-T4).
+pub const INTERFACE_CIRCLE_SIZE: Size = Size::new(20.0, 20.0);
+
+/// The registry of element types, connector types and shapes.
+#[derive(Debug)]
+pub struct NotationRegistry {
+    elements: BTreeMap<ElementKind, ElementTypeDef>,
+    connectors: BTreeMap<ConnectorKind, ConnectorTypeDef>,
+    shapes: BTreeMap<String, Box<dyn NativeShape>>,
+}
+
+impl Default for NotationRegistry {
+    fn default() -> Self {
+        Self::builtin()
+    }
+}
+
+const fn def(
+    kind: ElementKind,
+    name: &'static str,
+    keyword: Option<&'static str>,
+    size: (f64, f64),
+    min: (f64, f64),
+    shape: &'static str,
+) -> ElementTypeDef {
+    ElementTypeDef {
+        kind,
+        name,
+        keyword,
+        default_size: Size::new(size.0, size.1),
+        min_size: Size::new(min.0, min.1),
+        shape,
+    }
+}
+
+impl NotationRegistry {
+    /// An empty registry, to which data and shapes are added.
+    pub fn empty() -> Self {
+        Self {
+            elements: BTreeMap::new(),
+            connectors: BTreeMap::new(),
+            shapes: BTreeMap::new(),
+        }
+    }
+
+    /// The built-in UML notation.
+    #[expect(clippy::too_many_lines, reason = "the built-in table is data")]
+    pub fn builtin() -> Self {
+        use ElementKind as K;
+        let mut r = Self::empty();
+        let classifier = |keyword, icon, node, implicit| ClassifierShape {
+            keyword,
+            icon,
+            node,
+            implicit_features: implicit,
+        };
+        r.register_shape("class", classifier(None, Icon::None, false, true));
+        r.register_shape("classifier", classifier(None, Icon::None, false, false));
+        for (id, kw) in [
+            ("interface", "interface"),
+            ("enumeration", "enumeration"),
+            ("data-type", "dataType"),
+            ("primitive-type", "primitive"),
+            ("signal", "signal"),
+            ("device", "device"),
+            ("execution-environment", "executionEnvironment"),
+            ("requirement", "requirement"),
+        ] {
+            let node = matches!(id, "device" | "execution-environment");
+            r.register_shape(id, classifier(Some(kw), Icon::None, node, false));
+        }
+        r.register_shape("component", classifier(None, Icon::Component, false, false));
+        r.register_shape("artifact", classifier(None, Icon::Artifact, false, false));
+        r.register_shape("node", classifier(None, Icon::None, true, false));
+        r.register_shape("package", PackageShape);
+        r.register_shape("note", NoteShape);
+        r.register_shape("text", TextShape);
+        r.register_shape("boundary", BoundaryShape);
+        r.register_shape("actor", ActorShape);
+        r.register_shape("use-case", UseCaseShape);
+        r.register_shape(INTERFACE_CIRCLE_SHAPE, InterfaceCircleShape);
+
+        // Table VIS-T4. Values marked [unverified] in the SRS are provisional.
+        let rect_min = (20.0, 20.0);
+        for d in [
+            def(K::Class, "Class", None, (90.0, 70.0), rect_min, "class"),
+            def(
+                K::Interface,
+                "Interface",
+                Some("interface"),
+                (90.0, 70.0),
+                rect_min,
+                "interface",
+            ),
+            def(
+                K::Enumeration,
+                "Enumeration",
+                Some("enumeration"),
+                (90.0, 70.0),
+                rect_min,
+                "enumeration",
+            ),
+            def(
+                K::DataType,
+                "Data Type",
+                Some("dataType"),
+                (90.0, 70.0),
+                rect_min,
+                "data-type",
+            ),
+            def(
+                K::PrimitiveType,
+                "Primitive",
+                Some("primitive"),
+                (90.0, 70.0),
+                rect_min,
+                "primitive-type",
+            ),
+            def(
+                K::Signal,
+                "Signal",
+                Some("signal"),
+                (90.0, 70.0),
+                rect_min,
+                "signal",
+            ),
+            def(
+                K::Object,
+                "Object",
+                None,
+                (90.0, 50.0),
+                rect_min,
+                "classifier",
+            ),
+            def(
+                K::Package,
+                "Package",
+                None,
+                (90.0, 70.0),
+                (30.0, 30.0),
+                "package",
+            ),
+            def(K::Note, "Note", None, (120.0, 60.0), (20.0, 20.0), "note"),
+            def(K::Text, "Text", None, (90.0, 20.0), (10.0, 10.0), "text"),
+            def(
+                K::Boundary,
+                "Boundary",
+                None,
+                (200.0, 200.0),
+                (30.0, 30.0),
+                "boundary",
+            ),
+            def(
+                K::Constraint,
+                "Constraint",
+                None,
+                (120.0, 60.0),
+                (20.0, 20.0),
+                "note",
+            ),
+            def(K::Actor, "Actor", None, (30.0, 60.0), (10.0, 20.0), "actor"),
+            def(
+                K::UseCase,
+                "Use Case",
+                None,
+                (90.0, 50.0),
+                (20.0, 10.0),
+                "use-case",
+            ),
+            def(
+                K::Component,
+                "Component",
+                None,
+                (90.0, 60.0),
+                rect_min,
+                "component",
+            ),
+            def(K::Node, "Node", None, (90.0, 90.0), (30.0, 30.0), "node"),
+            def(
+                K::Device,
+                "Device",
+                Some("device"),
+                (90.0, 90.0),
+                (30.0, 30.0),
+                "device",
+            ),
+            def(
+                K::ExecutionEnvironment,
+                "Execution Environment",
+                Some("executionEnvironment"),
+                (90.0, 90.0),
+                (30.0, 30.0),
+                "execution-environment",
+            ),
+            def(
+                K::Artifact,
+                "Artifact",
+                None,
+                (90.0, 60.0),
+                rect_min,
+                "artifact",
+            ),
+            def(
+                K::Requirement,
+                "Requirement",
+                None,
+                (90.0, 60.0),
+                rect_min,
+                "classifier",
+            ),
+        ] {
+            r.elements.insert(d.kind, d);
+        }
+        for kind in ConnectorKind::ALL {
+            r.connectors.insert(kind, ConnectorTypeDef::of(kind));
+        }
+        r
+    }
+
+    /// Registers or replaces a shape under `id`.
+    pub fn register_shape(&mut self, id: &str, shape: impl NativeShape + 'static) {
+        self.shapes.insert(id.to_owned(), Box::new(shape));
+    }
+
+    /// Registers or replaces an element type.
+    pub fn register_element(&mut self, def: ElementTypeDef) {
+        self.elements.insert(def.kind, def);
+    }
+
+    /// The definition of an element kind.
+    pub fn element(&self, kind: ElementKind) -> Option<&ElementTypeDef> {
+        self.elements.get(&kind)
+    }
+
+    /// The definition of a connector kind.
+    pub fn connector(&self, kind: ConnectorKind) -> Option<&ConnectorTypeDef> {
+        self.connectors.get(&kind)
+    }
+
+    /// Every element type definition.
+    pub fn element_types(&self) -> impl Iterator<Item = &ElementTypeDef> {
+        self.elements.values()
+    }
+
+    /// A registered shape.
+    pub fn shape(&self, id: &str) -> Option<&dyn NativeShape> {
+        self.shapes.get(id).map(AsRef::as_ref)
+    }
+
+    fn shape_for(&self, el: &ElementContent) -> Option<&dyn NativeShape> {
+        if el.kind == ElementKind::Interface && el.circle_notation {
+            return self.shape(INTERFACE_CIRCLE_SHAPE);
+        }
+        self.shape(self.element(el.kind)?.shape)
+    }
+
+    /// The default size of a new element (FR-VIS-148).
+    pub fn default_size(&self, el: &ElementContent) -> Size {
+        if el.kind == ElementKind::Interface && el.circle_notation {
+            return INTERFACE_CIRCLE_SIZE;
+        }
+        self.element(el.kind)
+            .map_or(Size::new(90.0, 70.0), |d| d.default_size)
+    }
+
+    /// Draws an element in `rect`.
+    pub fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
+        self.shape_for(el)
+            .map_or_else(Vec::new, |s| s.draw(ctx, el, rect))
+    }
+
+    /// The attachment outline of an element in `rect`.
+    pub fn outline(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Outline {
+        self.shape_for(el)
+            .map_or(Outline::Rect(rect), |s| s.outline(ctx, el, rect))
+    }
+
+    /// The smallest size showing all content, never below the minimum size
+    /// (FR-VIS-151).
+    pub fn content_size(&self, ctx: &ShapeContext<'_>, el: &ElementContent) -> Size {
+        let min = self.element(el.kind).map_or(Size::ZERO, |d| d.min_size);
+        self.shape_for(el)
+            .map_or(min, |s| s.content_size(ctx, el).max(min))
+    }
+
+    /// Autosize (FR-VIS-149): the default size, or the content size where
+    /// that is larger. Fixed-proportion icon shapes keep their default.
+    pub fn auto_size(&self, ctx: &ShapeContext<'_>, el: &ElementContent) -> Size {
+        let default = self.default_size(el);
+        if matches!(el.kind, ElementKind::Actor) || el.circle_notation {
+            return default;
+        }
+        let content = self.content_size(ctx, el);
+        if el.kind == ElementKind::UseCase {
+            // Use Cases grow proportionally (FR-VIS-152).
+            let scale = (content.width / default.width)
+                .max(content.height / default.height)
+                .max(1.0);
+            return Size::new(
+                (default.width * scale).ceil(),
+                (default.height * scale).ceil(),
+            );
+        }
+        default.max(content)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use oa_geom::{Rect, Size};
+    use oa_text::FontDb;
+
+    use super::NotationRegistry;
+    use crate::{
+        Appearance, Compartment, CompartmentKind, ConnectorKind, DrawOp, ElementContent,
+        ElementKind, ElementStyle, Feature, ProfileId, ShapeContext, ShapeOptions, Visibility,
+        VisualProfile,
+    };
+
+    fn ctx<'a>(
+        fonts: &'a FontDb,
+        profile: &'a VisualProfile,
+        options: &'a ShapeOptions,
+        kind: ElementKind,
+    ) -> ShapeContext<'a> {
+        ShapeContext {
+            fonts,
+            profile,
+            options,
+            style: ElementStyle::resolve(profile, kind, options, &Appearance::default(), false),
+        }
+    }
+
+    #[test]
+    fn every_kind_has_a_definition_and_a_shape() {
+        let r = NotationRegistry::builtin();
+        for kind in ElementKind::ALL {
+            let d = r.element(kind).unwrap();
+            assert!(r.shape(d.shape).is_some(), "{kind:?}");
+        }
+        for kind in ConnectorKind::ALL {
+            assert!(r.connector(kind).is_some());
+        }
+    }
+
+    #[test]
+    fn fr_vis_148_class_default_is_90_by_70() {
+        let r = NotationRegistry::builtin();
+        assert_eq!(
+            r.element(ElementKind::Class).unwrap().default_size,
+            Size::new(90.0, 70.0)
+        );
+    }
+
+    #[test]
+    fn fr_vis_149_autosize_grows_for_long_names() {
+        let r = NotationRegistry::builtin();
+        let fonts = FontDb::bundled();
+        let p = VisualProfile::get(ProfileId::GroupStyle);
+        let o = ShapeOptions::default();
+        let c = ctx(&fonts, &p, &o, ElementKind::Class);
+        let short = ElementContent::new(ElementKind::Class, "A");
+        assert_eq!(r.auto_size(&c, &short), Size::new(90.0, 70.0));
+        let mut long = ElementContent::new(ElementKind::Class, "AVeryLongClassNameIndeed");
+        long.compartments.push(Compartment::new(
+            CompartmentKind::Attributes,
+            (0..5)
+                .map(|i| Feature::new(Some(Visibility::Private), format!("attribute{i}: String")))
+                .collect(),
+        ));
+        let size = r.auto_size(&c, &long);
+        assert!(size.width > 90.0 && size.height > 70.0, "{size:?}");
+    }
+
+    #[test]
+    fn fr_vis_021_static_features_are_underlined() {
+        let r = NotationRegistry::builtin();
+        let fonts = FontDb::bundled();
+        let p = VisualProfile::get(ProfileId::Classic);
+        let o = ShapeOptions::default();
+        let c = ctx(&fonts, &p, &o, ElementKind::Class);
+        let mut el = ElementContent::new(ElementKind::Class, "Counter");
+        let mut f = Feature::new(Some(Visibility::Public), "count: int");
+        f.is_static = true;
+        el.compartments
+            .push(Compartment::new(CompartmentKind::Attributes, vec![f]));
+        let ops = r.draw(&c, &el, Rect::new(0.0, 0.0, 120.0, 80.0));
+        assert!(ops.iter().any(|op| matches!(
+            op,
+            DrawOp::Text { text, style, .. } if text == "count: int" && style.underline
+        )));
+    }
+
+    #[test]
+    fn fr_vis_019_abstract_names_are_bold_italic() {
+        let r = NotationRegistry::builtin();
+        let fonts = FontDb::bundled();
+        let p = VisualProfile::get(ProfileId::Flat);
+        let o = ShapeOptions::default();
+        let c = ctx(&fonts, &p, &o, ElementKind::Class);
+        let mut el = ElementContent::new(ElementKind::Class, "Shape");
+        el.is_abstract = true;
+        let ops = r.draw(&c, &el, Rect::new(0.0, 0.0, 90.0, 70.0));
+        assert!(ops.iter().any(|op| matches!(
+            op,
+            DrawOp::Text { text, style, .. } if text == "Shape" && style.bold && style.italic
+        )));
+    }
+
+    #[test]
+    fn fr_vis_122_element_overrides_diagram_compartment_visibility() {
+        let r = NotationRegistry::builtin();
+        let fonts = FontDb::bundled();
+        let p = VisualProfile::get(ProfileId::Flat);
+        let o = ShapeOptions {
+            show_attributes: false,
+            ..ShapeOptions::default()
+        };
+        let c = ctx(&fonts, &p, &o, ElementKind::Class);
+        let mut el = ElementContent::new(ElementKind::Class, "A");
+        el.compartments.push(Compartment::new(
+            CompartmentKind::Attributes,
+            vec![Feature::new(None, "x: int")],
+        ));
+        let has_x = |el: &ElementContent| {
+            r.draw(&c, el, Rect::new(0.0, 0.0, 90.0, 70.0))
+                .iter()
+                .any(|op| matches!(op, DrawOp::Text { text, .. } if text == "x: int"))
+        };
+        assert!(!has_x(&el));
+        el.show_attributes = Some(true);
+        assert!(has_x(&el));
+    }
+}

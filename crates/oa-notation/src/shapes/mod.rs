@@ -1,0 +1,422 @@
+//! Native shapes (D-07) and the style resolution they share.
+
+mod classifier;
+mod figures;
+mod package;
+mod plain;
+
+use oa_geom::{Outline, Path, Point, Rect, Size};
+use oa_text::{FontDb, TextStyle};
+use serde::{Deserialize, Serialize};
+
+pub(crate) use classifier::{ClassifierShape, Icon};
+pub(crate) use figures::{ActorShape, InterfaceCircleShape, UseCaseShape};
+pub(crate) use package::PackageShape;
+pub(crate) use plain::{BoundaryShape, NoteShape, TextShape};
+
+use crate::{
+    Color, DrawOp, ElementContent, ElementFamily, ElementKind, Gradient, GradientDirection,
+    GradientStop, Paint, ProfileId, Shadow, ShapeOptions, Stroke, VisualProfile,
+};
+
+/// Per object appearance overrides: local style or Default Appearance
+/// (FR-VIS-274, FR-VIS-275).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Appearance {
+    /// Fill colour.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill: Option<Color>,
+    /// Border or line colour.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<Color>,
+    /// Name text colour (FR-VIS-082: only the name).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<Color>,
+    /// Border or line width, 1 to 5.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line_width: Option<f64>,
+    /// Font family (FR-VIS-015).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font_family: Option<String>,
+    /// Font size in points (FR-VIS-015).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font_size_pt: Option<f64>,
+}
+
+/// The resolved appearance of one element.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ElementStyle {
+    /// Fill at the gradient start.
+    pub fill_start: Color,
+    /// Fill at the gradient end.
+    pub fill_end: Color,
+    /// Gradient, `None` for a solid fill.
+    pub gradient: Option<Gradient>,
+    /// Border colour.
+    pub line: Color,
+    /// Border width.
+    pub line_width: f64,
+    /// Compartment divider colour.
+    pub divider: Color,
+    /// Name text colour.
+    pub text: Color,
+    /// Other label text colour.
+    pub label_text: Color,
+    /// Attribute text colour.
+    pub attributes: Color,
+    /// Operation text colour.
+    pub methods: Color,
+    /// Notes text colour.
+    pub notes: Color,
+    /// Shadow, if drawn.
+    pub shadow: Option<Shadow>,
+    /// Regular text style of the element.
+    pub font: TextStyle,
+    /// Corner radius of rectangular outlines.
+    pub corner_radius: f64,
+    /// Paper colour behind the element.
+    pub paper: Color,
+}
+
+impl ElementStyle {
+    /// Resolves the style of an element of `kind` from the profile, the
+    /// diagram options and the overrides. `embedded` elements (children drawn
+    /// inside another element) get no gradient and no shadow (FR-VIS-062,
+    /// FR-VIS-071).
+    pub fn resolve(
+        profile: &VisualProfile,
+        kind: ElementKind,
+        options: &ShapeOptions,
+        overrides: &Appearance,
+        embedded: bool,
+    ) -> Self {
+        let family = kind.family();
+        let note_like = family == ElementFamily::Note;
+        let fill = profile.family_fill(family);
+        let (mut start, mut end) = if note_like {
+            (
+                profile.note_fill,
+                profile.note_fill_end.unwrap_or(profile.note_fill),
+            )
+        } else if family == ElementFamily::Boundary {
+            (Color::WHITE, Color::WHITE)
+        } else {
+            (fill.start, fill.end)
+        };
+        let mut gradient = if note_like {
+            profile.note_fill_end.map(|_| Gradient {
+                direction: GradientDirection::Horizontal,
+                flat: 0.0,
+                end_factor: 0.91,
+            })
+        } else if family == ElementFamily::Boundary {
+            None
+        } else {
+            profile.gradient
+        };
+        if let Some(custom) = overrides.fill {
+            start = custom;
+            end = custom.scale(gradient.map_or(1.0, |g| g.end_factor));
+        }
+        if !options.gradients || embedded {
+            gradient = None;
+        }
+        if gradient.is_none() {
+            end = start;
+        }
+        let line = overrides.line.unwrap_or(if note_like {
+            profile.note_line
+        } else {
+            profile.line
+        });
+        let base_text = if note_like {
+            profile.note_text
+        } else {
+            profile.text
+        };
+        let shadow = (options.shadows
+            && !embedded
+            && !matches!(family, ElementFamily::Text | ElementFamily::Boundary))
+        .then_some(profile.shadow)
+        .flatten();
+        let font = TextStyle::new(
+            overrides
+                .font_family
+                .clone()
+                .unwrap_or_else(|| profile.font_family.to_owned()),
+            overrides.font_size_pt.unwrap_or(profile.font_size_pt),
+        );
+        Self {
+            fill_start: start,
+            fill_end: end,
+            gradient,
+            line,
+            line_width: overrides.line_width.unwrap_or(1.0).clamp(1.0, 5.0),
+            divider: overrides.line.or(profile.divider).unwrap_or(line),
+            text: overrides.text.unwrap_or(base_text),
+            label_text: base_text,
+            attributes: profile.attributes,
+            methods: profile.methods,
+            notes: if note_like {
+                profile.note_text
+            } else {
+                profile.notes
+            },
+            shadow,
+            font,
+            corner_radius: profile.corner_radius,
+            paper: profile.paper,
+        }
+    }
+
+    /// The fill paint for an area spanning `rect`.
+    pub fn fill_paint(&self, rect: Rect) -> Paint {
+        gradient_paint(self.fill_start, self.fill_end, self.gradient, rect)
+    }
+
+    /// The border stroke.
+    pub fn border(&self) -> Stroke {
+        Stroke::solid(self.line, self.line_width)
+    }
+}
+
+/// A gradient paint across `rect` (FR-VIS-058 to FR-VIS-061, FR-VIS-063).
+pub(crate) fn gradient_paint(
+    start: Color,
+    end: Color,
+    gradient: Option<Gradient>,
+    rect: Rect,
+) -> Paint {
+    let Some(g) = gradient else {
+        return Paint::Solid(start);
+    };
+    if start == end {
+        return Paint::Solid(start);
+    }
+    let (a, b) = match g.direction {
+        GradientDirection::Horizontal => (
+            Point::new(rect.left(), rect.top()),
+            Point::new(rect.right(), rect.top()),
+        ),
+        GradientDirection::Vertical => (
+            Point::new(rect.left(), rect.top()),
+            Point::new(rect.left(), rect.bottom()),
+        ),
+    };
+    let mut stops = vec![GradientStop {
+        offset: 0.0,
+        color: start,
+    }];
+    if g.flat > 0.0 {
+        stops.push(GradientStop {
+            offset: g.flat,
+            color: start,
+        });
+    }
+    stops.push(GradientStop {
+        offset: 1.0,
+        color: end,
+    });
+    Paint::LinearGradient {
+        start: a,
+        end: b,
+        stops,
+    }
+}
+
+/// Everything a shape needs besides the element content.
+#[derive(Debug)]
+pub struct ShapeContext<'a> {
+    /// Font database for measurement.
+    pub fonts: &'a FontDb,
+    /// The active profile.
+    pub profile: &'a VisualProfile,
+    /// Diagram options.
+    pub options: &'a ShapeOptions,
+    /// The resolved element style.
+    pub style: ElementStyle,
+}
+
+impl ShapeContext<'_> {
+    /// The text style of element names.
+    pub fn name_style(&self, el: &ElementContent) -> TextStyle {
+        self.style
+            .font
+            .clone()
+            .with_bold(self.options.bold_names)
+            .with_italic(el.is_abstract)
+            .with_underline(el.kind == ElementKind::Object)
+    }
+
+    /// Line pitch of the regular element font.
+    pub fn line_height(&self) -> f64 {
+        self.fonts.line_metrics(&self.style.font).height
+    }
+
+    /// Width of `text` in `style`.
+    pub fn measure(&self, text: &str, style: &TextStyle) -> f64 {
+        self.fonts.measure(text, style)
+    }
+
+    /// The shadow fill for an outline path, if the element casts one
+    /// (FR-VIS-068, FR-VIS-070).
+    pub fn shadow(&self, outline: &Path) -> Option<DrawOp> {
+        self.style.shadow.map(|s| DrawOp::Fill {
+            path: outline.transform(oa_geom::Affine::translate(s.offset, s.offset)),
+            paint: Paint::Solid(s.color),
+        })
+    }
+
+    /// `true` for the classic profile, whose geometry differs in places.
+    pub fn classic(&self) -> bool {
+        self.profile.id == ProfileId::Classic
+    }
+}
+
+/// Horizontal alignment of a text line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Align {
+    Left,
+    Center,
+    Right,
+}
+
+/// A line of text to lay out.
+#[derive(Debug, Clone)]
+pub(crate) struct TextLine {
+    pub(crate) text: String,
+    pub(crate) style: TextStyle,
+    pub(crate) color: Color,
+    pub(crate) align: Align,
+}
+
+impl TextLine {
+    pub(crate) fn new(
+        text: impl Into<String>,
+        style: TextStyle,
+        color: Color,
+        align: Align,
+    ) -> Self {
+        Self {
+            text: text.into(),
+            style,
+            color,
+            align,
+        }
+    }
+}
+
+/// Lays out lines top down inside the horizontal span `[left, left +
+/// width]` starting at `top`. Returns the operations and the total height.
+pub(crate) fn layout_lines(
+    fonts: &FontDb,
+    lines: &[TextLine],
+    left: f64,
+    width: f64,
+    top: f64,
+) -> (Vec<DrawOp>, f64) {
+    let mut ops = Vec::new();
+    let mut y = top;
+    for line in lines {
+        let metrics = fonts.line_metrics(&line.style);
+        if !line.text.is_empty() {
+            let w = fonts.measure(&line.text, &line.style);
+            let x = match line.align {
+                Align::Left => left,
+                Align::Center => (left + (width - w) / 2.0).round(),
+                Align::Right => left + width - w,
+            };
+            ops.push(DrawOp::Text {
+                origin: Point::new(x, y + metrics.ascent),
+                text: line.text.clone(),
+                style: line.style.clone(),
+                color: line.color,
+            });
+        }
+        y += metrics.height;
+    }
+    (ops, y - top)
+}
+
+/// The total height of lines.
+pub(crate) fn lines_height(fonts: &FontDb, lines: &[TextLine]) -> f64 {
+    lines
+        .iter()
+        .map(|l| fonts.line_metrics(&l.style).height)
+        .sum()
+}
+
+/// The widest line.
+pub(crate) fn lines_width(fonts: &FontDb, lines: &[TextLine]) -> f64 {
+    lines
+        .iter()
+        .map(|l| fonts.measure(&l.text, &l.style))
+        .fold(0.0, f64::max)
+}
+
+/// Wraps `text` and turns every line into a [`TextLine`].
+pub(crate) fn wrapped(
+    fonts: &FontDb,
+    text: &str,
+    style: &TextStyle,
+    color: Color,
+    align: Align,
+    width: f64,
+) -> Vec<TextLine> {
+    fonts
+        .wrap(text, style, width.max(1.0))
+        .into_iter()
+        .map(|t| TextLine::new(t, style.clone(), color, align))
+        .collect()
+}
+
+/// The rectangle a 1 px (or `width` px) border is stroked on, so that the
+/// border covers whole pixels inside `rect` (FR-VIS-006).
+pub(crate) fn border_rect(rect: Rect, width: f64) -> Rect {
+    rect.inflate(-width / 2.0)
+}
+
+/// A native shape (D-07): draws an element and reports its content size and
+/// its attachment outline.
+pub trait NativeShape: Send + Sync + std::fmt::Debug {
+    /// Drawing operations of the element in `rect`.
+    fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp>;
+
+    /// The smallest size that shows all content (FR-VIS-149).
+    fn content_size(&self, ctx: &ShapeContext<'_>, el: &ElementContent) -> Size;
+
+    /// The outline connectors attach to (FR-VIS-268).
+    fn outline(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Outline {
+        let _ = el;
+        if ctx.style.corner_radius > 0.0 {
+            Outline::RoundedRect {
+                rect,
+                radius: ctx.style.corner_radius,
+            }
+        } else {
+            Outline::Rect(rect)
+        }
+    }
+}
+
+/// Text of the stereotype line, if shown (FR-VIS-116).
+pub(crate) fn stereotype_text(ctx: &ShapeContext<'_>, el: &ElementContent) -> Option<String> {
+    (ctx.options.show_stereotypes && !el.stereotypes.is_empty())
+        .then(|| ctx.options.guillemet(&el.stereotypes.join(",")))
+}
+
+/// The displayed name: namespace prefix and Object classifier
+/// (FR-VIS-023, FR-VIS-142).
+pub(crate) fn display_name(ctx: &ShapeContext<'_>, el: &ElementContent) -> String {
+    let mut name = el.name.clone();
+    if ctx.options.show_namespace
+        && let Some(ns) = &el.namespace
+    {
+        name = format!("{ns}::{name}");
+    }
+    if let Some(classifier) = &el.classifier {
+        name = format!("{name} :{classifier}");
+    }
+    name
+}
