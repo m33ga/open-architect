@@ -34,6 +34,14 @@ tauri = { version = "2.12.7", features = [] }
 tauri-build = { version = "2.7.6", features = [] }
 ts-rs = "12.0.1"
 
+# Rendering core (milestone M2).
+fontdb = { version = "0.24.0", default-features = false, features = ["fs", "memmap"] }
+png = "0.18.1"
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+rustybuzz = "0.20.1"
+tiny-skia = { version = "0.12.0", default-features = false, features = ["std", "simd"] }
+ttf-parser = "0.25.1"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"

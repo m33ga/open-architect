@@ -1,15 +1,33 @@
 //! Geometry primitives shared by every Open Architect crate.
 //!
 //! `oa-geom` is the lowest layer of the workspace (architecture section 3). It
-//! holds plain value types for points, sizes and rectangles, and will later
-//! hold paths and affine transforms. It has no dependencies on other workspace
-//! crates and no knowledge of models, notation or rendering.
+//! holds plain value types for points, sizes and rectangles, affine
+//! transforms ([`Affine`]), paths ([`Path`]) and the outlines that connectors
+//! attach to ([`Outline`]). It has no dependencies on other workspace crates
+//! and no knowledge of models, notation or rendering.
 //!
-//! Coordinates are `f64` logical units. The y axis points down, matching the
-//! diagram coordinate system of the rendering back ends.
+//! Coordinates are `f64` logical units (pixels at 100 percent zoom). The y
+//! axis points down, matching the diagram coordinate system of the rendering
+//! back ends. Angles are radians, measured clockwise on screen because y
+//! grows downwards.
 
-/// A position in the diagram plane.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+mod intersect;
+mod outline;
+mod path;
+mod transform;
+
+use std::ops::{Add, Mul, Neg, Sub};
+
+use serde::{Deserialize, Serialize};
+
+pub use intersect::{segment_intersection, segment_rect_intersection};
+pub use outline::Outline;
+pub use path::{Path, PathEl};
+pub use transform::Affine;
+
+/// A position in the diagram plane. Also used as a 2D vector.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(from = "[f64; 2]", into = "[f64; 2]")]
 #[must_use]
 pub struct Point {
     /// Horizontal coordinate.
@@ -36,10 +54,94 @@ impl Point {
     pub fn distance_to(self, other: Self) -> f64 {
         (other.x - self.x).hypot(other.y - self.y)
     }
+
+    /// Length of this point taken as a vector.
+    pub fn length(self) -> f64 {
+        self.x.hypot(self.y)
+    }
+
+    /// This vector scaled to length 1, or the zero vector when it has no
+    /// length.
+    pub fn normalize(self) -> Self {
+        let len = self.length();
+        if len <= f64::EPSILON {
+            Self::ORIGIN
+        } else {
+            Self::new(self.x / len, self.y / len)
+        }
+    }
+
+    /// The vector rotated by 90 degrees (clockwise on screen).
+    pub fn perp(self) -> Self {
+        Self::new(-self.y, self.x)
+    }
+
+    /// Dot product with `other`.
+    pub fn dot(self, other: Self) -> f64 {
+        self.x * other.x + self.y * other.y
+    }
+
+    /// Z component of the cross product with `other`.
+    pub fn cross(self, other: Self) -> f64 {
+        self.x * other.y - self.y * other.x
+    }
+
+    /// Linear interpolation towards `other`; `t = 0` is `self`.
+    pub fn lerp(self, other: Self, t: f64) -> Self {
+        Self::new(
+            self.x + (other.x - self.x) * t,
+            self.y + (other.y - self.y) * t,
+        )
+    }
+
+    /// Mid-point between `self` and `other`.
+    pub fn midpoint(self, other: Self) -> Self {
+        self.lerp(other, 0.5)
+    }
+}
+
+impl From<[f64; 2]> for Point {
+    fn from([x, y]: [f64; 2]) -> Self {
+        Self::new(x, y)
+    }
+}
+
+impl From<Point> for [f64; 2] {
+    fn from(p: Point) -> Self {
+        [p.x, p.y]
+    }
+}
+
+impl Add for Point {
+    type Output = Self;
+    fn add(self, rhs: Self) -> Self {
+        Self::new(self.x + rhs.x, self.y + rhs.y)
+    }
+}
+
+impl Sub for Point {
+    type Output = Self;
+    fn sub(self, rhs: Self) -> Self {
+        Self::new(self.x - rhs.x, self.y - rhs.y)
+    }
+}
+
+impl Mul<f64> for Point {
+    type Output = Self;
+    fn mul(self, rhs: f64) -> Self {
+        Self::new(self.x * rhs, self.y * rhs)
+    }
+}
+
+impl Neg for Point {
+    type Output = Self;
+    fn neg(self) -> Self {
+        Self::new(-self.x, -self.y)
+    }
 }
 
 /// A width and height pair.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 #[must_use]
 pub struct Size {
     /// Horizontal extent.
@@ -69,13 +171,19 @@ impl Size {
     pub fn is_empty(self) -> bool {
         self.width <= 0.0 || self.height <= 0.0
     }
+
+    /// The component-wise maximum of two sizes.
+    pub fn max(self, other: Self) -> Self {
+        Self::new(self.width.max(other.width), self.height.max(other.height))
+    }
 }
 
 /// An axis aligned rectangle given by its top left corner and its size.
 ///
 /// A rectangle is normalized when its size is not negative. Constructors in
 /// this module always return normalized rectangles.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(from = "RectRepr", into = "RectRepr")]
 #[must_use]
 pub struct Rect {
     /// Top left corner.
@@ -101,6 +209,19 @@ impl Rect {
         }
     }
 
+    /// The smallest rectangle containing every point, or `None` for an empty
+    /// iterator.
+    pub fn bounding(points: impl IntoIterator<Item = Point>) -> Option<Self> {
+        let mut iter = points.into_iter();
+        let first = iter.next()?;
+        let (mut min, mut max) = (first, first);
+        for p in iter {
+            min = Point::new(min.x.min(p.x), min.y.min(p.y));
+            max = Point::new(max.x.max(p.x), max.y.max(p.y));
+        }
+        Some(Self::from_points(min, max))
+    }
+
     /// Left edge.
     pub fn left(&self) -> f64 {
         self.origin.x
@@ -119,6 +240,16 @@ impl Rect {
     /// Bottom edge.
     pub fn bottom(&self) -> f64 {
         self.origin.y + self.size.height
+    }
+
+    /// Width.
+    pub fn width(&self) -> f64 {
+        self.size.width
+    }
+
+    /// Height.
+    pub fn height(&self) -> f64 {
+        self.size.height
     }
 
     /// Centre point.
@@ -176,6 +307,42 @@ impl Rect {
             size: Size::new(width, height),
         }
     }
+
+    /// The four corners clockwise from the top left.
+    pub fn corners(&self) -> [Point; 4] {
+        [
+            Point::new(self.left(), self.top()),
+            Point::new(self.right(), self.top()),
+            Point::new(self.right(), self.bottom()),
+            Point::new(self.left(), self.bottom()),
+        ]
+    }
+}
+
+/// Serialized form of a [`Rect`]: `{"x", "y", "width", "height"}`.
+#[derive(Clone, Copy, Serialize, Deserialize)]
+struct RectRepr {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+impl From<RectRepr> for Rect {
+    fn from(r: RectRepr) -> Self {
+        Self::new(r.x, r.y, r.width, r.height)
+    }
+}
+
+impl From<Rect> for RectRepr {
+    fn from(r: Rect) -> Self {
+        Self {
+            x: r.left(),
+            y: r.top(),
+            width: r.width(),
+            height: r.height(),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -190,11 +357,29 @@ mod tests {
     }
 
     #[test]
+    fn point_vector_operations() {
+        let v = Point::new(3.0, 4.0);
+        assert!((v.length() - 5.0).abs() < 1e-12);
+        assert!((v.normalize().length() - 1.0).abs() < 1e-12);
+        assert_eq!(Point::ORIGIN.normalize(), Point::ORIGIN);
+        assert_eq!(v.perp(), Point::new(-4.0, 3.0));
+        assert!((v.dot(v.perp())).abs() < 1e-12);
+        assert_eq!(v + v, v * 2.0);
+        assert_eq!(v - v, Point::ORIGIN);
+        assert_eq!(-v, Point::new(-3.0, -4.0));
+        assert_eq!(Point::ORIGIN.midpoint(v), Point::new(1.5, 2.0));
+    }
+
+    #[test]
     fn size_area_and_emptiness() {
         assert!((Size::new(2.0, 3.5).area() - 7.0).abs() < f64::EPSILON);
         assert!(Size::ZERO.is_empty());
         assert!(Size::new(10.0, 0.0).is_empty());
         assert!(!Size::new(1.0, 1.0).is_empty());
+        assert_eq!(
+            Size::new(1.0, 5.0).max(Size::new(3.0, 2.0)),
+            Size::new(3.0, 5.0)
+        );
     }
 
     #[test]
@@ -236,6 +421,17 @@ mod tests {
     fn rect_union_covers_both() {
         let u = Rect::new(0.0, 0.0, 2.0, 2.0).union(&Rect::new(5.0, -1.0, 1.0, 1.0));
         assert_eq!(u, Rect::new(0.0, -1.0, 6.0, 3.0));
+    }
+
+    #[test]
+    fn rect_bounding_of_points() {
+        assert_eq!(Rect::bounding([]), None);
+        let r = Rect::bounding([
+            Point::new(3.0, 1.0),
+            Point::new(-1.0, 4.0),
+            Point::new(2.0, 2.0),
+        ]);
+        assert_eq!(r, Some(Rect::new(-1.0, 1.0, 4.0, 3.0)));
     }
 
     #[test]
