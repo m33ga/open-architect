@@ -156,7 +156,7 @@ Automation class to table mapping (Sparx object model guide) [S]: Element -> t_o
 ### 5.1 GUIDs
 
 * Format `{XXXXXXXX-XXXX-xxxx-XXXX-XXXXXXXXXXXX}`: 38 characters with braces, upper-case hex except the third group, which EA writes in lower case (for example `{BED570BB-2030-4b03-8781-9E3872DF269A}`). Observed in 749 of 749 GUIDs across `t_object`, `t_package`, `t_diagram`, `t_connector`, `t_attribute`, `t_operation`, `t_operationparams`. [F] This looks like a `%08X-%04X-%04x-...` format string. [I]
-* Because columns are `COLLATE NOCASE`, any case is matched by EA's indexed lookups; SRS FR-REPO-145 (all upper case) is therefore compatible, but mimicking EA's mixed case makes written rows indistinguishable from EA's. [F for collation; I for EA's tolerance]
+* Because columns are `COLLATE NOCASE`, any case is matched by EA's indexed lookups; an all upper case form would also be matched, but SRS FR-REPO-145 follows EA's mixed case so that written rows are indistinguishable from EA's. [F for collation; I for EA's tolerance]
 * Columns holding GUIDs: `ea_guid` (t_object, t_package, t_diagram, t_connector, t_attribute, t_operation, t_operationparams, t_objectproperties, t_attributetag, t_operationtag, t_connectortag, t_objectscenarios, t_stereotypes), `t_object.Classifier_guid`, `t_xref.XrefID/Client/Supplier`, `t_taggedvalue.PropertyID/ElementID`, `t_document.DocID/ElementID`, `t_lists.ListID`, `t_xrefsystem.XrefID`, `t_secuser.UserID` and the other security IDs, `usys_system` `ProjectGUID`. [F][S]
 * Unique indexes on `ea_guid`: t_object, t_package, t_diagram, t_connector, t_attribute, t_operationparams (not t_operation, see section 3). [F]
 * A package's `t_package.ea_guid` equals its `t_object.ea_guid`. [F] (41 of 41, 6 of 6, 12 of 12, 9 of 9, 2 of 2 packages in five files.)
@@ -188,7 +188,7 @@ Automation class to table mapping (Sparx object model guide) [S]: Element -> t_o
 
 ### 5.3 DUID (diagram unique ID)
 
-Each `t_diagramobjects` row has `DUID=XXXXXXXX;` (8 upper-case hex digits) in `ObjectStyle`; the guide calls it the "instance GUID for the object on the diagram". `t_diagramlinks.Style` refers to the source and target placements by `SOID=` and `EOID=` DUIDs. Of 138 links in the samples, 49 have SOID and EOID resolving to the source and target placements on the same diagram, 89 (in two files) match no placement at all and 1 matches only at the target end; the files still come from EA, so EA tolerates stale values. [F][S] DUIDs only need to be unique within a diagram. [I]
+Each `t_diagramobjects` row has `DUID=XXXXXXXX;` (8 upper-case hex digits) in `ObjectStyle`; the guide calls it the "instance GUID for the object on the diagram". An `ObjectStyle` can carry two `DUID` keys: 23 placements in the samples do, the first written after a leading space (` DUID=6391BAFF;UCRect=0;DUID=BB13961D;`). `t_diagramlinks.Style` refers to the source and target placements by `SOID=` and `EOID=` DUIDs, and where an object has two keys the links refer to the **first** one. [F] Of the 139 links in the samples, 67 have SOID and EOID resolving to the source and target placements on the same diagram (every one through the first `DUID` of the placement), 1 resolves only at one end and 71 (in three files) match no `DUID` anywhere in the file; the files still come from EA, so EA tolerates values that point nowhere. A reader therefore finds a link's placements by the connector's `Start_Object_ID` and `End_Object_ID` and uses SOID and EOID only to choose between several placements of the same element. [F][I] DUIDs only need to be unique within a diagram. [I]
 
 ## 6. Packages and the model tree
 
@@ -380,7 +380,7 @@ Semicolon-separated `key=value;` list, starting with or containing `DUID=<8 hex>
 
 | Key | Meaning | Values |
 |---|---|---|
-| DUID | diagram-unique id of this placement (referenced by link SOID/EOID) | 8 hex |
+| DUID | diagram-unique id of this placement (referenced by link SOID/EOID); may occur twice, links refer to the first (section 5.3) | 8 hex |
 | BCol | fill colour override | COLORREF, -1 default [S] |
 | BFol | font colour override | COLORREF, -1 default [S] |
 | LCol | border/line colour override | COLORREF, -1 default [S] |
@@ -404,7 +404,7 @@ Rule: write `DUID=...;` always; add other keys only to override defaults. An emp
 
 ### 13.3 Colour encoding
 
-COLORREF integer = `R + G*256 + B*65536` ("Red=FF, Green=FF00 and Blue=FF0000", guide). Example: pure red = 255, yellow = 65535, the observed `tcol=12370374` = 0xBCC0C6 = RGB(198,192,188). `-1` = default (theme/model colour). This encoding applies to `t_object.Backcolor/Fontcolor/Bordercolor`, `t_connector.LineColor`, ObjectStyle `BCol/BFol/LCol`, link Style `Color`, label `CLR`, swimlane `color/fcol/tcol`. [S][F]
+COLORREF integer = `R + G*256 + B*65536` ("Red=FF, Green=FF00 and Blue=FF0000", guide). Example: pure red = 255, yellow = 65535, the observed `tcol=12370374` = 0xBCC1C6 = RGB(198,193,188). `-1` = default (theme/model colour). This encoding applies to `t_object.Backcolor/Fontcolor/Bordercolor`, `t_connector.LineColor`, ObjectStyle `BCol/BFol/LCol`, link Style `Color`, label `CLR`, swimlane `color/fcol/tcol`. [S][F]
 
 ## 14. Diagram links (t_diagramlinks)
 

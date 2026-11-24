@@ -29,7 +29,7 @@ This plan records what milestone M1 (architecture section 6) delivers against th
 | FR-REPO-105 to FR-REPO-110 | Full: the six checks, report and recover modes, `_Recovered_` package, log text, structure only | `fr_repo_107_integrity_check_finds_and_recovers_faults`, CLI `fr_repo_106_check_reports_and_recovers` |
 | FR-REPO-141 (P2) | Full for `.qea`: the schema equals EA's own files | `fr_repo_141_created_schema_matches_ea_sample_files` |
 | FR-REPO-144 (P2) | Full: minimal column updates, codecs that round trip, unknown tables, columns and rows untouched | `nfr_025_unknown_data_survives_edits`, sample tests |
-| FR-REPO-145 | Full for reading (any case). Generation follows EA's observed format (lower case third group, research section 5.1) instead of all upper case; see section 5 | `random_guids_use_eas_case_pattern`, `comparison_ignores_case` |
+| FR-REPO-145 | Full: generation follows EA's observed case (lower case third group, research section 5.1), reading accepts any case; see section 5 | `random_guids_use_eas_case_pattern`, `comparison_ignores_case` |
 | FR-REPO-146, FR-REPO-147 | Full | `fr_repo_146_packages_keep_their_element_twin_in_sync` |
 | FR-REPO-148, FR-REPO-149, FR-REPO-152, FR-REPO-153 | Full for the listed columns | `fr_repo_152_*`, `fr_repo_153_*`, `fr_repo_150_*` |
 | FR-REPO-150 | Full (y-down model, EA's negative y in storage) | `fr_repo_150_diagram_objects_use_eas_coordinates`, `rect_converts_from_negative_y` |
@@ -108,10 +108,12 @@ This plan records what milestone M1 (architecture section 6) delivers against th
 
 ## 5. Research corrections and additions
 
+The first two corrections and the GUID case are applied to `docs/research/repository-schema.md` and SRS row FR-REPO-145 since the merge with the rendering core.
+
 - Section 13.3 gives `tcol=12370374` as `0xBCC0C6` = RGB(198,192,188). The value is `0xBCC1C6` = RGB(198,193,188).
-- Section 5.3 reads 89 of 138 links as stale. In the samples, 23 diagram objects carry two `DUID` keys, the first after a leading space; links refer to the first one (67 of 67 resolvable links), so `ObjectStyle::duid` returns the first occurrence.
+- Section 5.3 read 89 of 138 links as stale. In the samples, 23 diagram objects carry two `DUID` keys, the first after a leading space; links refer to the first one (67 of 67 resolvable links), so `ObjectStyle::duid` returns the first occurrence. 71 of the 139 links still match no `DUID` in their file, so link ends are resolved through the connector's element ids.
 - `PRAGMA table_xinfo` and index signatures of a project created by Open Architect are identical to all seven sample files, which confirms the research DDL.
-- FR-REPO-145 asks for upper case GUIDs; Open Architect writes EA's mixed case form so that its rows look like EA's. Reading accepts any case.
+- FR-REPO-145 asked for upper case GUIDs; Open Architect writes EA's mixed case form so that its rows look like EA's, and the SRS row now says so. Reading accepts any case.
 
 ## 6. P1 repository items that remain
 
