@@ -46,11 +46,14 @@ pub enum ElementKind {
     Artifact,
     /// Requirement.
     Requirement,
+    /// An element type without a native shape yet: a rectangle showing the
+    /// stored type as a keyword above the name.
+    Placeholder,
 }
 
 impl ElementKind {
     /// Every kind.
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 21] = [
         Self::Class,
         Self::Interface,
         Self::Enumeration,
@@ -71,6 +74,7 @@ impl ElementKind {
         Self::ExecutionEnvironment,
         Self::Artifact,
         Self::Requirement,
+        Self::Placeholder,
     ];
 
     /// The snake case name used in scene files.
@@ -96,6 +100,7 @@ impl ElementKind {
             Self::ExecutionEnvironment => "execution_environment",
             Self::Artifact => "artifact",
             Self::Requirement => "requirement",
+            Self::Placeholder => "placeholder",
         }
     }
 
@@ -120,7 +125,8 @@ impl ElementKind {
             | Self::Node
             | Self::Device
             | Self::ExecutionEnvironment
-            | Self::Artifact => ElementFamily::Other,
+            | Self::Artifact
+            | Self::Placeholder => ElementFamily::Other,
         }
     }
 }
@@ -192,11 +198,14 @@ pub enum ConnectorKind {
     Manifest,
     /// Delegate («delegate»).
     Delegate,
+    /// Control Flow, Object Flow, Interrupt Flow and State Transition: a
+    /// solid line with an open arrowhead at the target.
+    Flow,
 }
 
 impl ConnectorKind {
     /// Every kind.
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 22] = [
         Self::Association,
         Self::Aggregation,
         Self::Composition,
@@ -218,6 +227,7 @@ impl ConnectorKind {
         Self::Deployment,
         Self::Manifest,
         Self::Delegate,
+        Self::Flow,
     ];
 
     /// The snake case name used in scene files.
@@ -244,6 +254,7 @@ impl ConnectorKind {
             Self::Deployment => "deployment",
             Self::Manifest => "manifest",
             Self::Delegate => "delegate",
+            Self::Flow => "flow",
         }
     }
 }

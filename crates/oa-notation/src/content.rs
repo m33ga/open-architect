@@ -144,6 +144,10 @@ pub struct ElementContent {
     /// (FR-VIS-116).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub stereotypes: Vec<String>,
+    /// Keyword shown in guillemets above the name in place of the shape's
+    /// own keyword, for example the stored type of a placeholder element.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keyword: Option<String>,
     /// Abstract classifiers draw their name in italic (FR-VIS-019).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub is_abstract: bool,
@@ -186,6 +190,7 @@ impl ElementContent {
             kind,
             name: name.into(),
             stereotypes: Vec::new(),
+            keyword: None,
             is_abstract: false,
             classifier: None,
             namespace: None,

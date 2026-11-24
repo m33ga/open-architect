@@ -136,6 +136,7 @@ impl ConnectorTypeDef {
             K::Deployment => ("Deployment", P::Dashed, M::OpenArrow, Some("deploy")),
             K::Manifest => ("Manifest", P::Dashed, M::OpenArrow, Some("manifest")),
             K::Delegate => ("Delegate", P::Solid, M::OpenArrow, Some("delegate")),
+            K::Flow => ("Flow", P::Solid, M::OpenArrow, None),
         };
         Self {
             kind,

@@ -2,6 +2,10 @@
 //!
 //! Decision D-07: notation is data, not code. This crate holds:
 //!
+//! - the metamodel ([`Metamodel`]): element, connector and diagram types by
+//!   their stored names, with categories, default sizes, nesting and
+//!   connection rules, read by validation in `oa-app`, the renderer and
+//!   later the toolbox and MCP `metamodel_describe` (docs/decisions/0003);
 //! - the visual profiles VP-A to VP-D of SRS chapter 5 as data
 //!   ([`VisualProfile`], [`ProfileId`]), with VP-D as the provisional
 //!   default (FR-VIS-094);
@@ -26,6 +30,7 @@ mod color;
 mod connectors;
 mod content;
 mod kinds;
+mod metamodel;
 mod paint;
 mod profile;
 mod registry;
@@ -39,6 +44,10 @@ pub use content::{
     Compartment, CompartmentKind, ElementContent, Feature, ShapeOptions, Visibility,
 };
 pub use kinds::{ConnectorKind, ElementFamily, ElementKind};
+pub use metamodel::{
+    ConnectionRule, ElementCategory, EndRule, MetaConnectorType, MetaDiagramType, MetaElementType,
+    Metamodel, Nesting, TypeSet,
+};
 pub use paint::{DrawOp, GradientStop, LineCap, LineJoin, Paint, Stroke};
 pub use profile::{
     FamilyFill, FrameStyle, Gradient, GradientDirection, ProfileId, Shadow, VisualProfile,

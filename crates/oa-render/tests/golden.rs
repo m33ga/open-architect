@@ -137,6 +137,10 @@ fn sample(kind: ElementKind) -> ElementContent {
         }
         ElementKind::Boundary => el.name = "Shop".into(),
         ElementKind::PrimitiveType => el.name = "Money".into(),
+        ElementKind::Placeholder => {
+            el.name = "Ship Order".into();
+            el.keyword = Some("Action".into());
+        }
     }
     el
 }

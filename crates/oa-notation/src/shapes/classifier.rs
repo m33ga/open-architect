@@ -90,7 +90,7 @@ impl ClassifierShape {
                 width,
             ));
         }
-        if let Some(keyword) = self.keyword {
+        if let Some(keyword) = el.keyword.as_deref().or(self.keyword) {
             lines.push(TextLine::new(
                 ctx.options.guillemet(keyword),
                 regular.clone(),

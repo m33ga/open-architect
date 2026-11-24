@@ -1,4 +1,5 @@
-//! The notation registry (D-07): element and connector types, default and
+//! The notation registry (D-07): the metamodel (element, connector and
+//! diagram types and their rules), the drawing definitions with default and
 //! minimum sizes, and the shapes that draw them.
 
 use std::collections::BTreeMap;
@@ -9,7 +10,9 @@ use crate::shapes::{
     ActorShape, BoundaryShape, ClassifierShape, Icon, InterfaceCircleShape, NativeShape, NoteShape,
     PackageShape, TextShape, UseCaseShape,
 };
-use crate::{ConnectorKind, ConnectorTypeDef, DrawOp, ElementContent, ElementKind, ShapeContext};
+use crate::{
+    ConnectorKind, ConnectorTypeDef, DrawOp, ElementContent, ElementKind, Metamodel, ShapeContext,
+};
 
 /// The built-in definition of an element type.
 #[derive(Debug, Clone, PartialEq)]
@@ -34,9 +37,10 @@ pub const INTERFACE_CIRCLE_SHAPE: &str = "interface-circle";
 /// Default size of an Interface in circle notation (Table VIS-T4).
 pub const INTERFACE_CIRCLE_SIZE: Size = Size::new(20.0, 20.0);
 
-/// The registry of element types, connector types and shapes.
+/// The registry of the metamodel, the drawing definitions and the shapes.
 #[derive(Debug)]
 pub struct NotationRegistry {
+    metamodel: Metamodel,
     elements: BTreeMap<ElementKind, ElementTypeDef>,
     connectors: BTreeMap<ConnectorKind, ConnectorTypeDef>,
     shapes: BTreeMap<String, Box<dyn NativeShape>>,
@@ -70,6 +74,7 @@ impl NotationRegistry {
     /// An empty registry, to which data and shapes are added.
     pub fn empty() -> Self {
         Self {
+            metamodel: Metamodel::default(),
             elements: BTreeMap::new(),
             connectors: BTreeMap::new(),
             shapes: BTreeMap::new(),
@@ -81,6 +86,7 @@ impl NotationRegistry {
     pub fn builtin() -> Self {
         use ElementKind as K;
         let mut r = Self::empty();
+        r.metamodel = Metamodel::uml();
         let classifier = |keyword, icon, node, implicit| ClassifierShape {
             keyword,
             icon,
@@ -97,6 +103,7 @@ impl NotationRegistry {
             },
         );
         r.register_shape("classifier", classifier(None, Icon::None, false, false));
+        r.register_shape("placeholder", classifier(None, Icon::None, false, false));
         for (id, kw) in [
             ("interface", "interface"),
             ("enumeration", "enumeration"),
@@ -242,6 +249,14 @@ impl NotationRegistry {
                 rect_min,
                 "classifier",
             ),
+            def(
+                K::Placeholder,
+                "Element",
+                None,
+                (90.0, 70.0),
+                rect_min,
+                "placeholder",
+            ),
         ] {
             r.elements.insert(d.kind, d);
         }
@@ -249,6 +264,26 @@ impl NotationRegistry {
             r.connectors.insert(kind, ConnectorTypeDef::of(kind));
         }
         r
+    }
+
+    /// The metamodel: element, connector and diagram types by stored name,
+    /// with the connection and nesting rules.
+    pub fn metamodel(&self) -> &Metamodel {
+        &self.metamodel
+    }
+
+    /// The metamodel, for adding types and rules.
+    pub fn metamodel_mut(&mut self) -> &mut Metamodel {
+        &mut self.metamodel
+    }
+
+    /// The default size of a new diagram object of a stored element type
+    /// (FR-VIS-148, Table VIS-T4).
+    pub fn type_default_size(&self, element_type: &str) -> Size {
+        self.metamodel.default_size(element_type, |kind| {
+            self.element(kind)
+                .map_or(Size::new(90.0, 70.0), |d| d.default_size)
+        })
     }
 
     /// Registers or replaces a shape under `id`.
