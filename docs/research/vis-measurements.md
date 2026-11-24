@@ -1,0 +1,126 @@
+# VIS raw measurement notes
+
+Raw notes behind `docs/srs/05-diagram-appearance.md` (area VIS). Written for the calibration pass against a live Enterprise Architect install. No images are stored in the repository; every source is referenced by URL only.
+
+## Method and source access
+
+- Guide baseline: the public guide root `https://sparxsystems.com/enterprise_architect_user_guide/` redirects to version **17.2** (redirect observed through the Internet Archive on 2026-10-20). Version 18.0 paths return 404 for images, so 17.2 is the current public release.
+- The HTML guide pages are behind a Cloudflare browser challenge and could not be fetched directly. Text was read from Internet Archive copies of the **17.1** HTML pages (`https://web.archive.org/web/<timestamp>id_/https://sparxsystems.com/enterprise_architect_user_guide/17.1/...`) and from the **17.2 PDF user guide series** (`https://sparxsystems.com/resources/user-guides/17.2/...`, cover date 2026-05-28), which are not challenge-protected.
+- Guide images are not challenge-protected and were downloaded from `https://sparxsystems.com/enterprise_architect_user_guide/17.2/images/<name>.png` (fallback 17.1). Further screenshots were extracted from the embedded rasters of the 17.2 PDFs (`basics/user-interface.pdf`, `modeling/modeling-fundamentals.pdf`, `model-domains/uml-models.pdf`, `model-domains/bpmn-models.pdf`, `model-domains/languages/archimate.pdf`, `model-domains/sysml-models.pdf`, `model-domains/requirement-models.pdf`, `guidebooks/software-modeling-fundamentals.pdf`). PDF image references below use the form `<pdf>#p<page>_<index>`.
+- Tools: Node 24 with pngjs, jpeg-js and pdfjs-dist in the scratch folder `D:\univer\sem7\experiments\oa-research\vis\` (outside the repository). Measurements are single-pixel row/column scans (run-length listings of exact RGB values), darkest-pixel clustering for text colour, and dark-pixel bounding boxes.
+- Caveat on text colour: screenshots use ClearType sub-pixel rendering, so glyph edges carry coloured fringes. Text colours below are the most frequent neutral core value, not the fringe values.
+- Caveat on scale: the newer screenshots (file names with a numeric suffix such as `-8220`, `-9026`, and the PDF extracts of the same era) appear to be captured at **125 percent** (120 DPI): a Class measures 112 x 86 px where the documented default is 90 x 70, the grid pitch measures 12.5 px where the usual default is 10, and an open arrowhead measures 19 x 14 px versus 15 x 10 px in the classic 100 percent shots. Values from these images are given raw and, where marked, divided by 1.25.
+
+## Palette profiles found in the screenshots
+
+Four distinct appearance profiles occur in the guide images. The guide does not name the theme used for each screenshot.
+
+| Profile | Where seen | Diagram paper | Element fill | Element border | Name text | Connector | Shadow | Gradient |
+|---|---|---|---|---|---|---|---|---|
+| A "classic" | most `d-*.png` UML reference images, `exampleofa*diagram.png` | #FFFBF0 / #FEFAEF (light cream, gradient) | #FCF2E3 / #FBF2E3 | #000000, 1 px | #000000, Tahoma-like 8 pt | #000000 | #C0BFC0, 3 px | horizontal, flat left part then darker to right edge, end colour about #E5DBCC |
+| B "group style" | `package-diagram-8220.png`, `hyperlinkexample-9026.png`, `take-orders-status-colors-5723.png`, `activity-decision-6260.png`, `activity-merge-6261.png`, `bi-directional-information-flow--3.png`, ArchiMate `example-*-96xx.png`, BPMN PDF p33 | #FFFFFF | per element type (table below) | #9A8484, 1 px | #595959, Calibri-like 9 pt bold | #69738C | #C6C2C2 then #D1D1D1 x2 (3 px at 125 percent) | horizontal, left light to right darker across the whole width |
+| C "grey line" | `compartmented-element.png` | white | #FDFAF7 top to #F2E0CE bottom | #6D6D6D | #3C3C3C | n/a | #BCBCBC, #CACACA, #CACACA, #DEDEDE (4 px) | vertical, flat top third then darker downwards |
+| D "flat" | SysML PDF p3 to p44 (for example `sysml-models.pdf#p42_0`) | #FFFFFF | #FDFAF7 solid (blocks), #DAEAFC, #F1FBEF, #F5EDD8, #FAF9E6 for other kinds | #5A5A5A, 1 px | #3C3C3C | not measured | none | none; corners rounded radius about 4 px |
+
+## Profile B (group style) colours per element type
+
+All from screenshots at an apparent 125 percent; colours are scale independent.
+
+| Element | Fill start (left) | Fill end (right) | Border | Source |
+|---|---|---|---|---|
+| Class | #FDFAF7 | #F6EADE | #9A8484 | bi-directional-information-flow--3.png row 50 |
+| Package body | #FAF3F0 (solid) | #FAF3F0 | #9A8484 | package-diagram-8220.png row 130 |
+| Package tab | #FAF3F0 | #F2E1D9 | #9A8484 | package-diagram-8220.png row 70 |
+| Component | #F9EAEA | #F2D2D2 | #9A8484 | hyperlinkexample-9026.png row 120 |
+| Requirement | #F1FBEF | #DCF5D7 | #9A8484 | take-orders-status-colors-5723.png row 100 |
+| Activity / Action | #FDF1D9 | #FBE6BC | #9A8484 | activity-decision-6260.png row 222 |
+| Decision / Merge | #CCE2A0 | #BFDB8A | #9A8484 (antialiased) | activity-decision-6260.png row 221 |
+| Initial node | #9A8484 solid | | #9A8484 | activity-decision-6260.png row 221 |
+| Provided interface ball | #FAF1EC | | #69738C | hyperlinkexample-9026.png row 183 |
+| Note | none (white) | | #658A99 | take-orders-status-colors-5723.png row 200 |
+| Legend | #F0F0F0 | | #D7D7D7, rounded | take-orders-status-colors-5723.png row 380 |
+| BPMN Task | #FBF7DB | (gradient) | #9A8484 | bpmn-models.pdf#p33_0 row 150 |
+| BPMN Start Event | #FCC5C2 | | #BD9C9B | bpmn-models.pdf#p33_0 row 158 |
+| BPMN End Event | #FCC5C2 | #FAACA8 | #9A8484, 3 px | bpmn-models.pdf#p33_0 row 223 |
+| BPMN Gateway | #CCE2A0 | | #9A8484 | bpmn-models.pdf#p33_0 row 157 |
+| ArchiMate Business layer | #FFFFC0 solid | | #9A8484 | example-25--business-passive-structure-elements-9637.png histogram |
+| ArchiMate Application layer | #C0FFFF solid | | #9A8484 | example-27--application-active-structure-element-9638.png |
+| ArchiMate Technology / Physical | #C0FFC0 solid | | #9A8484 | archimate.pdf extracts (2 images with #C0FFC0) |
+| ArchiMate Motivation | #C0C0FF solid | | #9A8484 | example-18..20-926x.png |
+| ArchiMate Strategy | #FFC080 solid | | #9A8484 | example-21--capability--resource--and-course-of-action-9636.png |
+| Requirement status bar Validated | #80FF80 | | #9A8484 | take-orders-status-colors-5723.png |
+| Requirement status bar Approved (blue) | about #4F7FFF | | | same image, visual |
+| Requirement status bar Proposed (yellow) | about #FFFF99 | | | same image, visual |
+| Requirement status bar Mandatory (magenta in image) | about #FF00FF | | | same image, visual |
+
+Other profile B text colours: element names #595959; connector guard/labels #595959; hyperlink text #00578C (hyperlinkexample-9026.png "Sample Diagrams : Class Diagram"); legend title and entries #003060; Note text #3C3C3C.
+
+Profile B text in class compartments of `compartmented-element.png` (profile C): attribute text core about #8C4A2C (brown), operation text core about #375B1F (dark green), notes compartment text #696969 italic, compartment headings ("requirements", "constraints", "tags", "discussions") italic centred. Feature visibility symbols in a left column with feature names indented to about x=30 px from the element edge.
+
+## Geometry measurements
+
+| Item | Measurement | Source |
+|---|---|---|
+| Class default size | 90 x 70 px documented; 112 x 86 px measured at 125 percent | modeling-fundamentals.pdf p. "Autosize" ("for a Class, 90 x 70 pixels at 100% zoom"); bi-directional-information-flow--3.png |
+| Element border | 1 px | all profiles |
+| Element shadow, classic | 3 px band right and bottom, core #C0BFC0, outer pixels lighter | d-state.png row 37: 131 #98938F (antialias), 132 #AAA8A8, 133 #C0BFC0 |
+| Element shadow, profile B | 3 px at 125 percent: #C6C2C2, #D1D1D1, #D1D1D1 (activity: #C0B9B9, #D1D1D1, #D1D1D1, #E2E2E2) | take-orders...5723.png, activity-decision-6260.png |
+| Shadow offset | starts immediately at the border, offset equals band width, so a shape copy displaced by about 3 px right and down | same |
+| Classic gradient | State 120 px wide: flat #FBF2E3 for x 12 to 70 then linear to #E5DBCC at x 129 (right 50 percent); Use Case similar | d-state.png row 37, d-usecase.png row 41 |
+| Profile B gradient | linear across full width left to right, about 5 to 8 percent darker at the right | rows above |
+| Profile C gradient | vertical; flat top portion then linear to the bottom | compartmented-element.png col 30 |
+| Lifeline head | 90 x 50 px | d-lifeline.png col 57 (y 8 to 57), row 20 (x 12 to 101) |
+| Lifeline dashed line | dash 6 to 7 px, gap 4 px, period 11 px, 1 px black | d-lifeline.png col 57 from y 59 |
+| Dependency / realization dash (classic, 100 percent) | dash 8 px, gap 3 px, period 11 px | d-realizeclass.png row 43 |
+| Dependency dash (profile B, 125 percent) | dash about 8.5 px, gap about 4 px, period 12.6 px (about 10 px at 100 percent) | package-diagram-8220.png row 117 |
+| Open arrowhead (classic) | tip on element edge, wings 15 px back, half-width 5 px (half-angle about 18 degrees), 1 px strokes | d-dependencyclass.png x 152 to 167, y 46 to 56 |
+| Open arrowhead (profile B, 125 percent) | 19 px long, half-width 7 px | package-diagram-8220.png x 344 to 363, y 110 to 125 |
+| Composition diamond (classic) | 20 px long (tip on element edge), 11 px high, solid black | d-compose.png x 161 to 180, y 35 to 45 |
+| Nesting circle-plus (profile B, 125 percent) | outer diameter 22 to 23 px (about 18 px at 100 percent), cross to the rim, fill #DFD9DA | package-diagram-8220.png col 454, row 182 |
+| Provided interface ball (profile B, 125 percent) | diameter 20 px (about 16 px at 100 percent) | hyperlinkexample-9026.png row 183, col 361 |
+| Component port rectangles (profile B, 125 percent) | 33 x 16 px, straddling the left edge, 5 px apart | hyperlinkexample-9026.png col 540, row 120 |
+| Package tab (profile B, 125 percent) | tab height 27 px, tab width 150 px where body width 177 px | package-diagram-8220.png col 60, row 70 |
+| Initial node (classic) | diameter 20 px, solid black | d-initial.png row 27 (x 21 to 40) |
+| Activity Final (classic) | outer 21 to 22 px, inner solid dot about 10 px | d-final.png row 20 |
+| Decision (classic) | 40 x 40 px diamond | d-decision.png row 30 (x 12 to 51), col 33 (y 10 to 50) |
+| Fork/Join bar (classic) | 6 px thick, #3F3F3F / #404040 | d-forkjoinacross.png col 45 (y 13 to 18) |
+| Fork/Join bar (later theme) | #464646 / #5A5A5A | credit-card-problem.bmp.png |
+| Note dog-ear (classic) | fold size 11 px on a 123 x 60 note | d-note.png row 7 (top edge ends x 116), col 127 (right edge starts y 18) |
+| Note fill (classic) | #F7F3F6 to #E0DCE0 horizontal gradient | d-note.png row 20 |
+| State corner (classic) | top edge straight part begins 11 px in from the left edge at 1 px below the top, which fits a corner radius of about 16 to 17 px on a 120 x 60 State | d-state.png row 9 |
+| Flat block corner (profile D) | radius about 4 px | sysml-models.pdf#p42_0 rows 80 to 86 |
+| Object | 90 x 50 px (classic bbox) | d-object.png |
+| Node / Device | 90 x 90 px including 3D depth (classic bbox 91 x 91) | d-node.png, d-device.png |
+| Data Store | 90 x 50 px | d-datastore.png |
+| Use Case | about 105 x 70 px bounding including label (classic) | d-usecase.png |
+| Actor figure | 29 px wide figure; head circle about 21 px; arms at about 0.33 of the height | d-actor.png |
+| Diagram frame on export (profile B, 125 percent) | frame line at x=8, y=8 from the image edge, 1 px black; title tab 26 px high; tab right side vertical for 7 px then a 45-degree chamfer of about 18 px; title text black, starts 7 px from the frame | activity-decision-6260.png rows 8 to 34 |
+| Diagram frame on export (profile D) | frame 1 px #5A5A5A; tab fill #DCDCDC, tab height 30 px, chamfer about 18 x 22 px; header text "bdd [package] Name [Name]" with the kind keyword bold | sysml-models.pdf#p42_0 |
+| Selection | 8 x 8 px handles, white fill with border in the element line colour, placed outside the element at corners and edge mid-points; hatched band 8 px wide outside the element, 1 px black diagonal lines every 4 px | modeling-fundamentals.pdf#p81_1 (125 percent capture) |
+| Grid | dots #BFBFBF, single pixel, pitch 12 to 13 px at 125 percent (10 px at 100 percent) | modeling-fundamentals.pdf#p81_0 |
+
+## Documented values (for cross-reference)
+
+- Renderer options Basic (GDI32, no anti-aliasing, no gradients), Enhanced-1, Enhanced-2 (GDI+): user-interface.pdf "Diagram Appearance Options".
+- Element Border Width 1, 2 or 3 px; Default Appearance border width 1 to 5; style panel line width 1 to 5: same page, "Set an Element's Default Appearance", "Style Panel".
+- Connector Pen Width 1 to 4 px; default routing Direct, Routed, Custom, Square or Rounded: "Connector Display Options".
+- Gradient Fill Amount default 80 percent; Tint Amount default 0 percent, range -50 to +50: "Diagram Gradients and Background".
+- Page border styles Solid (default), Dash, Dash (with white line), Dot, Dot (with white line), Chiselled: same page.
+- Handle size Small 8 px (default), Medium 12, Large 16; handle colours White, Light Gray, Dark Gray, Black, Use Highlight; highlight default Aqua; Rect Style Normal or Thin; handle position Outside, Inside or Hidden: "Diagram Behavior Options".
+- Hand Drawn font default Segoe Print: "Diagram Appearance Options".
+- Scale Saved Bitmaps default 137 percent, choices 100 to 400 percent; image memory limit default 48 MB; image clipped to the bounding rectangle of all elements: "Diagram Options", "Save Diagram Image to File".
+- Save formats: BMP, GIF, EMF, WMF (placeable), PNG, JPG, TGA, SVG: "Save Diagram Image to File".
+- Requirement status default colours: Proposed yellow, Approved blue, Validated green, Mandatory orange, Implemented black: "Color Coded Requirements Status".
+- Communication message colours: group 1 black, 2 red, 3 green, 8 groups then repeat: "Communication Message Colors".
+- Shape Script methods and attributes: modeling-fundamentals / mdg-technologies "Drawing Methods", "Shape Attributes", "Color Queries", "Sub-Shapes", "Reserved Names".
+- Custom Draw Style: shapes Rectangle, Rounded rectangle, Ellipse, Diamond, Triangle, Polygon 5 to 10 sides; opacity 0, 25, 50, 75, 100 percent; icons 16, 24, 32 (default) px; stacks 1 to 4, direction NE default: "Custom Diagram Styles".
+- Sequence focus-of-control width 0 to 20 points: "Sequence Diagram Options".
+- Zoom step 10 percent per click: "Pan and Zoom a Diagram".
+
+## Not found in public sources
+
+- Names and exact contents of the built-in Diagram Themes (no guide page lists them).
+- Default diagram font face and size (inferred Calibri 9 pt for profiles B to D and Tahoma 8 pt for profile A from glyph shapes).
+- Element Group Style colours for element types not shown in any measured screenshot.
+- Default sizes for most elements other than Class.
+- Exact gradient formula, tint and fill-amount mapping.
