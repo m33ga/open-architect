@@ -38,4 +38,5 @@ End every section with a `Sources:` line listing the public URLs used.
 - Use the plain hyphen `-`. Never use the em dash character.
 - Use EA's own terms for model concepts (Package, Element, Connector, Diagram, Tagged Value, Stereotype, MDG Technology, Browser, Toolbox) so that EA users recognise them.
 - When a fact could not be confirmed from a public source, still write the requirement and append `[unverified]` to the Requirement cell.
+- When a requirement deliberately goes beyond the baseline (for example cross-platform support for a function the baseline offers on Windows only), append `[design choice]` to the Requirement cell.
 - Completeness matters more than brevity. A missing EA function is a defect in the SRS.
