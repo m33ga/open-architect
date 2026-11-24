@@ -108,6 +108,9 @@ pub struct ModelChange {
     pub item: ItemRef,
 }
 
+/// A `sqlite_sequence` row: rowid, table name and counter.
+pub(crate) type SequenceRow = (i64, String, i64);
+
 /// A full row: column names with values.
 pub(crate) type RowImage = Vec<(String, Value)>;
 
@@ -124,8 +127,8 @@ pub(crate) struct RowChange {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ChangeSet {
     pub(crate) rows: Vec<RowChange>,
-    pub(crate) sequence_before: Vec<(String, i64)>,
-    pub(crate) sequence_after: Vec<(String, i64)>,
+    pub(crate) sequence_before: Vec<SequenceRow>,
+    pub(crate) sequence_after: Vec<SequenceRow>,
     pub(crate) changes: Vec<ModelChange>,
 }
 
@@ -157,24 +160,24 @@ impl ChangeSet {
     }
 }
 
-pub(crate) fn read_sequence(conn: &Connection) -> Result<Vec<(String, i64)>> {
+pub(crate) fn read_sequence(conn: &Connection) -> Result<Vec<SequenceRow>> {
     all(
         conn,
-        "SELECT name, seq FROM sqlite_sequence ORDER BY name",
+        "SELECT rowid, name, seq FROM sqlite_sequence ORDER BY rowid",
         [],
-        |r| Ok((r.get(0)?, r.get(1)?)),
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )
 }
 
-pub(crate) fn write_sequence(conn: &Connection, values: &[(String, i64)]) -> Result<()> {
+pub(crate) fn write_sequence(conn: &Connection, values: &[SequenceRow]) -> Result<()> {
     if read_sequence(conn)? == values {
         return Ok(());
     }
     conn.execute("DELETE FROM sqlite_sequence", [])?;
-    for (name, seq) in values {
+    for (rowid, name, seq) in values {
         conn.execute(
-            "INSERT INTO sqlite_sequence (name, seq) VALUES (?1, ?2)",
-            rusqlite::params![name, seq],
+            "INSERT INTO sqlite_sequence (rowid, name, seq) VALUES (?1, ?2, ?3)",
+            rusqlite::params![rowid, name, seq],
         )?;
     }
     Ok(())
