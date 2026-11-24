@@ -1,23 +1,18 @@
-//! Connector routing and automatic diagram layout.
+//! Connector routing and label placement.
 //!
-//! Decision D-08: routing for every line style and the automatic layout
-//! algorithms are implemented in Rust on plain geometry, so they can be tested
-//! without a repository. The algorithms arrive with milestone M2 and later.
+//! Decision D-08: routing for every line style is implemented in Rust on
+//! plain geometry, so it can be tested without a repository. A connector is
+//! routed between two [`Outline`](oa_geom::Outline)s with one of the ten
+//! [`LineStyle`]s of FR-VIS-220; the result is a [`Route`] whose ends lie on
+//! the visible outlines (FR-VIS-268). [`place_label`] positions the eight
+//! connector labels ([`LabelSlot`]) at their default offsets.
 //!
-//! Layering: depends only on `oa-geom`.
+//! Layering: depends only on `oa-geom` (layer 2, below the renderer).
 
-// Lower layers this crate builds on (docs/architecture.md section 3). The
-// imports keep the declared dependency edges in place until real code uses
-// them, so the layering check always sees the intended graph.
-use oa_geom as _;
+mod labels;
+mod route;
+mod style;
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn builds_on_the_geometry_layer() {
-        let a = oa_geom::Rect::new(0.0, 0.0, 10.0, 10.0);
-        let b = oa_geom::Rect::new(30.0, 0.0, 10.0, 10.0);
-        assert!(!a.intersects(&b));
-        assert!((a.center().distance_to(b.center()) - 30.0).abs() < f64::EPSILON);
-    }
-}
+pub use labels::{END_ALONG, END_GAP, LabelSlot, MIDDLE_GAP, place_label};
+pub use route::{ROUNDED_RADIUS, Route, RouteRequest, route};
+pub use style::LineStyle;

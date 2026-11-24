@@ -2237,6 +2237,9 @@ name = "oa-layout"
 version = "0.1.0"
 dependencies = [
  "oa-geom",
+ "proptest",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
