@@ -76,13 +76,13 @@ impl NativeShape for NoteShape {
             c
         }));
         let width = rect.width() - 2.0 * NOTE_PAD;
-        let (text, _) = layout_lines(
-            ctx.fonts,
-            &Self::lines(ctx, el, width),
-            rect.left() + NOTE_PAD,
-            width,
-            rect.top() + NOTE_PAD,
-        );
+        let lines = Self::lines(ctx, el, width);
+        // Text that fits is centred vertically, as in the baseline's notes.
+        let text_h = lines_height(ctx.fonts, &lines);
+        let top = (rect.top() + (rect.height() - text_h) / 2.0)
+            .round()
+            .max(rect.top() + NOTE_PAD);
+        let (text, _) = layout_lines(ctx.fonts, &lines, rect.left() + NOTE_PAD, width, top);
         ops.extend(text);
         ops.push(DrawOp::PopClip);
         let inner = border_rect(rect, ctx.style.line_width);

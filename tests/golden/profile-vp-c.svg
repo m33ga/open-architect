@@ -75,8 +75,8 @@
     <path d="M281 201 L410 201 L421 212 L421 261 L281 261 Z" fill="#CACACA"/>
     <path d="M277 197 L406 197 L417 208 L417 257 L277 257 Z" fill="#FFFFFF"/>
     <g clip-path="url(#clip3)">
-      <text x="283" y="214" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">A note explains the</text>
-      <text x="283" y="229" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">diagram in a few words.</text>
+      <text x="283" y="223" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">A note explains the</text>
+      <text x="283" y="238" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">diagram in a few words.</text>
     </g>
     <path d="M277.5 197.5 L405.5 197.5 L416.5 208.5 L416.5 256.5 L277.5 256.5 Z M405.5 197.5 L405.5 208.5 L416.5 208.5" fill="none" stroke="#6D6D6D" stroke-width="1" stroke-miterlimit="10"/>
   </g>

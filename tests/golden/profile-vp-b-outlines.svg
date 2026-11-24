@@ -215,43 +215,43 @@
     <path d="M277 197 L406 197 L417 208 L417 257 L277 257 Z" fill="#FFFFFF"/>
     <g clip-path="url(#clip3)">
       <g fill="#3C3C3C">
-        <use href="#g40" transform="translate(283 214) scale(0.012)"/>
-        <use href="#g13" transform="translate(293 214) scale(0.012)"/>
-        <use href="#g22" transform="translate(299 214) scale(0.012)"/>
-        <use href="#g21" transform="translate(305 214) scale(0.012)"/>
-        <use href="#g17" transform="translate(309 214) scale(0.012)"/>
-        <use href="#g17" transform="translate(318 214) scale(0.012)"/>
-        <use href="#g41" transform="translate(324 214) scale(0.012)"/>
-        <use href="#g42" transform="translate(329 214) scale(0.012)"/>
-        <use href="#g24" transform="translate(335 214) scale(0.012)"/>
-        <use href="#g23" transform="translate(338 214) scale(0.012)"/>
-        <use href="#g20" transform="translate(344 214) scale(0.012)"/>
-        <use href="#g13" transform="translate(347 214) scale(0.012)"/>
-        <use href="#g29" transform="translate(353 214) scale(0.012)"/>
-        <use href="#g21" transform="translate(361 214) scale(0.012)"/>
-        <use href="#g43" transform="translate(365 214) scale(0.012)"/>
-        <use href="#g17" transform="translate(371 214) scale(0.012)"/>
+        <use href="#g40" transform="translate(283 223) scale(0.012)"/>
+        <use href="#g13" transform="translate(293 223) scale(0.012)"/>
+        <use href="#g22" transform="translate(299 223) scale(0.012)"/>
+        <use href="#g21" transform="translate(305 223) scale(0.012)"/>
+        <use href="#g17" transform="translate(309 223) scale(0.012)"/>
+        <use href="#g17" transform="translate(318 223) scale(0.012)"/>
+        <use href="#g41" transform="translate(324 223) scale(0.012)"/>
+        <use href="#g42" transform="translate(329 223) scale(0.012)"/>
+        <use href="#g24" transform="translate(335 223) scale(0.012)"/>
+        <use href="#g23" transform="translate(338 223) scale(0.012)"/>
+        <use href="#g20" transform="translate(344 223) scale(0.012)"/>
+        <use href="#g13" transform="translate(347 223) scale(0.012)"/>
+        <use href="#g29" transform="translate(353 223) scale(0.012)"/>
+        <use href="#g21" transform="translate(361 223) scale(0.012)"/>
+        <use href="#g43" transform="translate(365 223) scale(0.012)"/>
+        <use href="#g17" transform="translate(371 223) scale(0.012)"/>
       </g>
       <g fill="#3C3C3C">
-        <use href="#g33" transform="translate(283 229) scale(0.012)"/>
-        <use href="#g20" transform="translate(289 229) scale(0.012)"/>
-        <use href="#g23" transform="translate(292 229) scale(0.012)"/>
-        <use href="#g44" transform="translate(298 229) scale(0.012)"/>
-        <use href="#g18" transform="translate(304 229) scale(0.012)"/>
-        <use href="#g23" transform="translate(308 229) scale(0.012)"/>
-        <use href="#g15" transform="translate(314 229) scale(0.012)"/>
-        <use href="#g20" transform="translate(327 229) scale(0.012)"/>
-        <use href="#g13" transform="translate(330 229) scale(0.012)"/>
-        <use href="#g23" transform="translate(339 229) scale(0.012)"/>
-        <use href="#g45" transform="translate(348 229) scale(0.012)"/>
-        <use href="#g17" transform="translate(352 229) scale(0.012)"/>
-        <use href="#g46" transform="translate(358 229) scale(0.012)"/>
-        <use href="#g46" transform="translate(370 229) scale(0.012)"/>
-        <use href="#g22" transform="translate(379 229) scale(0.012)"/>
-        <use href="#g18" transform="translate(385 229) scale(0.012)"/>
-        <use href="#g33" transform="translate(389 229) scale(0.012)"/>
-        <use href="#g29" transform="translate(395 229) scale(0.012)"/>
-        <use href="#g47" transform="translate(400 229) scale(0.012)"/>
+        <use href="#g33" transform="translate(283 238) scale(0.012)"/>
+        <use href="#g20" transform="translate(289 238) scale(0.012)"/>
+        <use href="#g23" transform="translate(292 238) scale(0.012)"/>
+        <use href="#g44" transform="translate(298 238) scale(0.012)"/>
+        <use href="#g18" transform="translate(304 238) scale(0.012)"/>
+        <use href="#g23" transform="translate(308 238) scale(0.012)"/>
+        <use href="#g15" transform="translate(314 238) scale(0.012)"/>
+        <use href="#g20" transform="translate(327 238) scale(0.012)"/>
+        <use href="#g13" transform="translate(330 238) scale(0.012)"/>
+        <use href="#g23" transform="translate(339 238) scale(0.012)"/>
+        <use href="#g45" transform="translate(348 238) scale(0.012)"/>
+        <use href="#g17" transform="translate(352 238) scale(0.012)"/>
+        <use href="#g46" transform="translate(358 238) scale(0.012)"/>
+        <use href="#g46" transform="translate(370 238) scale(0.012)"/>
+        <use href="#g22" transform="translate(379 238) scale(0.012)"/>
+        <use href="#g18" transform="translate(385 238) scale(0.012)"/>
+        <use href="#g33" transform="translate(389 238) scale(0.012)"/>
+        <use href="#g29" transform="translate(395 238) scale(0.012)"/>
+        <use href="#g47" transform="translate(400 238) scale(0.012)"/>
       </g>
     </g>
     <path d="M277.5 197.5 L405.5 197.5 L416.5 208.5 L416.5 256.5 L277.5 256.5 Z M405.5 197.5 L405.5 208.5 L416.5 208.5" fill="none" stroke="#658A99" stroke-width="1" stroke-miterlimit="10"/>

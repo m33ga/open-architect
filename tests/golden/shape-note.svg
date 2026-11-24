@@ -7,7 +7,7 @@
     <path d="M9 9 L238 9 L249 20 L249 69 L9 69 Z" fill="#D1D1D1"/>
     <path d="M6 6 L235 6 L246 17 L246 66 L6 66 Z" fill="#FFFFFF"/>
     <g clip-path="url(#clip0)">
-      <text x="12" y="23" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">A note explains the diagram in a few words.</text>
+      <text x="12" y="40" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">A note explains the diagram in a few words.</text>
     </g>
     <path d="M6.5 6.5 L234.5 6.5 L245.5 17.5 L245.5 65.5 L6.5 65.5 Z M234.5 6.5 L234.5 17.5 L245.5 17.5" fill="none" stroke="#658A99" stroke-width="1" stroke-miterlimit="10"/>
   </g>

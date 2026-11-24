@@ -79,8 +79,8 @@
     <path d="M280 198 L409 198 L420 209 L420 258 L280 258 Z" fill="#C0C0C0"/>
     <path d="M277 195 L406 195 L417 206 L417 255 L277 255 Z" fill="url(#lg4)"/>
     <g clip-path="url(#clip3)">
-      <text x="283" y="211" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">A note explains the</text>
-      <text x="283" y="224" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">diagram in a few words.</text>
+      <text x="283" y="222" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">A note explains the</text>
+      <text x="283" y="235" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">diagram in a few words.</text>
     </g>
     <path d="M277.5 195.5 L405.5 195.5 L416.5 206.5 L416.5 254.5 L277.5 254.5 Z M405.5 195.5 L405.5 206.5 L416.5 206.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>

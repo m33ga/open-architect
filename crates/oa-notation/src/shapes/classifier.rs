@@ -60,6 +60,8 @@ pub(crate) struct ClassifierShape {
     /// Show empty Attributes and Operations compartments when the element
     /// has none (FR-VIS-121).
     pub(crate) implicit_features: bool,
+    /// Keep the name at the top even without compartments (Node, Object).
+    pub(crate) name_top: bool,
 }
 
 /// Lines of a laid out compartment.
@@ -299,7 +301,7 @@ impl NativeShape for ClassifierShape {
             .collect();
         let name_h = lines_height(ctx.fonts, &name_lines);
         let pad = ctx.profile.name_padding;
-        let name_top = if compartments.is_empty() {
+        let name_top = if compartments.is_empty() && !self.name_top && !self.node {
             // Without compartments the name is centred in the body.
             (body.top() + (body.height() - name_h) / 2.0)
                 .round()
@@ -444,13 +446,16 @@ fn node_faces(ctx: &ShapeContext<'_>, rect: Rect, ops: &mut Vec<DrawOp>) {
         Point::new(r, b - d),
         Point::new(r - d, b),
     ];
-    let shade = |f: f64| Paint::Solid(ctx.style.fill_end.lerp(ctx.style.fill_start, 0.5).scale(f));
-    for (pts, f) in [(&top, 0.97), (&right, 0.92)] {
+    // The top face is lit, the right face shaded (FR-VIS-160, d-node.png).
+    let mid = ctx.style.fill_end.lerp(ctx.style.fill_start, 0.5);
+    let top_fill = Paint::Solid(ctx.style.fill_start.lerp(crate::Color::WHITE, 0.6));
+    let right_fill = Paint::Solid(mid.scale(0.92));
+    for (pts, fill) in [(&top, top_fill), (&right, right_fill)] {
         let mut p = Path::new();
         p.polygon(pts);
         ops.push(DrawOp::Fill {
             path: p.clone(),
-            paint: shade(f),
+            paint: fill,
         });
         // Offset by half a pixel so 1 px edges cover whole pixels.
         ops.push(DrawOp::Stroke {

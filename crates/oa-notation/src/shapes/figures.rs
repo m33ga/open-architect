@@ -79,7 +79,7 @@ impl NativeShape for ActorShape {
         let f = Self::figure(rect);
         let (w, h) = (f.width(), f.height());
         let cx = f.center().x.round() + 0.5;
-        let head_d = (w * 0.4).round();
+        let head_d = (w * 0.5).round();
         let head = Rect::new(cx - head_d / 2.0, f.top() + 0.5, head_d, head_d);
         let arms_y = (f.top() + h * 0.33).round() + 0.5;
         let hip_y = (f.top() + h * 0.6).round() + 0.5;

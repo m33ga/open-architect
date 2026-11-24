@@ -10,7 +10,7 @@
   <g id="e">
     <path d="M9 17 L17 9 L99 9 L99 91 L91 99 L9 99 Z" fill="#D1D1D1"/>
     <path d="M6 14 L88 14 L88 96 L6 96 Z" fill="url(#lg0)"/>
-    <path d="M6 14 L14 6 L96 6 L88 14 Z" fill="#F3EBE4"/>
+    <path d="M6 14 L14 6 L96 6 L88 14 Z" fill="#FEFDFC"/>
     <path d="M6.5 14.5 L14.5 6.5 L96.5 6.5 L88.5 14.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <path d="M88 14 L96 6 L96 88 L88 96 Z" fill="#E6DFD8"/>
     <path d="M88.5 14.5 L96.5 6.5 L96.5 88.5 L88.5 96.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>

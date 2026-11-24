@@ -86,8 +86,16 @@ impl NotationRegistry {
             icon,
             node,
             implicit_features: implicit,
+            name_top: false,
         };
         r.register_shape("class", classifier(None, Icon::None, false, true));
+        r.register_shape(
+            "object",
+            ClassifierShape {
+                name_top: true,
+                ..classifier(None, Icon::None, false, false)
+            },
+        );
         r.register_shape("classifier", classifier(None, Icon::None, false, false));
         for (id, kw) in [
             ("interface", "interface"),
@@ -157,14 +165,7 @@ impl NotationRegistry {
                 rect_min,
                 "signal",
             ),
-            def(
-                K::Object,
-                "Object",
-                None,
-                (90.0, 50.0),
-                rect_min,
-                "classifier",
-            ),
+            def(K::Object, "Object", None, (90.0, 50.0), rect_min, "object"),
             def(
                 K::Package,
                 "Package",
