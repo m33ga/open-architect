@@ -1,0 +1,87 @@
+//! Developer tasks for Open Architect, run as `cargo xtask <task>`.
+//!
+//! - `check` runs the complete local quality gate (decision D-11, NFR-145).
+//! - `setup` installs the git hooks and the front end dependencies.
+//! - `commit-msg` validates a commit message file; the `commit-msg` hook
+//!   calls it (NFR-146).
+
+mod check;
+mod commit_msg;
+mod layering;
+mod setup;
+
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use anyhow::{Context, Result};
+use clap::{Parser, Subcommand};
+
+#[derive(Debug, Parser)]
+#[command(name = "cargo xtask", about = "Open Architect developer tasks")]
+struct Cli {
+    #[command(subcommand)]
+    task: Task,
+}
+
+#[derive(Debug, Subcommand)]
+enum Task {
+    /// Run the complete quality gate: formatting, lints, tests and the
+    /// dependency audit for Rust, and type check, lint, format check, unit
+    /// tests and build for the front end.
+    Check {
+        /// Skip `cargo deny` instead of failing when it is not installed.
+        #[arg(long)]
+        skip_deny: bool,
+    },
+    /// Point git at the tracked hooks in `.githooks/` and install the front
+    /// end dependencies.
+    Setup,
+    /// Validate a commit message file against Conventional Commits.
+    CommitMsg {
+        /// Path of the file holding the message, as passed to the hook.
+        file: PathBuf,
+    },
+    /// Check the crate dependency direction only.
+    Layering,
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    let result = match cli.task {
+        Task::Check { skip_deny } => check::run(skip_deny),
+        Task::Setup => setup::run(),
+        Task::CommitMsg { file } => commit_msg_hook(&file),
+        Task::Layering => layering::check_workspace(),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("error: {error:#}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn commit_msg_hook(file: &Path) -> Result<()> {
+    let message = std::fs::read_to_string(file)
+        .with_context(|| format!("reading commit message from {}", file.display()))?;
+    commit_msg::validate(&message).map_err(|violation| {
+        anyhow::anyhow!(
+            "commit message rejected: {violation}\n\n\
+             Use Conventional Commits: `type(scope)!: description`,\n\
+             for example `feat(oa-geom): add rectangle union`.\n\
+             Allowed types: {}.\n\
+             The scope and `!` are optional; the header is at most {} characters.",
+            commit_msg::TYPES.join(", "),
+            commit_msg::MAX_HEADER_LEN
+        )
+    })
+}
+
+/// Root directory of the workspace.
+pub(crate) fn workspace_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("xtask lives one level below the workspace root")
+        .to_path_buf()
+}

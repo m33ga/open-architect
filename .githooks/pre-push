@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs the complete local quality gate before anything is pushed (NFR-145).
+# Installed by `cargo xtask setup`. Bypass only in an emergency with
+# `git push --no-verify`.
+exec cargo xtask check

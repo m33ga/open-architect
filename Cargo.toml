@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = ["crates/*", "xtask"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,7 +11,8 @@ authors = ["Open Architect contributors"]
 publish = false
 
 [workspace.dependencies]
-# Workspace crates.
+# Workspace crates. The dependency direction between them is enforced by
+# `xtask` (see `xtask/src/layering.rs`).
 oa-geom = { path = "crates/oa-geom" }
 oa-text = { path = "crates/oa-text" }
 oa-model = { path = "crates/oa-model" }
@@ -23,6 +24,8 @@ oa-app = { path = "crates/oa-app" }
 oa-mcp = { path = "crates/oa-mcp" }
 
 # Third party crates.
+anyhow = "1.0.105"
+cargo_metadata = "0.23.1"
 clap = { version = "4.6.9", features = ["derive"] }
 
 [workspace.lints.rust]
