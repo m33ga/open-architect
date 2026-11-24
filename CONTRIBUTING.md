@@ -1,0 +1,119 @@
+# Contributing to Open Architect
+
+Thank you for helping build Open Architect. This guide covers the development setup, the quality gate every change must pass, the commit rules and the crate layering rule. The design itself is described in [`docs/architecture.md`](docs/architecture.md) and the requirements in [`docs/srs/`](docs/srs/README.md).
+
+## Prerequisites
+
+- **Rust.** The toolchain version is pinned in [`rust-toolchain.toml`](rust-toolchain.toml); `rustup` installs it automatically, together with `rustfmt` and `clippy`, the first time you run `cargo` in the repository.
+- **Node.js** 22.13 or later (24 recommended) with npm, for the desktop front end.
+- **cargo-deny** for the dependency audit: `cargo install cargo-deny --locked`.
+- **Platform libraries for Tauri 2**, as listed in the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/): on Windows the MSVC build tools and WebView2 (preinstalled on Windows 10 and 11), on macOS the Xcode command line tools, on Linux WebKitGTK 4.1 and its companions.
+
+## Setup
+
+```sh
+git clone <repository url> open-architect
+cd open-architect
+cargo xtask setup
+```
+
+`cargo xtask setup` points git at the tracked hooks in [`.githooks/`](.githooks) (`git config core.hooksPath .githooks`) and installs the front end dependencies with `npm ci` in `apps/desktop`.
+
+## Repository layout
+
+| Path | Contents |
+|------|----------|
+| `crates/oa-*` | The Rust crates of the application, one responsibility each. |
+| `apps/desktop/` | The desktop application: web user interface in `src/`, Tauri shell in `src-tauri/`. |
+| `xtask/` | Developer tasks: the quality gate, hook logic and setup. |
+| `docs/` | Requirements, architecture and decision records. |
+
+## Running the application
+
+```sh
+cd apps/desktop
+npm run tauri dev                              # desktop app with hot reload
+npm run tauri build -- --debug --no-bundle     # debug executable without an installer
+```
+
+The command line front end runs with `cargo run -p oa-cli -- --help`.
+
+A plain `cargo build` or `cargo test` at the root covers every crate except the desktop application, because that crate embeds the built front end (`apps/desktop/dist`) at compile time. `cargo xtask check` and the `npm run tauri` commands build the front end first; to work on the desktop crate directly, run `npm run build` in `apps/desktop` once and then use `cargo build --workspace`.
+
+## The quality gate
+
+Every change must pass the local quality gate (decision D-11, NFR-145):
+
+```sh
+cargo xtask check
+```
+
+It stops at the first failure and runs, in order:
+
+1. Front end (`apps/desktop`): `npm ci` when `node_modules` is missing, then type check (`tsc`, strict), lint (Biome), format check (Biome), unit tests (Vitest) and the production build that the desktop crate embeds.
+2. `cargo fmt --all --check`.
+3. `cargo clippy --workspace --all-targets --locked -- -D warnings`.
+4. `cargo test --workspace --locked`, including the crate layering test.
+5. `cargo deny check` (advisories, licenses, bans and sources). The gate fails when cargo-deny is missing; `cargo xtask check --skip-deny` runs the rest and says that the audit was skipped.
+
+The `pre-push` hook runs the same gate. There is no hosted pipeline: the gate on your machine is the gate.
+
+Useful pieces on their own:
+
+```sh
+cargo xtask layering                 # crate dependency direction only
+cd apps/desktop && npm run format    # apply Biome formatting
+cargo fmt --all                      # apply rustfmt
+```
+
+### Rust rules
+
+- Zero warnings. Workspace lints in [`Cargo.toml`](Cargo.toml) deny clippy `all` and `pedantic`, `unwrap` outside tests, `dbg!`, `todo!` and `unimplemented!`, and require documentation on public items.
+- `unsafe` code is forbidden in every crate (NFR-142).
+- New third party dependencies go into `[workspace.dependencies]` and must pass `cargo deny`.
+
+### Front end rules
+
+- TypeScript in strict mode with additional checks (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and others in `tsconfig.json`).
+- Biome is the only linter and formatter.
+- The UI holds no model truth; it calls typed commands. The TypeScript types of command payloads in `apps/desktop/src/bindings/` are generated from Rust with `ts-rs` and must not be edited by hand. After changing a payload type, regenerate them with `cargo test -p open-architect-desktop -- --ignored regenerate`; a test fails while they are stale.
+- The content security policy in `tauri.conf.json` allows no remote content and no inline scripts or styles. Keep it that way.
+
+## Commit rules
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (NFR-146), checked by the `commit-msg` hook:
+
+```
+type(scope)!: description
+
+optional body
+
+optional footers
+```
+
+- `type` is one of `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `perf`, `build`, `ci`, `style`, `revert`.
+- `scope` is optional; use lowercase letters, digits, `-`, `_`, `.` and `/`, typically a crate or app name such as `oa-geom` or `desktop`.
+- `!` marks a breaking change; describe it in a `BREAKING CHANGE:` footer.
+- The header is at most 100 characters, the description does not end with a period, and a blank line separates the header from the body.
+- Git generated merge, revert, `fixup!` and `squash!` headers are accepted.
+
+Examples: `feat(oa-geom): add rectangle union`, `fix(cli): report a missing project file`, `docs: describe the quality gate`.
+
+## Crate layering rule
+
+Dependencies point downward only (NFR-140). Each crate has a layer, and a crate may depend only on workspace crates of a strictly lower layer:
+
+| Layer | Crates |
+|-------|--------|
+| 0 | `oa-geom` |
+| 1 | `oa-text`, `oa-model` |
+| 2 | `oa-repo`, `oa-notation` |
+| 3 | `oa-layout`, `oa-render` |
+| 4 | `oa-app` |
+| 5 | `oa-mcp` |
+| 6 | `oa-cli`, `open-architect-desktop` |
+| 7 | `xtask` (tooling; nothing depends on it) |
+
+In addition, only the desktop application may depend, directly or transitively, on Tauri, a web view or any other user interface toolkit (NFR-141).
+
+The rule is enforced by a test (`cargo xtask layering`, also part of `cargo test`). A new crate must be added to the `LAYERS` table in [`xtask/src/layering.rs`](xtask/src/layering.rs) at the layer the architecture gives it; an unregistered crate fails the check. New functional areas arrive as new crates on top of `oa-app`, not as growth of the core crates (decision D-02).

@@ -6,6 +6,21 @@ Status: specification stage. See [`docs/srs/`](docs/srs/README.md) for the Softw
 
 Open Architect is an independent project. It is not affiliated with, endorsed by, or derived from the source code of Sparx Systems Pty Ltd. "Enterprise Architect" is a trademark of Sparx Systems Pty Ltd.
 
+## Development
+
+Open Architect is a Cargo workspace of focused Rust crates (`crates/`), a Tauri 2 desktop application with a React and TypeScript user interface (`apps/desktop/`) and a developer task runner (`xtask/`). The design is described in [`docs/architecture.md`](docs/architecture.md).
+
+With Rust (installed through rustup), Node.js 22.13 or later and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your platform:
+
+```sh
+cargo install cargo-deny --locked   # dependency audit used by the quality gate
+cargo xtask setup                   # git hooks and front end dependencies
+cargo xtask check                   # the complete local quality gate
+cd apps/desktop && npm run tauri dev  # run the desktop application
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the quality gate, the commit rules and the crate layering rule.
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
