@@ -2,4 +2,8 @@
 # Runs the complete local quality gate before anything is pushed (NFR-145).
 # Installed by `cargo xtask setup`. Bypass only in an emergency with
 # `git push --no-verify`.
+if ! command -v cargo >/dev/null 2>&1; then
+    echo "pre-push hook: cargo is not on PATH, so the quality gate cannot run" >&2
+    exit 1
+fi
 exec cargo xtask check

@@ -1,4 +1,8 @@
 #!/bin/sh
 # Rejects commit messages that do not follow Conventional Commits (NFR-146).
 # Installed by `cargo xtask setup`; the rules live in xtask/src/commit_msg.rs.
+if ! command -v cargo >/dev/null 2>&1; then
+    echo "commit-msg hook: cargo is not on PATH, so the message cannot be checked" >&2
+    exit 1
+fi
 exec cargo xtask commit-msg "$1"
