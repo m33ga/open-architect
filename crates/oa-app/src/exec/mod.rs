@@ -1,0 +1,185 @@
+//! Command execution inside one repository transaction.
+//!
+//! Each command resolves its references, validates against the notation
+//! and the ownership rules, then writes through [`ModelWrite`]. Errors abort
+//! the whole batch; the repository transaction then writes nothing.
+
+mod diagrams;
+mod relations;
+mod structure;
+
+use std::collections::HashMap;
+
+use serde::Serialize;
+
+use oa_model::{Element, ElementId, Guid, PackageId};
+use oa_repo::{ModelRead, ModelWrite};
+
+use crate::command::Command;
+use crate::error::{AppError, AppResult};
+use crate::notation::Notation;
+use crate::refs::Resolver;
+use crate::session::SessionOptions;
+
+/// An item created by a command.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CreatedItem {
+    /// The local alias given in the command, if any.
+    pub alias: Option<String>,
+    /// Item kind (`package`, `element`, `attribute`, ...).
+    pub kind: String,
+    /// GUID of the new item.
+    pub guid: Guid,
+    /// Name of the new item.
+    pub name: String,
+}
+
+/// Execution context of one batch.
+pub(crate) struct Exec<'a> {
+    pub(crate) w: &'a mut dyn ModelWrite,
+    pub(crate) notation: &'a dyn Notation,
+    pub(crate) options: &'a SessionOptions,
+    pub(crate) aliases: &'a mut HashMap<String, Guid>,
+    pub(crate) created: &'a mut Vec<CreatedItem>,
+}
+
+impl Exec<'_> {
+    /// A resolver over the current state of the transaction.
+    pub(crate) fn resolver(&self) -> Resolver<'_> {
+        let model: &dyn ModelRead = &*self.w;
+        Resolver::new(model, Some(self.aliases))
+    }
+
+    pub(crate) fn model(&self) -> &dyn ModelRead {
+        &*self.w
+    }
+
+    /// Records a created item and its alias.
+    pub(crate) fn created(
+        &mut self,
+        local: Option<&String>,
+        kind: &str,
+        guid: &Guid,
+        name: &str,
+    ) -> AppResult<()> {
+        if let Some(alias) = local {
+            if self.aliases.contains_key(alias) {
+                return Err(AppError::invalid(format!(
+                    "alias ${alias} is already used in this batch"
+                )));
+            }
+            self.aliases.insert(alias.clone(), guid.clone());
+        }
+        self.created.push(CreatedItem {
+            alias: local.cloned(),
+            kind: kind.to_owned(),
+            guid: guid.clone(),
+            name: name.to_owned(),
+        });
+        Ok(())
+    }
+
+    /// `true` when `candidate` is `package` or lies below it.
+    pub(crate) fn package_is_within(
+        &self,
+        candidate: PackageId,
+        package: PackageId,
+    ) -> AppResult<bool> {
+        let mut at = Some(candidate);
+        let mut guard = 0;
+        while let Some(id) = at {
+            if id == package {
+                return Ok(true);
+            }
+            at = self.model().package(id)?.parent;
+            guard += 1;
+            if guard > 100_000 {
+                return Err(AppError::invalid("package tree contains a cycle"));
+            }
+        }
+        Ok(false)
+    }
+
+    /// `true` when `candidate` is `element` or nested below it.
+    pub(crate) fn element_is_within(
+        &self,
+        candidate: ElementId,
+        element: ElementId,
+    ) -> AppResult<bool> {
+        let mut at = Some(candidate);
+        let mut guard = 0;
+        while let Some(id) = at {
+            if id == element {
+                return Ok(true);
+            }
+            at = self.model().element(id)?.parent;
+            guard += 1;
+            if guard > 100_000 {
+                return Err(AppError::invalid("element nesting contains a cycle"));
+            }
+        }
+        Ok(false)
+    }
+
+    /// Rejects a package twin where an ordinary element is required.
+    pub(crate) fn not_twin(element: &Element, what: &str) -> AppResult<()> {
+        if element.twin_package().is_some() {
+            return Err(AppError::invalid(format!(
+                "{} is a package; use the package commands to {what}",
+                element.name
+            )));
+        }
+        Ok(())
+    }
+
+    /// Runs one command.
+    pub(crate) fn run(&mut self, command: &Command) -> AppResult<()> {
+        use Command as C;
+        match command {
+            C::CreateRoot { .. }
+            | C::CreatePackage { .. }
+            | C::UpdatePackage { .. }
+            | C::MovePackage { .. }
+            | C::DeletePackage { .. }
+            | C::CreateElement { .. }
+            | C::UpdateElement { .. }
+            | C::MoveElement { .. }
+            | C::ReorderElement { .. }
+            | C::DeleteElement { .. }
+            | C::ChangeElementType { .. }
+            | C::AddAttribute { .. }
+            | C::UpdateAttribute { .. }
+            | C::AddOperation { .. }
+            | C::UpdateOperation { .. }
+            | C::AddParameter { .. }
+            | C::UpdateParameter { .. }
+            | C::RemoveFeature { .. }
+            | C::ReorderFeature { .. }
+            | C::MoveFeature { .. } => structure::run(self, command),
+            C::CreateConnector { .. }
+            | C::UpdateConnector { .. }
+            | C::ReverseConnector { .. }
+            | C::ChangeConnectorType { .. }
+            | C::SetConnectorEnds { .. }
+            | C::DeleteConnector { .. }
+            | C::SetTaggedValue { .. }
+            | C::RemoveTaggedValue { .. }
+            | C::SetStereotypes { .. }
+            | C::ApplyStereotype { .. }
+            | C::RemoveStereotype { .. }
+            | C::PutConstraint { .. }
+            | C::RemoveConstraint { .. } => relations::run(self, command),
+            C::CreateDiagram { .. }
+            | C::UpdateDiagram { .. }
+            | C::MoveDiagram { .. }
+            | C::DeleteDiagram { .. }
+            | C::AddToDiagram { .. }
+            | C::MoveDiagramObject { .. }
+            | C::RemoveFromDiagram { .. }
+            | C::SetDiagramLink { .. }
+            | C::SetAppearance { .. } => diagrams::run(self, command),
+        }
+    }
+}
+
+pub(crate) use diagrams::sync_links;

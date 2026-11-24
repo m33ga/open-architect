@@ -1,0 +1,364 @@
+//! A session over an open repository: command execution, batches, undo and
+//! redo, change events and queries (decision D-04).
+
+use std::collections::HashMap;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::{Path, PathBuf};
+
+use serde::Serialize;
+
+use oa_model::Guid;
+use oa_repo::{
+    IntegrityReport, ModelChange, ModelRead, ModelWrite, OpenMode, Repository, SqliteRepository,
+};
+
+use crate::command::Command;
+use crate::error::{AppError, AppResult};
+use crate::events::{ChangeEvent, Origin, Subscriber, SubscriptionId};
+use crate::exec::{CreatedItem, Exec};
+use crate::history::{DEFAULT_HISTORY_LIMIT, History, Step};
+use crate::notation::{Notation, UmlNotation};
+use crate::query::Queries;
+
+/// Behaviour switches of a session.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionOptions {
+    /// Check new and changed connectors against the UML legality rules
+    /// ("Strict Connector Syntax", FR-UML-356). On by default.
+    pub strict_syntax: bool,
+    /// Author written on new elements and diagrams.
+    pub author: String,
+    /// Maximum number of undo steps kept (at least 1,000 by default).
+    pub history_limit: usize,
+}
+
+impl Default for SessionOptions {
+    fn default() -> Self {
+        Self {
+            strict_syntax: true,
+            author: String::new(),
+            history_limit: DEFAULT_HISTORY_LIMIT,
+        }
+    }
+}
+
+/// The result of a successful command or batch.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Outcome {
+    /// The step name in the undo history.
+    pub step: String,
+    /// Items created, with their aliases.
+    pub created: Vec<CreatedItem>,
+    /// What changed.
+    pub changes: Vec<ModelChange>,
+    /// Where the backup copy of the file is, when one was taken (NFR-027).
+    pub backup: Option<PathBuf>,
+}
+
+/// A session over one repository.
+pub struct Session {
+    repo: Box<dyn Repository>,
+    notation: Box<dyn Notation>,
+    options: SessionOptions,
+    history: History,
+    subscribers: Vec<(SubscriptionId, Subscriber)>,
+    next_subscription: u64,
+}
+
+fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
+    payload
+        .downcast_ref::<&str>()
+        .map(|s| (*s).to_owned())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "a command panicked".to_owned())
+}
+
+impl Session {
+    /// A session over `repo` with the built-in UML notation.
+    pub fn new(repo: Box<dyn Repository>) -> Self {
+        Self::with_notation(repo, Box::new(UmlNotation))
+    }
+
+    /// A session over `repo` validating against `notation`.
+    pub fn with_notation(repo: Box<dyn Repository>, notation: Box<dyn Notation>) -> Self {
+        let options = SessionOptions::default();
+        Self {
+            repo,
+            notation,
+            history: History::new(options.history_limit),
+            options,
+            subscribers: Vec::new(),
+            next_subscription: 0,
+        }
+    }
+
+    /// Opens a project file.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the file cannot be opened (missing, locked, not a project).
+    pub fn open(path: &Path, mode: OpenMode) -> AppResult<Self> {
+        Ok(Self::new(Box::new(SqliteRepository::open(path, mode)?)))
+    }
+
+    /// Creates a project file and opens it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the file exists or cannot be written.
+    pub fn create(path: &Path) -> AppResult<Self> {
+        Ok(Self::new(Box::new(SqliteRepository::create(path)?)))
+    }
+
+    /// A session over a new in-memory project.
+    ///
+    /// # Errors
+    ///
+    /// Fails when SQLite cannot build the schema.
+    pub fn in_memory() -> AppResult<Self> {
+        Ok(Self::new(Box::new(SqliteRepository::create_in_memory()?)))
+    }
+
+    /// The session options.
+    pub fn options(&self) -> &SessionOptions {
+        &self.options
+    }
+
+    /// Changes the session options.
+    pub fn set_options(&mut self, options: SessionOptions) {
+        self.history.set_limit(options.history_limit);
+        self.options = options;
+    }
+
+    /// The notation commands are validated against.
+    pub fn notation(&self) -> &dyn Notation {
+        &*self.notation
+    }
+
+    /// Read access to the model.
+    pub fn model(&self) -> &dyn ModelRead {
+        &*self.repo
+    }
+
+    /// The repository.
+    pub fn repository(&self) -> &dyn Repository {
+        &*self.repo
+    }
+
+    /// Typed queries over the model.
+    pub fn query(&self) -> Queries<'_> {
+        Queries::new(&*self.repo)
+    }
+
+    /// Runs one command as one undo step.
+    ///
+    /// # Errors
+    ///
+    /// Fails, changing nothing, when the command is invalid or panics.
+    pub fn execute(&mut self, command: &Command) -> AppResult<Outcome> {
+        let name = command.label();
+        self.execute_batch(&name, std::slice::from_ref(command))
+            .map_err(|e| match e {
+                AppError::InBatch { error, .. } => *error,
+                other => other,
+            })
+    }
+
+    /// Runs commands atomically as one undo step named `name`; later
+    /// commands may refer to items created earlier through their aliases
+    /// (FR-MCP-048, FR-MCP-049).
+    ///
+    /// # Errors
+    ///
+    /// Fails, changing nothing, when any command fails; the error names the
+    /// position of the failing command.
+    pub fn execute_batch(&mut self, name: &str, commands: &[Command]) -> AppResult<Outcome> {
+        let Self {
+            repo,
+            notation,
+            options,
+            ..
+        } = self;
+        let mut aliases: HashMap<String, Guid> = HashMap::new();
+        let mut created = Vec::new();
+        let mut failure = None;
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            repo.transact(&mut |w| {
+                let mut exec = Exec {
+                    w,
+                    notation: &**notation,
+                    options,
+                    aliases: &mut aliases,
+                    created: &mut created,
+                };
+                for (index, command) in commands.iter().enumerate() {
+                    if let Err(error) = exec.run(command) {
+                        failure = Some(AppError::InBatch {
+                            index,
+                            error: Box::new(error),
+                        });
+                        return Err(oa_repo::Error::Invalid("batch aborted".to_owned()));
+                    }
+                }
+                Ok(())
+            })
+        }));
+        self.finish(name, result, failure, created)
+    }
+
+    /// Runs custom write code as one undo step. This is the extension point
+    /// for functional areas that add their own operations (decision D-02);
+    /// the same transaction, panic and history rules apply.
+    ///
+    /// # Errors
+    ///
+    /// Fails, changing nothing, when `work` fails or panics.
+    pub fn run(
+        &mut self,
+        name: &str,
+        work: &mut dyn FnMut(&mut dyn ModelWrite) -> AppResult<()>,
+    ) -> AppResult<Outcome> {
+        let mut failure = None;
+        let repo = &mut self.repo;
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            repo.transact(&mut |w| {
+                work(w).map_err(|e| {
+                    failure = Some(e);
+                    oa_repo::Error::Invalid("aborted".to_owned())
+                })
+            })
+        }));
+        self.finish(name, result, failure, Vec::new())
+    }
+
+    fn finish(
+        &mut self,
+        name: &str,
+        result: std::thread::Result<oa_repo::Result<oa_repo::ChangeSet>>,
+        failure: Option<AppError>,
+        created: Vec<CreatedItem>,
+    ) -> AppResult<Outcome> {
+        let changes = match result {
+            Err(payload) => return Err(AppError::Panic(panic_message(&*payload))),
+            Ok(Err(error)) => return Err(failure.unwrap_or_else(|| error.into())),
+            Ok(Ok(changes)) => changes,
+        };
+        let outcome = Outcome {
+            step: name.to_owned(),
+            created,
+            changes: changes.changes().to_vec(),
+            backup: self.repo.backup_path().map(Path::to_path_buf),
+        };
+        if !changes.is_empty() {
+            self.history.record(Step {
+                name: name.to_owned(),
+                changes,
+            });
+            self.notify(&ChangeEvent {
+                step: name.to_owned(),
+                origin: Origin::Execute,
+                changes: outcome.changes.clone(),
+            });
+        }
+        Ok(outcome)
+    }
+
+    /// Undoes the newest step. Returns its name, or `None` when there is
+    /// nothing to undo.
+    ///
+    /// # Errors
+    ///
+    /// Fails, changing nothing, when the stored rows no longer match.
+    pub fn undo(&mut self) -> AppResult<Option<String>> {
+        let Some(step) = self.history.peek_undo() else {
+            return Ok(None);
+        };
+        let name = step.name.clone();
+        let changes = self.repo.apply(&step.changes, true)?;
+        self.history.undone();
+        self.notify(&ChangeEvent {
+            step: name.clone(),
+            origin: Origin::Undo,
+            changes,
+        });
+        Ok(Some(name))
+    }
+
+    /// Redoes the newest undone step. Returns its name, or `None` when there
+    /// is nothing to redo.
+    ///
+    /// # Errors
+    ///
+    /// Fails, changing nothing, when the stored rows no longer match.
+    pub fn redo(&mut self) -> AppResult<Option<String>> {
+        let Some(step) = self.history.peek_redo() else {
+            return Ok(None);
+        };
+        let name = step.name.clone();
+        let changes = self.repo.apply(&step.changes, false)?;
+        self.history.redone();
+        self.notify(&ChangeEvent {
+            step: name.clone(),
+            origin: Origin::Redo,
+            changes,
+        });
+        Ok(Some(name))
+    }
+
+    /// Names of the undoable steps, newest first.
+    pub fn undo_names(&self) -> Vec<String> {
+        self.history.undo_names()
+    }
+
+    /// Names of the redoable steps, newest first.
+    pub fn redo_names(&self) -> Vec<String> {
+        self.history.redo_names()
+    }
+
+    /// Calls `callback` after every executed, undone or redone step.
+    pub fn subscribe(
+        &mut self,
+        callback: impl FnMut(&ChangeEvent) + Send + 'static,
+    ) -> SubscriptionId {
+        let id = SubscriptionId(self.next_subscription);
+        self.next_subscription += 1;
+        self.subscribers.push((id, Box::new(callback)));
+        id
+    }
+
+    /// Cancels a subscription. Returns whether it existed.
+    pub fn unsubscribe(&mut self, id: SubscriptionId) -> bool {
+        let before = self.subscribers.len();
+        self.subscribers.retain(|(s, _)| *s != id);
+        self.subscribers.len() != before
+    }
+
+    fn notify(&mut self, event: &ChangeEvent) {
+        for (_, subscriber) in &mut self.subscribers {
+            subscriber(event);
+        }
+    }
+
+    /// Runs the integrity check in report only mode (FR-REPO-106).
+    ///
+    /// # Errors
+    ///
+    /// Fails when the repository cannot be read.
+    pub fn check_integrity(&self) -> AppResult<IntegrityReport> {
+        Ok(self.repo.check_integrity()?)
+    }
+
+    /// Runs the integrity check in recover mode as one undo step.
+    ///
+    /// # Errors
+    ///
+    /// Fails, changing nothing, when a fix fails.
+    pub fn recover_integrity(&mut self) -> AppResult<(IntegrityReport, Outcome)> {
+        let mut report = None;
+        let outcome = self.run("Recover integrity", &mut |w| {
+            report = Some(w.recover_integrity()?);
+            Ok(())
+        })?;
+        Ok((report.unwrap_or_default(), outcome))
+    }
+}
