@@ -50,6 +50,7 @@ pub use events::{ChangeEvent, Origin, SubscriptionId};
 pub use exec::CreatedItem;
 pub use history::DEFAULT_HISTORY_LIMIT;
 pub use notation::{ElementKind, Notation, UmlNotation};
+pub use oa_repo::{IntegrityReport, OpenMode, SearchKind, SearchQuery};
 pub use query::{
     AttributeDetails, ConnectorDetails, ConstraintDetails, Details, DiagramDetails, ElementDetails,
     EndDetails, ItemSummary, LinkDetails, LinkedConnector, ObjectDetails, OperationDetails,

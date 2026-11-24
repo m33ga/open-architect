@@ -2275,6 +2275,8 @@ dependencies = [
  "clap",
  "oa-app",
  "oa-mcp",
+ "oa-model",
+ "rusqlite",
  "serde",
  "serde_json",
  "tempfile",

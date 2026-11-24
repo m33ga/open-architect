@@ -16,6 +16,13 @@ path = "src/main.rs"
 clap.workspace = true
 oa-app.workspace = true
 oa-mcp.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+oa-model.workspace = true
+rusqlite.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true
