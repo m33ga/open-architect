@@ -67,6 +67,19 @@ impl Guid {
         }
     }
 
+    /// Wraps text read from a GUID column without validating it, so that
+    /// rows with malformed GUIDs can still be read and written back
+    /// unchanged. [`Guid::is_well_formed`] tells whether the text is valid;
+    /// the integrity check reports the ones that are not.
+    pub fn from_stored(text: &str) -> Self {
+        Self(text.into())
+    }
+
+    /// `true` when the text is a braced `{8-4-4-4-12}` GUID.
+    pub fn is_well_formed(&self) -> bool {
+        is_guid(&self.0)
+    }
+
     /// The text as stored.
     pub fn as_str(&self) -> &str {
         &self.0
@@ -74,6 +87,9 @@ impl Guid {
 
     /// The text in EA's canonical case (see [`Guid::new_random`]).
     pub fn canonical(&self) -> String {
+        if !self.is_well_formed() {
+            return self.0.to_string();
+        }
         let upper = self.0.to_ascii_uppercase();
         format!(
             "{}{}{}",
@@ -261,6 +277,14 @@ mod tests {
         ] {
             assert!(Guid::parse(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn stored_text_is_kept_even_when_malformed() {
+        let g = Guid::from_stored("{not-a-guid}");
+        assert!(!g.is_well_formed());
+        assert_eq!(g.canonical(), "{not-a-guid}");
+        assert!(Guid::new_random().is_well_formed());
     }
 
     #[test]
