@@ -15,12 +15,7 @@ use crate::workspace_root;
 /// fonts; otherwise installed original fonts are preferred (D-06).
 pub(crate) fn run(scale: f64, bundled: bool) -> Result<()> {
     let root = workspace_root();
-    let metadata = MetadataCommand::new()
-        .manifest_path(root.join("Cargo.toml"))
-        .no_deps()
-        .exec()
-        .context("reading the workspace metadata")?;
-    let target: PathBuf = metadata.target_directory.into_std_path_buf();
+    let target = target_dir(&root)?;
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let status = Command::new(cargo)
         .current_dir(&root)
@@ -66,6 +61,16 @@ pub(crate) fn run(scale: f64, bundled: bool) -> Result<()> {
     }
     println!("rendered {} scenes into {}", scenes.len(), out.display());
     Ok(())
+}
+
+/// The cargo target directory of the workspace.
+pub(crate) fn target_dir(root: &Path) -> Result<PathBuf> {
+    let metadata = MetadataCommand::new()
+        .manifest_path(root.join("Cargo.toml"))
+        .no_deps()
+        .exec()
+        .context("reading the workspace metadata")?;
+    Ok(metadata.target_directory.into_std_path_buf())
 }
 
 fn scene_files(dir: &Path) -> Result<Vec<PathBuf>> {

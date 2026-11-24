@@ -193,9 +193,22 @@ impl DiagramService {
         diagram: &DiagramRef,
         options: &RenderOptions,
     ) -> Result<DisplayList, DiagramError> {
+        Ok(DisplayList::from(&self.display_list(diagram, options)?))
+    }
+
+    /// Renders a diagram into the renderer's own display list, which every
+    /// other back end (SVG, raster) consumes.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the diagram does not exist or cannot be rendered.
+    pub fn display_list(
+        &self,
+        diagram: &DiagramRef,
+        options: &RenderOptions,
+    ) -> Result<oa_render::DisplayList, DiagramError> {
         let scene = scene(diagram)?;
-        let list = self
-            .renderer()
+        self.renderer()
             .render(&scene, options.profile.map(ProfileId::from))
             .map_err(|error| {
                 DiagramError::new(
@@ -205,8 +218,7 @@ impl DiagramService {
                         scene.name
                     ),
                 )
-            })?;
-        Ok(DisplayList::from(&list))
+            })
     }
 }
 

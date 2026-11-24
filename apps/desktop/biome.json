@@ -39,6 +39,9 @@
       "suspicious": {
         "noExplicitAny": "error",
         "noConsole": "error"
+      },
+      "complexity": {
+        "useLiteralKeys": "off"
       }
     }
   },

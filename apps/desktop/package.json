@@ -17,7 +17,8 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "test": "vitest run",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test:agreement": "vitest run --config vitest.agreement.config.ts"
   },
   "dependencies": {
     "@tauri-apps/api": "2.12.5",
@@ -28,10 +29,13 @@
     "@biomejs/biome": "2.6.9",
     "@tauri-apps/cli": "2.12.6",
     "@testing-library/react": "16.3.3",
+    "@types/node": "24.19.2",
     "@types/react": "19.3.1",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "@vitest/browser-playwright": "5.1.1",
     "jsdom": "29.1.1",
+    "playwright": "1.65.1",
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "vitest": "5.1.1"
