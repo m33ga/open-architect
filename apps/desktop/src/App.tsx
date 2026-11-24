@@ -1,5 +1,6 @@
 import { type JSX, useState } from "react";
 import { BrowserIcon, SearchIcon, SettingsIcon, ToolboxIcon } from "./components/icons";
+import { LogoMark } from "./components/LogoMark";
 import { StatusBar } from "./components/StatusBar";
 
 type View = "browser" | "toolbox" | "search";
@@ -63,6 +64,7 @@ export function App() {
 
       <main className="editor-area">
         <section className="welcome" aria-labelledby="welcome-title">
+          <LogoMark size={72} />
           <h1 id="welcome-title" className="welcome__title">
             Welcome to Open Architect
           </h1>

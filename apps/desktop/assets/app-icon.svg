@@ -1,19 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- Placeholder application icon for Open Architect: two diagram shapes
-       joined by an orthogonal connector. Original artwork (D-13); a final logo
-       will replace it. Regenerate the icon set with
-       `npm run tauri icon assets/app-icon.svg`. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Open Architect application icon: the brand mark (assets/brand/) on a
+       blueprint field. Original artwork (D-13). Regenerate the icon set with
+       `npm run tauri icon assets/app-icon.svg` in apps/desktop. -->
   <title>Open Architect</title>
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3478c0"/>
-      <stop offset="1" stop-color="#1d4f86"/>
-    </linearGradient>
-  </defs>
-  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#bg)"/>
-  <path d="M352 432 V672 H548" fill="none" stroke="#ffffff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M530 626 L600 672 L530 718 Z" fill="#ffffff"/>
-  <rect x="208" y="224" width="288" height="208" rx="36" fill="#ffffff"/>
-  <rect x="236" y="300" width="232" height="16" rx="8" fill="#1d4f86" opacity="0.35"/>
-  <rect x="640" y="560" width="208" height="224" rx="104" fill="none" stroke="#ffffff" stroke-width="44"/>
+  <rect x="72" y="72" width="880" height="880" rx="200" fill="#1F3F73"/>
+  <g transform="translate(192 192) scale(10)">
+    <path fill="#EEF2F8" fill-rule="evenodd" d="M32 5 58.24 46h-9L40 31.56 32 44.06 24 31.56 14.76 46h-9zM32 19.06 25.6 29.06 32 39.06 38.4 29.06z"/>
+    <path fill="#2EC4B6" d="M3 46h18v13H3zM43 46h18v13H43z"/>
+  </g>
 </svg>
