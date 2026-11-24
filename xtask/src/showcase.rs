@@ -1,0 +1,79 @@
+//! `cargo xtask showcase`: renders every scene under
+//! `tests/fidelity/scenes/` to `target/showcase/<name>.png` and `.svg` with
+//! the `open-architect export` command, for visual review against the
+//! baseline screenshots.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use anyhow::{Context, Result, bail};
+use cargo_metadata::MetadataCommand;
+
+use crate::workspace_root;
+
+/// Renders the showcase. `bundled` restricts the renderer to the bundled
+/// fonts; otherwise installed original fonts are preferred (D-06).
+pub(crate) fn run(scale: f64, bundled: bool) -> Result<()> {
+    let root = workspace_root();
+    let metadata = MetadataCommand::new()
+        .manifest_path(root.join("Cargo.toml"))
+        .no_deps()
+        .exec()
+        .context("reading the workspace metadata")?;
+    let target: PathBuf = metadata.target_directory.into_std_path_buf();
+    let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+    let status = Command::new(cargo)
+        .current_dir(&root)
+        .args(["build", "-p", "oa-cli"])
+        .status()
+        .context("building oa-cli")?;
+    if !status.success() {
+        bail!("building oa-cli failed ({status})");
+    }
+    let exe = target
+        .join("debug")
+        .join(format!("open-architect{}", std::env::consts::EXE_SUFFIX));
+    let out = target.join("showcase");
+    std::fs::create_dir_all(&out).with_context(|| format!("creating {}", out.display()))?;
+    let scenes = scene_files(&root.join("tests").join("fidelity").join("scenes"))?;
+    for scene in &scenes {
+        let stem = scene
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .context("scene file name")?;
+        for ext in ["png", "svg"] {
+            let file = out.join(format!("{stem}.{ext}"));
+            let mut command = Command::new(&exe);
+            command
+                .arg("export")
+                .arg("--scene")
+                .arg(scene)
+                .arg("--scale")
+                .arg(scale.to_string())
+                .arg("-o")
+                .arg(&file);
+            if bundled {
+                command.args(["--fonts", "bundled"]);
+            }
+            let status = command
+                .status()
+                .with_context(|| format!("running {}", exe.display()))?;
+            if !status.success() {
+                bail!("exporting {} failed ({status})", scene.display());
+            }
+            println!("{}", file.display());
+        }
+    }
+    println!("rendered {} scenes into {}", scenes.len(), out.display());
+    Ok(())
+}
+
+fn scene_files(dir: &Path) -> Result<Vec<PathBuf>> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+        .with_context(|| format!("reading {}", dir.display()))?
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|e| e == "json"))
+        .collect();
+    files.sort();
+    Ok(files)
+}

@@ -4,11 +4,13 @@
 //! - `setup` installs the git hooks and the front end dependencies.
 //! - `commit-msg` validates a commit message file; the `commit-msg` hook
 //!   calls it (NFR-146).
+//! - `showcase` renders the fidelity showcase scenes to `target/showcase`.
 
 mod check;
 mod commit_msg;
 mod layering;
 mod setup;
+mod showcase;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -43,6 +45,16 @@ enum Task {
     },
     /// Check the crate dependency direction only.
     Layering,
+    /// Render every scene in `tests/fidelity/scenes/` to
+    /// `target/showcase/<name>.png` and `.svg`.
+    Showcase {
+        /// Bitmap scale (1 is 100 percent).
+        #[arg(long, default_value_t = 1.0)]
+        scale: f64,
+        /// Use only the bundled fonts instead of preferring installed ones.
+        #[arg(long)]
+        bundled_fonts: bool,
+    },
 }
 
 fn main() -> ExitCode {
@@ -52,6 +64,10 @@ fn main() -> ExitCode {
         Task::Setup => setup::run(),
         Task::CommitMsg { file } => commit_msg_hook(&file),
         Task::Layering => layering::check_workspace(),
+        Task::Showcase {
+            scale,
+            bundled_fonts,
+        } => showcase::run(scale, bundled_fonts),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
