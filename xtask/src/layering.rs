@@ -23,7 +23,9 @@ pub(crate) const LAYERS: &[(&str, u32)] = &[
     ("oa-model", 1),
     ("oa-repo", 2),
     ("oa-notation", 2),
-    ("oa-layout", 3),
+    // Routing works on plain geometry (D-08) and the renderer draws routed
+    // connectors, so layout sits below the renderer (docs/decisions/0001).
+    ("oa-layout", 2),
     ("oa-render", 3),
     ("oa-app", 4),
     ("oa-mcp", 5),

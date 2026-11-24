@@ -107,8 +107,8 @@ Dependencies point downward only (NFR-140). Each crate has a layer, and a crate 
 |-------|--------|
 | 0 | `oa-geom` |
 | 1 | `oa-text`, `oa-model` |
-| 2 | `oa-repo`, `oa-notation` |
-| 3 | `oa-layout`, `oa-render` |
+| 2 | `oa-repo`, `oa-notation`, `oa-layout` |
+| 3 | `oa-render` |
 | 4 | `oa-app` |
 | 5 | `oa-mcp` |
 | 6 | `oa-cli`, `open-architect-desktop` |
