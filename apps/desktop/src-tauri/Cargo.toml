@@ -1,0 +1,24 @@
+[package]
+name = "open-architect-desktop"
+description = "Open Architect desktop application: the Tauri shell around the web user interface."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+oa-app.workspace = true
+serde.workspace = true
+tauri.workspace = true
+ts-rs.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true
