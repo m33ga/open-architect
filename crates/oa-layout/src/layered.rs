@@ -558,13 +558,14 @@ fn layout_component(
     let layer_count = vertices.iter().map(|v| v.layer).max().unwrap_or(0) + 1;
 
     // 4. Ordering.
-    let mut order = initial_order(&vertices, &links, layer_count);
+    let adjacency = Adjacency::new(vertices.len(), &links, &same_layer);
+    let mut order = initial_order(&vertices, &adjacency, layer_count);
     let mut best = order.clone();
     let mut best_crossings = count_crossings(&order, &links, &vertices);
     for iteration in 0..options.iterations.max(1) {
         let down = iteration % 2 == 0;
-        barycentre_sweep(&mut order, &links, &same_layer, &vertices, down);
-        transpose(&mut order, &links, &vertices);
+        barycentre_sweep(&mut order, &adjacency, vertices.len(), down);
+        transpose(&mut order, &adjacency, vertices.len());
         let crossings = count_crossings(&order, &links, &vertices);
         if crossings < best_crossings {
             best_crossings = crossings;
@@ -852,13 +853,49 @@ fn topological_order(
     out
 }
 
+/// The neighbours of every vertex in the layer before (`up`) and after
+/// (`down`) it, and its same layer partners.
+struct Adjacency {
+    up: Vec<Vec<usize>>,
+    down: Vec<Vec<usize>>,
+    beside: Vec<Vec<usize>>,
+}
+
+impl Adjacency {
+    fn new(count: usize, links: &[Link], same_layer: &[Link]) -> Self {
+        let mut adjacency = Self {
+            up: vec![Vec::new(); count],
+            down: vec![Vec::new(); count],
+            beside: vec![Vec::new(); count],
+        };
+        for k in links {
+            adjacency.down[k.a].push(k.b);
+            adjacency.up[k.b].push(k.a);
+        }
+        for k in same_layer {
+            adjacency.beside[k.a].push(k.b);
+            adjacency.beside[k.b].push(k.a);
+        }
+        adjacency
+    }
+}
+
+fn mean_position(neighbours: &[usize], position: &[f64]) -> Option<f64> {
+    (!neighbours.is_empty())
+        .then(|| neighbours.iter().map(|&n| position[n]).sum::<f64>() / float(neighbours.len()))
+}
+
 /// Layer by layer order: layer 0 in index order, then each layer by the
 /// mean position of its predecessors.
 #[expect(
     clippy::needless_range_loop,
     reason = "each layer reads the positions of the one before"
 )]
-fn initial_order(vertices: &[Vertex], links: &[Link], layer_count: usize) -> Vec<Vec<usize>> {
+fn initial_order(
+    vertices: &[Vertex],
+    adjacency: &Adjacency,
+    layer_count: usize,
+) -> Vec<Vec<usize>> {
     let mut order: Vec<Vec<usize>> = vec![Vec::new(); layer_count];
     for (i, v) in vertices.iter().enumerate() {
         order[v.layer].push(i);
@@ -869,16 +906,7 @@ fn initial_order(vertices: &[Vertex], links: &[Link], layer_count: usize) -> Vec
             let mut keyed: Vec<(f64, usize)> = order[l]
                 .iter()
                 .map(|&v| {
-                    let preds: Vec<f64> = links
-                        .iter()
-                        .filter(|k| k.b == v)
-                        .map(|k| position[k.a])
-                        .collect();
-                    let key = if preds.is_empty() {
-                        f64::INFINITY
-                    } else {
-                        preds.iter().sum::<f64>() / float(preds.len())
-                    };
+                    let key = mean_position(&adjacency.up[v], &position).unwrap_or(f64::INFINITY);
                     (key, v)
                 })
                 .collect();
@@ -904,57 +932,34 @@ fn positions(order: &[Vec<usize>], count: usize) -> Vec<f64> {
 
 /// One barycentre sweep, downward (each layer by the layer before it) or
 /// upward. Same layer partners keep a node next to them.
-fn barycentre_sweep(
-    order: &mut [Vec<usize>],
-    links: &[Link],
-    same_layer: &[Link],
-    vertices: &[Vertex],
-    down: bool,
-) {
+fn barycentre_sweep(order: &mut [Vec<usize>], adjacency: &Adjacency, count: usize, down: bool) {
     let layers: Vec<usize> = if down {
         (1..order.len()).collect()
     } else {
         (0..order.len().saturating_sub(1)).rev().collect()
     };
+    let mut position = positions(order, count);
     for l in layers {
-        let position = positions(order, vertices.len());
+        let other = if down { l - 1 } else { l + 1 };
+        let scale = float(order[l].len().max(1)) / float(order[other].len().max(1));
         let mut keyed: Vec<(f64, usize)> = order[l]
             .iter()
             .map(|&v| {
-                let neighbours: Vec<f64> = links
-                    .iter()
-                    .filter_map(|k| {
-                        if down && k.b == v {
-                            Some(position[k.a])
-                        } else if !down && k.a == v {
-                            Some(position[k.b])
-                        } else {
-                            None
-                        }
-                    })
-                    .collect();
-                let key = if neighbours.is_empty() {
-                    // A note beside its partner, anything else stays put
-                    // relative to the others.
-                    same_layer
-                        .iter()
-                        .find_map(|k| {
-                            if k.a == v {
-                                Some(position[k.b] + 0.5)
-                            } else if k.b == v {
-                                Some(position[k.a] + 0.5)
-                            } else {
-                                None
-                            }
-                        })
-                        .unwrap_or(position[v])
+                let neighbours = if down {
+                    &adjacency.up[v]
                 } else {
-                    // Position in the neighbour layer, rescaled to this one.
-                    let mean = neighbours.iter().sum::<f64>() / float(neighbours.len());
-                    let other = if down { l - 1 } else { l + 1 };
-                    let scale = float(order[l].len().max(1)) / float(order[other].len().max(1));
-                    mean * scale
+                    &adjacency.down[v]
                 };
+                // Position in the neighbour layer, rescaled to this one; a
+                // note goes beside its partner, anything else stays put.
+                let key = mean_position(neighbours, &position).map_or_else(
+                    || {
+                        adjacency.beside[v]
+                            .first()
+                            .map_or(position[v], |&p| position[p] + 0.5)
+                    },
+                    |mean| mean * scale,
+                );
                 (key, v)
             })
             .collect();
@@ -963,15 +968,20 @@ fn barycentre_sweep(
                 .then(position[a.1].total_cmp(&position[b.1]))
         });
         order[l] = keyed.into_iter().map(|(_, v)| v).collect();
+        for (p, &v) in order[l].iter().enumerate() {
+            position[v] = float(p);
+        }
     }
 }
 
 /// Crossings among links given by the positions of their two ends.
-fn crossings_between(links: &[(f64, f64)]) -> usize {
+fn crossings_between(links: &mut [(f64, f64)]) -> usize {
+    // Sorted by the first end, crossings are the inversions of the second.
+    links.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
     let mut count = 0;
     for (i, a) in links.iter().enumerate() {
         for b in &links[i + 1..] {
-            if (a.0 - b.0) * (a.1 - b.1) < 0.0 {
+            if a.0 < b.0 && a.1 > b.1 {
                 count += 1;
             }
         }
@@ -985,26 +995,41 @@ fn count_crossings(order: &[Vec<usize>], links: &[Link], vertices: &[Vertex]) ->
     for k in links {
         per_layer[vertices[k.a].layer].push((position[k.a], position[k.b]));
     }
-    per_layer.iter().map(|l| crossings_between(l)).sum()
+    per_layer.iter_mut().map(|l| crossings_between(l)).sum()
 }
 
-/// Swaps adjacent vertices while that reduces the crossings.
-fn transpose(order: &mut [Vec<usize>], links: &[Link], vertices: &[Vertex]) {
-    // Bound the work on large graphs.
-    if vertices.len() > 400 {
-        return;
+/// Crossings between the links of `a` and those of `b` when `a` is left of
+/// `b` in their layer.
+fn pair_crossings(a: usize, b: usize, adjacency: &Adjacency, position: &[f64]) -> usize {
+    let mut count = 0;
+    for side in [&adjacency.up, &adjacency.down] {
+        for &x in &side[a] {
+            for &y in &side[b] {
+                if position[x] > position[y] {
+                    count += 1;
+                }
+            }
+        }
     }
+    count
+}
+
+/// Swaps adjacent vertices while that reduces the crossings; each swap is
+/// judged by the crossings of the two vertices only.
+fn transpose(order: &mut [Vec<usize>], adjacency: &Adjacency, count: usize) {
+    let mut position = positions(order, count);
     for _ in 0..4 {
         let mut improved = false;
-        for l in 0..order.len() {
-            for i in 0..order[l].len().saturating_sub(1) {
-                let before = count_crossings(order, links, vertices);
-                order[l].swap(i, i + 1);
-                let after = count_crossings(order, links, vertices);
-                if after < before {
+        for layer in order.iter_mut() {
+            for i in 0..layer.len().saturating_sub(1) {
+                let (u, v) = (layer[i], layer[i + 1]);
+                if pair_crossings(v, u, adjacency, &position)
+                    < pair_crossings(u, v, adjacency, &position)
+                {
+                    layer.swap(i, i + 1);
+                    position[u] = float(i + 1);
+                    position[v] = float(i);
                     improved = true;
-                } else {
-                    order[l].swap(i, i + 1);
                 }
             }
         }
@@ -1395,6 +1420,33 @@ mod tests {
                 assert!(!super::crosses(w[0], w[1], r.nodes[n]), "{r:?}");
             }
         }
+    }
+
+    /// NFR-007: a 200 element diagram is laid out within 2 seconds (in an
+    /// optimised build; a debug build gets more time).
+    #[test]
+    fn nfr_007_two_hundred_nodes_lay_out_quickly() {
+        let nodes: Vec<LayoutNode> = (0..200)
+            .map(|i| {
+                node(
+                    80.0 + f64::from(i % 7) * 10.0,
+                    60.0 + f64::from(i % 5) * 10.0,
+                )
+            })
+            .collect();
+        // A deterministic pseudo random graph with 300 edges.
+        let mut seed: u64 = 7;
+        let mut next = || {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            usize::try_from(seed >> 33).unwrap_or(0) % 200
+        };
+        let edges: Vec<LayoutEdge> = (0..300).map(|_| edge(next(), next())).collect();
+        let started = std::time::Instant::now();
+        let r = layered(&nodes, &edges, &LayeredOptions::default());
+        let elapsed = started.elapsed();
+        let limit = if cfg!(debug_assertions) { 30.0 } else { 2.0 };
+        assert!(elapsed.as_secs_f64() < limit, "{elapsed:?}");
+        assert_eq!(overlaps(&r.nodes), vec![]);
     }
 
     #[test]
