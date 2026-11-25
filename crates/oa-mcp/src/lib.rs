@@ -15,6 +15,7 @@
 //!   on loopback (FR-MCP-003, FR-MCP-006, FR-MCP-007).
 //! - [`connect`]: the "Connect Claude" configuration for Claude Desktop and
 //!   Claude Code (FR-MCP-014).
+//! - [`eval`]: the evaluation suite tasks and scorer (FR-MCP-092).
 //!
 //! Layering: depends on `oa-app` and the crates below it. It is a front end
 //! adapter and must not be a dependency of any core crate.
@@ -23,6 +24,7 @@ mod activity;
 pub mod config;
 pub mod connect;
 mod error;
+pub mod eval;
 pub mod host;
 pub mod http;
 mod instructions;

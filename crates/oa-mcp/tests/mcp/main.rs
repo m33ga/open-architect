@@ -9,6 +9,7 @@
 
 mod common;
 mod docs;
+mod eval;
 mod http_host;
 mod protocol;
 mod scenario;
