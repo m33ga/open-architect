@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="39" height="50" viewBox="0 0 39 50">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="9" y1="6" x2="29" y2="6">
+      <stop offset="0" stop-color="#CCE2A0"/>
+      <stop offset="1" stop-color="#BFDB8A"/>
+    </linearGradient>
+  </defs>
+  <rect width="39" height="50" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M32 19 C32 24.523 27.523 29 22 29 C16.477 29 12 24.523 12 19 C12 13.477 16.477 9 22 9 C27.523 9 32 13.477 32 19 Z" fill="#D1D1D1"/>
+    <path d="M29 16 C29 21.523 24.523 26 19 26 C13.477 26 9 21.523 9 16 C9 10.477 13.477 6 19 6 C24.523 6 29 10.477 29 16 Z" fill="url(#lg0)"/>
+    <path d="M28.5 16 C28.5 21.247 24.247 25.5 19 25.5 C13.753 25.5 9.5 21.247 9.5 16 C9.5 10.753 13.753 6.5 19 6.5 C24.247 6.5 28.5 10.753 28.5 16 Z M12.6 16 L25.4 16 M14.475 11.475 L23.525 20.525 M19 9.6 L19 22.4 M23.525 11.475 L14.475 20.525" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="6" y="40" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">synch</text>
+  </g>
+</svg>

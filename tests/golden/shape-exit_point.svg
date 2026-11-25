@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="58" height="50" viewBox="0 0 58 50">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="19" y1="6" x2="39" y2="6">
+      <stop offset="0" stop-color="#CCE2A0"/>
+      <stop offset="1" stop-color="#BFDB8A"/>
+    </linearGradient>
+  </defs>
+  <rect width="58" height="50" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M42 19 C42 24.523 37.523 29 32 29 C26.477 29 22 24.523 22 19 C22 13.477 26.477 9 32 9 C37.523 9 42 13.477 42 19 Z" fill="#D1D1D1"/>
+    <path d="M39 16 C39 21.523 34.523 26 29 26 C23.477 26 19 21.523 19 16 C19 10.477 23.477 6 29 6 C34.523 6 39 10.477 39 16 Z" fill="url(#lg0)"/>
+    <path d="M38.5 16 C38.5 21.247 34.247 25.5 29 25.5 C23.753 25.5 19.5 21.247 19.5 16 C19.5 10.753 23.753 6.5 29 6.5 C34.247 6.5 38.5 10.753 38.5 16 Z M22.282 9.282 L35.718 22.718 M35.718 9.282 L22.282 22.718" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="6" y="40" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">exit point</text>
+  </g>
+</svg>

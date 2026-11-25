@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 
 use oa_geom::Point;
-use oa_layout::{LabelSlot, LineStyle};
+use oa_layout::{ActivationFlags, LabelSlot, LineStyle, MessageSort};
 use oa_notation::{
     Appearance, Color, ConnectorKind, ConnectorOptions, Direction, ElementContent, Navigability,
     ProfileId, ShapeOptions,
@@ -33,6 +33,10 @@ pub struct DiagramScene {
     pub elements: Vec<SceneElement>,
     /// Connectors in drawing order.
     pub connectors: Vec<SceneConnector>,
+    /// Sequence diagram Messages in diagram order (top down), between
+    /// lifelines and other participants.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub messages: Vec<SceneMessage>,
 }
 
 impl DiagramScene {
@@ -70,6 +74,10 @@ pub enum RenderMode {
 /// Diagram level options.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each flag is an independent diagram option of the baseline"
+)]
 pub struct DiagramOptions {
     /// Element appearance options.
     #[serde(flatten)]
@@ -91,6 +99,12 @@ pub struct DiagramOptions {
     /// (FR-VIS-307 allows white for saved images).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub background: Option<Color>,
+    /// Sequence options: numbering, activations and their width.
+    #[serde(flatten)]
+    pub sequence: SequenceDiagramOptions,
+    /// Hop over crossed connectors ("Enable Connector line jumps", on by
+    /// default, FR-VIS-237).
+    pub line_jumps: bool,
 }
 
 impl Default for DiagramOptions {
@@ -104,6 +118,32 @@ impl Default for DiagramOptions {
             suppress_connector_labels: false,
             opaque_labels: false,
             background: None,
+            sequence: SequenceDiagramOptions::default(),
+            line_jumps: true,
+        }
+    }
+}
+
+/// Sequence and communication diagram options.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SequenceDiagramOptions {
+    /// Prefix Message labels with their numbers ("Show Sequence
+    /// Numbering", diagram `ShowSN`, FR-VIS-266).
+    pub sequence_numbers: bool,
+    /// Draw activation bars (off with `SuppressFOC`, FR-UML-190).
+    pub activations: bool,
+    /// Activation bar width in pixels (focus of control width,
+    /// FR-VIS-181).
+    pub activation_width: f64,
+}
+
+impl Default for SequenceDiagramOptions {
+    fn default() -> Self {
+        Self {
+            sequence_numbers: false,
+            activations: true,
+            activation_width: 10.0,
         }
     }
 }
@@ -134,9 +174,104 @@ pub struct SceneElement {
     /// Per object appearance overrides.
     #[serde(default, skip_serializing_if = "is_default")]
     pub appearance: Appearance,
+    /// Draw the element as a sequence lifeline: its notation as the head at
+    /// the top of the bounds and a dashed stem down to the bottom
+    /// (FR-VIS-178, FR-UML-179).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lifeline: Option<Lifeline>,
+    /// The element this one is embedded in (Port, Pin, exposed interface):
+    /// an exposed interface is joined to it by a stem line (FR-VIS-162).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
     /// The content to draw.
     #[serde(flatten)]
     pub content: ElementContent,
+}
+
+/// The lifeline of a sequence diagram participant.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Lifeline {
+    /// Height of the head at the top of the bounds (`d-lifeline.png`:
+    /// 50 px).
+    pub head_height: f64,
+}
+
+impl Default for Lifeline {
+    fn default() -> Self {
+        Self { head_height: 50.0 }
+    }
+}
+
+/// A Message of a sequence diagram (FR-UML-181).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SceneMessage {
+    /// Optional identifier; note links may attach to it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub id: String,
+    /// Sender element id: a lifeline, Endpoint, Gate or fragment.
+    pub source: String,
+    /// Receiver element id.
+    pub target: String,
+    /// Vertical position of the message line.
+    pub y: f64,
+    /// Call, reply, create or delete.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub sort: MessageSort,
+    /// A synchronous call: filled arrowhead; otherwise an open one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub synchronous: bool,
+    /// The label: name and arguments, for example `getCart(id)`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
+    /// Activation overrides.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub flags: ActivationFlags,
+    /// Hide the label (FR-UML-199).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hide_label: bool,
+    /// Offset of a moved label from its default position, y-down
+    /// (FR-VIS-259).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label_offset: Option<Point>,
+    /// Appearance overrides.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub appearance: ConnectorAppearance,
+}
+
+impl SceneMessage {
+    /// A call from `source` to `target` at `y`.
+    pub fn new(source: impl Into<String>, target: impl Into<String>, y: f64) -> Self {
+        Self {
+            id: String::new(),
+            source: source.into(),
+            target: target.into(),
+            y,
+            sort: MessageSort::Call,
+            synchronous: false,
+            label: String::new(),
+            flags: ActivationFlags::default(),
+            hide_label: false,
+            label_offset: None,
+            appearance: ConnectorAppearance::default(),
+        }
+    }
+}
+
+/// A Communication diagram Message drawn along its link (FR-UML-221,
+/// FR-UML-223): a short arrow parallel to the connector with the numbered
+/// label beside it.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LinkMessage {
+    /// The label, numbered: `1.2: confirm()`.
+    pub label: String,
+    /// The message runs from the connector's target to its source.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub reverse: bool,
+    /// A synchronous call: filled arrowhead.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub synchronous: bool,
 }
 
 fn is_default<T: Default + PartialEq>(value: &T) -> bool {
@@ -159,6 +294,10 @@ pub struct ConnectorEnd {
     /// Navigability.
     #[serde(skip_serializing_if = "is_default")]
     pub navigability: Navigability,
+    /// Qualifier, drawn in a small box on the element edge at this end
+    /// (FR-VIS-170).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub qualifier: String,
 }
 
 /// Connector appearance overrides.
@@ -230,6 +369,27 @@ pub struct SceneConnector {
     /// Appearance overrides.
     #[serde(default, skip_serializing_if = "is_default")]
     pub appearance: ConnectorAppearance,
+    /// Weight of a Control or Object Flow, shown as `{weight=n}`
+    /// (FR-UML-130).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub weight: String,
+    /// Triggers of a Transition, shown before the guard (FR-UML-151).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub trigger: String,
+    /// Effect of a Transition, shown after a slash (FR-UML-151).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub effect: String,
+    /// A State Transition: its `trigger [guard] /effect` label takes the
+    /// name position instead of the guard position of flows.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub transition: bool,
+    /// The Class of an Association Class, joined to the middle of the line
+    /// by a dashed line (FR-VIS-168).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub association_class: Option<String>,
+    /// Communication Messages along the connector (FR-UML-221).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub messages: Vec<LinkMessage>,
 }
 
 impl SceneConnector {
@@ -254,6 +414,12 @@ impl SceneConnector {
             labels: BTreeMap::new(),
             label_offsets: BTreeMap::new(),
             appearance: ConnectorAppearance::default(),
+            weight: String::new(),
+            trigger: String::new(),
+            effect: String::new(),
+            transition: false,
+            association_class: None,
+            messages: Vec::new(),
         }
     }
 }
@@ -270,6 +436,8 @@ impl SceneElement {
             z: 0,
             embedded: false,
             appearance: Appearance::default(),
+            lifeline: None,
+            owner: None,
             content,
         }
     }

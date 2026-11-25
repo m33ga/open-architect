@@ -177,6 +177,9 @@ pub struct VisualProfile {
     /// Package tab width as a fraction of the body width, 0 to size the tab
     /// to the name only (FR-VIS-158).
     pub package_tab_fraction: f64,
+    /// Fill of Fork/Join bars (Table VIS-T4: VP-A #404040, later themes
+    /// #464646 to #5A5A5A).
+    pub bar: Color,
 }
 
 const VP_B_FAMILIES: &[(ElementFamily, FamilyFill)] = &[
@@ -213,6 +216,21 @@ const VP_B_FAMILIES: &[(ElementFamily, FamilyFill)] = &[
         FamilyFill {
             start: Color::hex(0xFD_FAF7),
             end: Color::hex(0xF6_EADE),
+        },
+    ),
+    // `activity-decision-6260.png` row 222 (Action) and row 221 (Decision).
+    (
+        ElementFamily::Activity,
+        FamilyFill {
+            start: Color::hex(0xFD_F1D9),
+            end: Color::hex(0xFB_E6BC),
+        },
+    ),
+    (
+        ElementFamily::ControlNode,
+        FamilyFill {
+            start: Color::hex(0xCC_E2A0),
+            end: Color::hex(0xBF_DB8A),
         },
     ),
 ];
@@ -274,6 +292,7 @@ impl VisualProfile {
                 name_padding: 7.0,
                 package_tab_padding: 2.0,
                 package_tab_fraction: 0.0,
+                bar: Color::hex(0x40_4040),
             },
             ProfileId::GroupStyle => Self {
                 id,
@@ -319,6 +338,7 @@ impl VisualProfile {
                 name_padding: 8.0,
                 package_tab_padding: 6.0,
                 package_tab_fraction: 0.85,
+                bar: Color::hex(0x46_4646),
             },
             ProfileId::GreyLine => Self {
                 id,
@@ -361,6 +381,7 @@ impl VisualProfile {
                 name_padding: 8.0,
                 package_tab_padding: 6.0,
                 package_tab_fraction: 0.85,
+                bar: Color::hex(0x5A_5A5A),
             },
             ProfileId::Flat => Self {
                 id,
@@ -396,6 +417,7 @@ impl VisualProfile {
                 name_padding: 8.0,
                 package_tab_padding: 6.0,
                 package_tab_fraction: 0.85,
+                bar: Color::hex(0x5A_5A5A),
             },
         }
     }

@@ -32,6 +32,8 @@ use oa_render::{
 use oa_repo::ModelRead;
 
 use crate::error::AppResult;
+mod uml;
+
 use crate::format::{
     self, AttributeDetail, FeatureOptions, ParameterDetail, attribute_line, literal_line,
     operation_line, plain_notes,
@@ -185,10 +187,12 @@ const fn layout_slot(slot: StoredSlot) -> LabelSlot {
     }
 }
 
-/// Sign of a stored label offset's y value. Label boxes are stored next to
-/// the end offsets of the same geometry string, whose y axis points up, so
-/// the offsets are read the same way [unverified: to calibrate against EA].
-const LABEL_OFFSET_Y: f64 = -1.0;
+/// Sign of a stored label offset's y value: y down, unlike the end offsets
+/// of the same geometry string. Read y down, the 28 moved labels of the
+/// sample files all move away from their line (multiplicities further
+/// below, names further above); read y up they would all move toward and
+/// across it (docs/decisions/0006-uml-coverage.md).
+const LABEL_OFFSET_Y: f64 = 1.0;
 
 /// Hidden labels and the offsets of moved labels (FR-VIS-259, FR-DGM-526).
 fn labels(geometry: &LinkGeometry, all_hidden: bool, c: &mut SceneConnector) {
@@ -285,6 +289,7 @@ impl<'a> Projector<'a> {
             options: Options::scene_options(d),
             elements: Vec::new(),
             connectors: Vec::new(),
+            messages: Vec::new(),
         };
         let objects = m.diagram_objects(d.id)?;
         let mut elements: HashMap<ElementId, Element> = HashMap::new();
@@ -308,7 +313,8 @@ impl<'a> Projector<'a> {
         };
         for p in &placed {
             let e = &elements[&p.object.element];
-            let el = self.element(&mut ctx, p, e)?;
+            let mut el = self.element(&mut ctx, p, e)?;
+            self.decorate(&ctx, p, &placed, e, &mut el)?;
             if el.content.kind == ElementKind::Placeholder {
                 approximations.push(format!(
                     "{} `{}` is drawn as a placeholder: the {} notation is not implemented yet",
@@ -317,16 +323,33 @@ impl<'a> Projector<'a> {
             }
             scene.elements.push(el);
         }
+        let mut links = HashMap::new();
         for link in m.diagram_links(d.id)? {
             if link.hidden {
                 continue;
             }
             let c = m.connector(link.connector)?;
+            if uml::is_message(&c) {
+                // Messages are bound to their diagram, not linked to it
+                // (research section 9.1); they are projected below.
+                continue;
+            }
             match self.connector(&link, &c, &placed)? {
-                Ok(sc) => scene.connectors.push(sc),
+                Ok(sc) => {
+                    links.insert(c.id, sc.id.clone());
+                    scene.connectors.push(sc);
+                }
                 Err(why) => approximations.push(why),
             }
         }
+        self.diagram_extras(
+            d,
+            &placed,
+            &elements,
+            &links,
+            &mut scene,
+            &mut approximations,
+        )?;
         Ok(DiagramProjection {
             scene,
             approximations,
@@ -362,6 +385,7 @@ impl<'a> Projector<'a> {
             options: Options::scene_options(d),
             elements: Vec::with_capacity(objects.len()),
             connectors: Vec::new(),
+            messages: Vec::new(),
         };
         for (i, object) in objects.iter().enumerate() {
             let placed = Placed {
@@ -428,7 +452,8 @@ impl<'a> Projector<'a> {
         let meta = self.registry.metamodel();
         let options = ctx.options;
         let object = placed.object;
-        let kind = meta.element_kind(e.element_type.as_str());
+        let stereotypes = self.stereotypes(StereotypeOwner::Element(e.id), &e.stereotype)?;
+        let kind = self.notation(ctx.diagram, e, &stereotypes);
         let name = if options.use_alias && !e.alias.is_empty() {
             e.alias.clone()
         } else {
@@ -438,15 +463,12 @@ impl<'a> Projector<'a> {
         if kind == ElementKind::Placeholder {
             content.keyword = Some(e.element_type.to_string());
         }
-        content.stereotypes = self.stereotypes(StereotypeOwner::Element(e.id), &e.stereotype)?;
+        content.stereotypes = stereotypes;
         content.is_abstract = e.is_abstract;
-        if kind == ElementKind::Object
-            && let Some(classifier) = e.classifier
+        if uml::shows_classifier(kind)
+            && let Some(name) = self.classifier_name(ctx.elements, e)?
         {
-            content.classifier = Some(match ctx.elements.get(&classifier) {
-                Some(c) => c.name.clone(),
-                None => self.model.element(classifier)?.name,
-            });
+            content.classifier = Some(name);
         }
         // `(from Package)` for elements owned outside the diagram's package
         // when the diagram highlights foreign elements (`ShowForeign`). The
@@ -515,15 +537,10 @@ impl<'a> Projector<'a> {
         let m = self.model;
         let f = &options.features;
         let mut list = Vec::new();
-        let rectangle = !matches!(
-            kind,
-            ElementKind::Note
-                | ElementKind::Constraint
-                | ElementKind::Text
-                | ElementKind::Boundary
-                | ElementKind::Actor
-                | ElementKind::Package
-        );
+        let rectangle = uml::has_feature_compartments(kind);
+        if let Some(list) = self.behaviour_compartments(e, kind)? {
+            return Ok(list);
+        }
         if kind == ElementKind::Package {
             if options.package_contents
                 && let Some(own) = e.twin_package()
@@ -707,6 +724,7 @@ impl<'a> Projector<'a> {
             .filter(|s| Some(s.to_ascii_lowercase().as_str()) != keyword)
             .collect();
         c.guard().clone_into(&mut sc.guard);
+        uml::transition_labels(c, &mut sc);
         for (end, out) in [
             (&c.source, &mut sc.source_end),
             (&c.target, &mut sc.target_end),
@@ -723,6 +741,7 @@ impl<'a> Projector<'a> {
                 multiplicity: end.multiplicity.clone(),
                 constraint,
                 navigability: navigability(end),
+                qualifier: end.qualifier.clone(),
             };
         }
         labels(&link.geometry, link.style.labels_hidden(), &mut sc);

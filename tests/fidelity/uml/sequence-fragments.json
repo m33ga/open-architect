@@ -1,0 +1,190 @@
+{
+  "name": "Checkout",
+  "kind": "sd",
+  "profile": "VP-B",
+  "options": {
+    "frame": true,
+    "sequence_numbers": true
+  },
+  "elements": [
+    {
+      "id": "user",
+      "kind": "actor",
+      "name": "Shopper",
+      "x": 20,
+      "y": 10,
+      "width": 40,
+      "height": 470,
+      "lifeline": {
+        "head_height": 40
+      }
+    },
+    {
+      "id": "web",
+      "kind": "lifeline",
+      "name": "web",
+      "classifier": "WebShop",
+      "x": 120,
+      "y": 10,
+      "width": 100,
+      "height": 470,
+      "lifeline": {}
+    },
+    {
+      "id": "stock",
+      "kind": "analysis_control",
+      "name": "stock",
+      "x": 300,
+      "y": 10,
+      "width": 50,
+      "height": 470,
+      "lifeline": {
+        "head_height": 42
+      }
+    },
+    {
+      "id": "pay",
+      "kind": "analysis_entity",
+      "name": "payment",
+      "x": 430,
+      "y": 10,
+      "width": 50,
+      "height": 300,
+      "lifeline": {
+        "head_height": 42
+      }
+    },
+    {
+      "id": "alt",
+      "kind": "combined_fragment",
+      "keyword": "alt",
+      "name": "available",
+      "x": 90,
+      "y": 140,
+      "width": 430,
+      "height": 150,
+      "regions": [
+        {
+          "label": "items in stock",
+          "size": 85
+        },
+        {
+          "label": "else"
+        }
+      ]
+    },
+    {
+      "id": "ref",
+      "kind": "interaction_use",
+      "name": "Authenticate Shopper",
+      "x": 90,
+      "y": 300,
+      "width": 300,
+      "height": 40
+    },
+    {
+      "id": "loop",
+      "kind": "combined_fragment",
+      "keyword": "loop",
+      "name": "",
+      "x": 90,
+      "y": 350,
+      "width": 300,
+      "height": 60,
+      "regions": [
+        {
+          "label": "1, 3"
+        }
+      ]
+    },
+    {
+      "id": "ready",
+      "kind": "continuation",
+      "name": "Ready",
+      "x": 110,
+      "y": 425,
+      "width": 130,
+      "height": 26
+    },
+    {
+      "id": "lost",
+      "kind": "message_endpoint",
+      "name": "",
+      "x": 560,
+      "y": 226,
+      "width": 10,
+      "height": 10
+    },
+    {
+      "id": "found",
+      "kind": "message_endpoint",
+      "name": "",
+      "x": 560,
+      "y": 96,
+      "width": 10,
+      "height": 10
+    },
+    {
+      "id": "gate",
+      "kind": "gate",
+      "name": "",
+      "x": 385,
+      "y": 373,
+      "width": 10,
+      "height": 10
+    }
+  ],
+  "messages": [
+    {
+      "source": "user",
+      "target": "web",
+      "y": 100,
+      "synchronous": true,
+      "label": "checkout(cart)"
+    },
+    {
+      "source": "found",
+      "target": "web",
+      "y": 101,
+      "label": "tick()",
+      "flags": {
+        "new_group": true
+      }
+    },
+    {
+      "source": "web",
+      "target": "stock",
+      "y": 175,
+      "synchronous": true,
+      "label": "reserve(items)"
+    },
+    {
+      "source": "stock",
+      "target": "web",
+      "y": 200,
+      "sort": "reply",
+      "label": "ok"
+    },
+    {
+      "source": "web",
+      "target": "lost",
+      "y": 231,
+      "label": "audit()"
+    },
+    {
+      "source": "web",
+      "target": "pay",
+      "y": 255,
+      "sort": "delete",
+      "synchronous": true,
+      "label": "cancel()"
+    },
+    {
+      "source": "web",
+      "target": "gate",
+      "y": 378,
+      "label": "poll()"
+    }
+  ],
+  "connectors": []
+}

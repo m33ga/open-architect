@@ -1,0 +1,113 @@
+{
+  "name": "Overview",
+  "kind": "sd",
+  "profile": "VP-B",
+  "options": {
+    "frame": true
+  },
+  "elements": [
+    {
+      "id": "start",
+      "kind": "initial",
+      "name": "",
+      "x": 150,
+      "y": 10,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "id": "ref1",
+      "kind": "interaction_use",
+      "name": "Authenticate",
+      "x": 80,
+      "y": 60,
+      "width": 160,
+      "height": 50
+    },
+    {
+      "id": "dec",
+      "kind": "decision",
+      "name": "",
+      "x": 140,
+      "y": 140,
+      "width": 40,
+      "height": 40
+    },
+    {
+      "id": "sd",
+      "kind": "diagram_frame",
+      "keyword": "sd",
+      "name": "Browse",
+      "x": 20,
+      "y": 210,
+      "width": 150,
+      "height": 90
+    },
+    {
+      "id": "ref2",
+      "kind": "interaction_use",
+      "name": "Checkout",
+      "x": 200,
+      "y": 230,
+      "width": 140,
+      "height": 50
+    },
+    {
+      "id": "merge",
+      "kind": "decision",
+      "name": "",
+      "x": 140,
+      "y": 330,
+      "width": 40,
+      "height": 40
+    },
+    {
+      "id": "end",
+      "kind": "final_node",
+      "name": "",
+      "x": 150,
+      "y": 400,
+      "width": 20,
+      "height": 20
+    }
+  ],
+  "connectors": [
+    {
+      "kind": "flow",
+      "source": "start",
+      "target": "ref1"
+    },
+    {
+      "kind": "flow",
+      "source": "ref1",
+      "target": "dec"
+    },
+    {
+      "kind": "flow",
+      "source": "dec",
+      "target": "sd",
+      "guard": "browse"
+    },
+    {
+      "kind": "flow",
+      "source": "dec",
+      "target": "ref2",
+      "guard": "buy"
+    },
+    {
+      "kind": "flow",
+      "source": "sd",
+      "target": "merge"
+    },
+    {
+      "kind": "flow",
+      "source": "ref2",
+      "target": "merge"
+    },
+    {
+      "kind": "flow",
+      "source": "merge",
+      "target": "end"
+    }
+  ]
+}

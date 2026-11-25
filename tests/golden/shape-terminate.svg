@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="61" height="60" viewBox="0 0 61 60">
+  <rect width="61" height="60" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M15.5 6.5 L44.5 35.5 M44.5 6.5 L15.5 35.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="6" y="50" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">terminate</text>
+  </g>
+</svg>

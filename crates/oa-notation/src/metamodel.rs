@@ -122,6 +122,9 @@ pub struct MetaElementType {
     pub nesting: Nesting,
     /// Generalization joins types of the same group (FR-UML-357).
     pub generalization_group: Option<u8>,
+    /// Notations selected by the stored subtype (`t_object.NType`), such as
+    /// the pseudostate kinds of a `StateNode`; other subtypes use `kind`.
+    pub subtype_kinds: Vec<(i64, ElementKind)>,
 }
 
 /// How the two ends of a connector are constrained.
@@ -332,6 +335,21 @@ impl Metamodel {
             .unwrap_or(ElementKind::Placeholder)
     }
 
+    /// The notation that draws an element of a stored type and subtype
+    /// (`t_object.NType`): a `StateNode` of subtype 11 is a Choice diamond,
+    /// an `Event` of subtype 1 a Send Signal pentagon.
+    pub fn element_kind_for(&self, element_type: &str, subtype: i64) -> ElementKind {
+        let Some(t) = self.element_type(element_type) else {
+            return ElementKind::Placeholder;
+        };
+        t.subtype_kinds
+            .iter()
+            .find(|(s, _)| *s == subtype)
+            .map(|(_, k)| *k)
+            .or(t.kind)
+            .unwrap_or(ElementKind::Placeholder)
+    }
+
     /// `true` when the type needs an owning element.
     pub fn needs_owner(&self, element_type: &str) -> bool {
         self.element_type(element_type)
@@ -423,6 +441,7 @@ impl Metamodel {
         builtin_diagrams(&mut m);
         builtin_rules(&mut m);
         builtin_toolboxes(&mut m);
+        crate::uml_shapes::assign_notations(&mut m);
         m
     }
 }
@@ -668,6 +687,7 @@ fn builtin_elements(m: &mut Metamodel) {
             needs_owner: false,
             nesting: Nesting::Anywhere,
             generalization_group: group,
+            subtype_kinds: Vec::new(),
         });
     }
     let owned = |m: &mut Metamodel, name: &str, nesting: Nesting| {
@@ -1292,7 +1312,11 @@ mod tests {
     fn types_map_to_their_notation() {
         let m = Metamodel::uml();
         assert_eq!(m.element_kind("Class"), ElementKind::Class);
-        assert_eq!(m.element_kind("Action"), ElementKind::Placeholder);
+        assert_eq!(m.element_kind("Action"), ElementKind::Action);
+        assert_eq!(m.element_kind("Screen"), ElementKind::Placeholder);
+        assert_eq!(m.element_kind_for("StateNode", 11), ElementKind::Decision);
+        assert_eq!(m.element_kind_for("StateNode", 100), ElementKind::Initial);
+        assert_eq!(m.element_kind_for("Event", 1), ElementKind::SendSignal);
         assert_eq!(m.element_kind("ArchiMate_Actor"), ElementKind::Placeholder);
         let dep = m.connector_type("Dependency").unwrap();
         assert_eq!(dep.kind_for(""), Some(ConnectorKind::Dependency));

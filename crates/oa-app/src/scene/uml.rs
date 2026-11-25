@@ -1,0 +1,534 @@
+//! The projection of the composite structure, activity, state machine and
+//! interaction notations (milestone M5, docs/decisions/0006-uml-coverage.md):
+//! notations chosen by stored subtype and analysis stereotype, fragment
+//! operators, lifelines and diagram bound Messages, embedded elements and
+//! their owners, state behaviours, run states, transition labels, notes
+//! attached to connectors and Association Classes.
+//!
+//! Where the stored form is inferred rather than observed in a sample file
+//! the function says so; the decision record lists every such case.
+
+use std::collections::{HashMap, HashSet};
+
+use oa_layout::MessageSort;
+use oa_model::codec::{LabelSlot as StoredSlot, LinkGeometry};
+use oa_model::{Connector, ConnectorId, Diagram, DiagramId, Element, ElementId};
+use oa_notation::{Compartment, CompartmentKind, ElementKind, Feature, Side};
+use oa_render::{Lifeline, LinkMessage, SceneConnector, SceneElement, SceneMessage};
+
+use super::{ElementContext, LABEL_OFFSET_Y, Placed, Projector, px};
+use crate::error::AppResult;
+
+/// Interaction operators by `InteractionFragment` subtype (research
+/// section 7.2; subtype 0 `alt` observed).
+const OPERATORS: [&str; 12] = [
+    "alt", "opt", "break", "par", "loop", "critical", "neg", "assert", "strict", "seq", "ignore",
+    "consider",
+];
+
+/// Gap between Messages when a stored message has no position.
+const MESSAGE_PITCH: f64 = 40.0;
+
+/// `true` for connectors drawn as Messages rather than as lines between
+/// their ends: sequence Messages and Communication Messages.
+pub(super) fn is_message(c: &Connector) -> bool {
+    matches!(c.connector_type.as_str(), "Sequence" | "Collaboration")
+}
+
+/// Kinds that show their classifier as `name : Classifier`.
+pub(super) const fn shows_classifier(kind: ElementKind) -> bool {
+    matches!(
+        kind,
+        ElementKind::Object
+            | ElementKind::Part
+            | ElementKind::Lifeline
+            | ElementKind::ObjectNode
+            | ElementKind::CollaborationUse
+            | ElementKind::Port
+            | ElementKind::Pin
+    )
+}
+
+/// Kinds that list attributes, operations, tags and constraints in
+/// compartments (FR-VIS-119).
+pub(super) const fn has_feature_compartments(kind: ElementKind) -> bool {
+    use ElementKind as K;
+    matches!(
+        kind,
+        K::Class
+            | K::Interface
+            | K::Enumeration
+            | K::DataType
+            | K::PrimitiveType
+            | K::Signal
+            | K::Object
+            | K::UseCase
+            | K::Component
+            | K::Node
+            | K::Device
+            | K::ExecutionEnvironment
+            | K::Artifact
+            | K::Requirement
+            | K::Part
+            | K::InformationItem
+            | K::Placeholder
+    )
+}
+
+/// Kinds that sit on their owner's border.
+const fn embedded_on_border(kind: ElementKind) -> bool {
+    matches!(
+        kind,
+        ElementKind::Port
+            | ElementKind::Pin
+            | ElementKind::ProvidedInterface
+            | ElementKind::RequiredInterface
+            | ElementKind::ExpansionNode
+            | ElementKind::EntryPoint
+            | ElementKind::ExitPoint
+    )
+}
+
+/// Kinds that never get a lifeline on a Sequence diagram.
+const fn without_lifeline(kind: ElementKind) -> bool {
+    matches!(
+        kind,
+        ElementKind::Note
+            | ElementKind::Constraint
+            | ElementKind::Text
+            | ElementKind::Boundary
+            | ElementKind::Package
+            | ElementKind::CombinedFragment
+            | ElementKind::InteractionUse
+            | ElementKind::Continuation
+            | ElementKind::MessageEndpoint
+            | ElementKind::Gate
+            | ElementKind::DiagramFrame
+    )
+}
+
+/// Trigger and effect of a Transition (FR-UML-151): `PDATA1` holds the
+/// trigger text (a community schema source), `PDATA3` the effect
+/// [inferred]; the guard is `PDATA2`, as for flows.
+pub(super) fn transition_labels(c: &Connector, sc: &mut SceneConnector) {
+    if matches!(
+        c.connector_type.as_str(),
+        "StateFlow" | "ProtocolTransition"
+    ) {
+        sc.transition = true;
+        c.pdata[0].trim().clone_into(&mut sc.trigger);
+        c.pdata[2].trim().clone_into(&mut sc.effect);
+    }
+}
+
+/// The side of `owner` nearest to the centre of `r` (FR-VIS-203).
+fn nearest_side(owner: oa_model::codec::DiagramRect, r: oa_model::codec::DiagramRect) -> Side {
+    let cx = i64::midpoint(r.left, r.right);
+    let cy = i64::midpoint(r.top, r.bottom);
+    let candidates = [
+        ((cx - owner.left).abs(), Side::Left),
+        ((cx - owner.right).abs(), Side::Right),
+        ((cy - owner.top).abs(), Side::Top),
+        ((cy - owner.bottom).abs(), Side::Bottom),
+    ];
+    candidates
+        .into_iter()
+        .min_by_key(|(d, _)| *d)
+        .map_or(Side::Bottom, |(_, s)| s)
+}
+
+/// `idref1=12;idref2=40;` of a Note linked to connectors.
+fn note_refs(text: &str) -> Vec<ConnectorId> {
+    text.split(';')
+        .filter_map(|kv| kv.split_once('='))
+        .filter(|(k, _)| k.starts_with("idref"))
+        .filter_map(|(_, v)| v.trim().parse().ok())
+        .map(ConnectorId)
+        .collect()
+}
+
+/// The run state values of an Object (`@VAR;Variable=..;Value=..;Op=..;
+/// @ENDVAR;`, research section 7.6) as `variable op value` lines.
+fn run_state_lines(text: &str) -> Vec<Feature> {
+    text.split("@ENDVAR;")
+        .filter_map(|block| {
+            let block = block.trim().strip_prefix("@VAR;")?;
+            let kv = oa_model::codec::KvList::parse(block);
+            let var = kv.get("Variable")?.to_owned();
+            let value = kv.get("Value").unwrap_or_default();
+            let op = kv.get("Op").filter(|o| !o.is_empty()).unwrap_or("=");
+            Some(Feature::new(None, format!("{var} {op} {value}")))
+        })
+        .collect()
+}
+
+impl Projector<'_> {
+    /// The notation of an element: by stored type and subtype, with the
+    /// analysis stereotypes drawn as their icons (FR-VIS-166) on instances,
+    /// and on Classes when the diagram uses stereotype icons (`ShowIcons`).
+    pub(super) fn notation(&self, d: &Diagram, e: &Element, stereotypes: &[String]) -> ElementKind {
+        let meta = self.registry.metamodel();
+        let kind = meta.element_kind_for(e.element_type.as_str(), e.subtype);
+        let honours = match kind {
+            ElementKind::Object | ElementKind::Lifeline => true,
+            ElementKind::Class => d.options.get_bool("ShowIcons").unwrap_or(true),
+            _ => false,
+        };
+        if honours {
+            for s in stereotypes {
+                match s.to_ascii_lowercase().as_str() {
+                    "boundary" => return ElementKind::AnalysisBoundary,
+                    "control" => return ElementKind::AnalysisControl,
+                    "entity" => return ElementKind::AnalysisEntity,
+                    _ => {}
+                }
+            }
+        }
+        kind
+    }
+
+    /// The name of an element's classifier: `Classifier` (Ctrl+L), else the
+    /// classifier GUID that Parts and Ports keep (research section 7.3).
+    pub(super) fn classifier_name(
+        &self,
+        elements: &HashMap<ElementId, Element>,
+        e: &Element,
+    ) -> AppResult<Option<String>> {
+        if let Some(c) = e.classifier {
+            return Ok(Some(match elements.get(&c) {
+                Some(el) => el.name.clone(),
+                None => self.model.element(c)?.name,
+            }));
+        }
+        for text in [&e.classifier_guid, &e.pdata[0]] {
+            if let Ok(guid) = text.trim().parse()
+                && let Some(el) = self.model.find_element(&guid)?
+            {
+                return Ok(Some(el.name));
+            }
+        }
+        Ok(None)
+    }
+
+    /// The internal behaviours of a State (FR-VIS-177): its operations
+    /// stereotyped `entry`, `do` or `exit` (or other internal triggers),
+    /// listed as `kind / behaviour`. `None` for kinds without them.
+    pub(super) fn behaviour_compartments(
+        &self,
+        e: &Element,
+        kind: ElementKind,
+    ) -> AppResult<Option<Vec<Compartment>>> {
+        if kind != ElementKind::State {
+            return Ok(None);
+        }
+        let mut operations = self.model.operations(e.id)?;
+        operations.sort_by_key(|o| o.position);
+        let items: Vec<Feature> = operations
+            .iter()
+            .map(|o| {
+                let trigger = if o.stereotype.is_empty() {
+                    "do"
+                } else {
+                    o.stereotype.as_str()
+                };
+                Feature::new(None, format!("{trigger} / {}", o.name))
+            })
+            .collect();
+        Ok(Some(if items.is_empty() {
+            Vec::new()
+        } else {
+            vec![Compartment::new(CompartmentKind::Behaviors, items)]
+        }))
+    }
+
+    /// Notation details that depend on the subtype, the owner, the diagram
+    /// type or other placements.
+    pub(super) fn decorate(
+        &self,
+        ctx: &ElementContext<'_>,
+        me: &Placed<'_>,
+        placed: &[Placed<'_>],
+        e: &Element,
+        el: &mut SceneElement,
+    ) -> AppResult<()> {
+        let kind = el.content.kind;
+        let content = &mut el.content;
+        match kind {
+            ElementKind::CombinedFragment => {
+                content.keyword = usize::try_from(e.subtype)
+                    .ok()
+                    .and_then(|i| OPERATORS.get(i))
+                    .map(|&s| s.to_owned());
+            }
+            ElementKind::InteractionUse if content.name.is_empty() => {
+                if let Some(name) = self.classifier_name(ctx.elements, e)? {
+                    content.name = name;
+                }
+            }
+            ElementKind::DiagramFrame => {
+                if e.element_type.as_str() == "Interaction" {
+                    content.keyword = Some("sd".to_owned());
+                } else if let Ok(id) = e.pdata[0].trim().parse::<i64>()
+                    && let Ok(target) = self.model.diagram(DiagramId(id))
+                {
+                    // A diagram frame shows the referenced diagram's kind
+                    // and name (FR-VIS-193).
+                    content.keyword = Some(self.frame_kind(&target));
+                    if content.name.is_empty() {
+                        content.name = target.name;
+                    }
+                }
+            }
+            ElementKind::Partition => {
+                // Subtype 1 is a vertical lane [inferred]; EA creates
+                // horizontal lanes by default (FR-UML-127, `d-partition.png`).
+                content.vertical = e.subtype == 1;
+            }
+            ElementKind::Action => {
+                // A call behaviour Action references its behaviour as its
+                // classifier (FR-UML-088) and shows the rake.
+                if let Some(c) = e.classifier {
+                    let target = match ctx.elements.get(&c) {
+                        Some(t) => t.element_type.to_string(),
+                        None => self.model.element(c)?.element_type.to_string(),
+                    };
+                    content.composite =
+                        matches!(target.as_str(), "Activity" | "Interaction" | "StateMachine");
+                }
+            }
+            ElementKind::State => {
+                // A submachine State (classifier a StateMachine) or a
+                // composite one (subtype 8, child diagram) shows the
+                // composite sign (UML 2.5.1 14.3.4).
+                content.composite = e.subtype == 8 || e.classifier.is_some();
+                let contains = placed.iter().any(|p| {
+                    ctx.elements
+                        .get(&p.object.element)
+                        .is_some_and(|c| c.parent == Some(e.id))
+                });
+                if contains && content.regions.is_empty() {
+                    content.regions.push(oa_notation::Region::default());
+                }
+            }
+            ElementKind::Object => {
+                let lines = run_state_lines(&e.run_state);
+                if !lines.is_empty() {
+                    content
+                        .compartments
+                        .push(Compartment::new(CompartmentKind::RunState, lines));
+                }
+            }
+            ElementKind::UseCase => {
+                content.rectangle_notation = me.object.style.0.get_bool("UCRect").unwrap_or(false);
+            }
+            ElementKind::AnalysisBoundary
+            | ElementKind::AnalysisControl
+            | ElementKind::AnalysisEntity => {
+                // The icon replaces the stereotype text.
+                content.stereotypes.retain(|s| {
+                    !matches!(
+                        s.to_ascii_lowercase().as_str(),
+                        "boundary" | "control" | "entity"
+                    )
+                });
+            }
+            _ => {}
+        }
+        if embedded_on_border(kind)
+            && let Some(parent) = e.parent
+            && let Some(owner) = placed.iter().find(|p| p.object.element == parent)
+        {
+            el.owner = Some(owner.id.clone());
+            el.content.side = Some(nearest_side(owner.object.rect, me.object.rect));
+        }
+        if ctx.diagram.diagram_type.as_str() == "Sequence" && !without_lifeline(kind) {
+            el.lifeline = Some(Lifeline::default());
+        }
+        Ok(())
+    }
+
+    /// Diagram bound Messages, Communication Messages, notes attached to
+    /// connectors, Association Classes and the sequence diagram options.
+    #[expect(clippy::too_many_lines, reason = "one pass per stored feature")]
+    pub(super) fn diagram_extras(
+        &self,
+        d: &Diagram,
+        placed: &[Placed<'_>],
+        elements: &HashMap<ElementId, Element>,
+        links: &HashMap<ConnectorId, String>,
+        scene: &mut oa_render::DiagramScene,
+        approximations: &mut Vec<String>,
+    ) -> AppResult<()> {
+        let seq = &mut scene.options.sequence;
+        seq.sequence_numbers = d.options.get_bool("ShowSN").unwrap_or(false);
+        seq.activations = !d.style_ex.get_bool("SuppressFOC").unwrap_or(false);
+
+        // Connectors bound to this diagram (sequence and communication
+        // Messages carry `DiagramID`, research section 9.1).
+        let mut seen = HashSet::new();
+        let mut bound: Vec<Connector> = Vec::new();
+        for e in elements.values() {
+            for c in self.model.element_connectors(e.id)? {
+                if c.diagram == Some(d.id) && is_message(&c) && seen.insert(c.id) {
+                    bound.push(c);
+                }
+            }
+        }
+        bound.sort_by_key(|c| (c.sequence, c.id.0));
+        let mut message_ids = HashMap::new();
+        let mut last_y: Option<f64> = None;
+        let mut number = 0u32;
+        for c in &bound {
+            let (Some(source), Some(target)) = (
+                Self::end(placed, c.source.element, None),
+                Self::end(placed, c.target.element, None),
+            ) else {
+                approximations.push(format!(
+                    "{} message `{}` is not drawn: an end is not on the diagram",
+                    c.connector_type, c.name
+                ));
+                continue;
+            };
+            if c.connector_type.as_str() == "Collaboration" {
+                number += 1;
+                let label = format!("{number}: {}", message_label(c));
+                let found = scene.connectors.iter_mut().find(|sc| {
+                    (sc.source == source && sc.target == target)
+                        || (sc.source == target && sc.target == source)
+                });
+                match found {
+                    Some(sc) => {
+                        let reverse = sc.source == target;
+                        sc.messages.push(LinkMessage {
+                            label,
+                            reverse,
+                            synchronous: c.pdata[0] == "Synchronous",
+                        });
+                    }
+                    None => approximations.push(format!(
+                        "communication message `{}` is not drawn: no link joins its ends on the diagram",
+                        c.name
+                    )),
+                }
+                continue;
+            }
+            let y = if c.start_point.1 == 0 {
+                // No stored position: below the previous message
+                // [inferred spacing].
+                last_y.map_or(100.0, |y| y + MESSAGE_PITCH)
+            } else {
+                -px(c.start_point.1)
+            };
+            last_y = Some(y);
+            let mut m = SceneMessage::new(source, target, y);
+            m.id = format!("message-{}", c.id.0);
+            m.synchronous = c.pdata[0] == "Synchronous";
+            m.sort = message_sort(c);
+            m.label = message_label(c);
+            let geometry = LinkGeometry::parse(&c.default_geometry);
+            if let Some(label) = geometry.label(StoredSlot::MiddleTop) {
+                m.hide_label = label.hidden();
+                let (ox, oy) = label.offset();
+                if ox != 0 || oy != 0 {
+                    m.label_offset = Some(oa_geom::Point::new(px(ox), LABEL_OFFSET_Y * px(oy)));
+                }
+            }
+            message_ids.insert(c.id, m.id.clone());
+            scene.messages.push(m);
+        }
+
+        // Notes linked to connectors (Note subtype 1 or 2, research
+        // section 7.2) get a note link to the connector's middle.
+        for p in placed {
+            let Some(e) = elements.get(&p.object.element) else {
+                continue;
+            };
+            if e.element_type.as_str() != "Note" || !matches!(e.subtype, 1 | 2) {
+                continue;
+            }
+            for id in note_refs(&e.pdata[3]) {
+                if let Some(target) = links.get(&id).or_else(|| message_ids.get(&id)) {
+                    scene.connectors.push(SceneConnector::new(
+                        oa_notation::ConnectorKind::NoteLink,
+                        p.id.clone(),
+                        target.clone(),
+                    ));
+                }
+            }
+        }
+
+        // Association Classes: a Class of subtype 17 names its association
+        // in `PDATA4` (research section 7.2).
+        for p in placed {
+            let Some(e) = elements.get(&p.object.element) else {
+                continue;
+            };
+            if e.element_type.as_str() != "Class" || e.subtype != 17 {
+                continue;
+            }
+            let Ok(id) = e.pdata[3].trim().parse::<i64>() else {
+                continue;
+            };
+            if let Some(link) = links.get(&ConnectorId(id))
+                && let Some(sc) = scene.connectors.iter_mut().find(|sc| sc.id == *link)
+            {
+                sc.association_class = Some(p.id.clone());
+            }
+        }
+        Ok(())
+    }
+}
+
+/// What a sequence Message does: `PDATA4 = 1` marks a return [inferred
+/// from EA's XMI `privatedata4`], `SubType` `New`/`Delete` the lifecycle
+/// [inferred].
+fn message_sort(c: &Connector) -> MessageSort {
+    if c.pdata[3].trim() == "1" {
+        return MessageSort::Reply;
+    }
+    match c.subtype.trim().to_ascii_lowercase().as_str() {
+        "new" | "create" => MessageSort::Create,
+        "delete" | "destroy" => MessageSort::Delete,
+        _ => MessageSort::Call,
+    }
+}
+
+/// The label of a Message: name and arguments (`StyleEx paramvalues`),
+/// `name(args)`, as `d-message.png` shows `Message()`.
+fn message_label(c: &Connector) -> String {
+    if c.name.trim().is_empty() {
+        return String::new();
+    }
+    let args = c.style_ex.get("paramvalues").unwrap_or_default();
+    if c.name.contains('(') {
+        c.name.clone()
+    } else {
+        format!("{}({args})", c.name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use oa_model::ConnectorId;
+
+    use super::{note_refs, run_state_lines};
+
+    #[test]
+    fn fr_uml_270_run_state_lines() {
+        let lines = run_state_lines(
+            "@VAR;Variable=status;Value=online;Op==;@ENDVAR;@VAR;Variable=n;Value=5;Op=>=;@ENDVAR;",
+        );
+        let texts: Vec<&str> = lines.iter().map(|f| f.text.as_str()).collect();
+        assert_eq!(texts, ["status = online", "n >= 5"]);
+    }
+
+    #[test]
+    fn note_references_to_connectors() {
+        assert_eq!(note_refs("idref1=54;"), [ConnectorId(54)]);
+        assert_eq!(
+            note_refs("idref1=3;idref2=40;"),
+            [ConnectorId(3), ConnectorId(40)]
+        );
+        assert_eq!(note_refs("Yes"), Vec::<ConnectorId>::new());
+    }
+}

@@ -36,6 +36,9 @@ pub(crate) enum Icon {
     Component,
     /// Dog-eared document (Table VIS-T4).
     Artifact,
+    /// Small ellipse of a Use Case in rectangle notation
+    /// (`usecaserectanglenotation.png`).
+    UseCase,
 }
 
 impl Icon {
@@ -44,8 +47,58 @@ impl Icon {
             Self::None => Size::ZERO,
             Self::Component => Size::new(13.0, 15.0),
             Self::Artifact => Size::new(10.0, 13.0),
+            Self::UseCase => Size::new(18.0, 10.0),
         }
     }
+}
+
+/// Horizontal overhang of the template parameter box beyond the right
+/// edge, and its overlap below the top edge (FR-VIS-171).
+const TEMPLATE_OVERHANG: f64 = 10.0;
+/// Dash of the template parameter box.
+const TEMPLATE_DASH: [f64; 2] = [3.0, 2.0];
+
+/// The dashed template parameter box over the top right corner
+/// (FR-VIS-171, UML 2.5.1 figure 9.2).
+fn template_box(ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
+    if el.template_parameters.is_empty() {
+        return Vec::new();
+    }
+    let style = ctx.style.font.clone();
+    let lh = ctx.line_height();
+    let w = el
+        .template_parameters
+        .iter()
+        .map(|t| ctx.measure(t, &style))
+        .fold(0.0, f64::max)
+        + 2.0 * PLAIN_X;
+    #[expect(clippy::cast_precision_loss, reason = "few parameters")]
+    let h = lh * el.template_parameters.len() as f64 + 4.0;
+    let b = Rect::new(
+        (rect.right() + TEMPLATE_OVERHANG - w).round(),
+        (rect.top() + TEMPLATE_OVERHANG - h).round(),
+        w.ceil(),
+        h.ceil(),
+    );
+    let mut fill = Path::new();
+    fill.rect(b);
+    let mut ops = vec![DrawOp::Fill {
+        path: fill,
+        paint: Paint::Solid(ctx.style.paper),
+    }];
+    let mut border = Path::new();
+    border.rect(border_rect(b, 1.0));
+    ops.push(DrawOp::Stroke {
+        path: border,
+        stroke: Stroke::solid(ctx.style.line, 1.0).dashed(&TEMPLATE_DASH),
+    });
+    let lines: Vec<TextLine> = el
+        .template_parameters
+        .iter()
+        .map(|t| TextLine::new(t.clone(), style.clone(), ctx.style.text, Align::Left))
+        .collect();
+    ops.extend(layout_lines(ctx.fonts, &lines, b.left() + PLAIN_X, w, b.top() + 2.0).0);
+    ops
 }
 
 /// The rectangle notation shape.
@@ -372,6 +425,7 @@ impl NativeShape for ClassifierShape {
             path: border_path,
             stroke: border,
         });
+        ops.extend(template_box(ctx, el, rect));
         ops
     }
 
@@ -516,6 +570,16 @@ fn corner_icon(ctx: &ShapeContext<'_>, icon: Icon, body: Rect, ops: &mut Vec<Dra
             p.move_to(Point::new(r - fold, t))
                 .line_to(Point::new(r - fold, t + fold))
                 .line_to(Point::new(r, t + fold));
+            ops.push(DrawOp::Stroke { path: p, stroke });
+        }
+        Icon::UseCase => {
+            let r = Rect::new(x + 0.5, y + 0.5, size.width - 1.0, size.height - 1.0);
+            let mut p = Path::new();
+            p.ellipse(r);
+            ops.push(DrawOp::Fill {
+                path: p.clone(),
+                paint: fill,
+            });
             ops.push(DrawOp::Stroke { path: p, stroke });
         }
     }

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="107" height="65" viewBox="0 0 107 65">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="98" y2="6">
+      <stop offset="0" stop-color="#FDFAF7"/>
+      <stop offset="1" stop-color="#F6EADE"/>
+    </linearGradient>
+  </defs>
+  <rect width="107" height="65" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M101 34 C101 47.807 80.405 59 55 59 C29.595 59 9 47.807 9 34 C9 20.193 29.595 9 55 9 C80.405 9 101 20.193 101 34 Z" fill="#D1D1D1"/>
+    <path d="M98 31 C98 44.807 77.405 56 52 56 C26.595 56 6 44.807 6 31 C6 17.193 26.595 6 52 6 C77.405 6 98 17.193 98 31 Z" fill="url(#lg0)"/>
+    <text x="16" y="35" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">sync :Observer</text>
+    <path d="M97.5 31 C97.5 44.531 77.129 55.5 52 55.5 C26.871 55.5 6.5 44.531 6.5 31 C6.5 17.469 26.871 6.5 52 6.5 C77.129 6.5 97.5 17.469 97.5 31 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-dasharray="5 3" stroke-miterlimit="10"/>
+  </g>
+</svg>

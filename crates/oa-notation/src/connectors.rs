@@ -137,6 +137,12 @@ impl ConnectorTypeDef {
             K::Manifest => ("Manifest", P::Dashed, M::OpenArrow, Some("manifest")),
             K::Delegate => ("Delegate", P::Solid, M::OpenArrow, Some("delegate")),
             K::Flow => ("Flow", P::Solid, M::OpenArrow, None),
+            K::InterruptFlow => ("Interrupt Flow", P::Solid, M::OpenArrow, None),
+            K::Assembly => ("Assembly", P::Solid, M::None, None),
+            K::Connector => ("Connector", P::Solid, M::None, None),
+            K::RoleBinding => ("Role Binding", P::Dashed, M::OpenArrow, None),
+            K::Represents => ("Represents", P::Dashed, M::OpenArrow, Some("represents")),
+            K::Occurrence => ("Occurrence", P::Dashed, M::OpenArrow, Some("occurrence")),
         };
         Self {
             kind,

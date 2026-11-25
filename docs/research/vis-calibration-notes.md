@@ -19,3 +19,29 @@ Observations made while rendering the M2 showcase (`cargo xtask showcase`) and c
 | Note link and other connectors on top | not stated | All screenshots draw connectors above elements. | connectors after elements |
 | Tahoma substitute | not stated | No openly licensed metric compatible Tahoma exists. DejaVu Sans Condensed is within 2 percent on a reference string; installed Tahoma is preferred when present. | DejaVu Sans Condensed |
 | Text smoothing (FR-VIS-008) | ClearType fringes | The renderer uses grey-scale anti-aliasing; coloured fringes are not reproduced yet, so text pixels differ from the screenshots at glyph edges. | grey-scale |
+
+## Milestone M5a (UML coverage)
+
+Observations made while rendering `tests/fidelity/uml/` (`cargo xtask showcase`) and comparing each scene side by side with the public screenshot it mirrors (`exampleofasequencediagram.png`, `simpleactivitydiagram.png`, `exampleofastatemachineorstatechart.png`, `exampleofacommunicationdiagram.png`, `activity-decision-6260.png`, the `d-*.png` element images). Montages were written outside the repository.
+
+| Topic | SRS value | Observation | Value used in M5a |
+|-------|-----------|-------------|-------------------|
+| Pseudostate size (Table VIS-T4) | 20 x 20 [unverified] | Initial, Final, Flow Final, History, Junction, Entry, Exit and Synch all measure 21 x 21 dark pixels in their `d-*.png` images (20 px plus anti-aliasing). | 20 x 20 |
+| Terminate size | 20 x 20 [unverified] | `d-terminate.png`: the cross measures 31 x 31. | 30 x 30 |
+| Accept Time Event size | 20 x 30 [unverified] | `d-timer.png`: the hourglass measures 41 x 41. | 40 x 40 |
+| Activity Final | outer ring, dot about 10 px | `d-final.png`: ring filled with the element fill, black border, dot about half the diameter; VP-B ring green (`credit-card-problem.bmp.png`). | dot at 0.48 of the diameter, ring in the Control Node family fill |
+| Decision label (FR-VIS-155) | upper right [unverified] | `d-decision.png`: the label starts 5 px right of the right vertex, its baseline about at the diamond's centre line. | 5 px right, bottom on the centre line |
+| Lifeline activations (FR-VIS-180) | 10 px [unverified] | `exampleofasequencediagram.png`: bars 10 px wide; callers stay active to their group's last message plus about 12 px; a reply ends the sender's bar about 12 px below it; a reply to an idle lifeline draws a 10 px square. | rules of decision 0006 with a 10 px tail; bars match the screenshot within 3 px |
+| Message arrowheads | Table VIS-T5 "filled closed arrowhead" | `exampleofasequencediagram.png`: filled heads 11 px long, 9 px wide, smaller than connector arrowheads. | 11 x 9 |
+| Lifeline head names (FR-VIS-182) | not bold in VP-A | `exampleofasequencediagram.png` shows rectangle heads regular, analysis icon heads bold and underlined, the actor regular. | rectangle heads regular in VP-A; icon heads use the element name style (bold) |
+| Message numbering (FR-VIS-266) | "1.2" | `d-message.png` "1.2", "1.3"; `sequencediagramselfmessages.png` "1.0", "1.1": numbering within a group starts at 0. | `group.position`, position from 0 |
+| State corner radius | about 16 px [unverified] | `d-state.png` VP-A only; no other profile measured. | 16 px in every profile |
+| State compartment | divider when on | `exampleofastatemachineorstatechart.png` shows the divider under every name with the option on; `d-state.png` without it. | option, default off |
+| Transition labels | Table VIS-T6 (guard middle bottom) | `exampleofastatemachineorstatechart.png`: transition labels lie above horizontal lines and left of vertical ones (the name position), the effect on its own line written `/SendMessage`; Control Flow guards lie below the line (`activity-decision-6260.png`). | transitions in the middle top slot, flows in the middle bottom slot |
+| Labels on two segment routes (FR-VIS-256) | shared vertex [unverified] | The bent transition of `exampleofastatemachineorstatechart.png` starts its label at the vertex and extends right; ours is centred on the vertex. The scene moves it with a stored offset. | centred on the vertex (unchanged) |
+| Activity parameter labels | outside the parent | `simpleactivitydiagram.png`: parameters on the left show their name above, ending just past the node's left end; on the right above, starting at the node's middle. `expansion-region-6262.png` puts Pin labels below. | parameter convention for Pins and Ports on the left and right sides; below on the bottom side |
+| Communication messages (Table VIS-T5) | short arrow parallel to the link | `exampleofacommunicationdiagram.png`: arrows about 20 px long with small filled heads, the label reading up to the arrow's tail on horizontal links and beside the arrow on vertical ones, several messages on one link stacked 14 px apart; messages coloured by group (purple, dark red, green). | as observed; group colours not reproduced |
+| Partition (FR-VIS-186) | name band | `d-partition.png`, `activity-partitions.png`: lanes are open at their far end, transparent, the name of a horizontal lane reads upwards in a band about one line plus 6 px wide. | as observed |
+| Combined Fragment tab (FR-VIS-183) | chamfered tab | `d-fragment.png`: tab about one line plus 4 px high with a 5 px vertical part before the chamfer; text bold. | as observed |
+| Word wrapping | not stated | `exampleofacommunicationdiagram.png` and the sample `p6` heads: names wider than their box are clipped by EA rather than broken inside a word ("OrderSystem" stays whole); our wrapper breaks long words ("OrderSyste/m", "«ResourceRole/»"), most visible with the wider DejaVu substitute for Tahoma. | unchanged (oa-text wrapping; follow-up) |
+| Line jump (FR-VIS-238) | radius about 4 px [unverified] | `expansion-region-6262.png` shows one hop of about 8 px across, bulging up on a near horizontal line. | 4 px radius |

@@ -1,18 +1,31 @@
 //! Native shapes (D-07) and the style resolution they share.
 
+mod activity;
 mod classifier;
 mod figures;
+mod icons;
+mod interaction;
 mod package;
 mod plain;
+mod state;
+mod structure;
 
 use oa_geom::{Outline, Path, Point, Rect, Size};
 use oa_text::{FontDb, TextStyle};
 use serde::{Deserialize, Serialize};
 
+pub(crate) use activity::{
+    ActionShape, ActivityRegionShape, ExpansionNodeShape, PartitionShape, PentagonShape,
+};
 pub(crate) use classifier::{ClassifierShape, Icon};
 pub(crate) use figures::{ActorShape, InterfaceCircleShape, UseCaseShape};
+pub(crate) use icons::{IconFigure, IconShape};
+pub(crate) use interaction::{ContinuationShape, FrameShape};
 pub(crate) use package::PackageShape;
 pub(crate) use plain::{BoundaryShape, NoteShape, TextShape};
+pub(crate) use state::StateShape;
+pub use structure::stem_point;
+pub(crate) use structure::{BorderSquareShape, CollaborationShape, ExposedInterfaceShape};
 
 use crate::{
     Color, DrawOp, ElementContent, ElementFamily, ElementKind, Gradient, GradientDirection,
@@ -135,9 +148,18 @@ impl ElementStyle {
         } else {
             profile.text
         };
+        // Frames, lanes and regions lie behind other elements and cast no
+        // shadow (`d-fragment.png`, `d-forkjoinacross.png`).
         let shadow = (options.shadows
             && !embedded
-            && !matches!(family, ElementFamily::Text | ElementFamily::Boundary))
+            && !matches!(
+                family,
+                ElementFamily::Text | ElementFamily::Boundary | ElementFamily::Interaction
+            )
+            && !matches!(
+                kind,
+                ElementKind::Partition | ElementKind::ActivityRegion | ElementKind::ForkJoin
+            ))
         .then_some(profile.shadow)
         .flatten();
         let font = TextStyle::new(
@@ -241,10 +263,13 @@ pub struct ShapeContext<'a> {
 impl ShapeContext<'_> {
     /// The text style of element names.
     pub fn name_style(&self, el: &ElementContent) -> TextStyle {
+        // Sequence heads are not bold in the classic profile (FR-VIS-182,
+        // `d-message.png`).
+        let regular = el.kind == ElementKind::Lifeline && self.classic();
         self.style
             .font
             .clone()
-            .with_bold(self.options.bold_names)
+            .with_bold(self.options.bold_names && !regular)
             .with_italic(el.is_abstract)
             .with_underline(el.kind == ElementKind::Object)
     }

@@ -1,7 +1,7 @@
 //! `cargo xtask showcase`: renders every scene under
-//! `tests/fidelity/scenes/` to `target/showcase/<name>.png` and `.svg` with
-//! the `open-architect export` command, for visual review against the
-//! baseline screenshots.
+//! `tests/fidelity/scenes/` and `tests/fidelity/uml/` to
+//! `target/showcase/<name>.png` and `.svg` with the `open-architect export`
+//! command, for visual review against the baseline screenshots.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -30,7 +30,9 @@ pub(crate) fn run(scale: f64, bundled: bool) -> Result<()> {
         .join(format!("open-architect{}", std::env::consts::EXE_SUFFIX));
     let out = target.join("showcase");
     std::fs::create_dir_all(&out).with_context(|| format!("creating {}", out.display()))?;
-    let scenes = scene_files(&root.join("tests").join("fidelity").join("scenes"))?;
+    let fidelity = root.join("tests").join("fidelity");
+    let mut scenes = scene_files(&fidelity.join("scenes"))?;
+    scenes.extend(scene_files(&fidelity.join("uml"))?);
     for scene in &scenes {
         let stem = scene
             .file_stem()

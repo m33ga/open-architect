@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="51" height="50" viewBox="0 0 51 50">
+  <rect width="51" height="50" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M38 19 C38 24.523 33.523 29 28 29 C22.477 29 18 24.523 18 19 C18 13.477 22.477 9 28 9 C33.523 9 38 13.477 38 19 Z" fill="#D1D1D1"/>
+    <path d="M35 16 C35 21.523 30.523 26 25 26 C19.477 26 15 21.523 15 16 C15 10.477 19.477 6 25 6 C30.523 6 35 10.477 35 16 Z" fill="#9A8484"/>
+    <text x="6" y="40" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">junction</text>
+  </g>
+</svg>

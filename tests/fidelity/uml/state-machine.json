@@ -1,0 +1,204 @@
+{
+  "name": "Message",
+  "kind": "stm",
+  "profile": "VP-A",
+  "options": {
+    "state_compartment": true
+  },
+  "elements": [
+    {
+      "id": "init",
+      "kind": "initial",
+      "name": "Compose",
+      "x": 58,
+      "y": 8,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "id": "composed",
+      "kind": "state",
+      "name": "Composed",
+      "x": 8,
+      "y": 88,
+      "width": 120,
+      "height": 62
+    },
+    {
+      "id": "save",
+      "kind": "state",
+      "name": "Save",
+      "x": 196,
+      "y": 80,
+      "width": 120,
+      "height": 58
+    },
+    {
+      "id": "saved",
+      "kind": "state",
+      "name": "Saved",
+      "x": 172,
+      "y": 180,
+      "width": 183,
+      "height": 88,
+      "composite": true
+    },
+    {
+      "id": "deleted",
+      "kind": "state",
+      "name": "Deleted",
+      "x": 184,
+      "y": 348,
+      "width": 120,
+      "height": 60
+    },
+    {
+      "id": "discarded",
+      "kind": "final_node",
+      "name": "Discarded",
+      "x": 25,
+      "y": 268,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "id": "purged",
+      "kind": "final_node",
+      "name": "Purged",
+      "x": 233,
+      "y": 443,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "id": "archived",
+      "kind": "final_node",
+      "name": "Archived",
+      "x": 450,
+      "y": 372,
+      "width": 20,
+      "height": 20
+    }
+  ],
+  "connectors": [
+    {
+      "kind": "flow",
+      "source": "init",
+      "target": "composed"
+    },
+    {
+      "kind": "flow",
+      "source": "composed",
+      "target": "save",
+      "transition": true,
+      "guard": "Save"
+    },
+    {
+      "kind": "flow",
+      "source": "save",
+      "target": "saved",
+      "transition": true,
+      "guard": "Send",
+      "source_anchor": [
+        -6,
+        0
+      ],
+      "target_anchor": [
+        -14,
+        0
+      ]
+    },
+    {
+      "kind": "flow",
+      "source": "composed",
+      "target": "discarded",
+      "transition": true,
+      "guard": "Cancel",
+      "source_anchor": [
+        -33,
+        0
+      ]
+    },
+    {
+      "kind": "flow",
+      "source": "composed",
+      "target": "saved",
+      "transition": true,
+      "guard": "Send",
+      "style": "custom_line",
+      "source_anchor": [
+        2,
+        0
+      ],
+      "waypoints": [
+        [
+          70,
+          226
+        ]
+      ]
+    },
+    {
+      "kind": "flow",
+      "source": "saved",
+      "target": "deleted",
+      "transition": true,
+      "guard": "Delete",
+      "source_anchor": [
+        13.5,
+        0
+      ],
+      "target_anchor": [
+        33,
+        0
+      ]
+    },
+    {
+      "kind": "flow",
+      "source": "deleted",
+      "target": "saved",
+      "transition": true,
+      "guard": "Restore",
+      "source_anchor": [
+        -39,
+        0
+      ],
+      "target_anchor": [
+        -58.5,
+        0
+      ]
+    },
+    {
+      "kind": "flow",
+      "source": "deleted",
+      "target": "purged",
+      "transition": true,
+      "guard": "Purge"
+    },
+    {
+      "kind": "flow",
+      "source": "saved",
+      "target": "archived",
+      "transition": true,
+      "trigger": "Account Limit Reached",
+      "guard": "HighPriority",
+      "effect": "SendMessage",
+      "style": "custom_line",
+      "source_anchor": [
+        62.5,
+        0
+      ],
+      "waypoints": [
+        [
+          326,
+          382
+        ]
+      ],
+      "label_offsets": {
+        "middle_top": [
+          150,
+          0
+        ]
+      }
+    }
+  ]
+}

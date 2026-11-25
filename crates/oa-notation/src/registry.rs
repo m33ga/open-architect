@@ -265,6 +265,7 @@ impl NotationRegistry {
         ] {
             r.elements.insert(d.kind, d);
         }
+        crate::uml_shapes::register(&mut r);
         for kind in ConnectorKind::ALL {
             r.connectors.insert(kind, ConnectorTypeDef::of(kind));
         }
@@ -335,6 +336,9 @@ impl NotationRegistry {
         if el.kind == ElementKind::Interface && el.circle_notation {
             return self.shape(INTERFACE_CIRCLE_SHAPE);
         }
+        if el.kind == ElementKind::UseCase && el.rectangle_notation {
+            return self.shape(crate::uml_shapes::USE_CASE_RECTANGLE_SHAPE);
+        }
         self.shape(self.element(el.kind)?.shape)
     }
 
@@ -374,11 +378,14 @@ impl NotationRegistry {
     /// that is larger. Fixed-proportion icon shapes keep their default.
     pub fn auto_size(&self, ctx: &ShapeContext<'_>, el: &ElementContent) -> Size {
         let default = self.default_size(el);
-        if matches!(el.kind, ElementKind::Actor) || el.circle_notation {
+        if matches!(el.kind, ElementKind::Actor)
+            || el.circle_notation
+            || crate::uml_shapes::fixed_size(el.kind)
+        {
             return default;
         }
         let content = self.content_size(ctx, el);
-        if el.kind == ElementKind::UseCase {
+        if el.kind == ElementKind::UseCase && !el.rectangle_notation {
             // Use Cases grow proportionally (FR-VIS-152).
             let scale = (content.width / default.width)
                 .max(content.height / default.height)

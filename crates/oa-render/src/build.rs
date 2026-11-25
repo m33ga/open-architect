@@ -85,11 +85,28 @@ struct Placement {
     offset: Point,
 }
 
-struct Placed {
-    outline: Outline,
+/// Where an element, or the attach point of a Message or connector, was
+/// placed.
+pub(crate) struct Placed {
+    pub(crate) outline: Outline,
     /// An Interface in circle notation: realizations to it draw no
     /// arrowhead (FR-UML-256).
-    ball: bool,
+    pub(crate) ball: bool,
+    /// Centre of the stored bounds, which stored attach points are
+    /// relative to (for a lifeline, the whole lifeline, not its head).
+    pub(crate) center: Point,
+}
+
+impl Placed {
+    /// An attach point without extent: the middle of a Message or
+    /// connector that notes link to.
+    pub(crate) fn point(p: Point) -> Self {
+        Self {
+            outline: Outline::Rect(Rect::new(p.x, p.y, 0.0, 0.0)),
+            ball: false,
+            center: p,
+        }
+    }
 }
 
 impl Renderer {
@@ -155,8 +172,10 @@ impl Renderer {
             options.gradients = false;
         }
         let mut groups: Vec<(String, Vec<DrawOp>)> = Vec::new();
-        let placed = self.place_elements(scene, &profile, &options, &mut groups, layout)?;
-        self.draw_connectors(scene, &profile, &placed, &mut groups, layout)?;
+        let mut placed = self.place_elements(scene, &profile, &options, &mut groups, layout)?;
+        crate::extras::draw_owner_stems(scene, &profile, &options, &placed, &mut groups);
+        self.draw_sequence(scene, &profile, &options, &mut placed, &mut groups)?;
+        self.draw_connectors(scene, &profile, &mut placed, &mut groups, layout)?;
 
         let content = groups
             .iter()
@@ -281,7 +300,8 @@ impl Renderer {
                     Size::new(w.unwrap_or(auto.width), h.unwrap_or(auto.height))
                 }
             };
-            let rect = Rect::new(el.x, el.y, size.width, size.height);
+            let bounds = Rect::new(el.x, el.y, size.width, size.height);
+            let rect = crate::sequence::head_rect(el, bounds);
             let outline = self.registry.outline(&ctx, &el.content, rect);
             let ops = self.registry.draw(&ctx, &el.content, rect);
             let ball = el.content.kind == ElementKind::Interface && el.content.circle_notation;
@@ -292,7 +312,14 @@ impl Renderer {
                 min_size: self.min_size(&el.content),
             });
             if placed
-                .insert(el.id.clone(), Placed { outline, ball })
+                .insert(
+                    el.id.clone(),
+                    Placed {
+                        outline,
+                        ball,
+                        center: bounds.center(),
+                    },
+                )
                 .is_some()
             {
                 return Err(RenderError::DuplicateElement(el.id.clone()));
@@ -306,12 +333,15 @@ impl Renderer {
         &self,
         scene: &DiagramScene,
         profile: &VisualProfile,
-        placed: &HashMap<String, Placed>,
+        placed: &mut HashMap<String, Placed>,
         groups: &mut Vec<(String, Vec<DrawOp>)>,
         layout: &mut SceneLayout,
     ) -> Result<(), RenderError> {
         // Spread Direct connectors between the same pair (FR-VIS-273).
         let mut pair_count: HashMap<(String, String), usize> = HashMap::new();
+        // Lines already drawn, which later solid lines jump over
+        // (FR-VIS-237).
+        let mut drawn: Vec<Vec<Point>> = Vec::new();
         for (index, c) in scene.connectors.iter().enumerate() {
             let name = if c.id.is_empty() {
                 format!("connector-{index}")
@@ -348,14 +378,30 @@ impl Renderer {
                 waypoints: &c.waypoints,
                 offset,
                 self_loop: c.source == c.target,
-                source_anchor: c.source_anchor.map(|o| src.outline.center() + o),
-                target_anchor: c.target_anchor.map(|o| tgt.outline.center() + o),
+                source_anchor: c.source_anchor.map(|o| src.center + o),
+                target_anchor: c.target_anchor.map(|o| tgt.center + o),
             };
             let mut routed = route(&request);
             let width = c.appearance.width.unwrap_or(1.0).clamp(1.0, 5.0);
             snap_route(&mut routed, width);
             let mut labels = Vec::new();
-            let ops = self.connector_ops(scene, c, &routed, profile, width, tgt.ball, &mut labels);
+            let class_outline = c
+                .association_class
+                .as_ref()
+                .and_then(|id| placed.get(id))
+                .map(|p| p.outline.clone());
+            let mut ops = self.connector_extras(
+                scene,
+                c,
+                &mut routed,
+                profile,
+                &drawn,
+                class_outline.as_ref(),
+            );
+            ops.splice(
+                0..0,
+                self.connector_ops(scene, c, &routed, profile, width, tgt.ball, &mut labels),
+            );
             let curved = routed
                 .path
                 .elements()
@@ -380,6 +426,13 @@ impl Renderer {
                 waypoints: c.waypoints.clone(),
                 labels,
             });
+            drawn.push(crate::extras::polyline_of(&routed));
+            // The middle of the line is where notes attach to the
+            // connector (FR-VIS-191).
+            let (mid, _) = routed.middle();
+            placed
+                .entry(name.clone())
+                .or_insert_with(|| Placed::point(mid));
             groups.push((name, ops));
         }
         Ok(())
@@ -605,8 +658,38 @@ fn label_texts(
     if !c.conveyed.is_empty() {
         middle_bottom.push(c.conveyed.join(", "));
     }
+    // Flows show the guard below the line (FR-VIS-265,
+    // `activity-decision-6260.png`); Transitions show `trigger [guard]` with
+    // `/effect` on the next line in the name position, above or left of
+    // the line (FR-UML-151, `exampleofastatemachineorstatechart.png`).
+    let mut parts = Vec::new();
+    if !c.trigger.is_empty() {
+        parts.push(c.trigger.clone());
+    }
     if !c.guard.is_empty() {
-        middle_bottom.push(format!("[{}]", c.guard));
+        parts.push(format!("[{}]", c.guard));
+    }
+    let mut behaviour = parts.join(" ");
+    if !c.effect.is_empty() {
+        if !behaviour.is_empty() {
+            behaviour.push('\n');
+        }
+        behaviour.push('/');
+        behaviour.push_str(&c.effect);
+    }
+    let mut middle_top = c.name.clone();
+    if c.transition {
+        if !behaviour.is_empty() {
+            if !middle_top.is_empty() {
+                middle_top.push('\n');
+            }
+            middle_top.push_str(&behaviour);
+        }
+    } else if !behaviour.is_empty() {
+        middle_bottom.push(behaviour);
+    }
+    if !c.weight.is_empty() {
+        middle_bottom.push(format!("{{weight={}}}", c.weight));
     }
     let braces = |s: &str| {
         if s.is_empty() || s.starts_with('{') {
@@ -618,7 +701,7 @@ fn label_texts(
     let mut texts = vec![
         (LabelSlot::SourceTop, c.source_end.role.clone()),
         (LabelSlot::SourceBottom, c.source_end.multiplicity.clone()),
-        (LabelSlot::MiddleTop, c.name.clone()),
+        (LabelSlot::MiddleTop, middle_top),
         (LabelSlot::MiddleBottom, middle_bottom.join("\n")),
         (LabelSlot::TargetTop, c.target_end.role.clone()),
         (LabelSlot::TargetBottom, c.target_end.multiplicity.clone()),

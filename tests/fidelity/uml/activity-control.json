@@ -1,0 +1,36 @@
+{
+  "name": "Process Order",
+  "kind": "act",
+  "profile": "VP-B",
+  "options": { "frame": true },
+  "elements": [
+    { "id": "lane1", "kind": "partition", "name": "Sales", "x": 10, "y": 10, "width": 640, "height": 150, "z": -20 },
+    { "id": "lane2", "kind": "partition", "name": "Warehouse", "x": 10, "y": 160, "width": 640, "height": 170, "z": -20 },
+    { "id": "start", "kind": "initial", "name": "", "x": 50, "y": 60, "width": 20, "height": 20 },
+    { "id": "receive", "kind": "accept_event", "name": "Order Received", "x": 100, "y": 50, "width": 100, "height": 40 },
+    { "id": "check", "kind": "decision", "name": "", "x": 240, "y": 50, "width": 40, "height": 40 },
+    { "id": "reject", "kind": "action", "name": "Reject Order", "x": 320, "y": 50, "width": 90, "height": 40 },
+    { "id": "notify", "kind": "send_signal", "name": "Notify Customer", "x": 450, "y": 50, "width": 110, "height": 40 },
+    { "id": "end1", "kind": "final_node", "name": "", "x": 600, "y": 60, "width": 20, "height": 20 },
+    { "id": "fork", "kind": "fork_join", "name": "", "x": 255, "y": 190, "width": 6, "height": 70 },
+    { "id": "pick", "kind": "action", "name": "Pick Items", "x": 300, "y": 180, "width": 90, "height": 40, "composite": true },
+    { "id": "pack", "kind": "action", "name": "Pack Box", "x": 300, "y": 250, "width": 90, "height": 40 },
+    { "id": "out", "kind": "pin", "name": "box", "x": 390, "y": 262, "width": 12, "height": 12, "owner": "pack", "side": "right" },
+    { "id": "store", "kind": "data_store", "name": "Stock", "x": 450, "y": 175, "width": 90, "height": 45 },
+    { "id": "wait", "kind": "accept_time", "name": "1 day", "x": 460, "y": 250, "width": 26, "height": 30 },
+    { "id": "stop", "kind": "flow_final", "name": "", "x": 590, "y": 255, "width": 20, "height": 20 }
+  ],
+  "connectors": [
+    { "kind": "flow", "source": "start", "target": "receive" },
+    { "kind": "flow", "source": "receive", "target": "check" },
+    { "kind": "flow", "source": "check", "target": "reject", "guard": "invalid" },
+    { "kind": "flow", "source": "reject", "target": "notify" },
+    { "kind": "flow", "source": "notify", "target": "end1" },
+    { "kind": "flow", "source": "check", "target": "fork", "guard": "valid", "weight": "1" },
+    { "kind": "flow", "source": "fork", "target": "pick" },
+    { "kind": "flow", "source": "fork", "target": "pack" },
+    { "kind": "flow", "source": "pick", "target": "store" },
+    { "kind": "flow", "source": "out", "target": "wait" },
+    { "kind": "interrupt_flow", "source": "wait", "target": "stop" }
+  ]
+}

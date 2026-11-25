@@ -72,6 +72,7 @@ fn features(kind: CompartmentKind, items: &[(Option<Visibility>, &str)]) -> Comp
 }
 
 /// A representative element of each kind.
+#[expect(clippy::too_many_lines, reason = "one arm per element kind")]
 fn sample(kind: ElementKind) -> ElementContent {
     let mut el = ElementContent::new(kind, kind.name().replace('_', " "));
     let attrs = features(
@@ -140,6 +141,86 @@ fn sample(kind: ElementKind) -> ElementContent {
         ElementKind::Placeholder => {
             el.name = "Ship Order".into();
             el.keyword = Some("Action".into());
+        }
+        ElementKind::Part => {
+            el.name = "engine".into();
+            el.classifier = Some("Engine".into());
+        }
+        ElementKind::Port
+        | ElementKind::Pin
+        | ElementKind::ProvidedInterface
+        | ElementKind::RequiredInterface
+        | ElementKind::ExpansionNode => {
+            el.name = "p".into();
+            el.side = Some(oa_notation::Side::Bottom);
+        }
+        ElementKind::Collaboration => el.name = "Observer".into(),
+        ElementKind::CollaborationUse => {
+            el.name = "sync".into();
+            el.classifier = Some("Observer".into());
+        }
+        ElementKind::AnalysisBoundary => el.name = "Order Screen".into(),
+        ElementKind::AnalysisControl => el.name = "Checkout".into(),
+        ElementKind::AnalysisEntity => el.name = "Order".into(),
+        ElementKind::NaryAssociation | ElementKind::Gate | ElementKind::MessageEndpoint => {
+            el.name = String::new();
+        }
+        ElementKind::InformationItem => el.name = "Invoice".into(),
+        ElementKind::Action => {
+            el.name = "Ship Order".into();
+            el.composite = true;
+        }
+        ElementKind::Activity => el.name = "Process Order".into(),
+        ElementKind::SendSignal => el.name = "Notify".into(),
+        ElementKind::AcceptEvent => el.name = "Payment Received".into(),
+        ElementKind::AcceptTime => el.name = "Every hour".into(),
+        ElementKind::ObjectNode => {
+            el.name = "order".into();
+            el.classifier = Some("Order".into());
+        }
+        ElementKind::DataStore => el.name = "Orders".into(),
+        ElementKind::CentralBuffer => el.name = "Queue".into(),
+        ElementKind::Initial
+        | ElementKind::FinalNode
+        | ElementKind::FlowFinal
+        | ElementKind::Decision
+        | ElementKind::ForkJoin
+        | ElementKind::Junction
+        | ElementKind::ShallowHistory
+        | ElementKind::DeepHistory
+        | ElementKind::EntryPoint
+        | ElementKind::ExitPoint
+        | ElementKind::Terminate
+        | ElementKind::Synch => {}
+        ElementKind::Partition => el.name = "Warehouse".into(),
+        ElementKind::ActivityRegion => {
+            el.name = "Picking".into();
+            el.keyword = Some("iterative".into());
+        }
+        ElementKind::State => {
+            el.name = "Checking".into();
+            el.compartments = vec![features(
+                CompartmentKind::Behaviors,
+                &[(None, "entry / validate"), (None, "do / check stock")],
+            )];
+        }
+        ElementKind::Lifeline => {
+            el.name = "cart".into();
+            el.classifier = Some("Cart".into());
+        }
+        ElementKind::CombinedFragment => {
+            el.name = "valid".into();
+            el.keyword = Some("alt".into());
+            el.regions = vec![
+                oa_notation::Region::new("stock > 0"),
+                oa_notation::Region::new("else"),
+            ];
+        }
+        ElementKind::InteractionUse => el.name = "Authenticate".into(),
+        ElementKind::Continuation => el.name = "Ready".into(),
+        ElementKind::DiagramFrame => {
+            el.name = "Checkout".into();
+            el.keyword = Some("sd".into());
         }
     }
     el
@@ -333,5 +414,29 @@ fn every_profile() {
         },
     );
     failures.push(check("profile-vp-b-outlines", &outlines));
+    assert_all(failures);
+}
+
+/// The UML diagram families of milestone M5 (sequence, activity, state
+/// machine, composite structure, communication, interaction overview):
+/// one golden file per scene of `tests/fidelity/uml/`, which mirror public
+/// baseline screenshots (docs/decisions/0006-uml-coverage.md).
+#[test]
+fn every_uml_scene() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fidelity/uml");
+    let mut scenes: Vec<PathBuf> = std::fs::read_dir(&dir)
+        .expect("read tests/fidelity/uml")
+        .map(|e| e.expect("directory entry").path())
+        .filter(|p| p.extension().is_some_and(|e| e == "json"))
+        .collect();
+    scenes.sort();
+    assert!(scenes.len() >= 6, "expected the six UML family scenes");
+    let mut failures = Vec::new();
+    for path in &scenes {
+        let text = std::fs::read_to_string(path).expect("read scene");
+        let scene = DiagramScene::from_json(&text).expect("scene parses");
+        let stem = path.file_stem().expect("file stem").to_string_lossy();
+        failures.push(check(&format!("scene-{stem}"), &svg(&scene)));
+    }
     assert_all(failures);
 }

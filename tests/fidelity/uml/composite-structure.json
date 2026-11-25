@@ -1,0 +1,258 @@
+{
+  "name": "Structure",
+  "kind": "cmp",
+  "profile": "VP-B",
+  "options": {
+    "frame": true
+  },
+  "elements": [
+    {
+      "id": "orders",
+      "kind": "component",
+      "name": "OrderService",
+      "x": 40,
+      "y": 40,
+      "width": 200,
+      "height": 120
+    },
+    {
+      "id": "p1",
+      "kind": "port",
+      "name": "p1",
+      "x": 233,
+      "y": 85,
+      "width": 15,
+      "height": 15,
+      "owner": "orders",
+      "side": "right"
+    },
+    {
+      "id": "iorder",
+      "kind": "provided_interface",
+      "name": "IOrder",
+      "x": 120,
+      "y": 10,
+      "width": 15,
+      "height": 15,
+      "owner": "orders",
+      "side": "top"
+    },
+    {
+      "id": "ipay",
+      "kind": "required_interface",
+      "name": "IPayment",
+      "x": 5,
+      "y": 110,
+      "width": 15,
+      "height": 15,
+      "owner": "orders",
+      "side": "left"
+    },
+    {
+      "id": "billing",
+      "kind": "component",
+      "name": "Billing",
+      "x": 420,
+      "y": 40,
+      "width": 180,
+      "height": 120
+    },
+    {
+      "id": "p2",
+      "kind": "port",
+      "name": "p2",
+      "x": 413,
+      "y": 85,
+      "width": 15,
+      "height": 15,
+      "owner": "billing",
+      "side": "left"
+    },
+    {
+      "id": "car",
+      "kind": "class",
+      "name": "Car",
+      "x": 40,
+      "y": 210,
+      "width": 300,
+      "height": 150,
+      "show_attributes": false,
+      "show_operations": false
+    },
+    {
+      "id": "engine",
+      "kind": "part",
+      "name": "engine",
+      "classifier": "Engine",
+      "x": 70,
+      "y": 250,
+      "width": 100,
+      "height": 30,
+      "embedded": true
+    },
+    {
+      "id": "wheels",
+      "kind": "part",
+      "name": "wheels",
+      "classifier": "Wheel [4]",
+      "x": 210,
+      "y": 250,
+      "width": 110,
+      "height": 30,
+      "embedded": true
+    },
+    {
+      "id": "pc",
+      "kind": "port",
+      "name": "",
+      "x": 32,
+      "y": 300,
+      "width": 15,
+      "height": 15,
+      "owner": "car",
+      "side": "left"
+    },
+    {
+      "id": "collab",
+      "kind": "collaboration",
+      "name": "Observer",
+      "x": 380,
+      "y": 215,
+      "width": 120,
+      "height": 60
+    },
+    {
+      "id": "use",
+      "kind": "collaboration_use",
+      "name": "sync",
+      "x": 540,
+      "y": 215,
+      "width": 120,
+      "height": 60,
+      "classifier": "Observer"
+    },
+    {
+      "id": "student",
+      "kind": "class",
+      "name": "Student",
+      "x": 380,
+      "y": 320,
+      "width": 90,
+      "height": 50
+    },
+    {
+      "id": "course",
+      "kind": "class",
+      "name": "Course",
+      "x": 580,
+      "y": 320,
+      "width": 90,
+      "height": 50
+    },
+    {
+      "id": "enrol",
+      "kind": "class",
+      "name": "Enrollment",
+      "x": 480,
+      "y": 400,
+      "width": 90,
+      "height": 60
+    },
+    {
+      "id": "bank",
+      "kind": "class",
+      "name": "Bank",
+      "x": 40,
+      "y": 420,
+      "width": 90,
+      "height": 50
+    },
+    {
+      "id": "person",
+      "kind": "class",
+      "name": "Person",
+      "x": 230,
+      "y": 420,
+      "width": 90,
+      "height": 50
+    },
+    {
+      "id": "list",
+      "kind": "class",
+      "name": "List",
+      "x": 40,
+      "y": 520,
+      "width": 110,
+      "height": 60,
+      "template_parameters": [
+        "T : Item",
+        "n : int"
+      ]
+    },
+    {
+      "id": "uc",
+      "kind": "use_case",
+      "name": "Place Order",
+      "x": 230,
+      "y": 520,
+      "width": 150,
+      "height": 84,
+      "rectangle_notation": true,
+      "compartments": [
+        {
+          "kind": "extension_points",
+          "items": [
+            {
+              "text": "payment"
+            },
+            {
+              "text": "delivery"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "kind": "assembly",
+      "source": "p1",
+      "target": "p2"
+    },
+    {
+      "kind": "association",
+      "source": "student",
+      "target": "course",
+      "association_class": "enrol"
+    },
+    {
+      "kind": "association",
+      "source": "bank",
+      "target": "person",
+      "source_end": {
+        "qualifier": "account",
+        "multiplicity": "1"
+      },
+      "target_end": {
+        "multiplicity": "0..1"
+      }
+    },
+    {
+      "kind": "role_binding",
+      "source": "use",
+      "target": "collab",
+      "name": "subject"
+    },
+    {
+      "kind": "connector",
+      "source": "engine",
+      "target": "wheels",
+      "name": "axle"
+    },
+    {
+      "kind": "delegate",
+      "source": "pc",
+      "target": "engine"
+    }
+  ]
+}
