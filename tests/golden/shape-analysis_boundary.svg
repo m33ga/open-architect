@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="72" viewBox="0 0 76 72">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="13" y1="6.167" x2="63" y2="6.167">
+      <stop offset="0" stop-color="#FDFAF7"/>
+      <stop offset="1" stop-color="#F6EADE"/>
+    </linearGradient>
+  </defs>
+  <rect width="76" height="72" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M66 30 C66 41.506 56.673 50.833 45.167 50.833 C33.661 50.833 24.333 41.506 24.333 30 C24.333 18.494 33.661 9.167 45.167 9.167 C56.673 9.167 66 18.494 66 30 Z" fill="#D1D1D1"/>
+    <path d="M63 27 C63 38.506 53.673 47.833 42.167 47.833 C30.661 47.833 21.333 38.506 21.333 27 C21.333 15.494 30.661 6.167 42.167 6.167 C53.673 6.167 63 15.494 63 27 Z" fill="url(#lg0)"/>
+    <path d="M62.5 27 C62.5 38.23 53.396 47.333 42.167 47.333 C30.937 47.333 21.833 38.23 21.833 27 C21.833 15.77 30.937 6.667 42.167 6.667 C53.396 6.667 62.5 15.77 62.5 27 Z M13.5 12.417 L13.5 41.583 M13.5 27.5 L21.333 27.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="6" y="61.833" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Order Screen</text>
+  </g>
+</svg>

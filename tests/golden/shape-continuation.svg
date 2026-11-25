@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="95" height="45" viewBox="0 0 95 45">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="86" y2="6">
+      <stop offset="0" stop-color="#FDFAF7"/>
+      <stop offset="1" stop-color="#F6EADE"/>
+    </linearGradient>
+    <clipPath id="clip0"><path d="M21 6 L71 6 C79.284 6 86 12.716 86 21 L86 21 C86 29.284 79.284 36 71 36 L21 36 C12.716 36 6 29.284 6 21 L6 21 C6 12.716 12.716 6 21 6 Z"/></clipPath>
+  </defs>
+  <rect width="95" height="45" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M24 9 L74 9 C82.284 9 89 15.716 89 24 L89 24 C89 32.284 82.284 39 74 39 L24 39 C15.716 39 9 32.284 9 24 L9 24 C9 15.716 15.716 9 24 9 Z" fill="#D1D1D1"/>
+    <path d="M21 6 L71 6 C79.284 6 86 12.716 86 21 L86 21 C86 29.284 79.284 36 71 36 L21 36 C12.716 36 6 29.284 6 21 L6 21 C6 12.716 12.716 6 21 6 Z" fill="url(#lg0)"/>
+    <g clip-path="url(#clip0)">
+      <text x="31" y="25" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Ready</text>
+    </g>
+    <path d="M21 6.5 L71 6.5 C79.008 6.5 85.5 12.992 85.5 21 L85.5 21 C85.5 29.008 79.008 35.5 71 35.5 L21 35.5 C12.992 35.5 6.5 29.008 6.5 21 L6.5 21 C6.5 12.992 12.992 6.5 21 6.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>

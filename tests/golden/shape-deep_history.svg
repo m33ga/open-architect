@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="50" viewBox="0 0 72 50">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="26" y1="6" x2="46" y2="6">
+      <stop offset="0" stop-color="#CCE2A0"/>
+      <stop offset="1" stop-color="#BFDB8A"/>
+    </linearGradient>
+  </defs>
+  <rect width="72" height="50" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M49 19 C49 24.523 44.523 29 39 29 C33.477 29 29 24.523 29 19 C29 13.477 33.477 9 39 9 C44.523 9 49 13.477 49 19 Z" fill="#D1D1D1"/>
+    <path d="M46 16 C46 21.523 41.523 26 36 26 C30.477 26 26 21.523 26 16 C26 10.477 30.477 6 36 6 C41.523 6 46 10.477 46 16 Z" fill="url(#lg0)"/>
+    <path d="M45.5 16 C45.5 21.247 41.247 25.5 36 25.5 C30.753 25.5 26.5 21.247 26.5 16 C26.5 10.753 30.753 6.5 36 6.5 C41.247 6.5 45.5 10.753 45.5 16 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="30" y="20" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">H*</text>
+    <text x="6" y="40" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">deep history</text>
+  </g>
+</svg>

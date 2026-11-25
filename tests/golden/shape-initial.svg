@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="50" viewBox="0 0 40 50">
+  <rect width="40" height="50" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M33 19 C33 24.523 28.523 29 23 29 C17.477 29 13 24.523 13 19 C13 13.477 17.477 9 23 9 C28.523 9 33 13.477 33 19 Z" fill="#D1D1D1"/>
+    <path d="M30 16 C30 21.523 25.523 26 20 26 C14.477 26 10 21.523 10 16 C10 10.477 14.477 6 20 6 C25.523 6 30 10.477 30 16 Z" fill="#9A8484"/>
+    <text x="6" y="40" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">initial</text>
+  </g>
+</svg>

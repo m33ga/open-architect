@@ -1,0 +1,205 @@
+{
+  "name": "Order System",
+  "kind": "sd",
+  "profile": "VP-A",
+  "elements": [
+    {
+      "id": "actor",
+      "kind": "actor",
+      "name": "Actor",
+      "x": 2,
+      "y": 110,
+      "width": 30,
+      "height": 60
+    },
+    {
+      "id": "sys",
+      "kind": "object",
+      "name": "OrderSystem",
+      "x": 155,
+      "y": 100,
+      "width": 80,
+      "height": 80
+    },
+    {
+      "id": "login",
+      "kind": "object",
+      "name": "LoginScreen",
+      "x": 310,
+      "y": 0,
+      "width": 95,
+      "height": 60
+    },
+    {
+      "id": "val",
+      "kind": "object",
+      "name": "UserValidator",
+      "x": 580,
+      "y": 0,
+      "width": 80,
+      "height": 55
+    },
+    {
+      "id": "search",
+      "kind": "object",
+      "name": "SearchScreen",
+      "x": 310,
+      "y": 175,
+      "width": 105,
+      "height": 70
+    },
+    {
+      "id": "cart",
+      "kind": "object",
+      "name": "Cart",
+      "x": 583,
+      "y": 112,
+      "width": 70,
+      "height": 50
+    },
+    {
+      "id": "book",
+      "kind": "object",
+      "name": "book",
+      "classifier": "Book",
+      "x": 583,
+      "y": 200,
+      "width": 80,
+      "height": 55
+    }
+  ],
+  "connectors": [
+    {
+      "kind": "association",
+      "source": "actor",
+      "target": "sys",
+      "messages": [
+        {
+          "label": "1: login(pwd, id)"
+        },
+        {
+          "label": "2: browseCatalogue()"
+        },
+        {
+          "label": "3: placeOrder()"
+        }
+      ],
+      "source_anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "association",
+      "source": "sys",
+      "target": "login",
+      "style": "orthogonal_square",
+      "waypoints": [
+        [
+          185,
+          100
+        ],
+        [
+          185,
+          33
+        ],
+        [
+          310,
+          33
+        ]
+      ],
+      "messages": [
+        {
+          "label": "1.1: login()",
+          "synchronous": true
+        }
+      ]
+    },
+    {
+      "kind": "association",
+      "source": "login",
+      "target": "val",
+      "messages": [
+        {
+          "label": "1.2: permission= checkUser()",
+          "synchronous": true
+        }
+      ],
+      "source_anchor": [
+        0,
+        3
+      ],
+      "target_anchor": [
+        0,
+        6
+      ]
+    },
+    {
+      "kind": "association",
+      "source": "sys",
+      "target": "search",
+      "style": "orthogonal_square",
+      "waypoints": [
+        [
+          235,
+          150
+        ],
+        [
+          363,
+          150
+        ],
+        [
+          363,
+          175
+        ]
+      ],
+      "messages": [
+        {
+          "label": "2.1: cart= search()",
+          "synchronous": true
+        }
+      ]
+    },
+    {
+      "kind": "association",
+      "source": "search",
+      "target": "cart",
+      "style": "custom_line",
+      "waypoints": [
+        [
+          385,
+          137
+        ]
+      ],
+      "messages": [
+        {
+          "label": "2.3: cart= addToCart(book)",
+          "synchronous": true
+        }
+      ],
+      "source_anchor": [
+        22.5,
+        0
+      ]
+    },
+    {
+      "kind": "association",
+      "source": "search",
+      "target": "book",
+      "messages": [
+        {
+          "label": "2.2: book= selectBook()",
+          "synchronous": true
+        }
+      ],
+      "source_anchor": [
+        0,
+        22
+      ],
+      "target_anchor": [
+        0,
+        5
+      ]
+    }
+  ]
+}

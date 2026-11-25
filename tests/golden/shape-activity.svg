@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="105" height="65" viewBox="0 0 105 65">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="96" y2="6">
+      <stop offset="0" stop-color="#FDF1D9"/>
+      <stop offset="1" stop-color="#FBE6BC"/>
+    </linearGradient>
+    <clipPath id="clip0"><path d="M16 6 L86 6 C91.523 6 96 10.477 96 16 L96 46 C96 51.523 91.523 56 86 56 L16 56 C10.477 56 6 51.523 6 46 L6 16 C6 10.477 10.477 6 16 6 Z"/></clipPath>
+  </defs>
+  <rect width="105" height="65" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M19 9 L89 9 C94.523 9 99 13.477 99 19 L99 49 C99 54.523 94.523 59 89 59 L19 59 C13.477 59 9 54.523 9 49 L9 19 C9 13.477 13.477 9 19 9 Z" fill="#D1D1D1"/>
+    <path d="M16 6 L86 6 C91.523 6 96 10.477 96 16 L96 46 C96 51.523 91.523 56 86 56 L16 56 C10.477 56 6 51.523 6 46 L6 16 C6 10.477 10.477 6 16 6 Z" fill="url(#lg0)"/>
+    <g clip-path="url(#clip0)">
+      <text x="17" y="35" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Process Order</text>
+    </g>
+    <path d="M16.5 6.5 L85.5 6.5 C91.023 6.5 95.5 10.977 95.5 16.5 L95.5 45.5 C95.5 51.023 91.023 55.5 85.5 55.5 L16.5 55.5 C10.977 55.5 6.5 51.023 6.5 45.5 L6.5 16.5 C6.5 10.977 10.977 6.5 16.5 6.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>

@@ -1,0 +1,25 @@
+{
+  "name": "Example Activity",
+  "kind": "act",
+  "profile": "VP-A",
+  "elements": [
+    { "id": "activity", "kind": "activity", "name": "Example Activity", "x": 75, "y": 10, "width": 498, "height": 206, "z": -10 },
+    { "id": "p1", "kind": "pin", "name": "Parameter 1", "x": 60, "y": 44, "width": 32, "height": 14, "owner": "activity", "side": "left" },
+    { "id": "p2", "kind": "pin", "name": "Parameter 2", "x": 60, "y": 153, "width": 32, "height": 14, "owner": "activity", "side": "left" },
+    { "id": "out", "kind": "pin", "name": "Output Parameter", "x": 557, "y": 120, "width": 33, "height": 14, "owner": "activity", "side": "right" },
+    { "id": "a1", "kind": "action", "name": "", "x": 145, "y": 41, "width": 70, "height": 34 },
+    { "id": "a2", "kind": "action", "name": "", "x": 288, "y": 44, "width": 70, "height": 34 },
+    { "id": "a3", "kind": "action", "name": "", "x": 148, "y": 140, "width": 70, "height": 34 },
+    { "id": "a4", "kind": "action", "name": "", "x": 438, "y": 110, "width": 70, "height": 34 },
+    { "id": "join", "kind": "fork_join", "name": "", "x": 354, "y": 104, "width": 6, "height": 54 }
+  ],
+  "connectors": [
+    { "kind": "flow", "source": "p1", "target": "a1" },
+    { "kind": "flow", "source": "a1", "target": "a2" },
+    { "kind": "flow", "source": "a2", "target": "join", "style": "custom_line", "waypoints": [[322, 117]] },
+    { "kind": "flow", "source": "p2", "target": "a3" },
+    { "kind": "flow", "source": "a3", "target": "join" },
+    { "kind": "flow", "source": "join", "target": "a4" },
+    { "kind": "flow", "source": "a4", "target": "out" }
+  ]
+}
