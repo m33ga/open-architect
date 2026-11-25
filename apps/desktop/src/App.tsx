@@ -696,6 +696,7 @@ export function App() {
                 browser={
                   info === null ? null : (
                     <Browser
+                      project={info.path}
                       structure={project.state.structure}
                       readOnly={readOnly}
                       activeDiagram={activeKey}

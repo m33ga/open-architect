@@ -55,7 +55,15 @@ const NEW_ELEMENTS: ReadonlyArray<[string, string]> = [
   ["Note", "Note"],
 ];
 
+/**
+ * The expanded nodes of each project's tree, by project path, so the tree
+ * looks the same after the Browser was hidden and shown again.
+ */
+const remembered = new Map<string, Set<string>>();
+
 interface Props {
+  /** The open project's path, under which the expanded nodes are kept. */
+  project: string;
   /** Increases whenever the model's structure changed. */
   structure: number;
   readOnly: boolean;
@@ -87,7 +95,12 @@ interface Drag {
 export function Browser(props: Props) {
   const { structure, readOnly, reveal, onSelect } = props;
   const [children, setChildren] = useState<Map<string, TreeItem[]>>(new Map());
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [expanded, setExpanded] = useState<Set<string>>(
+    () => new Set(remembered.get(props.project) ?? []),
+  );
+  useEffect(() => {
+    remembered.set(props.project, expanded);
+  }, [props.project, expanded]);
   const [selected, setSelected] = useState<string[]>([]);
   const [focus, setFocus] = useState<string | null>(null);
   const [anchor, setAnchor] = useState<string | null>(null);
@@ -129,6 +142,16 @@ export function Browser(props: Props) {
       load(parent);
     }
   }, [structure, load]);
+
+  // Expanded levels whose children are not loaded yet (after the Browser
+  // was shown again) load now.
+  useEffect(() => {
+    for (const guid of expanded) {
+      if (!children.has(guid) && !loading.current.has(guid)) {
+        load(guid);
+      }
+    }
+  }, [expanded, children, load]);
 
   // The first root opens by itself, as the baseline shows the model.
   const roots = children.get(ROOT);
