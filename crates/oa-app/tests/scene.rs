@@ -1,0 +1,289 @@
+//! The projection of stored diagrams into renderer scenes (D-05, D-07):
+//! positions, sizes, z-order, compartments, connector ends and labels,
+//! hidden links and namespace labels.
+
+#![allow(
+    clippy::unwrap_used,
+    reason = "fixture helpers fail the test on any error"
+)]
+
+use oa_app::{
+    AttributeSpec, Command as Cmd, ElementSpec, EndSpec, OperationSpec, ParameterSpec, Placement,
+    Ref, Session,
+};
+use oa_model::{ConnectorType, DiagramType, ElementType};
+use oa_notation::{CompartmentKind, ConnectorKind, ElementKind, Visibility};
+use proptest::prelude::*;
+
+fn placement(element: &str, x: i64, y: i64, size: Option<(i64, i64)>) -> Placement {
+    Placement {
+        element: Ref::parse(element),
+        x: Some(x),
+        y: Some(y),
+        width: size.map(|s| s.0),
+        height: size.map(|s| s.1),
+    }
+}
+
+#[expect(clippy::too_many_lines, reason = "one fixture batch")]
+fn session() -> Session {
+    let mut s = Session::in_memory().unwrap();
+    let mut order = ElementSpec::new(ElementType::Class, "Order");
+    order.is_abstract = true;
+    order.attributes = vec![
+        AttributeSpec {
+            name: "total".into(),
+            type_name: "double".into(),
+            default: "0".into(),
+            ..Default::default()
+        },
+        AttributeSpec {
+            name: "secret".into(),
+            type_name: "int".into(),
+            scope: Some("Private".into()),
+            is_static: true,
+            ..Default::default()
+        },
+    ];
+    order.operations = vec![OperationSpec {
+        name: "add".into(),
+        return_type: Some("void".into()),
+        parameters: vec![ParameterSpec {
+            name: "line".into(),
+            type_name: "Line".into(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    }];
+    let mut colour = ElementSpec::new(ElementType::Enumeration, "Colour");
+    colour.attributes = ["Red", "Green"]
+        .iter()
+        .map(|n| AttributeSpec {
+            name: (*n).into(),
+            is_literal: true,
+            ..Default::default()
+        })
+        .collect();
+    let element = |owner: &str, spec: ElementSpec, local: &str| Cmd::CreateElement {
+        owner: Ref::parse(owner),
+        spec,
+        local: Some(local.into()),
+    };
+    s.execute_batch(
+        "Build",
+        &[
+            Cmd::CreatePackage {
+                parent: Ref::parse("Model"),
+                name: "Sales".into(),
+                notes: String::new(),
+                local: Some("sales".into()),
+            },
+            Cmd::CreatePackage {
+                parent: Ref::parse("Model"),
+                name: "Common".into(),
+                notes: String::new(),
+                local: Some("common".into()),
+            },
+            element("$sales", order, "order"),
+            element(
+                "$sales",
+                ElementSpec::new(ElementType::Class, "Customer"),
+                "customer",
+            ),
+            element("$common", colour, "colour"),
+            element(
+                "$sales",
+                ElementSpec::new(ElementType::Action, "Ship"),
+                "ship",
+            ),
+            Cmd::CreateConnector {
+                connector_type: ConnectorType::Association,
+                source: Ref::parse("$customer"),
+                target: Ref::parse("$order"),
+                name: "places".into(),
+                stereotypes: Vec::new(),
+                direction: None,
+                source_end: EndSpec {
+                    role: Some("buyer".into()),
+                    multiplicity: Some("1".into()),
+                    ..Default::default()
+                },
+                target_end: EndSpec {
+                    role: Some("orders".into()),
+                    multiplicity: Some("0..*".into()),
+                    access: Some("Private".into()),
+                    ordered: Some(true),
+                    ..Default::default()
+                },
+                guard: String::new(),
+                notes: String::new(),
+                local: None,
+            },
+            Cmd::CreateDiagram {
+                owner: Ref::parse("$sales"),
+                diagram_type: DiagramType::Logical,
+                name: "Overview".into(),
+                notes: String::new(),
+                local: Some("d".into()),
+            },
+            Cmd::AddToDiagram {
+                diagram: Ref::parse("$d"),
+                elements: vec![
+                    placement("$order", 300, 40, Some((160, 90))),
+                    placement("$customer", 20, 40, None),
+                    placement("$colour", 20, 200, Some((100, 80))),
+                    placement("$ship", 300, 200, Some((100, 50))),
+                ],
+            },
+        ],
+    )
+    .unwrap();
+    s
+}
+
+/// Positions, sizes and z-order come from the stored placement; elements
+/// placed without a size take the Table VIS-T4 default (FR-VIS-148).
+#[test]
+fn elements_keep_their_stored_geometry() {
+    let s = session();
+    let p = s
+        .query()
+        .diagram_scene(&Ref::parse("Model/Sales/Overview"))
+        .unwrap();
+    let scene = &p.scene;
+    assert_eq!(scene.name, "Overview");
+    assert_eq!(scene.kind.as_deref(), Some("class"));
+    let order = scene
+        .elements
+        .iter()
+        .find(|e| e.content.name == "Order")
+        .unwrap();
+    assert_eq!((order.x, order.y), (300.0, 40.0));
+    assert_eq!((order.width, order.height), (Some(160.0), Some(90.0)));
+    let customer = scene
+        .elements
+        .iter()
+        .find(|e| e.content.name == "Customer")
+        .unwrap();
+    assert_eq!((customer.width, customer.height), (Some(90.0), Some(70.0)));
+    // New placements go behind: a later placement has a lower z.
+    assert!(customer.z < order.z);
+}
+
+/// FR-VIS-124 to FR-VIS-129: compartments with formatted features,
+/// literals for enumerations, the abstract flag and the placeholder for
+/// types without a shape, and `(from Package)` for foreign elements.
+#[test]
+fn compartments_and_content() {
+    let s = session();
+    let p = s.query().diagram_scene(&Ref::parse("$x")).err();
+    assert!(p.is_some(), "an unknown reference fails");
+    let p = s
+        .query()
+        .diagram_scene(&Ref::parse("Model/Sales/Overview"))
+        .unwrap();
+    let by_name = |n: &str| {
+        p.scene
+            .elements
+            .iter()
+            .find(|e| e.content.name == n)
+            .unwrap()
+    };
+    let order = &by_name("Order").content;
+    assert!(order.is_abstract);
+    let attributes = &order.compartments[0];
+    assert_eq!(attributes.kind, CompartmentKind::Attributes);
+    let texts: Vec<&str> = attributes.items.iter().map(|f| f.text.as_str()).collect();
+    assert_eq!(texts, ["total: double = 0", "secret: int"]);
+    assert_eq!(attributes.items[1].visibility, Some(Visibility::Private));
+    assert!(attributes.items[1].is_static);
+    assert_eq!(order.compartments[1].items[0].text, "add(Line): void");
+
+    let colour = &by_name("Colour").content;
+    assert_eq!(colour.kind, ElementKind::Enumeration);
+    assert_eq!(colour.namespace.as_deref(), Some("Common"));
+    let literals = colour
+        .compartments
+        .iter()
+        .find(|c| c.kind == CompartmentKind::Literals)
+        .unwrap();
+    assert_eq!(literals.items.len(), 2);
+    assert_eq!(by_name("Order").content.namespace, None);
+
+    let ship = &by_name("Ship").content;
+    assert_eq!(ship.kind, ElementKind::Placeholder);
+    assert_eq!(ship.keyword.as_deref(), Some("Action"));
+    assert_eq!(p.approximations.len(), 1, "{:?}", p.approximations);
+}
+
+/// FR-VIS-255, FR-VIS-264: connector ends carry roles with their
+/// visibility, multiplicities and the ordered constraint.
+#[test]
+fn connector_ends_and_labels() {
+    let s = session();
+    let p = s
+        .query()
+        .diagram_scene(&Ref::parse("Model/Sales/Overview"))
+        .unwrap();
+    assert_eq!(p.scene.connectors.len(), 1);
+    let c = &p.scene.connectors[0];
+    assert_eq!(c.kind, ConnectorKind::Association);
+    assert_eq!(c.name, "places");
+    assert_eq!(c.source_end.role, "+buyer");
+    assert_eq!(c.source_end.multiplicity, "1");
+    assert_eq!(c.target_end.role, "-orders");
+    assert_eq!(c.target_end.constraint, "ordered");
+    let ids: Vec<&str> = p.scene.elements.iter().map(|e| e.id.as_str()).collect();
+    assert!(ids.contains(&c.source.as_str()) && ids.contains(&c.target.as_str()));
+}
+
+/// Every diagram, including element child diagrams, is listed.
+#[test]
+fn diagrams_are_listed_with_paths() {
+    let s = session();
+    let list = s.query().diagrams().unwrap();
+    let paths: Vec<&str> = list.iter().map(|d| d.path.as_str()).collect();
+    assert_eq!(paths, ["Model/Sales/Overview"]);
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 16, ..ProptestConfig::default() })]
+
+    /// Any stored placement projects to the same pixel rectangle.
+    #[test]
+    fn placements_project_one_to_one(
+        x in 0i64..2000,
+        y in 0i64..2000,
+        w in 1i64..400,
+        h in 1i64..400,
+    ) {
+        let mut s = Session::in_memory().unwrap();
+        s.execute_batch(
+            "Build",
+            &[
+                Cmd::CreateElement {
+                    owner: Ref::parse("Model"),
+                    spec: ElementSpec::new(ElementType::Class, "A"),
+                    local: Some("a".into()),
+                },
+                Cmd::CreateDiagram {
+                    owner: Ref::parse("Model"),
+                    diagram_type: DiagramType::Logical,
+                    name: "D".into(),
+                    notes: String::new(),
+                    local: Some("d".into()),
+                },
+                Cmd::AddToDiagram {
+                    diagram: Ref::parse("$d"),
+                    elements: vec![placement("$a", x, y, Some((w, h)))],
+                },
+            ],
+        )
+        .unwrap();
+        let p = s.query().diagram_scene(&Ref::parse("Model/D")).unwrap();
+        let e = &p.scene.elements[0];
+        #[expect(clippy::cast_precision_loss, reason = "small test values")]
+        let expected = (x as f64, y as f64, Some(w as f64), Some(h as f64));
+        prop_assert_eq!((e.x, e.y, e.width, e.height), expected);
+    }
+}

@@ -150,7 +150,7 @@ impl Session {
 
     /// Typed queries over the model.
     pub fn query(&self) -> Queries<'_> {
-        Queries::new(&*self.repo)
+        Queries::new(&*self.repo, &self.notation)
     }
 
     /// Runs one command as one undo step.

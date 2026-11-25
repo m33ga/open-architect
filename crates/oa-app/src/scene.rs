@@ -1,0 +1,770 @@
+//! Projection of a stored diagram into the renderer's scene (D-05, D-07).
+//!
+//! The renderer works on plain data ([`DiagramScene`]); this module reads a
+//! diagram, its placed elements and shown connectors from the repository
+//! and maps them, with the metamodel of the notation registry, into that
+//! data: element content with formatted feature compartments, per object
+//! appearance overrides, z-order, connector ends, labels, stored bend
+//! points, attach points and moved labels, and the diagram options.
+//!
+//! Stored diagram geometry is already y-down in `oa-model` (its codecs
+//! negate EA's y values), so positions map one to one onto scene pixels.
+
+use std::collections::HashMap;
+
+use serde::Serialize;
+
+use oa_geom::Point;
+use oa_layout::{LabelSlot, LineStyle};
+use oa_model::codec::{self, Colorref, LabelSlot as StoredSlot, LinkGeometry};
+use oa_model::{
+    Aggregation, Connector, ConnectorEnd as StoredEnd, ConstraintOwner, Diagram, DiagramLink,
+    DiagramObject, Element, ElementId, Navigability as StoredNavigability, PackageId,
+    StereotypeOwner, TagOwner,
+};
+use oa_notation::{
+    Appearance, Color, Compartment, CompartmentKind, ConnectorKind, Direction, ElementContent,
+    ElementKind, Feature, Navigability, NotationRegistry,
+};
+use oa_render::{
+    ConnectorAppearance, ConnectorEnd, DiagramOptions, DiagramScene, SceneConnector, SceneElement,
+};
+use oa_repo::ModelRead;
+
+use crate::error::AppResult;
+use crate::format::{
+    self, AttributeDetail, FeatureOptions, ParameterDetail, attribute_line, literal_line,
+    operation_line, plain_notes,
+};
+
+/// A diagram projected into a renderable scene.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct DiagramProjection {
+    /// The scene the renderer draws.
+    pub scene: DiagramScene,
+    /// What the projection could not show faithfully yet, one sentence
+    /// each (element types without a native shape, connectors without
+    /// notation, ends that are not on the diagram).
+    pub approximations: Vec<String>,
+}
+
+/// The diagram level options that decide the scene content.
+#[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each flag is an independent diagram option of the baseline"
+)]
+struct Options {
+    features: FeatureOptions,
+    show_tags: bool,
+    show_constraints: bool,
+    show_notes: bool,
+    use_alias: bool,
+    show_foreign: bool,
+    package_contents: bool,
+}
+
+impl Options {
+    fn of(d: &Diagram) -> Self {
+        let pdata = &d.options;
+        let style = &d.style_ex;
+        let flag = |list: &codec::KvList, key: &str| list.get_bool(key);
+        let features = FeatureOptions {
+            // HideQuals: "Show Qualifiers and Visibility Indicators" off.
+            qualifiers: !flag(style, "HideQuals").unwrap_or(false),
+            attribute_detail: if style.get_int("VisibleAttributeDetail") == Some(1) {
+                AttributeDetail::NameOnly
+            } else {
+                AttributeDetail::NameAndType
+            },
+            parameter_detail: pdata
+                .get_int("OpParams")
+                .map_or(ParameterDetail::TypeOnly, ParameterDetail::from_code),
+            return_type: flag(style, "ShowOpRetType").unwrap_or(true),
+            stereotypes: !flag(pdata, "HideStereo").unwrap_or(false),
+            guillemets: true,
+            property_string: !flag(pdata, "HideProps").unwrap_or(false),
+            suppress_brackets: flag(style, "SuppressBrackets").unwrap_or(false),
+            scopes: [
+                d.show_public,
+                d.show_protected,
+                d.show_private,
+                flag(style, "AttPkg").unwrap_or(true),
+            ],
+        };
+        Self {
+            features,
+            show_tags: flag(pdata, "ShowTags").unwrap_or(false),
+            show_constraints: flag(pdata, "ShowCons").unwrap_or(false),
+            show_notes: flag(style, "ShowNotes").unwrap_or(false),
+            use_alias: flag(pdata, "UseAlias").unwrap_or(false),
+            show_foreign: d.show_foreign,
+            package_contents: d.show_package_contents,
+        }
+    }
+
+    fn scene_options(d: &Diagram) -> DiagramOptions {
+        let mut o = DiagramOptions::default();
+        let pdata = &d.options;
+        o.shapes.show_attributes = !pdata.get_bool("HideAtts").unwrap_or(false);
+        o.shapes.show_operations = !pdata.get_bool("HideOps").unwrap_or(false);
+        o.shapes.show_stereotypes = !pdata.get_bool("HideEStereo").unwrap_or(false);
+        o.suppress_connector_labels = d.style_ex.get_bool("SuppConnectorLabels").unwrap_or(false);
+        o
+    }
+}
+
+#[expect(clippy::cast_precision_loss, reason = "diagram coordinates are small")]
+fn px(v: i64) -> f64 {
+    v as f64
+}
+
+fn color(c: Colorref) -> Option<Color> {
+    c.rgb().map(|(r, g, b)| Color::rgb(r, g, b))
+}
+
+/// The visibility symbol prefix of a role name (FR-VIS-264).
+fn role_text(end: &StoredEnd) -> String {
+    if end.role.is_empty() {
+        return String::new();
+    }
+    let symbol = format::visibility(&end.access).map_or("", oa_notation::Visibility::symbol);
+    format!("{symbol}{}", end.role)
+}
+
+fn navigability(end: &StoredEnd) -> Navigability {
+    match end.navigability() {
+        StoredNavigability::Navigable => Navigability::Navigable,
+        StoredNavigability::NonNavigable => Navigability::NonNavigable,
+        StoredNavigability::Unspecified => Navigability::Unspecified,
+    }
+}
+
+fn direction(d: &oa_model::Direction) -> Direction {
+    match d {
+        oa_model::Direction::SourceToDestination => Direction::SourceToTarget,
+        oa_model::Direction::DestinationToSource => Direction::TargetToSource,
+        oa_model::Direction::BiDirectional => Direction::BiDirectional,
+        oa_model::Direction::Unspecified | oa_model::Direction::Other(_) => Direction::Unspecified,
+    }
+}
+
+/// The routing style of a link: the `Mode`, refined by `TREE` for the tree
+/// and lateral styles EA stores as Mode 3 (research section 14.1).
+fn line_style(link: &DiagramLink) -> LineStyle {
+    match link.style.tree() {
+        Some("V") => return LineStyle::TreeVertical,
+        Some("H") => return LineStyle::TreeHorizontal,
+        Some("LV") => return LineStyle::LateralVertical,
+        Some("LH") => return LineStyle::LateralHorizontal,
+        _ => {}
+    }
+    match link.style.line_style() {
+        Some(codec::LineStyle::AutoRouting) => LineStyle::AutoRouting,
+        Some(codec::LineStyle::Custom) => LineStyle::CustomLine,
+        Some(codec::LineStyle::TreeVertical) => LineStyle::TreeVertical,
+        Some(codec::LineStyle::TreeHorizontal) => LineStyle::TreeHorizontal,
+        Some(codec::LineStyle::LateralVertical) => LineStyle::LateralVertical,
+        Some(codec::LineStyle::LateralHorizontal) => LineStyle::LateralHorizontal,
+        Some(codec::LineStyle::OrthogonalSquare) => LineStyle::OrthogonalSquare,
+        Some(codec::LineStyle::OrthogonalRounded) => LineStyle::OrthogonalRounded,
+        Some(codec::LineStyle::Direct | codec::LineStyle::Other(_)) | None => LineStyle::Direct,
+    }
+}
+
+const fn layout_slot(slot: StoredSlot) -> LabelSlot {
+    match slot {
+        StoredSlot::SourceBottom => LabelSlot::SourceBottom,
+        StoredSlot::SourceTop => LabelSlot::SourceTop,
+        StoredSlot::MiddleTop => LabelSlot::MiddleTop,
+        StoredSlot::MiddleBottom => LabelSlot::MiddleBottom,
+        StoredSlot::TargetTop => LabelSlot::TargetTop,
+        StoredSlot::TargetBottom => LabelSlot::TargetBottom,
+        StoredSlot::Irhs => LabelSlot::TargetExtra,
+        StoredSlot::Ilhs => LabelSlot::SourceExtra,
+    }
+}
+
+/// Sign of a stored label offset's y value. Label boxes are stored next to
+/// the end offsets of the same geometry string, whose y axis points up, so
+/// the offsets are read the same way [unverified: to calibrate against EA].
+const LABEL_OFFSET_Y: f64 = -1.0;
+
+/// Hidden labels and the offsets of moved labels (FR-VIS-259, FR-DGM-526).
+fn labels(geometry: &LinkGeometry, all_hidden: bool, c: &mut SceneConnector) {
+    for slot in StoredSlot::ALL {
+        let target = layout_slot(slot);
+        if all_hidden {
+            c.labels.insert(target, String::new());
+            continue;
+        }
+        let Some(label) = geometry.label(slot) else {
+            continue;
+        };
+        if label.hidden() {
+            c.labels.insert(target, String::new());
+        }
+        let (ox, oy) = label.offset();
+        if ox != 0 || oy != 0 {
+            c.label_offsets
+                .insert(target, Point::new(px(ox), LABEL_OFFSET_Y * px(oy)));
+        }
+    }
+}
+
+fn anchor((x, y): (i64, i64)) -> Option<Point> {
+    (x != 0 || y != 0).then(|| Point::new(px(x), px(y)))
+}
+
+/// Swaps the two ends of a scene connector, keeping what is drawn at each
+/// element: used when the stored aggregate end is the source.
+fn reversed(mut c: SceneConnector) -> SceneConnector {
+    std::mem::swap(&mut c.source, &mut c.target);
+    std::mem::swap(&mut c.source_end, &mut c.target_end);
+    std::mem::swap(&mut c.source_anchor, &mut c.target_anchor);
+    c.waypoints.reverse();
+    c.direction = match c.direction {
+        Direction::SourceToTarget => Direction::TargetToSource,
+        Direction::TargetToSource => Direction::SourceToTarget,
+        other => other,
+    };
+    let swap = |slot: LabelSlot| match slot {
+        LabelSlot::SourceTop => LabelSlot::TargetTop,
+        LabelSlot::SourceBottom => LabelSlot::TargetBottom,
+        LabelSlot::SourceExtra => LabelSlot::TargetExtra,
+        LabelSlot::TargetTop => LabelSlot::SourceTop,
+        LabelSlot::TargetBottom => LabelSlot::SourceBottom,
+        LabelSlot::TargetExtra => LabelSlot::SourceExtra,
+        middle => middle,
+    };
+    c.labels = c.labels.into_iter().map(|(k, v)| (swap(k), v)).collect();
+    c.label_offsets = c
+        .label_offsets
+        .into_iter()
+        .map(|(k, v)| (swap(k), v))
+        .collect();
+    c
+}
+
+/// Builds scenes for the diagrams of one model.
+pub(crate) struct Projector<'a> {
+    model: &'a dyn ModelRead,
+    registry: &'a NotationRegistry,
+}
+
+/// What projecting one element needs besides the element itself.
+struct ElementContext<'c> {
+    diagram: &'c Diagram,
+    options: &'c Options,
+    elements: &'c HashMap<ElementId, Element>,
+    /// Package names already read.
+    packages: HashMap<PackageId, String>,
+}
+
+struct Placed<'d> {
+    object: &'d DiagramObject,
+    id: String,
+}
+
+impl<'a> Projector<'a> {
+    pub(crate) fn new(model: &'a dyn ModelRead, registry: &'a NotationRegistry) -> Self {
+        Self { model, registry }
+    }
+
+    /// Projects one diagram.
+    pub(crate) fn project(&self, d: &Diagram) -> AppResult<DiagramProjection> {
+        let m = self.model;
+        let options = Options::of(d);
+        let mut approximations = Vec::new();
+        let mut scene = DiagramScene {
+            name: d.name.clone(),
+            kind: Some(self.frame_kind(d)),
+            // The diagram Theme of EA (StyleEx `Theme=`) is not mapped onto
+            // the calibrated profiles yet, so the renderer default applies.
+            profile: None,
+            options: Options::scene_options(d),
+            elements: Vec::new(),
+            connectors: Vec::new(),
+        };
+        let objects = m.diagram_objects(d.id)?;
+        let mut elements: HashMap<ElementId, Element> = HashMap::new();
+        for o in &objects {
+            if let std::collections::hash_map::Entry::Vacant(slot) = elements.entry(o.element) {
+                slot.insert(m.element(o.element)?);
+            }
+        }
+        let placed: Vec<Placed<'_>> = objects
+            .iter()
+            .map(|o| Placed {
+                object: o,
+                id: format!("object-{}", o.id.0),
+            })
+            .collect();
+        let mut ctx = ElementContext {
+            diagram: d,
+            options: &options,
+            elements: &elements,
+            packages: HashMap::new(),
+        };
+        for p in &placed {
+            let e = &elements[&p.object.element];
+            let el = self.element(&mut ctx, p, e)?;
+            if el.content.kind == ElementKind::Placeholder {
+                approximations.push(format!(
+                    "{} `{}` is drawn as a placeholder: the {} notation is not implemented yet",
+                    e.element_type, e.name, e.element_type
+                ));
+            }
+            scene.elements.push(el);
+        }
+        for link in m.diagram_links(d.id)? {
+            if link.hidden {
+                continue;
+            }
+            let c = m.connector(link.connector)?;
+            match self.connector(&link, &c, &placed)? {
+                Ok(sc) => scene.connectors.push(sc),
+                Err(why) => approximations.push(why),
+            }
+        }
+        Ok(DiagramProjection {
+            scene,
+            approximations,
+        })
+    }
+
+    fn frame_kind(&self, d: &Diagram) -> String {
+        if let Some(extended) = d.extended_type() {
+            // Extended diagrams: the requirement diagram has its own
+            // keyword (FR-VIS-298); others show their type name.
+            let ty = extended.rsplit("::").next().unwrap_or(extended);
+            if ty.eq_ignore_ascii_case("Requirements") {
+                return "req".to_owned();
+            }
+        }
+        self.registry
+            .metamodel()
+            .diagram_type(d.diagram_type.as_str())
+            .map_or_else(|| d.diagram_type.to_string(), |t| t.frame_kind.clone())
+    }
+
+    /// Stereotype names as diagrams show them: unqualified, without the
+    /// profile (`«entity»`, not `«Profile::entity»`).
+    fn stereotypes(&self, owner: StereotypeOwner, fallback: &str) -> AppResult<Vec<String>> {
+        let list: Vec<String> = self
+            .model
+            .stereotypes(owner)?
+            .iter()
+            .map(|s| s.name().to_owned())
+            .filter(|s| !s.is_empty())
+            .collect();
+        if list.is_empty() && !fallback.is_empty() {
+            let name = fallback.rsplit("::").next().unwrap_or(fallback);
+            return Ok(vec![name.to_owned()]);
+        }
+        Ok(list)
+    }
+
+    fn package_name(
+        &self,
+        id: PackageId,
+        cache: &mut HashMap<PackageId, String>,
+    ) -> AppResult<String> {
+        if let Some(name) = cache.get(&id) {
+            return Ok(name.clone());
+        }
+        let name = self.model.package(id)?.name;
+        cache.insert(id, name.clone());
+        Ok(name)
+    }
+
+    fn element(
+        &self,
+        ctx: &mut ElementContext<'_>,
+        placed: &Placed<'_>,
+        e: &Element,
+    ) -> AppResult<SceneElement> {
+        let meta = self.registry.metamodel();
+        let options = ctx.options;
+        let object = placed.object;
+        let kind = meta.element_kind(e.element_type.as_str());
+        let name = if options.use_alias && !e.alias.is_empty() {
+            e.alias.clone()
+        } else {
+            e.name.clone()
+        };
+        let mut content = ElementContent::new(kind, name);
+        if kind == ElementKind::Placeholder {
+            content.keyword = Some(e.element_type.to_string());
+        }
+        content.stereotypes = self.stereotypes(StereotypeOwner::Element(e.id), &e.stereotype)?;
+        content.is_abstract = e.is_abstract;
+        if kind == ElementKind::Object
+            && let Some(classifier) = e.classifier
+        {
+            content.classifier = Some(match ctx.elements.get(&classifier) {
+                Some(c) => c.name.clone(),
+                None => self.model.element(classifier)?.name,
+            });
+        }
+        // `(from Package)` for elements owned outside the diagram's package
+        // when the diagram highlights foreign elements (`ShowForeign`). The
+        // element twin of a package is owned by the parent package.
+        if options.show_foreign && e.package != ctx.diagram.package {
+            content.namespace = Some(self.package_name(e.package, &mut ctx.packages)?);
+        }
+        if matches!(
+            kind,
+            ElementKind::Note | ElementKind::Constraint | ElementKind::Text
+        ) {
+            content.notes = plain_notes(&e.notes);
+            if kind == ElementKind::Text && content.notes.is_empty() {
+                content.notes.clone_from(&e.name);
+            }
+        }
+        content.compartments = self.compartments(options, object, e, kind)?;
+        let rect = object.rect;
+        let mut el = SceneElement::new(placed.id.clone(), px(rect.left), px(rect.top), content);
+        if rect.width() > 0 {
+            el.width = Some(px(rect.width()));
+        }
+        if rect.height() > 0 {
+            el.height = Some(px(rect.height()));
+        }
+        // `Sequence` is 1-based with the lowest value in front; the scene
+        // draws lower z first.
+        el.z = i32::try_from(-object.z_order).unwrap_or(i32::MIN);
+        el.embedded = meta.needs_owner(e.element_type.as_str())
+            && e.parent
+                .is_some_and(|parent| ctx.elements.contains_key(&parent));
+        el.appearance = Self::appearance(object, e);
+        Ok(el)
+    }
+
+    /// Per object overrides (`ObjectStyle`) over the element's own colours
+    /// (`t_object.Backcolor` and siblings); `-1` means the default.
+    fn appearance(o: &DiagramObject, e: &Element) -> Appearance {
+        let s = o.style.appearance();
+        let pick = |object: Option<Colorref>, element: Colorref| {
+            object.and_then(color).or_else(|| color(element))
+        };
+        let width = s
+            .line_width
+            .filter(|w| *w > 0)
+            .or(Some(e.border_width).filter(|w| *w > 0));
+        Appearance {
+            fill: pick(s.fill, e.fill_color),
+            line: pick(s.line_color, e.border_color),
+            text: pick(s.font_color, e.font_color),
+            line_width: width.map(px),
+            font_family: s.font.filter(|f| !f.is_empty()),
+            // The unit of `fontsz` is not established (research section
+            // 13.2), so font sizes are not overridden yet.
+            font_size_pt: None,
+        }
+    }
+
+    fn compartments(
+        &self,
+        options: &Options,
+        o: &DiagramObject,
+        e: &Element,
+        kind: ElementKind,
+    ) -> AppResult<Vec<Compartment>> {
+        let m = self.model;
+        let f = &options.features;
+        let mut list = Vec::new();
+        let rectangle = !matches!(
+            kind,
+            ElementKind::Note
+                | ElementKind::Constraint
+                | ElementKind::Text
+                | ElementKind::Boundary
+                | ElementKind::Actor
+                | ElementKind::Package
+        );
+        if kind == ElementKind::Package {
+            if options.package_contents
+                && let Some(own) = e.twin_package()
+            {
+                list.push(self.package_contents(own)?);
+            }
+            return Ok(list);
+        }
+        if !rectangle {
+            return Ok(list);
+        }
+        let mut attributes = m.attributes(e.id)?;
+        attributes.sort_by_key(|a| a.position);
+        let (literals, attributes): (Vec<_>, Vec<_>) = attributes
+            .into_iter()
+            .partition(oa_model::Attribute::is_literal);
+        let literal_kind = kind == ElementKind::Enumeration;
+        let attribute_lines: Vec<Feature> = attributes
+            .iter()
+            .chain(if literal_kind {
+                [].iter()
+            } else {
+                literals.iter()
+            })
+            .filter(|a| f.shows_scope(&a.scope))
+            .map(|a| attribute_line(a, f))
+            .collect();
+        if !attribute_lines.is_empty() {
+            list.push(Compartment::new(
+                CompartmentKind::Attributes,
+                attribute_lines,
+            ));
+        }
+        let mut operations = m.operations(e.id)?;
+        operations.sort_by_key(|op| op.position);
+        let mut operation_lines = Vec::new();
+        for op in operations.iter().filter(|op| f.shows_scope(&op.scope)) {
+            let mut params = m.parameters(op.id)?;
+            params.sort_by_key(|p| p.position);
+            operation_lines.push(operation_line(op, &params, f));
+        }
+        if !operation_lines.is_empty() {
+            list.push(Compartment::new(
+                CompartmentKind::Operations,
+                operation_lines,
+            ));
+        }
+        if literal_kind && !literals.is_empty() {
+            list.push(Compartment::new(
+                CompartmentKind::Literals,
+                literals.iter().map(literal_line).collect(),
+            ));
+        }
+        let object_flag = |key: &str| o.style.0.get_bool(key);
+        if object_flag("Tag").unwrap_or(options.show_tags) {
+            let tags: Vec<Feature> = m
+                .tagged_values(&TagOwner::Element(e.id))?
+                .iter()
+                .map(|t| Feature::new(None, format!("{} = {}", t.name, t.text())))
+                .collect();
+            if !tags.is_empty() {
+                list.push(Compartment::new(CompartmentKind::Tags, tags));
+            }
+        }
+        if object_flag("Constraint").unwrap_or(options.show_constraints) {
+            let constraints: Vec<Feature> = m
+                .constraints(ConstraintOwner::Element(e.id))?
+                .iter()
+                .map(|c| Feature::new(None, c.name.clone()))
+                .collect();
+            if !constraints.is_empty() {
+                list.push(Compartment::new(CompartmentKind::Constraints, constraints));
+            }
+        }
+        if options.show_notes && !e.notes.is_empty() {
+            list.push(Compartment::new(
+                CompartmentKind::Notes,
+                vec![Feature::new(None, plain_notes(&e.notes))],
+            ));
+        }
+        Ok(list)
+    }
+
+    /// The Package contents compartment (FR-VIS-137): nested packages, then
+    /// elements, with their scope symbols.
+    fn package_contents(&self, package: PackageId) -> AppResult<Compartment> {
+        let m = self.model;
+        let mut items = Vec::new();
+        let mut children = m.child_packages(package)?;
+        children.sort_by_key(|p| (p.position.unwrap_or(0), p.name.clone()));
+        let child_twins: Vec<Option<ElementId>> = children.iter().map(|p| p.element).collect();
+        for p in &children {
+            items.push(Feature::new(None, p.name.clone()));
+        }
+        let mut elements = m.package_elements(package)?;
+        elements.retain(|e| e.parent.is_none() && !child_twins.contains(&Some(e.id)));
+        elements.retain(|e| e.twin_package().is_none());
+        elements.sort_by_key(|e| (e.position.unwrap_or(0), e.name.clone()));
+        for e in &elements {
+            items.push(Feature::new(format::visibility(&e.scope), e.name.clone()));
+        }
+        Ok(Compartment::new(CompartmentKind::Contents, items))
+    }
+
+    /// The placement of a connector end: the one whose `DUID` the link
+    /// names, else the first placement of the element (research section
+    /// 5.3: many stored `SOID`/`EOID` values match no placement).
+    fn end<'p>(
+        placed: &'p [Placed<'_>],
+        element: ElementId,
+        duid: Option<&str>,
+    ) -> Option<&'p str> {
+        let mut candidates = placed.iter().filter(|p| p.object.element == element);
+        let first = candidates.clone().next();
+        duid.and_then(|duid| candidates.find(|p| p.object.style.duid() == Some(duid)))
+            .or(first)
+            .map(|p| p.id.as_str())
+    }
+
+    fn connector_kind(&self, c: &Connector) -> Option<ConnectorKind> {
+        let aggregate = |end: &StoredEnd| match end.aggregation {
+            Aggregation::Composite => Some(ConnectorKind::Composition),
+            Aggregation::Shared => Some(ConnectorKind::Aggregation),
+            Aggregation::None | Aggregation::Other(_) => None,
+        };
+        let stereotype = c.stereotype.rsplit("::").next().unwrap_or_default();
+        let base = self
+            .registry
+            .metamodel()
+            .connector_type(c.connector_type.as_str())
+            .and_then(|t| t.kind_for(stereotype));
+        match base {
+            Some(ConnectorKind::Association | ConnectorKind::Aggregation) => aggregate(&c.target)
+                .or_else(|| aggregate(&c.source))
+                .or(base),
+            other => other,
+        }
+    }
+
+    /// A shown connector, or the reason it cannot be drawn.
+    fn connector(
+        &self,
+        link: &DiagramLink,
+        c: &Connector,
+        placed: &[Placed<'_>],
+    ) -> AppResult<Result<SceneConnector, String>> {
+        let Some(kind) = self.connector_kind(c) else {
+            return Ok(Err(format!(
+                "{} connector `{}` is not drawn: its notation is not implemented yet",
+                c.connector_type, c.guid
+            )));
+        };
+        let (Some(source), Some(target)) = (
+            Self::end(placed, c.source.element, link.style.source_duid()),
+            Self::end(placed, c.target.element, link.style.target_duid()),
+        ) else {
+            return Ok(Err(format!(
+                "{} connector `{}` is not drawn: an end is not on the diagram",
+                c.connector_type, c.guid
+            )));
+        };
+        let mut sc = SceneConnector::new(kind, source, target);
+        sc.id = format!("link-{}", link.id.0);
+        sc.style = line_style(link);
+        sc.waypoints = link
+            .path
+            .waypoints()
+            .unwrap_or_default()
+            .iter()
+            .map(|p| Point::new(px(p.x), px(p.y)))
+            .collect();
+        sc.source_anchor = anchor(link.geometry.start_offset());
+        sc.target_anchor = anchor(link.geometry.end_offset());
+        sc.direction = direction(&c.direction);
+        sc.name.clone_from(&c.name);
+        let stereotypes = self.stereotypes(StereotypeOwner::Connector(c.id), &c.stereotype)?;
+        // A stereotype that selects the notation is shown by its keyword.
+        let keyword = oa_notation::ConnectorTypeDef::of(kind).keyword;
+        sc.stereotypes = stereotypes
+            .into_iter()
+            .filter(|s| Some(s.to_ascii_lowercase().as_str()) != keyword)
+            .collect();
+        c.guard().clone_into(&mut sc.guard);
+        for (end, out) in [
+            (&c.source, &mut sc.source_end),
+            (&c.target, &mut sc.target_end),
+        ] {
+            let mut constraint = end.constraint.clone();
+            if end.is_ordered {
+                if !constraint.is_empty() {
+                    constraint.push_str(", ");
+                }
+                constraint.push_str("ordered");
+            }
+            *out = ConnectorEnd {
+                role: role_text(end),
+                multiplicity: end.multiplicity.clone(),
+                constraint,
+                navigability: navigability(end),
+            };
+        }
+        labels(&link.geometry, link.style.labels_hidden(), &mut sc);
+        sc.appearance = ConnectorAppearance {
+            color: link
+                .style
+                .color()
+                .and_then(color)
+                .or_else(|| color(c.line_color)),
+            width: link.style.width().filter(|w| *w > 0).map(px),
+        };
+        let aggregate_at_source = !matches!(c.source.aggregation, Aggregation::None)
+            && matches!(c.target.aggregation, Aggregation::None);
+        if matches!(
+            kind,
+            ConnectorKind::Aggregation | ConnectorKind::Composition
+        ) && aggregate_at_source
+        {
+            sc = reversed(sc);
+        }
+        Ok(Ok(sc))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use oa_geom::Point;
+    use oa_layout::LabelSlot;
+    use oa_model::codec::{LinkGeometry, LinkStyle};
+    use oa_notation::{ConnectorKind, Direction};
+    use oa_render::SceneConnector;
+    use proptest::prelude::*;
+
+    use super::{LABEL_OFFSET_Y, labels, reversed};
+
+    #[test]
+    fn stored_label_offsets_and_hidden_labels() {
+        let geometry = LinkGeometry::parse(
+            "SX=0;SY=0;EX=0;EY=0;EDGE=2;$LLB=CX=18:CY=13:OX=-4:OY=4:HDN=0;LLT=;LMT=CX=27:CY=13:OX=0:OY=0:HDN=1;LMB=;LRT=;LRB=;IRHS=;ILHS=;",
+        );
+        let mut c = SceneConnector::new(ConnectorKind::Association, "a", "b");
+        labels(&geometry, false, &mut c);
+        assert_eq!(
+            c.label_offsets.get(&LabelSlot::SourceBottom),
+            Some(&Point::new(-4.0, 4.0 * LABEL_OFFSET_Y))
+        );
+        assert_eq!(c.labels.get(&LabelSlot::MiddleTop), Some(&String::new()));
+        assert_eq!(c.labels.len(), 1);
+        let mut all = SceneConnector::new(ConnectorKind::Association, "a", "b");
+        labels(&geometry, true, &mut all);
+        assert_eq!(all.labels.len(), 8);
+        assert!(LinkStyle::parse("Mode=3;Hidden=1;").labels_hidden());
+    }
+
+    proptest! {
+        /// Reversing twice gives the connector back, and once swaps every
+        /// end property with its counterpart.
+        #[test]
+        fn reversing_is_an_involution(
+            role in "[a-z]{0,5}",
+            multiplicity in "[0-9*.]{0,4}",
+            x in -50.0f64..50.0,
+            y in -50.0f64..50.0,
+            to_target in any::<bool>(),
+        ) {
+            let mut c = SceneConnector::new(ConnectorKind::Aggregation, "a", "b");
+            c.source_end.role.clone_from(&role);
+            c.target_end.multiplicity.clone_from(&multiplicity);
+            c.source_anchor = Some(Point::new(x, y));
+            c.waypoints = vec![Point::new(x, 0.0), Point::new(0.0, y)];
+            c.direction = if to_target { Direction::SourceToTarget } else { Direction::Unspecified };
+            c.labels = BTreeMap::from([(LabelSlot::SourceTop, "r".to_owned())]);
+            c.label_offsets = BTreeMap::from([(LabelSlot::TargetBottom, Point::new(x, y))]);
+            let once = reversed(c.clone());
+            prop_assert_eq!(&once.source, "b");
+            prop_assert_eq!(&once.target_end.role, &role);
+            prop_assert_eq!(&once.source_end.multiplicity, &multiplicity);
+            prop_assert_eq!(once.target_anchor, Some(Point::new(x, y)));
+            prop_assert!(once.labels.contains_key(&LabelSlot::TargetTop));
+            prop_assert!(once.label_offsets.contains_key(&LabelSlot::SourceBottom));
+            prop_assert_eq!(reversed(once), c);
+        }
+    }
+}

@@ -12,10 +12,12 @@ use oa_model::{
     Aggregation, Connector, ConnectorEnd, ConnectorType, ConstraintOwner, Diagram, Element,
     ElementId, Guid, Navigability, Package, PackageId, StereotypeOwner, TagOwner,
 };
+use oa_notation::NotationRegistry;
 use oa_repo::{ModelRead, ProjectStats, Repository, SearchHit, SearchQuery};
 
 use crate::error::{AppError, AppResult};
 use crate::refs::{Item, Ref, Resolver};
+use crate::scene::{DiagramProjection, Projector};
 
 /// A short description of an item.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -407,11 +409,12 @@ pub enum Details {
 /// Queries over one model.
 pub struct Queries<'a> {
     repo: &'a dyn Repository,
+    notation: &'a NotationRegistry,
 }
 
 impl<'a> Queries<'a> {
-    pub(crate) fn new(repo: &'a dyn Repository) -> Self {
-        Self { repo }
+    pub(crate) fn new(repo: &'a dyn Repository, notation: &'a NotationRegistry) -> Self {
+        Self { repo, notation }
     }
 
     fn model(&self) -> &'a dyn ModelRead {
@@ -858,6 +861,54 @@ impl<'a> Queries<'a> {
             objects,
             links,
         })
+    }
+
+    /// A diagram projected into the renderer's scene: placed elements with
+    /// their formatted compartments and appearance, shown connectors with
+    /// labels, bend points and attach points, and the diagram options
+    /// (D-05, D-07).
+    ///
+    /// # Errors
+    ///
+    /// Fails when the reference is not a diagram or the model cannot be
+    /// read.
+    pub fn diagram_scene(&self, r: &Ref) -> AppResult<DiagramProjection> {
+        let d = self.resolver().diagram(r)?;
+        Projector::new(self.model(), self.notation).project(&d)
+    }
+
+    /// Every diagram of the model in package tree order, each with its
+    /// browser path.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the repository cannot be read.
+    pub fn diagrams(&self) -> AppResult<Vec<ItemSummary>> {
+        let m = self.model();
+        let mut out = Vec::new();
+        let mut stack: Vec<PackageId> = m.root_packages()?.iter().rev().map(|p| p.id).collect();
+        while let Some(id) = stack.pop() {
+            for d in m.package_diagrams(id)? {
+                out.push(self.diagram_summary(&d)?);
+            }
+            // Child diagrams of elements (an activity graph under an
+            // Activity, a scenario under a Use Case), at any nesting depth.
+            let mut elements: Vec<Element> = m
+                .package_elements(id)?
+                .into_iter()
+                .filter(|e| e.parent.is_none())
+                .rev()
+                .collect();
+            while let Some(e) = elements.pop() {
+                for d in m.element_diagrams(e.id)? {
+                    out.push(self.diagram_summary(&d)?);
+                }
+                elements.extend(m.child_elements(e.id)?.into_iter().rev());
+            }
+            let children = m.child_packages(id)?;
+            stack.extend(children.iter().rev().map(|p| p.id));
+        }
+        Ok(out)
     }
 
     /// Details of whatever a reference names: package, element, connector

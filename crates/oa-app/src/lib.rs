@@ -22,20 +22,15 @@
 //! Layering: depends on `oa-render`, `oa-layout`, `oa-notation`, `oa-repo`,
 //! `oa-model` and `oa-geom`. It must never depend on a front end.
 
-// Lower layers this crate builds on (docs/architecture.md section 3). The
-// imports keep the declared dependency edges in place until real code uses
-// them, so the layering check always sees the intended graph.
-use oa_geom as _;
-use oa_layout as _;
-use oa_render as _;
-
 mod command;
 mod error;
 mod events;
 mod exec;
+mod format;
 mod history;
 mod query;
 mod refs;
+mod scene;
 mod session;
 
 pub use command::{
@@ -54,6 +49,7 @@ pub use query::{
     ParameterDetails, ProjectInfo, Queries, RelatedElement, TagDetails, Traverse, TreeNode,
 };
 pub use refs::{Item, Owner, Ref, Resolver};
+pub use scene::DiagramProjection;
 pub use session::{Outcome, Session, SessionOptions};
 
 /// Product name shown to users.
