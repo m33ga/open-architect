@@ -435,3 +435,45 @@ fn fr_uml_356_connection_check_without_changes() {
     assert!(own.to_string().contains("itself"), "{own}");
     assert_eq!(s.undo_names().len(), steps);
 }
+
+/// FR-DGM-504, FR-DGM-508: line styles switch both ways, including from a
+/// tree style back to a direct line.
+#[test]
+fn fr_dgm_504_line_styles_switch_both_ways() {
+    use oa_model::codec::LineStyle as Stored;
+    let mut s = fixture();
+    let connector = Ref::Guid(
+        s.query()
+            .element(&Ref::parse("Model/P/A"))
+            .unwrap()
+            .connectors[0]
+            .guid
+            .clone(),
+    );
+    let style = |s: &Session| {
+        s.query()
+            .diagram_scene(&diagram())
+            .unwrap()
+            .scene
+            .connectors[0]
+            .style
+    };
+    let set = |s: &mut Session, line_style: Stored| {
+        s.execute(&Command::SetDiagramLink {
+            diagram: diagram(),
+            connector: connector.clone(),
+            hidden: None,
+            line_style: Some(line_style),
+            waypoints: None,
+        })
+        .unwrap();
+    };
+    set(&mut s, Stored::TreeVertical);
+    assert_eq!(style(&s), oa_layout::LineStyle::TreeVertical);
+    set(&mut s, Stored::Direct);
+    assert_eq!(style(&s), oa_layout::LineStyle::Direct);
+    set(&mut s, Stored::LateralHorizontal);
+    assert_eq!(style(&s), oa_layout::LineStyle::LateralHorizontal);
+    s.undo().unwrap();
+    assert_eq!(style(&s), oa_layout::LineStyle::Direct);
+}

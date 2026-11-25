@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use oa_model::codec::{DiagramRect, Edge, LinkGeometry, LinkPath, LinkStyle};
+use oa_model::codec::{DiagramRect, Edge, LineStyle, LinkGeometry, LinkPath, LinkStyle};
 use oa_model::{
     ConnectorId, Diagram, DiagramId, DiagramLink, DiagramLinkId, DiagramObject, ElementId,
 };
@@ -157,6 +157,27 @@ fn place(x: &mut Exec<'_>, diagram: &Diagram, placement: &Placement) -> AppResul
     object.z_order = objects.iter().map(|o| o.z_order).max().unwrap_or(0) + 1;
     x.w.insert_diagram_object(&object)?;
     Ok(element.id)
+}
+
+/// Sets the line style of a link. EA stores the tree and lateral styles as
+/// a custom line (`Mode=3`) with `TREE=V|H|LV|LH`, which the projection
+/// reads before `Mode`, so `TREE` is written for those styles and removed
+/// for every other one (docs/decisions/0003).
+fn set_line_style(link: &mut DiagramLink, style: LineStyle) {
+    let tree = match style {
+        LineStyle::TreeVertical => Some("V"),
+        LineStyle::TreeHorizontal => Some("H"),
+        LineStyle::LateralVertical => Some("LV"),
+        LineStyle::LateralHorizontal => Some("LH"),
+        _ => None,
+    };
+    if let Some(t) = tree {
+        link.style.set_line_style(LineStyle::Custom);
+        link.style.0.set("TREE", t);
+    } else {
+        link.style.set_line_style(style);
+        link.style.0.remove("TREE");
+    }
 }
 
 #[expect(
@@ -327,7 +348,7 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
                 link.hidden = *h;
             }
             if let Some(style) = line_style {
-                link.style.set_line_style(*style);
+                set_line_style(&mut link, *style);
             }
             if let Some(points) = waypoints {
                 link.path = LinkPath::from_waypoints(points);
