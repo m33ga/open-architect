@@ -11,6 +11,7 @@ use oa_layout::{CycleRemoval, Layering, LayoutDirection};
 use oa_model::codec::{Appearance, DiagramPoint, LineStyle};
 use oa_model::{Aggregation, ConnectorType, DiagramType, Direction, ElementType, Navigability};
 
+use crate::edit::{Arrangement, DiagramOptionsPatch, LinkAppearance, ZOrder};
 use crate::refs::Ref;
 
 /// One end of a connector, for commands that address connector ends.
@@ -850,6 +851,52 @@ pub enum Command {
         #[serde(default, rename = "as")]
         local: Option<String>,
     },
+    /// Changes the z-order of placed elements (FR-DGM-381, FR-DGM-382).
+    SetZOrder {
+        /// The diagram.
+        diagram: Ref,
+        /// The placed elements.
+        elements: Vec<Ref>,
+        /// The change.
+        order: ZOrder,
+    },
+    /// Aligns or sizes placed elements like a context element
+    /// (FR-DGM-363, FR-DGM-367, FR-DGM-368).
+    ArrangeObjects {
+        /// The diagram.
+        diagram: Ref,
+        /// The placed elements to change.
+        elements: Vec<Ref>,
+        /// The placed element the others follow.
+        context: Ref,
+        /// What to match.
+        arrangement: Arrangement,
+    },
+    /// Sets display options of a diagram (FR-DGM-084 to FR-DGM-122).
+    SetDiagramOptions {
+        /// The diagram.
+        diagram: Ref,
+        /// Changes.
+        #[serde(flatten)]
+        options: DiagramOptionsPatch,
+    },
+    /// Sets the line colour and width of a connector on one diagram
+    /// (FR-DGM-521).
+    SetLinkAppearance {
+        /// The diagram.
+        diagram: Ref,
+        /// The connector.
+        connector: Ref,
+        /// Overrides; absent fields remove the override.
+        appearance: LinkAppearance,
+    },
+    /// Sets a package's position among its sibling packages (FR-REPO-208).
+    ReorderPackage {
+        /// The package.
+        package: Ref,
+        /// New position.
+        position: i64,
+    },
 }
 
 impl Command {
@@ -913,6 +960,11 @@ impl Command {
                 "Copy diagram"
             }
             .to_owned(),
+            Self::SetZOrder { order, .. } => order.label().to_owned(),
+            Self::ArrangeObjects { arrangement, .. } => arrangement.label().to_owned(),
+            Self::SetDiagramOptions { .. } => "Set diagram options".to_owned(),
+            Self::SetLinkAppearance { .. } => "Set connector appearance".to_owned(),
+            Self::ReorderPackage { .. } => "Reorder package".to_owned(),
         }
     }
 }

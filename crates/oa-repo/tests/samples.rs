@@ -270,3 +270,39 @@ fn nfr_022_undoing_an_edit_of_a_sample_restores_it() {
         );
     }
 }
+
+/// The bulk reads a Browser level uses agree with the per-item reads they
+/// stand in for, on every package of every sample.
+#[test]
+fn browser_bulk_reads_agree_with_the_item_reads() {
+    fn check(repo: &SqliteRepository, id: oa_model::PackageId) {
+        let elements = repo.package_elements(id).unwrap();
+        let summaries: Vec<oa_repo::ElementSummary> =
+            elements.iter().cloned().map(Into::into).collect();
+        assert_eq!(repo.package_element_summaries(id).unwrap(), summaries);
+        let packages = repo.child_packages(id).unwrap();
+        assert_eq!(
+            repo.package_child_count(id).unwrap(),
+            packages.len() + repo.package_diagrams(id).unwrap().len() + elements.len()
+        );
+        let counts = repo.package_element_child_counts(id).unwrap();
+        for e in &elements {
+            let n = repo.child_elements(e.id).unwrap().len()
+                + repo.element_diagrams(e.id).unwrap().len()
+                + repo.attributes(e.id).unwrap().len()
+                + repo.operations(e.id).unwrap().len();
+            assert_eq!(counts.get(&e.id).copied().unwrap_or(0), n, "{}", e.name);
+        }
+        for child in packages {
+            check(repo, child.id);
+        }
+    }
+    for sample in common::sample_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let copy = copy_to(dir.path(), &sample);
+        let repo = SqliteRepository::open(&copy, OpenMode::ReadOnly).unwrap();
+        for root in repo.root_packages().unwrap() {
+            check(&repo, root.id);
+        }
+    }
+}

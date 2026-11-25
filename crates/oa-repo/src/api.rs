@@ -10,20 +10,52 @@
     reason = "the module documentation lists the errors every method shares"
 )]
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use oa_model::codec::Stereotype;
 use oa_model::{
     Attribute, AttributeId, Connector, ConnectorId, Constraint, ConstraintOwner, Diagram,
     DiagramId, DiagramLink, DiagramLinkId, DiagramObject, DiagramObjectId, Element, ElementId,
-    Guid, Operation, OperationId, Package, PackageId, Parameter, StereotypeOwner, TagOwner,
-    TaggedValue,
+    ElementType, Guid, Operation, OperationId, Package, PackageId, Parameter, StereotypeOwner,
+    TagOwner, TaggedValue,
 };
 
 use crate::changes::{ChangeSet, ModelChange};
 use crate::error::Result;
 use crate::integrity::IntegrityReport;
 use crate::search::{ProjectStats, SearchHit, SearchQuery};
+
+/// The few fields of an element a tree view shows, read without the rest
+/// of the row (see [`ModelRead::package_element_summaries`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ElementSummary {
+    /// Id.
+    pub id: ElementId,
+    /// GUID.
+    pub guid: Guid,
+    /// Name.
+    pub name: String,
+    /// Stored type.
+    pub element_type: ElementType,
+    /// First stereotype.
+    pub stereotype: String,
+    /// Scope.
+    pub scope: String,
+}
+
+impl From<Element> for ElementSummary {
+    fn from(e: Element) -> Self {
+        Self {
+            id: e.id,
+            guid: e.guid,
+            name: e.name,
+            element_type: e.element_type,
+            stereotype: e.stereotype,
+            scope: e.scope,
+        }
+    }
+}
 
 /// Typed read access to a model.
 ///
@@ -85,6 +117,45 @@ pub trait ModelRead {
     fn element_diagrams(&self, element: ElementId) -> Result<Vec<Diagram>>;
     /// The diagrams on which `element` is placed.
     fn diagrams_showing(&self, element: ElementId) -> Result<Vec<DiagramId>>;
+    /// The top level elements of a package like [`ModelRead::package_elements`],
+    /// with only the fields a tree view shows; much faster for packages
+    /// with many elements.
+    fn package_element_summaries(&self, package: PackageId) -> Result<Vec<ElementSummary>> {
+        Ok(self
+            .package_elements(package)?
+            .into_iter()
+            .map(ElementSummary::from)
+            .collect())
+    }
+
+    /// The number of direct children of a package in the Browser: its
+    /// packages, diagrams and top level elements.
+    fn package_child_count(&self, package: PackageId) -> Result<usize> {
+        Ok(self.child_packages(package)?.len()
+            + self.package_diagrams(package)?.len()
+            + self.package_elements(package)?.len())
+    }
+
+    /// For the top level elements of a package: how many nested elements,
+    /// child diagrams, attributes and operations each has, in one pass
+    /// (a Browser level of a large package). Elements without any are
+    /// absent.
+    fn package_element_child_counts(
+        &self,
+        package: PackageId,
+    ) -> Result<HashMap<ElementId, usize>> {
+        let mut out = HashMap::new();
+        for e in self.package_elements(package)? {
+            let n = self.child_elements(e.id)?.len()
+                + self.element_diagrams(e.id)?.len()
+                + self.attributes(e.id)?.len()
+                + self.operations(e.id)?.len();
+            if n > 0 {
+                out.insert(e.id, n);
+            }
+        }
+        Ok(out)
+    }
     /// The diagram object with the given id.
     fn diagram_object(&self, id: DiagramObjectId) -> Result<DiagramObject>;
     /// The objects of a diagram, front most last (descending z-order).

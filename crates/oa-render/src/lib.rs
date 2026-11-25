@@ -25,6 +25,8 @@
 
 mod build;
 mod display_list;
+mod hit;
+mod layout;
 mod raster;
 mod scene;
 mod svg;
@@ -34,6 +36,10 @@ pub use display_list::{
     DISPLAY_LIST_VERSION, DisplayList, GlyphDef, GlyphRun, Item, PlacedGlyph, base64_decode,
     base64_encode,
 };
+pub use hit::{
+    HandlePosition, Hit, HitOptions, LineEnd, element_handles, point_handle, segment_distance,
+};
+pub use layout::{ConnectorPath, ElementBox, LabelBox, SceneLayout};
 pub use raster::{IMAGE_MEMORY_LIMIT, RgbImage, rasterize, to_png};
 pub use scene::{
     ConnectorAppearance, ConnectorEnd, DiagramOptions, DiagramScene, RenderMode, SceneConnector,

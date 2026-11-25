@@ -4,6 +4,10 @@ export type DiagramRef = { "source": "sample",
 /**
  * The sample's identifier.
  */
+id: string, } | { "source": "project",
+/**
+ * The diagram GUID.
+ */
 id: string, };
 
 export type VisualProfile = "VP-A" | "VP-B" | "VP-C" | "VP-D";
@@ -222,3 +226,42 @@ color: string, };
 export type LineCap = "butt" | "round" | "square";
 
 export type LineJoin = "miter" | "round" | "bevel";
+
+export type RenderedDiagram = {
+/**
+ * The display list to paint.
+ */
+list: DisplayList,
+/**
+ * The diagram point drawn at display list position (0, 0).
+ */
+originX: number,
+/**
+ * See `origin_x`.
+ */
+originY: number,
+/**
+ * Model revision the rendering shows; 0 for sample diagrams.
+ */
+revision: number,
+/**
+ * `true` when the diagram belongs to a project open for editing.
+ */
+editable: boolean,
+/**
+ * Stored diagram type, for the Toolbox; `null` for samples.
+ */
+diagramType: string | null,
+/**
+ * GUID of the package or element that owns the diagram, where new
+ * elements are created (FR-DGM-248); `null` for samples.
+ */
+owner: string | null,
+/**
+ * Diagram name.
+ */
+name: string,
+/**
+ * What the drawing cannot show faithfully yet, one sentence each.
+ */
+approximations: Array<string>, };

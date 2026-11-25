@@ -214,7 +214,9 @@ export function MenuBar<C>({ commands, context, keysFor, onRun }: Props<C>) {
                         }}
                       >
                         <span className="menu__check">{checked ? <CheckIcon /> : null}</span>
-                        <span className="menu__title">{command.title}</span>
+                        <span className="menu__title">
+                          {command.menuTitle?.(context) ?? command.title}
+                        </span>
                         {keys ? <Keys chords={keys} /> : null}
                       </button>
                     </div>

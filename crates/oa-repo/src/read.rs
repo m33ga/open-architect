@@ -270,6 +270,79 @@ impl<T: HasConn> ModelRead for T {
         )
     }
 
+    fn package_element_summaries(
+        &self,
+        package: PackageId,
+    ) -> Result<Vec<crate::api::ElementSummary>> {
+        all(
+            self.conn(),
+            &format!(
+                "SELECT Object_ID, ea_guid, Name, Object_Type, Stereotype, Scope FROM t_object \
+                 WHERE Package_ID = ?1 AND IFNULL(ParentID, 0) = 0 \
+                 AND IFNULL(Object_Type, '') <> 'Package'{ELEMENT_ORDER}"
+            ),
+            [package.0],
+            |row| {
+                Ok(crate::api::ElementSummary {
+                    id: ElementId(int(row, "Object_ID")?),
+                    guid: guid(row, "ea_guid")?,
+                    name: text(row, "Name")?,
+                    element_type: oa_model::ElementType::parse(&text(row, "Object_Type")?),
+                    stereotype: text(row, "Stereotype")?,
+                    scope: text(row, "Scope")?,
+                })
+            },
+        )
+    }
+
+    fn package_child_count(&self, package: PackageId) -> Result<usize> {
+        let n: i64 = self.conn().query_row(
+            "SELECT (SELECT COUNT(*) FROM t_package WHERE Parent_ID = ?1) \
+             + (SELECT COUNT(*) FROM t_diagram WHERE Package_ID = ?1 AND IFNULL(ParentID, 0) = 0) \
+             + (SELECT COUNT(*) FROM t_object WHERE Package_ID = ?1 AND IFNULL(ParentID, 0) = 0 \
+                AND IFNULL(Object_Type, '') <> 'Package')",
+            [package.0],
+            |r| r.get(0),
+        )?;
+        Ok(usize::try_from(n).unwrap_or(0))
+    }
+
+    fn package_element_child_counts(
+        &self,
+        package: PackageId,
+    ) -> Result<std::collections::HashMap<ElementId, usize>> {
+        // One grouped query per kind of child instead of four queries per
+        // element; the elements are those `package_elements` lists.
+        const ELEMENTS: &str = "SELECT Object_ID FROM t_object WHERE Package_ID = ?1 \
+                                AND IFNULL(ParentID, 0) = 0";
+        let mut out = std::collections::HashMap::new();
+        for sql in [
+            format!(
+                "SELECT ParentID, COUNT(*) FROM t_object WHERE ParentID IN ({ELEMENTS}) \
+                 AND Object_ID <> ParentID GROUP BY ParentID"
+            ),
+            format!(
+                "SELECT ParentID, COUNT(*) FROM t_diagram WHERE ParentID IN ({ELEMENTS}) \
+                 GROUP BY ParentID"
+            ),
+            format!(
+                "SELECT Object_ID, COUNT(*) FROM t_attribute WHERE Object_ID IN ({ELEMENTS}) \
+                 GROUP BY Object_ID"
+            ),
+            format!(
+                "SELECT Object_ID, COUNT(*) FROM t_operation WHERE Object_ID IN ({ELEMENTS}) \
+                 GROUP BY Object_ID"
+            ),
+        ] {
+            for (id, n) in all(self.conn(), &sql, [package.0], |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?))
+            })? {
+                *out.entry(ElementId(id)).or_insert(0) += usize::try_from(n).unwrap_or(0);
+            }
+        }
+        Ok(out)
+    }
+
     fn package_elements(&self, package: PackageId) -> Result<Vec<Element>> {
         all(
             self.conn(),

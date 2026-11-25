@@ -39,7 +39,7 @@ fn write_fixtures(out: &std::path::Path) -> Result<(), String> {
     let service = DiagramService::new(FontSelection::Bundled);
     let mut scenes = Vec::new();
     for summary in DiagramService::list().map_err(|e| e.message)? {
-        let DiagramRef::Sample { id } = &summary.reference;
+        let (DiagramRef::Sample { id } | DiagramRef::Project { id }) = &summary.reference;
         let list = service
             .display_list(&summary.reference, &RenderOptions::default())
             .map_err(|e| e.message)?;

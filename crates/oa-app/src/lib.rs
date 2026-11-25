@@ -23,6 +23,7 @@
 //! `oa-model` and `oa-geom`. It must never depend on a front end.
 
 mod command;
+mod edit;
 mod error;
 mod events;
 mod exec;
@@ -32,17 +33,25 @@ mod query;
 mod refs;
 mod scene;
 mod session;
+mod view;
 
 pub use command::{
     AttributePatch, AttributeSpec, Command, ConnectorPatch, DiagramPatch, ElementPatch,
     ElementSpec, End, EndSpec, LayoutSpec, OperationPatch, OperationSpec, PackagePatch,
     ParameterPatch, ParameterSpec, Placement, TagSpec,
 };
+pub use edit::{
+    Arrangement, DiagramDisplayOptions, DiagramOptionsPatch, LinkAppearance, ParameterDisplay,
+    ZOrder,
+};
 pub use error::{AppError, AppResult};
 pub use events::{ChangeEvent, Origin, SubscriptionId};
 pub use exec::CreatedItem;
 pub use history::DEFAULT_HISTORY_LIMIT;
-pub use oa_repo::{IntegrityReport, OpenMode, SearchKind, SearchQuery};
+pub use oa_repo::Error as RepoError;
+pub use oa_repo::{
+    ChangeKind, IntegrityReport, ItemRef, ModelChange, OpenMode, SearchKind, SearchQuery,
+};
 pub use query::{
     AttributeDetails, ConnectorDetails, ConstraintDetails, Details, DiagramDetails, ElementDetails,
     EndDetails, ItemSummary, LinkDetails, LinkedConnector, ObjectDetails, OperationDetails,
@@ -51,6 +60,7 @@ pub use query::{
 pub use refs::{Item, Owner, Ref, Resolver};
 pub use scene::DiagramProjection;
 pub use session::{Outcome, Session, SessionOptions};
+pub use view::{BrowserMatch, BrowserNode, DiagramIndex, IndexedLink, IndexedObject, NodeKind};
 
 /// Product name shown to users.
 pub const PRODUCT_NAME: &str = "Open Architect";

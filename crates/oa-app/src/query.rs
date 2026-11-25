@@ -417,11 +417,11 @@ impl<'a> Queries<'a> {
         Self { repo, notation }
     }
 
-    fn model(&self) -> &'a dyn ModelRead {
+    pub(crate) fn model(&self) -> &'a dyn ModelRead {
         self.repo
     }
 
-    fn resolver(&self) -> Resolver<'a> {
+    pub(crate) fn resolver(&self) -> Resolver<'a> {
         Resolver::new(self.model(), None)
     }
 
@@ -842,7 +842,8 @@ impl<'a> Queries<'a> {
                     connector_type: c.connector_type.to_string(),
                     source: m.element(c.source.element)?.guid,
                     target: m.element(c.target.element)?.guid,
-                    line_style: l.style.line_style().map(oa_model::codec::LineStyle::code),
+                    line_style: crate::exec::stored_line_style(&l)
+                        .map(oa_model::codec::LineStyle::code),
                     waypoints: l.path.waypoints().unwrap_or_default(),
                     hidden: l.hidden,
                 })

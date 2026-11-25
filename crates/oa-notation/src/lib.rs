@@ -35,6 +35,7 @@ mod paint;
 mod profile;
 mod registry;
 mod shapes;
+mod toolbox;
 
 pub use color::{Color, ParseColorError};
 pub use connectors::{
@@ -56,3 +57,4 @@ pub use registry::{
     ElementTypeDef, INTERFACE_CIRCLE_SHAPE, INTERFACE_CIRCLE_SIZE, NotationRegistry,
 };
 pub use shapes::{Appearance, ElementStyle, NativeShape, ShapeContext};
+pub use toolbox::{EndAggregation, ToolKind, ToolboxItem, ToolboxPage, Toolboxes};

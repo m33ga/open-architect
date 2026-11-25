@@ -1,10 +1,11 @@
 // The editor area (FR-UI-1398 to FR-UI-1400): a tab per open diagram, the
 // diagram view of the active tab, and the start page when nothing is open.
 
-import { type KeyboardEvent, type MouseEvent, useCallback } from "react";
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useCallback, useEffect } from "react";
 import type { DiagramSummary } from "../bindings/diagram";
 import { DiagramCanvas } from "../canvas/DiagramCanvas";
 import { DiagramPreview } from "../canvas/DiagramPreview";
+import type { CanvasEditor } from "../canvas/editor";
 import { useLoadedDiagram } from "../canvas/useLoadedDiagram";
 import type { Viewport } from "../canvas/viewport";
 import type { DiagramControls } from "../shell/commands";
@@ -19,18 +20,32 @@ interface Props {
   workspace: WorkspaceState;
   samples: SampleList;
   paletteKeys: string[] | undefined;
+  /** Model revision of the open project. */
+  revision: number;
+  /** Location shown in tab tooltips, for example the project file name. */
+  projectName: string | null;
+  /** The editing services of the active tab, when it shows a project diagram. */
+  editor: CanvasEditor | null;
+  /** The start page's project section. */
+  projectStart: ReactNode;
   onActivate: (key: string) => void;
   onClose: (key: string) => void;
   onOpen: (diagram: DiagramSummary) => void;
   onViewChange: (key: string, view: Viewport) => void;
   onControls: (controls: DiagramControls | null) => void;
+  /** Reports the type and owner of the active project diagram once drawn. */
+  onShown: (
+    key: string,
+    shown: { diagramType: string | null; owner: string | null; editable: boolean },
+  ) => void;
 }
 
 function TabStrip({
   workspace,
+  projectName,
   onActivate,
   onClose,
-}: Pick<Props, "workspace" | "onActivate" | "onClose">) {
+}: Pick<Props, "workspace" | "projectName" | "onActivate" | "onClose">) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = workspace.tabs.findIndex((t) => t.key === workspace.active);
     const target = {
@@ -59,6 +74,7 @@ function TabStrip({
             onClose(tab.key);
           }
         };
+        const where = tab.diagram.source === "sample" ? "Samples" : (projectName ?? "Project");
         return (
           <div
             key={tab.key}
@@ -74,7 +90,7 @@ function TabStrip({
               aria-controls="editor-panel"
               tabIndex={active ? 0 : -1}
               className="tab__label"
-              title={`Samples / ${tab.title}`}
+              title={`${where} / ${tab.title}`}
               onClick={() => onActivate(tab.key)}
             >
               <DiagramIcon />
@@ -99,16 +115,38 @@ function TabStrip({
 
 function DiagramEditor({
   tab,
+  revision,
+  editor,
   onViewChange,
   onControls,
+  onShown,
+  onClose,
 }: {
   tab: EditorTab;
+  revision: number;
+  editor: CanvasEditor | null;
   onViewChange: (key: string, view: Viewport) => void;
   onControls: (controls: DiagramControls | null) => void;
+  onShown: Props["onShown"];
+  onClose: (key: string) => void;
 }) {
-  const { result, retry } = useLoadedDiagram(tab);
+  const project = tab.diagram.source === "project";
+  const { result, retry } = useLoadedDiagram(tab, project ? revision : 0);
   const key = tab.key;
   const onView = useCallback((view: Viewport) => onViewChange(key, view), [key, onViewChange]);
+  const view = result.state === "ready" ? result.diagram.view : null;
+  useEffect(() => {
+    if (view !== null) {
+      onShown(key, { diagramType: view.diagramType, owner: view.owner, editable: view.editable });
+    }
+  }, [key, view, onShown]);
+  // A diagram deleted from the model closes its tab.
+  const missing = result.state === "failed" && result.missing && project;
+  useEffect(() => {
+    if (missing) {
+      onClose(key);
+    }
+  }, [missing, key, onClose]);
   if (result.state === "failed") {
     return (
       <div className="editor-message" role="alert">
@@ -129,11 +167,12 @@ function DiagramEditor({
   }
   return (
     <DiagramCanvas
-      diagram={result.diagram.canvas}
+      diagram={result.diagram}
       label={`${tab.title}, ${kindLabel(tab.kind)}`}
       initialView={tab.view}
       onViewChange={onView}
       onControls={onControls}
+      editor={project ? editor : null}
     />
   );
 }
@@ -156,8 +195,9 @@ function SampleCard({ diagram, onOpen }: { diagram: DiagramSummary; onOpen: () =
 function StartPage({
   samples,
   paletteKeys,
+  projectStart,
   onOpen,
-}: Pick<Props, "samples" | "paletteKeys" | "onOpen">) {
+}: Pick<Props, "samples" | "paletteKeys" | "projectStart" | "onOpen">) {
   return (
     <div className="start">
       <div className="start__intro">
@@ -168,11 +208,12 @@ function StartPage({
           them.
         </p>
         <p className="start__hint">
-          Open a sample diagram, or press{" "}
+          Create or open a project, open a sample diagram, or press{" "}
           {paletteKeys ? <Keys chords={paletteKeys} /> : "the command palette key"} to search every
           command.
         </p>
       </div>
+      {projectStart}
       <section className="start__samples" aria-labelledby="start-samples">
         <h2 id="start-samples" className="start__heading">
           Sample diagrams
@@ -203,10 +244,20 @@ export function EditorArea(props: Props) {
   return (
     <main className="editor" data-region="editor" tabIndex={-1}>
       {active === null ? (
-        <StartPage samples={props.samples} paletteKeys={props.paletteKeys} onOpen={props.onOpen} />
+        <StartPage
+          samples={props.samples}
+          paletteKeys={props.paletteKeys}
+          projectStart={props.projectStart}
+          onOpen={props.onOpen}
+        />
       ) : (
         <>
-          <TabStrip workspace={workspace} onActivate={props.onActivate} onClose={props.onClose} />
+          <TabStrip
+            workspace={workspace}
+            projectName={props.projectName}
+            onActivate={props.onActivate}
+            onClose={props.onClose}
+          />
           <div
             id="editor-panel"
             className="editor__panel"
@@ -216,8 +267,12 @@ export function EditorArea(props: Props) {
             <DiagramEditor
               key={active.key}
               tab={active}
+              revision={props.revision}
+              editor={props.editor}
               onViewChange={props.onViewChange}
               onControls={props.onControls}
+              onShown={props.onShown}
+              onClose={props.onClose}
             />
           </div>
         </>

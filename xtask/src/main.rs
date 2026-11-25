@@ -7,10 +7,13 @@
 //! - `showcase` renders the fidelity showcase scenes to `target/showcase`.
 //! - `agreement` checks that the canvas painter and the raster back end
 //!   agree on the fidelity scenes.
+//! - `e2e` drives the built desktop application end to end; `check` runs
+//!   it after the agreement test.
 
 mod agreement;
 mod check;
 mod commit_msg;
+mod e2e;
 mod layering;
 mod setup;
 mod showcase;
@@ -62,6 +65,14 @@ enum Task {
     /// raster back end agree on every scene in `tests/fidelity/scenes/`, in
     /// a real Chromium engine (`OA_AGREEMENT_CHANNEL`, default `msedge`).
     Agreement,
+    /// Drive the built desktop application end to end: create a project,
+    /// edit a class diagram, undo, redo, reopen, and check the stored model
+    /// and the diagram's pixels.
+    E2e {
+        /// Use the existing debug build instead of building it first.
+        #[arg(long)]
+        no_build: bool,
+    },
 }
 
 fn main() -> ExitCode {
@@ -76,6 +87,7 @@ fn main() -> ExitCode {
             bundled_fonts,
         } => showcase::run(scale, bundled_fonts),
         Task::Agreement => agreement::run(),
+        Task::E2e { no_build } => e2e::run(!no_build),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
