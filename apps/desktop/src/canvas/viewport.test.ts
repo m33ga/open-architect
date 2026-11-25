@@ -9,6 +9,8 @@ import {
   MIN_ZOOM,
   panBy,
   stepZoom,
+  toDiagram,
+  toView,
   wheelZoomFactor,
   ZOOM_PRESETS,
   zoomAround,
@@ -76,6 +78,20 @@ describe("viewport", () => {
     expect(far.y).toBe(600 - 48);
     const inside = clampPan({ zoom: 1, x: 30, y: 40 }, content, size);
     expect(inside).toEqual({ zoom: 1, x: 30, y: 40 });
+  });
+
+  it("fits and clamps a drawing that does not start at the diagram origin", () => {
+    const content = { x: -6, y: 94, width: 400, height: 200 };
+    const view = fitView(content, { width: 848, height: 648 }, 24);
+    // The drawing's corner lands where an origin based drawing would.
+    expect(view.x + content.x * view.zoom).toBeCloseTo(24);
+    expect(view.y + content.y * view.zoom).toBeCloseTo(124);
+    const size = { width: 800, height: 600 };
+    const far = clampPan({ zoom: 1, x: -5000, y: 0 }, content, size);
+    expect(far.x + content.x).toBe(48 - 400);
+    const point = toDiagram({ zoom: 2, x: 10, y: 20 }, 110, 220);
+    expect(point).toEqual({ x: 50, y: 100 });
+    expect(toView({ zoom: 2, x: 10, y: 20 }, 50, 100)).toEqual({ x: 110, y: 220 });
   });
 
   it("snaps the diagram origin to whole device pixels so 100 percent stays crisp", () => {

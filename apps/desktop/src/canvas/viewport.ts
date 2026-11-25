@@ -18,6 +18,16 @@ export interface Size {
   height: number;
 }
 
+/**
+ * The area a diagram's drawing covers, in diagram pixels: its size and,
+ * for a drawing that does not start at the diagram origin, its top left
+ * corner (0, 0 when absent).
+ */
+export interface Content extends Size {
+  x?: number;
+  y?: number;
+}
+
 /** Zoom range (NFR-045: 10 to 400 percent). */
 export const MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 4;
@@ -74,7 +84,7 @@ export function wheelZoomFactor(deltaY: number, deltaMode: number): number {
 }
 
 /** Shows the whole diagram, centred (FR-DGM-163 "Fit to View"). */
-export function fitView(content: Size, view: Size, padding = FIT_PADDING): Viewport {
+export function fitView(content: Content, view: Size, padding = FIT_PADDING): Viewport {
   const availableWidth = Math.max(1, view.width - 2 * padding);
   const availableHeight = Math.max(1, view.height - 2 * padding);
   const zoom = clampZoom(
@@ -85,22 +95,35 @@ export function fitView(content: Size, view: Size, padding = FIT_PADDING): Viewp
   );
   return {
     zoom,
-    x: (view.width - content.width * zoom) / 2,
-    y: (view.height - content.height * zoom) / 2,
+    x: (view.width - content.width * zoom) / 2 - (content.x ?? 0) * zoom,
+    y: (view.height - content.height * zoom) / 2 - (content.y ?? 0) * zoom,
   };
 }
 
 /** Keeps at least a strip of the diagram in view on both axes. */
-export function clampPan(view: Viewport, content: Size, size: Size): Viewport {
+export function clampPan(view: Viewport, content: Content, size: Size): Viewport {
   const width = content.width * view.zoom;
   const height = content.height * view.zoom;
   const keepX = Math.min(KEEP_VISIBLE, width, size.width);
   const keepY = Math.min(KEEP_VISIBLE, height, size.height);
+  // The screen position of the drawing's top left corner is clamped.
+  const ox = (content.x ?? 0) * view.zoom;
+  const oy = (content.y ?? 0) * view.zoom;
   return {
     zoom: view.zoom,
-    x: Math.min(size.width - keepX, Math.max(keepX - width, view.x)),
-    y: Math.min(size.height - keepY, Math.max(keepY - height, view.y)),
+    x: Math.min(size.width - keepX, Math.max(keepX - width, view.x + ox)) - ox,
+    y: Math.min(size.height - keepY, Math.max(keepY - height, view.y + oy)) - oy,
   };
+}
+
+/** The diagram point under a view position (CSS pixels). */
+export function toDiagram(view: Viewport, x: number, y: number): { x: number; y: number } {
+  return { x: (x - view.x) / view.zoom, y: (y - view.y) / view.zoom };
+}
+
+/** The view position (CSS pixels) of a diagram point. */
+export function toView(view: Viewport, x: number, y: number): { x: number; y: number } {
+  return { x: view.x + x * view.zoom, y: view.y + y * view.zoom };
 }
 
 /** Pans by a CSS pixel offset. */
