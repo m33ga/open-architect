@@ -144,14 +144,11 @@ fn placeholder_subcommands_fail_with_a_clear_message() {
         stderr.trim(),
         "error: `open-architect mcp` is not implemented yet (planned for milestone M3)"
     );
-    // Exporting from a project file stays separate from scene export.
+    // Export without a project or scene says what it needs.
     let output = run(&["export"]);
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8(output.stderr).unwrap();
-    assert!(
-        stderr.contains("`open-architect export` is not implemented yet"),
-        "{stderr}"
-    );
+    assert!(stderr.contains("project file"), "{stderr}");
     assert!(stderr.contains("--scene"), "{stderr}");
 }
 

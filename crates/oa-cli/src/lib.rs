@@ -8,13 +8,15 @@
 //! Milestone M1 adds project inspection: `new`, `info`, `tree`, `show` and
 //! `check`, each with `--json` output built from `oa-app` queries.
 //!
-//! `open-architect export --scene <scene.json>` renders a serialized diagram
-//! scene to SVG or PNG without a repository (milestone M2). Exporting the
-//! diagrams of a project file needs the repository layer and stays not
-//! implemented until `oa-app` provides it. `mcp` is still a placeholder.
+//! `open-architect export` renders diagrams to SVG, PNG or a display list:
+//! one diagram of a project file (`--diagram`), every diagram of it
+//! (`--all --out-dir`), or a serialized scene without a repository
+//! (`--scene`). `diagrams` lists the diagrams of a project. `mcp` is still a
+//! placeholder.
 //!
-//! Layering: a front end adapter. Depends on `oa-mcp`, `oa-app` and
-//! `oa-render`; no other workspace crate may depend on it.
+//! Layering: a front end adapter. Depends on `oa-mcp`, `oa-app`,
+//! `oa-render`, `oa-notation` and `oa-text`; no other workspace crate may
+//! depend on it.
 
 mod export;
 
@@ -29,7 +31,8 @@ use serde::Serialize;
 use oa_app::{AppError, Details, OpenMode, Ref, Session, TreeNode};
 
 pub use export::{
-    DEFAULT_SCALE, ExportArgs, ExportFormat, FontChoice, SvgTextChoice, export_scene,
+    DEFAULT_SCALE, ExportArgs, ExportFormat, FontChoice, SvgTextChoice, export_project,
+    export_scene, file_stem, unique_name,
 };
 
 /// The `open-architect` command line.
@@ -108,10 +111,19 @@ pub enum Command {
         #[command(flatten)]
         output: Output,
     },
+    /// List the diagrams of a project with their paths and types.
+    Diagrams {
+        /// The project file.
+        file: PathBuf,
+        /// Output format.
+        #[command(flatten)]
+        output: Output,
+    },
     /// Run the MCP server over stdio for a project file.
     Mcp,
-    /// Export a diagram as SVG or PNG. With `--scene`, renders a serialized
-    /// diagram scene; exporting from a project file is not implemented yet.
+    /// Export diagrams as SVG, PNG or display list: one diagram of a project
+    /// (`PROJECT --diagram X -o FILE`), all of them (`PROJECT --all
+    /// --out-dir DIR`) or a scene file (`--scene FILE -o FILE`).
     Export(ExportArgs),
 }
 
@@ -124,6 +136,7 @@ impl Command {
             Self::Tree { .. } => "tree",
             Self::Show { .. } => "show",
             Self::Check { .. } => "check",
+            Self::Diagrams { .. } => "diagrams",
             Self::Mcp => "mcp",
             Self::Export(_) => "export",
         }
@@ -308,6 +321,44 @@ fn details_text(details: &Details) -> String {
     t
 }
 
+fn check(
+    file: &std::path::Path,
+    recover: bool,
+    as_json: bool,
+    out: &mut dyn Write,
+) -> Result<Status, Error> {
+    let remaining = if recover {
+        let mut session = Session::open(file, OpenMode::ReadWrite)?;
+        let recovered = session.recover_integrity()?.0;
+        // Some findings disappear with the fix of another one, so what
+        // remains is what a fresh check still finds.
+        let remaining = session.check_integrity()?;
+        if as_json {
+            json(
+                out,
+                &serde_json::json!({ "recovered": recovered, "remaining": remaining }),
+            )?;
+        } else {
+            out.write_all(recovered.to_log().as_bytes())?;
+            writeln!(out, "{} finding(s) remain", remaining.findings.len())?;
+        }
+        remaining
+    } else {
+        let report = Session::open(file, OpenMode::ReadOnly)?.check_integrity()?;
+        if as_json {
+            json(out, &report)?;
+        } else {
+            out.write_all(report.to_log().as_bytes())?;
+        }
+        report
+    };
+    Ok(if remaining.is_clean() {
+        Status::Success
+    } else {
+        Status::Findings
+    })
+}
+
 fn info(file: &std::path::Path, as_json: bool, out: &mut dyn Write) -> Result<(), Error> {
     let session = Session::open(file, OpenMode::ReadOnly)?;
     let info = session.query().project_info()?;
@@ -336,9 +387,9 @@ fn info(file: &std::path::Path, as_json: bool, out: &mut dyn Write) -> Result<()
 ///
 /// # Errors
 ///
-/// Returns [`Error::NotImplemented`] for `mcp` and for export without
-/// `--scene`, [`Error::App`] when the project cannot be opened or the item
-/// resolved, and [`Error::Export`] when a scene cannot be read or rendered.
+/// Returns [`Error::NotImplemented`] for `mcp`, [`Error::App`] when the
+/// project cannot be opened or the item resolved, and [`Error::Export`]
+/// when a diagram or scene cannot be read, rendered or written.
 pub fn run(cli: &Cli, out: &mut dyn Write) -> Result<Status, Error> {
     match &cli.command {
         Command::New { file, output } => {
@@ -383,36 +434,7 @@ pub fn run(cli: &Cli, out: &mut dyn Write) -> Result<Status, Error> {
             file,
             recover,
             output,
-        } => {
-            let remaining = if *recover {
-                let mut session = Session::open(file, OpenMode::ReadWrite)?;
-                let recovered = session.recover_integrity()?.0;
-                // Some findings disappear with the fix of another one, so
-                // what remains is what a fresh check still finds.
-                let remaining = session.check_integrity()?;
-                if output.json {
-                    json(
-                        out,
-                        &serde_json::json!({ "recovered": recovered, "remaining": remaining }),
-                    )?;
-                } else {
-                    out.write_all(recovered.to_log().as_bytes())?;
-                    writeln!(out, "{} finding(s) remain", remaining.findings.len())?;
-                }
-                remaining
-            } else {
-                let report = Session::open(file, OpenMode::ReadOnly)?.check_integrity()?;
-                if output.json {
-                    json(out, &report)?;
-                } else {
-                    out.write_all(report.to_log().as_bytes())?;
-                }
-                report
-            };
-            if !remaining.is_clean() {
-                return Ok(Status::Findings);
-            }
-        }
+        } => return check(file, *recover, output.json, out),
         Command::Mcp => {
             // The server identity is already defined; the transport is not.
             let _server = oa_mcp::Implementation::current();
@@ -421,15 +443,27 @@ pub fn run(cli: &Cli, out: &mut dyn Write) -> Result<Status, Error> {
                 detail: "planned for milestone M3",
             });
         }
+        Command::Diagrams { file, output } => {
+            let session = Session::open(file, OpenMode::ReadOnly)?;
+            let diagrams = session.query().diagrams()?;
+            if output.json {
+                json(out, &diagrams)?;
+            } else {
+                for d in &diagrams {
+                    writeln!(out, "{} [{}]  {}", d.path, d.item_type, d.guid)?;
+                }
+            }
+        }
         Command::Export(args) if args.scene.is_some() => {
             export_scene(args).map_err(Error::Export)?;
         }
+        Command::Export(args) if args.project.is_some() => {
+            export_project(args, out).map_err(Error::Export)?;
+        }
         Command::Export(_) => {
-            return Err(Error::NotImplemented {
-                command: "export",
-                detail: "exporting from a project file needs the repository layer; \
-                         use --scene to render a scene file",
-            });
+            return Err(Error::Export(
+                "name a project file (with --diagram or --all) or a --scene file".to_owned(),
+            ));
         }
     }
     Ok(Status::Success)
@@ -460,6 +494,38 @@ mod tests {
         assert_eq!(mcp.command, Command::Mcp);
         let export = Cli::try_parse_from(["open-architect", "export"]).unwrap();
         assert_eq!(export.command.name(), "export");
+        assert!(run(&export, &mut Vec::new()).is_err(), "nothing to export");
+        let all = Cli::try_parse_from([
+            "open-architect",
+            "export",
+            "m.qea",
+            "--all",
+            "--out-dir",
+            "out",
+        ])
+        .unwrap();
+        let Command::Export(args) = all.command else {
+            panic!("export expected");
+        };
+        assert!(args.all && args.project.is_some());
+        // --all needs an output directory and excludes --diagram and -o.
+        for bad in [
+            vec!["open-architect", "export", "m.qea", "--all"],
+            vec![
+                "open-architect",
+                "export",
+                "m.qea",
+                "--all",
+                "--out-dir",
+                "o",
+                "--diagram",
+                "d",
+            ],
+            vec!["open-architect", "export", "m.qea", "--scene", "s.json"],
+            vec!["open-architect", "export", "--diagram", "d", "-o", "x.svg"],
+        ] {
+            assert!(Cli::try_parse_from(&bad).is_err(), "{bad:?}");
+        }
         let scene = Cli::try_parse_from([
             "open-architect",
             "export",
@@ -496,17 +562,12 @@ mod tests {
     }
 
     #[test]
-    fn placeholders_report_not_implemented() {
-        for args in [
-            vec!["open-architect", "mcp"],
-            vec!["open-architect", "export"],
-        ] {
-            let cli = Cli::try_parse_from(args).unwrap();
-            let error = run(&cli, &mut Vec::new()).unwrap_err();
-            assert!(matches!(error, Error::NotImplemented { .. }));
-            let message = error.to_string();
-            assert!(message.contains("not implemented yet"), "{message}");
-            assert!(message.contains(cli.command.name()), "{message}");
-        }
+    fn mcp_reports_not_implemented() {
+        let cli = Cli::try_parse_from(["open-architect", "mcp"]).unwrap();
+        let error = run(&cli, &mut Vec::new()).unwrap_err();
+        assert!(matches!(error, Error::NotImplemented { .. }));
+        let message = error.to_string();
+        assert!(message.contains("not implemented yet"), "{message}");
+        assert!(message.contains(cli.command.name()), "{message}");
     }
 }
