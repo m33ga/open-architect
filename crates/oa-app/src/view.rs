@@ -145,9 +145,7 @@ impl Queries<'_> {
             Some(twin) => m.element(twin)?.stereotype,
             None => String::new(),
         };
-        let child_count = m.child_packages(p.id)?.len()
-            + m.package_diagrams(p.id)?.len()
-            + m.package_elements(p.id)?.len();
+        let child_count = m.package_child_count(p.id)?;
         Ok(BrowserNode {
             kind: NodeKind::Package,
             guid: p.guid.clone(),
@@ -271,8 +269,19 @@ impl Queries<'_> {
                 .iter()
                 .map(Self::browser_diagram_node),
         );
-        for e in m.package_elements(package)? {
-            out.push(self.browser_element_node(&e)?);
+        // Read and counted in bulk: a package may hold tens of thousands
+        // of elements (FR-UI-1377).
+        let counts = m.package_element_child_counts(package)?;
+        for e in m.package_element_summaries(package)? {
+            out.push(BrowserNode {
+                kind: NodeKind::Element,
+                child_count: counts.get(&e.id).copied().unwrap_or(0),
+                guid: e.guid,
+                name: e.name,
+                item_type: e.element_type.to_string(),
+                stereotype: e.stereotype,
+                scope: e.scope,
+            });
         }
         Ok(out)
     }
