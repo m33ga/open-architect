@@ -1,19 +1,64 @@
 // The shell's commands. Each one only reads and changes shell state through
 // the context it is given, so the set is unit tested without React.
 
+import type { Tool } from "../bindings/canvas";
 import type { DiagramSummary } from "../bindings/diagram";
+import type { ArrangeChange, EditOp, LineStyle, ZOrderChange } from "../bindings/edit";
+import type { History, ProjectInfo } from "../bindings/project";
+import type { Selection } from "../canvas/editing";
 import { formatZoom, ZOOM_PRESETS } from "../canvas/viewport";
 import type { KeymapId } from "../commands/keymaps";
 import type { Command } from "../commands/registry";
 import type { LayoutAction, LayoutState } from "./layout";
 import type { Preferences, Theme, ThemePreference } from "./preferences";
+import { fileName, type RecentProject } from "./recent";
 import { tabKey, type WorkspaceAction, type WorkspaceState } from "./workspace";
 
-/** Zoom controls of the diagram in the active tab. */
+/** Controls of the diagram view in the active tab. */
 export interface DiagramControls {
   zoomStep(direction: 1 | -1): void;
   zoomTo(zoom: number): void;
   fit(): void;
+  /** Creates an element of a Toolbox tool at a window position. */
+  dropTool(tool: Tool, clientX: number, clientY: number): void;
+  /** Places Browser elements at a window position (FR-DGM-271). */
+  dropElements(items: string[], clientX: number, clientY: number): void;
+  /** Starts renaming the selected element or connector in place. */
+  rename(): void;
+  /** Moves the selection, or resizes it when `resize` is set. */
+  nudge(dx: number, dy: number, resize: boolean): void;
+}
+
+/** The open project and what the shell does with projects. */
+export interface ProjectControls {
+  info: ProjectInfo | null;
+  history: History;
+  recent: readonly RecentProject[];
+  newProject(): void;
+  openProject(readOnly: boolean): void;
+  openRecent(path: string): void;
+  closeProject(): void;
+  undo(): void;
+  redo(): void;
+  /** Starts the "New Diagram" dialog under the selected package. */
+  newDiagram(): void;
+}
+
+/** The project diagram in the active tab and its selection. */
+export interface EditControls {
+  /** Diagram GUID. */
+  diagram: string;
+  editable: boolean;
+  selection: Selection;
+  setSelection(selection: Selection): void;
+  /** Runs an edit as one undo step. */
+  run(op: EditOp): void;
+  /** Asks before deleting items from the model, then deletes them. */
+  confirmDelete(items: string[]): void;
+  /** Shows an item in the Browser (FR-UI-1383). */
+  locate(item: string): void;
+  /** Selects every element and connector of the diagram. */
+  selectAll(): void;
 }
 
 /** What commands can read and change. */
@@ -26,6 +71,9 @@ export interface ShellContext {
   diagrams: readonly DiagramSummary[];
   /** The diagram in the active tab, once it is shown. */
   diagram: DiagramControls | null;
+  project: ProjectControls;
+  /** The active tab's project diagram, when it shows one. */
+  edit: EditControls | null;
   layoutDo(action: LayoutAction): void;
   workspaceDo(action: WorkspaceAction): void;
   setPreferences(preferences: Preferences): void;
@@ -38,10 +86,43 @@ export type ShellCommand = Command<ShellContext>;
 
 const NO_DIAGRAM = "Open a diagram first.";
 const NO_TAB = "No tab is open.";
+const NO_PROJECT = "Open or create a project first.";
+const READ_ONLY = "The project is open read only.";
 
 const needsDiagram = (c: ShellContext) => c.diagram !== null || NO_DIAGRAM;
 const needsTab = (c: ShellContext) => c.workspace.active !== null || NO_TAB;
 const needsTabs = (c: ShellContext) => c.workspace.tabs.length > 1 || "Only one tab is open.";
+const needsProject = (c: ShellContext) => c.project.info !== null || NO_PROJECT;
+const needsWritable = (c: ShellContext) =>
+  c.project.info === null ? NO_PROJECT : !c.project.info.readOnly || READ_ONLY;
+
+/** An editable project diagram with a selection matching `want`. */
+function needsSelection(want: "any" | "elements" | "many" | "one" | "connectors") {
+  return (c: ShellContext): true | string => {
+    const e = c.edit;
+    if (e === null) {
+      return "Open a project diagram first.";
+    }
+    if (!e.editable) {
+      return READ_ONLY;
+    }
+    const { elements, connectors } = e.selection;
+    switch (want) {
+      case "any":
+        return elements.length + connectors.length > 0 || "Select something on the diagram first.";
+      case "elements":
+        return elements.length > 0 || "Select one or more elements first.";
+      case "many":
+        return (
+          elements.length > 1 || "Select two or more elements; the last one clicked is followed."
+        );
+      case "one":
+        return elements.length + connectors.length === 1 || "Select one element or connector.";
+      case "connectors":
+        return connectors.length > 0 || "Select one or more connectors first.";
+    }
+  };
+}
 
 function themeCommand(theme: ThemePreference, title: string, group: number): ShellCommand {
   return {
@@ -67,9 +148,305 @@ function keymapCommand(keymap: KeymapId, title: string): ShellCommand {
   };
 }
 
+/** The project commands: File menu, undo and redo. */
+function projectCommands(): ShellCommand[] {
+  return [
+    {
+      id: "file.newProject",
+      title: "New Project...",
+      category: "File",
+      keywords: ["Create Project", "New Model"],
+      menu: { menu: "File", group: 0 },
+      run: (c) => c.project.newProject(),
+    },
+    {
+      id: "file.openProject",
+      title: "Open Project...",
+      category: "File",
+      keywords: ["Open Model", "Open File"],
+      menu: { menu: "File", group: 0 },
+      run: (c) => c.project.openProject(false),
+    },
+    {
+      id: "file.openProjectReadOnly",
+      title: "Open Project Read Only...",
+      category: "File",
+      keywords: ["Open Model", "View Only"],
+      menu: { menu: "File", group: 0 },
+      run: (c) => c.project.openProject(true),
+    },
+    {
+      id: "file.closeProject",
+      title: "Close Project",
+      category: "File",
+      menu: { menu: "File", group: 2 },
+      enabled: needsProject,
+      run: (c) => c.project.closeProject(),
+    },
+    {
+      id: "diagram.new",
+      title: "New Diagram...",
+      category: "Diagram",
+      keywords: ["Add Diagram", "Create Diagram"],
+      menu: { menu: "Diagram", group: 0 },
+      enabled: needsWritable,
+      run: (c) => c.project.newDiagram(),
+    },
+    {
+      id: "edit.undo",
+      title: "Undo",
+      category: "Edit",
+      menu: { menu: "Edit", group: 0 },
+      menuTitle: (c) => {
+        const step = c.project.history.undo[0];
+        return step === undefined ? "Undo" : `Undo ${step}`;
+      },
+      enabled: (c) => {
+        const ok = needsWritable(c);
+        return ok !== true ? ok : c.project.history.undo.length > 0 || "There is nothing to undo.";
+      },
+      run: (c) => c.project.undo(),
+    },
+    {
+      id: "edit.redo",
+      title: "Redo",
+      category: "Edit",
+      menu: { menu: "Edit", group: 0 },
+      menuTitle: (c) => {
+        const step = c.project.history.redo[0];
+        return step === undefined ? "Redo" : `Redo ${step}`;
+      },
+      enabled: (c) => {
+        const ok = needsWritable(c);
+        return ok !== true ? ok : c.project.history.redo.length > 0 || "There is nothing to redo.";
+      },
+      run: (c) => c.project.redo(),
+    },
+  ];
+}
+
+/** One command per recent project (FR-UI-011). */
+export function recentCommands(recent: readonly RecentProject[]): ShellCommand[] {
+  return recent.map((p) => ({
+    id: `file.openRecent.${p.path}`,
+    title: `Open Recent: ${fileName(p.path)}`,
+    category: "File",
+    keywords: [p.name, p.path],
+    menu: { menu: "File", group: 1 },
+    menuTitle: () => `${p.pinned ? "Pinned: " : ""}${fileName(p.path)}`,
+    run: (c) => c.project.openRecent(p.path),
+  }));
+}
+
+const Z_ORDER: ReadonlyArray<[ZOrderChange, string, string]> = [
+  ["bringForward", "diagram.bringForward", "Bring Forward"],
+  ["sendBackward", "diagram.sendBackward", "Send Backward"],
+  ["bringToTop", "diagram.bringToTop", "Bring to Top"],
+  ["sendToBottom", "diagram.sendToBottom", "Send to Bottom"],
+];
+
+const ARRANGE: ReadonlyArray<[ArrangeChange, string, string]> = [
+  ["alignLeft", "diagram.alignLeft", "Align Left"],
+  ["alignRight", "diagram.alignRight", "Align Right"],
+  ["alignTop", "diagram.alignTop", "Align Top"],
+  ["alignBottom", "diagram.alignBottom", "Align Bottom"],
+  ["alignCentersVertically", "diagram.alignCentersVertically", "Align Centers Vertically"],
+  ["alignCentersHorizontally", "diagram.alignCentersHorizontally", "Align Centers Horizontally"],
+  ["sameWidth", "diagram.sameWidth", "Same Width"],
+  ["sameHeight", "diagram.sameHeight", "Same Height"],
+  ["sameSize", "diagram.sameSize", "Same Height and Width"],
+];
+
+const LINE_STYLES: ReadonlyArray<[LineStyle, string]> = [
+  ["direct", "Direct"],
+  ["autoRouting", "Auto Routing"],
+  ["customLine", "Custom Line"],
+  ["treeVertical", "Tree Style Vertical"],
+  ["treeHorizontal", "Tree Style Horizontal"],
+  ["lateralVertical", "Lateral Vertical"],
+  ["lateralHorizontal", "Lateral Horizontal"],
+  ["orthogonalSquare", "Orthogonal Square"],
+  ["orthogonalRounded", "Orthogonal Rounded"],
+];
+
+/** The editing commands of a project diagram (SRS chapter 6). */
+function editCommands(): ShellCommand[] {
+  const any = needsSelection("any");
+  const elements = needsSelection("elements");
+  const many = needsSelection("many");
+  const connectors = needsSelection("connectors");
+  return [
+    {
+      id: "edit.rename",
+      title: "Rename",
+      category: "Edit",
+      keywords: ["Edit Name", "In-place Edit"],
+      menu: { menu: "Edit", group: 1 },
+      enabled: needsSelection("one"),
+      run: (c) => c.diagram?.rename(),
+    },
+    {
+      id: "edit.removeFromDiagram",
+      title: "Delete from Diagram",
+      category: "Edit",
+      keywords: ["Remove from Diagram", "Hide Connector"],
+      menu: { menu: "Edit", group: 1 },
+      enabled: any,
+      run: (c) => {
+        const e = c.edit;
+        if (e === null) {
+          return;
+        }
+        const { elements: els, connectors: lines } = e.selection;
+        if (els.length > 0) {
+          e.run({ op: "removeFromDiagram", diagram: e.diagram, elements: els });
+        }
+        if (lines.length > 0) {
+          e.run({ op: "hideConnectors", diagram: e.diagram, connectors: lines });
+        }
+        e.setSelection({ elements: [], connectors: [], context: null });
+      },
+    },
+    {
+      id: "edit.deleteFromModel",
+      title: "Delete from Model...",
+      category: "Edit",
+      keywords: ["Delete Element", "Delete Connector"],
+      menu: { menu: "Edit", group: 1 },
+      enabled: any,
+      run: (c) => {
+        const e = c.edit;
+        if (e !== null) {
+          e.confirmDelete([...e.selection.elements, ...e.selection.connectors]);
+        }
+      },
+    },
+    {
+      id: "edit.selectAll",
+      title: "Select All",
+      category: "Edit",
+      keywords: ["Select All Elements"],
+      menu: { menu: "Edit", group: 2 },
+      enabled: (c) => c.edit !== null || "Open a project diagram first.",
+      run: (c) => c.edit?.selectAll(),
+    },
+    {
+      id: "edit.locateInBrowser",
+      title: "Find in Browser",
+      category: "Edit",
+      keywords: ["Locate in Browser", "Find in Project Browser"],
+      menu: { menu: "Edit", group: 2 },
+      enabled: (c) => {
+        const e = c.edit;
+        if (e === null) {
+          return "Open a project diagram first.";
+        }
+        return (
+          e.selection.elements.length + e.selection.connectors.length <= 1 || "Select one element."
+        );
+      },
+      run: (c) => {
+        const e = c.edit;
+        if (e !== null) {
+          e.locate(e.selection.elements[0] ?? e.diagram);
+        }
+      },
+    },
+    ...Z_ORDER.map(
+      ([change, id, title]): ShellCommand => ({
+        id,
+        title,
+        category: "Diagram",
+        keywords: ["Z-Order"],
+        menu: { menu: "Diagram", group: 2 },
+        enabled: elements,
+        run: (c) => {
+          const e = c.edit;
+          if (e !== null) {
+            e.run({ op: "setZOrder", diagram: e.diagram, elements: e.selection.elements, change });
+          }
+        },
+      }),
+    ),
+    ...ARRANGE.map(
+      ([change, id, title]): ShellCommand => ({
+        id,
+        title,
+        category: "Diagram",
+        keywords: ["Alignment", "Arrange"],
+        menu: { menu: "Diagram", group: 3 },
+        enabled: many,
+        run: (c) => {
+          const e = c.edit;
+          const context = e?.selection.context ?? e?.selection.elements.at(-1);
+          if (e !== null && context !== undefined && context !== null) {
+            e.run({
+              op: "arrange",
+              diagram: e.diagram,
+              elements: e.selection.elements,
+              context,
+              change,
+            });
+          }
+        },
+      }),
+    ),
+    ...LINE_STYLES.map(
+      ([style, title]): ShellCommand => ({
+        id: `diagram.lineStyle.${style}`,
+        title: `Line Style: ${title}`,
+        category: "Diagram",
+        keywords: ["Connector Style", "Line Style"],
+        enabled: connectors,
+        run: (c) => {
+          const e = c.edit;
+          if (e !== null) {
+            e.run({
+              op: "setLineStyle",
+              diagram: e.diagram,
+              connectors: e.selection.connectors,
+              style,
+            });
+          }
+        },
+      }),
+    ),
+    {
+      id: "diagram.reverseConnector",
+      title: "Reverse Direction",
+      category: "Diagram",
+      keywords: ["Swap Source and Target"],
+      enabled: (c) => {
+        const ok = connectors(c);
+        if (ok !== true) {
+          return ok;
+        }
+        return c.edit?.selection.connectors.length === 1 || "Select one connector.";
+      },
+      run: (c) => {
+        const id = c.edit?.selection.connectors[0];
+        if (c.edit && id !== undefined) {
+          c.edit.run({ op: "reverseConnector", connector: id });
+        }
+      },
+    },
+    {
+      id: "diagram.toggleSnapToGrid",
+      title: "Snap to Grid",
+      category: "Diagram",
+      keywords: ["Standard Grid", "Grid"],
+      menu: { menu: "Diagram", group: 4 },
+      checked: (c) => c.preferences.snapToGrid,
+      run: (c) => c.setPreferences({ ...c.preferences, snapToGrid: !c.preferences.snapToGrid }),
+    },
+  ];
+}
+
 /** The fixed commands of the shell. */
 export function shellCommands(): ShellCommand[] {
   return [
+    ...projectCommands(),
+    ...editCommands(),
     {
       id: "workbench.commandPalette",
       title: "Show All Commands",
@@ -179,7 +556,7 @@ export function shellCommands(): ShellCommand[] {
       title: "Zoom In",
       category: "Diagram",
       keywords: ["Magnify"],
-      menu: { menu: "Diagram", group: 0 },
+      menu: { menu: "Diagram", group: 1 },
       enabled: needsDiagram,
       run: (c) => c.diagram?.zoomStep(1),
     },
@@ -187,7 +564,7 @@ export function shellCommands(): ShellCommand[] {
       id: "diagram.zoomOut",
       title: "Zoom Out",
       category: "Diagram",
-      menu: { menu: "Diagram", group: 0 },
+      menu: { menu: "Diagram", group: 1 },
       enabled: needsDiagram,
       run: (c) => c.diagram?.zoomStep(-1),
     },
@@ -196,7 +573,7 @@ export function shellCommands(): ShellCommand[] {
       title: "Zoom to 100%",
       category: "Diagram",
       keywords: ["Actual Size", "Reset Zoom"],
-      menu: { menu: "Diagram", group: 0 },
+      menu: { menu: "Diagram", group: 1 },
       enabled: needsDiagram,
       run: (c) => c.diagram?.zoomTo(1),
     },
@@ -205,7 +582,7 @@ export function shellCommands(): ShellCommand[] {
       title: "Fit to View",
       category: "Diagram",
       keywords: ["Zoom to Fit", "Best Scale"],
-      menu: { menu: "Diagram", group: 0 },
+      menu: { menu: "Diagram", group: 1 },
       enabled: needsDiagram,
       run: (c) => c.diagram?.fit(),
     },
@@ -242,7 +619,7 @@ export function shellCommands(): ShellCommand[] {
   ];
 }
 
-/** One "open" command per diagram that can be opened. */
+/** One "open" command per sample diagram. */
 export function diagramCommands(diagrams: readonly DiagramSummary[]): ShellCommand[] {
   return diagrams.map((summary) => ({
     id: `diagram.open.${tabKey(summary.reference)}`,

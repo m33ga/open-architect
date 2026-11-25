@@ -35,7 +35,7 @@ use ts_rs::TS;
 
 pub use canvas::{
     Box2, CanvasHit, ConnectorEndName, ConnectorGeometry, ElementGeometry, Handle, HandleBox,
-    RenderedDiagram, SelectionGeometry, Tool, ToolKind, ToolPage, View, ViewCache,
+    Items, RenderedDiagram, SelectionGeometry, Tool, ToolKind, ToolPage, View, ViewCache,
 };
 pub use diagram::{
     DiagramError, DiagramErrorKind, DiagramRef, DiagramService, DiagramSummary, FontSelection,
@@ -142,7 +142,7 @@ fn render_diagram(
             let host = host(&window, &hosts);
             let id = id.clone();
             let reference = Ref::parse(&id);
-            let (projection, index, revision, diagram_type, editable) = host
+            let (projection, index, revision, diagram_type, owner, editable) = host
                 .actor
                 .call(move |ws| -> BridgeResult<_> {
                     let revision = ws.revision();
@@ -151,11 +151,18 @@ fn render_diagram(
                     let projection = q.diagram_scene(&reference)?;
                     let index = q.diagram_index(&reference, &projection)?;
                     let d = q.diagram(&reference)?;
+                    let stored =
+                        oa_app::Resolver::new(project.session.model(), None).diagram(&reference)?;
+                    let owner = match stored.parent {
+                        Some(element) => project.session.model().element(element)?.guid,
+                        None => project.session.model().package(stored.package)?.guid,
+                    };
                     Ok((
                         projection,
                         index,
                         revision,
                         d.summary.item_type,
+                        owner.to_string(),
                         !project.info.read_only,
                     ))
                 })
@@ -179,6 +186,7 @@ fn render_diagram(
                 revision,
                 editable,
                 diagram_type: Some(diagram_type),
+                owner: Some(owner),
                 name: projection.scene.name.clone(),
                 approximations: projection.approximations,
             };
@@ -431,17 +439,19 @@ fn element_at(
         .with(&diagram, |v| v.element_at(Point::new(x, y), &except))
 }
 
-/// GUIDs of the elements and connectors wholly inside a rectangle.
+/// The elements and connectors wholly inside a rectangle, or all of them
+/// without one.
 #[tauri::command]
 #[expect(clippy::needless_pass_by_value, reason = "Tauri command arguments")]
 fn items_within(
     window: tauri::Window,
     hosts: HostsState<'_>,
     diagram: String,
-    rect: Box2,
-) -> BridgeResult<Vec<String>> {
-    host(&window, &hosts).views.with(&diagram, |v| {
-        v.within(Rect::new(rect.x, rect.y, rect.w, rect.h))
+    rect: Option<Box2>,
+) -> BridgeResult<Items> {
+    host(&window, &hosts).views.with(&diagram, |v| match rect {
+        Some(r) => v.within(Rect::new(r.x, r.y, r.w, r.h)),
+        None => v.all(),
     })
 }
 
@@ -588,7 +598,7 @@ mod tests {
         ConnectorInfo, Created, DiagramError, DiagramErrorKind, DiagramInfo, DiagramOptionFields,
         DiagramOptionsInfo, DiagramRef, DiagramSummary, DiagramTypeInfo, DisplayItem, DisplayList,
         EditOp, EditResult, ElementFields, ElementGeometry, ElementInfo, EndFields, EndInfo,
-        GradientStop, Handle, HandleBox, History, Inspection, LineCap, LineJoin, LineStyle,
+        GradientStop, Handle, HandleBox, History, Inspection, Items, LineCap, LineJoin, LineStyle,
         ObjectAppearance, ObjectBounds, OperationFields, OperationInfo, PackageInfo, Paint,
         ParameterFields, ParameterInfo, PlaceOn, PlacedGlyph, ProjectChanged, ProjectInfo,
         RenderOptions, RenderedDiagram, SelectionGeometry, Tag, Tool, ToolKind, ToolPage, TreeItem,
@@ -644,6 +654,7 @@ mod tests {
                     HandleBox::decl(&cfg),
                     ElementGeometry::decl(&cfg),
                     ConnectorGeometry::decl(&cfg),
+                    Items::decl(&cfg),
                     SelectionGeometry::decl(&cfg),
                     ToolKind::decl(&cfg),
                     Tool::decl(&cfg),

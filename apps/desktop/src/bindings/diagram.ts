@@ -253,6 +253,11 @@ editable: boolean,
  */
 diagramType: string | null,
 /**
+ * GUID of the package or element that owns the diagram, where new
+ * elements are created (FR-DGM-248); `null` for samples.
+ */
+owner: string | null,
+/**
  * Diagram name.
  */
 name: string,

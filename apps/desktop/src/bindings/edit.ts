@@ -10,19 +10,19 @@ diagram: string,
 /**
  * Left edge.
  */
-x: bigint,
+x: number,
 /**
  * Top edge.
  */
-y: bigint,
+y: number,
 /**
  * Width; the type's default when `null`.
  */
-width: bigint | null,
+width: number | null,
 /**
  * Height; the type's default when `null`.
  */
-height: bigint | null, };
+height: number | null, };
 
 export type ObjectBounds = {
 /**
@@ -32,19 +32,19 @@ element: string,
 /**
  * Left edge.
  */
-x: bigint,
+x: number,
 /**
  * Top edge.
  */
-y: bigint,
+y: number,
 /**
  * Width.
  */
-w: bigint,
+w: number,
 /**
  * Height.
  */
-h: bigint, };
+h: number, };
 
 export type LineStyle = "direct" | "autoRouting" | "customLine" | "treeVertical" | "treeHorizontal" | "lateralVertical" | "lateralHorizontal" | "orthogonalSquare" | "orthogonalRounded";
 
@@ -411,7 +411,7 @@ diagram: string | null,
 /**
  * Bend points inserted while drawing (FR-DGM-489).
  */
-waypoints: Array<[bigint, bigint]>, } | { "op": "rename",
+waypoints: Array<[number, number]>, } | { "op": "rename",
 /**
  * GUID.
  */
@@ -555,7 +555,7 @@ connector: string,
 /**
  * Points in drawn order.
  */
-points: Array<[bigint, bigint]>, } | { "op": "reattach",
+points: Array<[number, number]>, } | { "op": "reattach",
 /**
  * Diagram GUID.
  */
@@ -607,7 +607,7 @@ font: string | null,
 /**
  * Border width 1 to 5; 0 returns to the default.
  */
-lineWidth: bigint | null, } | { "op": "setLinkAppearance",
+lineWidth: number | null, } | { "op": "setLinkAppearance",
 /**
  * Diagram GUID.
  */
@@ -623,7 +623,7 @@ color: string,
 /**
  * Width 1 to 5; 0 for the default.
  */
-width: bigint, } | { "op": "setDiagramOptions",
+width: number, } | { "op": "setDiagramOptions",
 /**
  * Diagram GUID.
  */
@@ -699,7 +699,7 @@ feature: string,
 /**
  * New position.
  */
-position: bigint, } | { "op": "setTag",
+position: number, } | { "op": "setTag",
 /**
  * Owner GUID.
  */
@@ -739,7 +739,7 @@ parent: string,
 /**
  * Position among the siblings of the same kind.
  */
-position: bigint | null, };
+position: number | null, };
 
 export type Created = {
 /**

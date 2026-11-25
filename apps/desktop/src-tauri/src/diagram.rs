@@ -258,6 +258,7 @@ impl DiagramService {
             revision: 0,
             editable: false,
             diagram_type: None,
+            owner: None,
             name: scene.name,
             approximations: Vec::new(),
         })

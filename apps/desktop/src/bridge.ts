@@ -3,14 +3,34 @@
 // other does not follow fails the type check.
 
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { AppInfo } from "./bindings/AppInfo";
+import type {
+  Box2,
+  CanvasHit,
+  ElementGeometry,
+  Items,
+  SelectionGeometry,
+  ToolPage,
+} from "./bindings/canvas";
 import type {
   DiagramError,
   DiagramRef,
   DiagramSummary,
-  DisplayList,
+  RenderedDiagram,
   RenderOptions,
 } from "./bindings/diagram";
+import type { EditOp, EditResult } from "./bindings/edit";
+import type { Inspection } from "./bindings/inspect";
+import type {
+  BridgeError,
+  DiagramTypeInfo,
+  History,
+  ProjectChanged,
+  ProjectInfo,
+  TreeItem,
+  TreeMatch,
+} from "./bindings/project";
 
 export type { AppInfo };
 
@@ -39,12 +59,81 @@ export function diagramErrorMessage(error: unknown): string {
   return `The diagram could not be loaded: ${detail}. Try opening it again.`;
 }
 
-/** Lists the diagrams that can be opened. */
+/** Whether a rejected command carried a project error. */
+export function isBridgeError(error: unknown): error is BridgeError {
+  return isDiagramError(error);
+}
+
+/** A user-facing message for any failure of a project command. */
+export function errorMessage(error: unknown): string {
+  if (isBridgeError(error)) {
+    return error.message;
+  }
+  const detail = error instanceof Error ? error.message : String(error);
+  return `The request failed: ${detail}. Try again.`;
+}
+
+/** Lists the sample diagrams. */
 export function listDiagrams(): Promise<DiagramSummary[]> {
   return invoke<DiagramSummary[]>("list_diagrams");
 }
 
-/** Renders a diagram into the display list the canvas painter replays. */
-export function renderDiagram(diagram: DiagramRef, options: RenderOptions): Promise<DisplayList> {
-  return invoke<DisplayList>("render_diagram", { diagram, options });
+/** Renders a diagram for the canvas. */
+export function renderDiagram(
+  diagram: DiagramRef,
+  options: RenderOptions,
+): Promise<RenderedDiagram> {
+  return invoke<RenderedDiagram>("render_diagram", { diagram, options });
+}
+
+/** The project commands of the window. */
+export const projectApi = {
+  open: (path: string, readOnly: boolean) =>
+    invoke<ProjectInfo>("project_open", { path, readOnly }),
+  create: (path: string) => invoke<ProjectInfo>("project_new", { path }),
+  close: () => invoke<void>("project_close"),
+  current: () => invoke<ProjectInfo | null>("project_current"),
+  startup: () => invoke<string | null>("project_startup"),
+  pick: (create: boolean) => invoke<string | null>("pick_project_file", { create }),
+  children: (parent: string | null) => invoke<TreeItem[]>("browser_children", { parent }),
+  filter: (text: string) => invoke<TreeMatch[]>("browser_filter", { text }),
+  ancestors: (item: string) => invoke<string[]>("browser_ancestors", { item }),
+  inspect: (item: string, diagram: string | null) =>
+    invoke<Inspection>("inspect_item", { item, diagram }),
+  edit: (op: EditOp) => invoke<EditResult>("edit_model", { op }),
+  undo: () => invoke<string | null>("undo"),
+  redo: () => invoke<string | null>("redo"),
+  history: () => invoke<History>("history"),
+  diagramTypes: () => invoke<DiagramTypeInfo[]>("diagram_types"),
+  checkConnection: (connectorType: string, stereotype: string, source: string, target: string) =>
+    invoke<string | null>("check_connection", { connectorType, stereotype, source, target }),
+};
+
+/** Hit testing and geometry of a rendered project diagram. */
+export const canvasApi = {
+  hit: (diagram: string, x: number, y: number, zoom: number, selected: string[]) =>
+    invoke<CanvasHit | null>("hit_test", { diagram, x, y, zoom, selected }),
+  elementAt: (diagram: string, x: number, y: number, except: string[]) =>
+    invoke<ElementGeometry | null>("element_at", { diagram, x, y, except }),
+  /** Items wholly inside a rectangle, or every item without one. */
+  within: (diagram: string, rect: Box2 | null) => invoke<Items>("items_within", { diagram, rect }),
+  selection: (diagram: string, selected: string[], zoom: number) =>
+    invoke<SelectionGeometry>("selection_geometry", { diagram, selected, zoom }),
+  toolbox: (diagramType: string) => invoke<ToolPage[]>("toolbox", { diagramType }),
+};
+
+/** Calls `handler` after every change of the open project. */
+export function onProjectChanged(handler: (event: ProjectChanged) => void): Promise<UnlistenFn> {
+  return listen<ProjectChanged>("project-changed", (event) => handler(event.payload));
+}
+
+/** Calls `handler` with the path of a file dropped on the window. */
+export function onFileDropped(handler: (path: string) => void): Promise<UnlistenFn> {
+  return listen<string>("file-dropped", (event) => handler(event.payload));
+}
+
+/** Sets the operating system title of this window. */
+export async function setWindowTitle(title: string): Promise<void> {
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  await getCurrentWindow().setTitle(title);
 }

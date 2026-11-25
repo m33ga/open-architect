@@ -1,12 +1,12 @@
-// The primary side panel and its views: the Browser (project tree and the
-// bundled sample diagrams) and the Toolbox.
+// The primary side panel and its views: the Browser (the project tree and
+// the bundled sample diagrams) and the Toolbox.
 
 import type { KeyboardEvent, ReactNode } from "react";
 import type { DiagramSummary } from "../bindings/diagram";
 import { kindLabel, profileLabel } from "../shell/labels";
 import type { SideView } from "../shell/layout";
 import { tabKey } from "../shell/workspace";
-import { DiagramIcon, ProjectIcon, ToolsIcon } from "./icons";
+import { DiagramIcon, ProjectIcon } from "./icons";
 
 /** The sample list while it loads, once loaded, or when it failed. */
 export type SampleList =
@@ -20,6 +20,11 @@ interface Props {
   /** Tab key of the diagram in the active tab. */
   activeKey: string | null;
   onOpen: (diagram: DiagramSummary) => void;
+  /** The project tree, or `null` when no project is open. */
+  browser: ReactNode | null;
+  /** Project actions shown when no project is open. */
+  noProject: ReactNode;
+  toolbox: ReactNode;
 }
 
 function EmptyState({
@@ -35,7 +40,7 @@ function EmptyState({
     <div className="empty-state">
       <span className="empty-state__icon">{icon}</span>
       <p className="empty-state__title">{title}</p>
-      <p className="empty-state__text">{children}</p>
+      <div className="empty-state__text">{children}</div>
     </div>
   );
 }
@@ -56,7 +61,7 @@ function onListKey(event: KeyboardEvent<HTMLUListElement>) {
   }
 }
 
-function Samples({ samples, activeKey, onOpen }: Omit<Props, "view">) {
+function Samples({ samples, activeKey, onOpen }: Pick<Props, "samples" | "activeKey" | "onOpen">) {
   if (samples.state === "loading") {
     return <p className="panel__note">Loading the sample diagrams.</p>;
   }
@@ -94,32 +99,40 @@ function Samples({ samples, activeKey, onOpen }: Omit<Props, "view">) {
   );
 }
 
-export function SidePanel({ view, samples, activeKey, onOpen }: Props) {
+export function SidePanel({
+  view,
+  samples,
+  activeKey,
+  onOpen,
+  browser,
+  noProject,
+  toolbox,
+}: Props) {
   const label = view === "browser" ? "Browser" : "Toolbox";
   return (
     <aside className="panel side-panel" aria-label={label} data-region="side" tabIndex={-1}>
       <h2 className="panel__title">{label}</h2>
       {view === "browser" ? (
-        <div className="panel__body">
-          <section className="panel__section" aria-label="Project">
-            <EmptyState icon={<ProjectIcon />} title="No project open">
-              The packages, elements and diagrams of an open project appear here.
-            </EmptyState>
-          </section>
-          <section className="panel__section" aria-labelledby="samples-heading">
-            <h3 id="samples-heading" className="panel__heading">
-              Sample diagrams
-            </h3>
-            <Samples samples={samples} activeKey={activeKey} onOpen={onOpen} />
-          </section>
-        </div>
+        browser !== null ? (
+          <div className="panel__body panel__body--browser">{browser}</div>
+        ) : (
+          <div className="panel__body">
+            <section className="panel__section" aria-label="Project">
+              <EmptyState icon={<ProjectIcon />} title="No project open">
+                <p>The packages, elements and diagrams of an open project appear here.</p>
+                {noProject}
+              </EmptyState>
+            </section>
+            <section className="panel__section" aria-labelledby="samples-heading">
+              <h3 id="samples-heading" className="panel__heading">
+                Sample diagrams
+              </h3>
+              <Samples samples={samples} activeKey={activeKey} onOpen={onOpen} />
+            </section>
+          </div>
+        )
       ) : (
-        <div className="panel__body">
-          <EmptyState icon={<ToolsIcon />} title="No tools for this view">
-            Element and connector tools appear here for a diagram you can edit. Sample diagrams are
-            read only.
-          </EmptyState>
-        </div>
+        <div className="panel__body">{toolbox}</div>
       )}
     </aside>
   );

@@ -4,7 +4,7 @@
 // refer to commands by identifier.
 
 /** A top-level menu of the menu bar, in display order (subset of FR-UI-1438). */
-export const MENUS = ["View", "Diagram", "Settings", "Help"] as const;
+export const MENUS = ["File", "Edit", "View", "Diagram", "Settings", "Help"] as const;
 export type MenuName = (typeof MENUS)[number];
 
 /** Where a command appears in the menu bar. */
@@ -29,6 +29,8 @@ export interface Command<C> {
   enabled?: (context: C) => true | string;
   /** For a choice among options: whether this option is the current one. */
   checked?: (context: C) => boolean;
+  /** A menu title that depends on the state, such as "Undo Move element". */
+  menuTitle?: (context: C) => string;
   run: (context: C) => void;
 }
 

@@ -12,9 +12,21 @@ export type Theme = "light" | "dark";
 export interface Preferences {
   theme: ThemePreference;
   keymap: KeymapId;
+  /** Element edges snap to the grid while moving and resizing (FR-DGM-372). */
+  snapToGrid: boolean;
+  /** Grid pitch in diagram pixels (FR-DGM-373, FR-VIS-044). */
+  gridSize: number;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = { theme: "system", keymap: "modern" };
+/** Grid pitches offered; 10 px is the default (FR-VIS-044). */
+export const GRID_SIZES: readonly number[] = [5, 10, 20];
+
+export const DEFAULT_PREFERENCES: Preferences = {
+  theme: "system",
+  keymap: "modern",
+  snapToGrid: true,
+  gridSize: 10,
+};
 
 const STORAGE_KEY = "oa.preferences.v1";
 const THEMES: readonly ThemePreference[] = ["system", "light", "dark"];
@@ -27,6 +39,11 @@ export function parsePreferences(value: unknown): Preferences | null {
   return {
     theme: THEMES.find((t) => t === value["theme"]) ?? DEFAULT_PREFERENCES.theme,
     keymap: KEYMAP_IDS.find((k) => k === value["keymap"]) ?? DEFAULT_PREFERENCES.keymap,
+    snapToGrid:
+      typeof value["snapToGrid"] === "boolean"
+        ? value["snapToGrid"]
+        : DEFAULT_PREFERENCES.snapToGrid,
+    gridSize: GRID_SIZES.find((g) => g === value["gridSize"]) ?? DEFAULT_PREFERENCES.gridSize,
   };
 }
 

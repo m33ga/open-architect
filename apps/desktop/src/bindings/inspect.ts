@@ -124,7 +124,7 @@ font: string,
 /**
  * Border width, 0 for the default.
  */
-lineWidth: bigint, };
+lineWidth: number, };
 
 export type ElementInfo = {
 /**
@@ -299,7 +299,7 @@ lineColor: string,
 /**
  * Line width on the diagram, 0 for the default.
  */
-lineWidth: bigint, };
+lineWidth: number, };
 
 export type DiagramOptionsInfo = {
 /**

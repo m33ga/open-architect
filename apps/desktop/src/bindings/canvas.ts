@@ -143,6 +143,16 @@ reversed: boolean,
  */
 labels: Array<Box2>, };
 
+export type Items = {
+/**
+ * Element GUIDs, back to front.
+ */
+elements: Array<string>,
+/**
+ * Connector GUIDs.
+ */
+connectors: Array<string>, };
+
 export type SelectionGeometry = {
 /**
  * Selected elements, back to front.

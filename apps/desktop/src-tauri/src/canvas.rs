@@ -36,6 +36,9 @@ pub struct RenderedDiagram {
     pub editable: bool,
     /// Stored diagram type, for the Toolbox; `null` for samples.
     pub diagram_type: Option<String>,
+    /// GUID of the package or element that owns the diagram, where new
+    /// elements are created (FR-DGM-248); `null` for samples.
+    pub owner: Option<String>,
     /// Diagram name.
     pub name: String,
     /// What the drawing cannot show faithfully yet, one sentence each.
@@ -267,6 +270,15 @@ pub struct ConnectorGeometry {
     pub labels: Vec<Box2>,
 }
 
+/// Elements and connectors of a diagram, by GUID.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
+pub struct Items {
+    /// Element GUIDs, back to front.
+    pub elements: Vec<String>,
+    /// Connector GUIDs.
+    pub connectors: Vec<String>,
+}
+
 /// The geometry of the selection.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, TS)]
 pub struct SelectionGeometry {
@@ -360,18 +372,40 @@ impl View {
 
     /// GUIDs of the elements and connectors wholly inside a rectangle
     /// (FR-DGM-327).
-    pub fn within(&self, rect: Rect) -> Vec<String> {
-        let elements = self
-            .layout
-            .elements_within(rect)
-            .into_iter()
-            .filter_map(|id| self.element_guid(&id).map(|(g, _)| g));
-        let connectors = self
-            .layout
-            .connectors_within(rect)
-            .into_iter()
-            .filter_map(|id| self.connector_guid(&id));
-        elements.chain(connectors).collect()
+    pub fn within(&self, rect: Rect) -> Items {
+        Items {
+            elements: self
+                .layout
+                .elements_within(rect)
+                .into_iter()
+                .filter_map(|id| self.element_guid(&id).map(|(g, _)| g))
+                .collect(),
+            connectors: self
+                .layout
+                .connectors_within(rect)
+                .into_iter()
+                .filter_map(|id| self.connector_guid(&id))
+                .collect(),
+        }
+    }
+
+    /// Every placed element and drawn connector, for "Select All"
+    /// (FR-DGM-339).
+    pub fn all(&self) -> Items {
+        Items {
+            elements: self
+                .layout
+                .elements
+                .iter()
+                .filter_map(|e| self.element_guid(&e.id).map(|(g, _)| g))
+                .collect(),
+            connectors: self
+                .layout
+                .connectors
+                .iter()
+                .filter_map(|c| self.connector_guid(&c.id))
+                .collect(),
+        }
     }
 
     fn element_geometry(&self, scene_id: &str, size: f64) -> Option<ElementGeometry> {

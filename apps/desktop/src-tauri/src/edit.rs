@@ -26,12 +26,16 @@ pub struct PlaceOn {
     /// Diagram GUID.
     pub diagram: String,
     /// Left edge.
+    #[ts(type = "number")]
     pub x: i64,
     /// Top edge.
+    #[ts(type = "number")]
     pub y: i64,
     /// Width; the type's default when `null`.
+    #[ts(type = "number | null")]
     pub width: Option<i64>,
     /// Height; the type's default when `null`.
+    #[ts(type = "number | null")]
     pub height: Option<i64>,
 }
 
@@ -41,12 +45,16 @@ pub struct ObjectBounds {
     /// Element GUID.
     pub element: String,
     /// Left edge.
+    #[ts(type = "number")]
     pub x: i64,
     /// Top edge.
+    #[ts(type = "number")]
     pub y: i64,
     /// Width.
+    #[ts(type = "number")]
     pub w: i64,
     /// Height.
+    #[ts(type = "number")]
     pub h: i64,
 }
 
@@ -360,6 +368,7 @@ pub enum EditOp {
         /// Diagram the connector is drawn on, for its bend points.
         diagram: Option<String>,
         /// Bend points inserted while drawing (FR-DGM-489).
+        #[ts(type = "Array<[number, number]>")]
         waypoints: Vec<[i64; 2]>,
     },
     /// Renames a package, element, diagram, connector or feature.
@@ -473,6 +482,7 @@ pub enum EditOp {
         /// Connector GUID.
         connector: String,
         /// Points in drawn order.
+        #[ts(type = "Array<[number, number]>")]
         points: Vec<[i64; 2]>,
     },
     /// Attaches a drawn end of a connector to another element (FR-DGM-539).
@@ -512,6 +522,7 @@ pub enum EditOp {
         /// Font colour `#RRGGBB`.
         font: Option<String>,
         /// Border width 1 to 5; 0 returns to the default.
+        #[ts(type = "number | null")]
         line_width: Option<i64>,
     },
     /// Sets connector line colour and width on a diagram (FR-DGM-521).
@@ -523,6 +534,7 @@ pub enum EditOp {
         /// Colour `#RRGGBB`; empty for the default.
         color: String,
         /// Width 1 to 5; 0 for the default.
+        #[ts(type = "number")]
         width: i64,
     },
     /// Sets diagram display options.
@@ -585,6 +597,7 @@ pub enum EditOp {
         /// Feature GUID.
         feature: String,
         /// New position.
+        #[ts(type = "number")]
         position: i64,
     },
     /// Sets a tagged value.
@@ -615,6 +628,7 @@ pub enum EditOp {
         /// New parent package or element GUID.
         parent: String,
         /// Position among the siblings of the same kind.
+        #[ts(type = "number | null")]
         position: Option<i64>,
     },
 }

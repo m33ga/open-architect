@@ -4,6 +4,7 @@ import { App } from "./App";
 import { effectiveTheme, loadPreferences } from "./shell/preferences";
 import { browserStore } from "./shell/storage";
 import "./styles.css";
+import "./editing.css";
 
 const container = document.getElementById("root");
 if (container === null) {

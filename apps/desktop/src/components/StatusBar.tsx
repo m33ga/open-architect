@@ -26,6 +26,10 @@ function versionLabel(state: VersionState): string {
 interface Props {
   /** A transient message, such as a pending key chord; "Ready" otherwise. */
   message?: string | null;
+  /** The message reports a failure. */
+  error?: boolean;
+  /** The state of the open project, for example "Saved" or "Read only". */
+  projectState?: string | null;
   /** Zoom of the active diagram, when one is shown. */
   zoom?: number | null;
   diagram?: DiagramControls | null;
@@ -138,6 +142,8 @@ function ZoomControl({ zoom, diagram }: { zoom: number; diagram: DiagramControls
 
 export function StatusBar({
   message = null,
+  error = false,
+  projectState = null,
   zoom = null,
   diagram = null,
   keymapLabel,
@@ -166,10 +172,17 @@ export function StatusBar({
 
   return (
     <footer className="status-bar" data-region="status" tabIndex={-1}>
-      <span className="status-bar__item status-bar__message" role="status">
+      <span
+        className={`status-bar__item status-bar__message${error ? " is-error" : ""}`}
+        role={error ? "alert" : "status"}
+        title={message ?? undefined}
+      >
         {message ?? "Ready"}
       </span>
       <span className="status-bar__end">
+        {projectState !== null ? (
+          <span className="status-bar__item status-bar__project">{projectState}</span>
+        ) : null}
         {zoom !== null && diagram !== null ? <ZoomControl zoom={zoom} diagram={diagram} /> : null}
         {keymapLabel !== undefined ? (
           <button

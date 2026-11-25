@@ -22,12 +22,86 @@ const SAMPLES: DiagramSummary[] = [
   },
 ];
 
+const PROJECT = {
+  path: "C:/models/Shop.qea",
+  fileName: "Shop.qea",
+  name: "Model",
+  format: "qea",
+  readOnly: false,
+};
+
+const item = (guid: string, kind: string, name: string, childCount = 0, typeName = "Package") => ({
+  kind,
+  guid,
+  name,
+  typeName,
+  stereotype: "",
+  scope: "",
+  childCount,
+});
+
+const TREE: Record<string, ReturnType<typeof item>[]> = {
+  root: [item("{M}", "package", "Model", 1)],
+  "{M}": [item("{P}", "package", "Shop", 2)],
+  "{P}": [
+    item("{D}", "diagram", "Orders", 0, "Logical"),
+    item("{A}", "element", "Account", 0, "Class"),
+  ],
+};
+
+const api = vi.hoisted(() => ({
+  pick: vi.fn(),
+  open: vi.fn(),
+  edit: vi.fn(),
+}));
+
 vi.mock("./bridge", () => ({
   getAppInfo: vi.fn().mockResolvedValue({ name: "Open Architect", version: "0.1.0" }),
   listDiagrams: vi.fn(() => Promise.resolve(SAMPLES)),
   // Diagrams stay "being drawn": jsdom has no canvas to paint them on.
   renderDiagram: vi.fn(() => new Promise(() => {})),
   diagramErrorMessage: (error: unknown) => String(error),
+  isDiagramError: () => false,
+  errorMessage: (error: unknown) => String(error),
+  setWindowTitle: vi.fn(() => Promise.resolve()),
+  onProjectChanged: vi.fn(() => Promise.resolve(() => {})),
+  onFileDropped: vi.fn(() => Promise.resolve(() => {})),
+  projectApi: {
+    current: vi.fn(() => Promise.resolve(null)),
+    startup: vi.fn(() => Promise.resolve(null)),
+    pick: api.pick,
+    open: api.open,
+    create: api.open,
+    close: vi.fn(() => Promise.resolve()),
+    children: vi.fn((parent: string | null) => Promise.resolve(TREE[parent ?? "root"] ?? [])),
+    filter: vi.fn(() => Promise.resolve([])),
+    ancestors: vi.fn(() => Promise.resolve([])),
+    inspect: vi.fn(() =>
+      Promise.resolve({
+        kind: "package",
+        guid: "{P}",
+        name: "Shop",
+        stereotype: "",
+        notes: "",
+        version: "1.0",
+        children: 2,
+        isRoot: false,
+      }),
+    ),
+    edit: api.edit,
+    undo: vi.fn(() => Promise.resolve(null)),
+    redo: vi.fn(() => Promise.resolve(null)),
+    history: vi.fn(() => Promise.resolve({ undo: [], redo: [] })),
+    diagramTypes: vi.fn(() => Promise.resolve([])),
+    checkConnection: vi.fn(() => Promise.resolve(null)),
+  },
+  canvasApi: {
+    hit: vi.fn(() => Promise.resolve(null)),
+    elementAt: vi.fn(() => Promise.resolve(null)),
+    within: vi.fn(() => Promise.resolve({ elements: [], connectors: [] })),
+    selection: vi.fn(() => Promise.resolve({ elements: [], connectors: [] })),
+    toolbox: vi.fn(() => Promise.resolve([])),
+  },
 }));
 
 function press(
@@ -52,6 +126,8 @@ async function renderApp() {
 
 beforeEach(() => {
   localStorage.clear();
+  api.pick.mockResolvedValue(PROJECT.path);
+  api.open.mockResolvedValue(PROJECT);
 });
 
 afterEach(() => {
@@ -175,5 +251,39 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Dark Theme/ }));
     await act(async () => {});
     expect(document.documentElement.dataset["theme"]).toBe("dark");
+  });
+
+  it("FR-UI-002, FR-UI-1377, FR-UI-1389: opens a project, shows its tree and opens a diagram", async () => {
+    await renderApp();
+    const browser = screen.getByRole("complementary", { name: "Browser" });
+    fireEvent.click(within(browser).getByRole("button", { name: "Open Project" }));
+    // The model root opens by itself; its packages are listed.
+    const shop = await within(browser).findByText("Shop");
+    expect(api.open).toHaveBeenCalledWith(PROJECT.path, false);
+    expect(screen.getByText("Opened Shop.qea.")).toBeTruthy();
+    expect(document.title).toBe("Model - Shop.qea - Open Architect");
+    // Expanding the package lists its diagram and element.
+    const row = shop.closest('[role="treeitem"]');
+    if (!(row instanceof HTMLElement)) {
+      throw new Error("no tree row");
+    }
+    fireEvent.keyDown(within(browser).getByRole("tree"), { key: "ArrowDown" });
+    fireEvent.doubleClick(row);
+    const diagram = await within(browser).findByText("Orders");
+    fireEvent.doubleClick(diagram.closest('[role="treeitem"]') as HTMLElement);
+    const tab = await screen.findByRole("tab", { name: "Orders" });
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    // Recent projects remember it (FR-UI-011).
+    expect(localStorage.getItem("oa.recentProjects.v1")).toContain("Shop.qea");
+  });
+
+  it("FR-UI-002: a project that cannot be opened is reported and nothing opens", async () => {
+    api.open.mockRejectedValueOnce("C:/models/Shop.qea is in use by another program.");
+    await renderApp();
+    const browser = screen.getByRole("complementary", { name: "Browser" });
+    fireEvent.click(within(browser).getByRole("button", { name: "Open Project" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByText(/in use by another program/)).toBeTruthy();
+    expect(screen.getByText("No project open", { selector: ".empty-state__title" })).toBeTruthy();
   });
 });

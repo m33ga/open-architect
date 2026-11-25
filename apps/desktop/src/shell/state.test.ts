@@ -114,11 +114,16 @@ describe("preferences", () => {
 
   it("FR-UI-1471: persists the theme and keymap choice", () => {
     const store = memoryStore();
-    savePreferences(store, { theme: "dark", keymap: "ea" });
-    expect(loadPreferences(store)).toEqual({ theme: "dark", keymap: "ea" });
+    const chosen = { theme: "dark", keymap: "ea", snapToGrid: false, gridSize: 20 } as const;
+    savePreferences(store, chosen);
+    expect(loadPreferences(store)).toEqual(chosen);
     expect(
-      loadPreferences(memoryStore({ "oa.preferences.v1": '{"theme":"neon","keymap":"vim"}' })),
-    ).toEqual({ theme: "system", keymap: "modern" });
+      loadPreferences(
+        memoryStore({
+          "oa.preferences.v1": '{"theme":"neon","keymap":"vim","snapToGrid":3,"gridSize":7}',
+        }),
+      ),
+    ).toEqual({ theme: "system", keymap: "modern", snapToGrid: true, gridSize: 10 });
   });
 });
 

@@ -32,7 +32,13 @@ export type WorkspaceAction =
   | { type: "activate"; key: string }
   | { type: "cycle"; direction: 1 | -1 }
   | { type: "setView"; key: string; view: Viewport }
-  | { type: "setProfile"; key: string; profile: VisualProfile | null };
+  | { type: "setProfile"; key: string; profile: VisualProfile | null }
+  /** Renames the tab of a diagram, after the diagram was renamed. */
+  | { type: "retitle"; key: string; title: string; kind: string | null }
+  /** Closes every tab of a source, for example when the project closes. */
+  | { type: "closeSource"; source: DiagramRef["source"] }
+  /** Reopens tabs saved for a project (FR-UI-1411). */
+  | { type: "restore"; tabs: EditorTab[]; active: string | null };
 
 /** The tab key of a diagram. */
 export function tabKey(diagram: DiagramRef): string {
@@ -94,6 +100,35 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
       return update(state, action.key, { view: action.view });
     case "setProfile":
       return update(state, action.key, { profile: action.profile });
+    case "retitle": {
+      const tab = state.tabs.find((t) => t.key === action.key);
+      return tab === undefined || (tab.title === action.title && tab.kind === action.kind)
+        ? state
+        : update(state, action.key, { title: action.title, kind: action.kind });
+    }
+    case "closeSource": {
+      const tabs = state.tabs.filter((t) => t.diagram.source !== action.source);
+      if (tabs.length === state.tabs.length) {
+        return state;
+      }
+      const active = tabs.some((t) => t.key === state.active)
+        ? state.active
+        : (tabs[0]?.key ?? null);
+      return { tabs, active };
+    }
+    case "restore": {
+      const tabs = [...state.tabs];
+      for (const tab of action.tabs) {
+        if (!tabs.some((t) => t.key === tab.key)) {
+          tabs.push(tab);
+        }
+      }
+      const active =
+        action.active !== null && tabs.some((t) => t.key === action.active)
+          ? action.active
+          : state.active;
+      return { tabs, active };
+    }
   }
 }
 
@@ -116,7 +151,11 @@ function parseTab(value: unknown): EditorTab | null {
     return null;
   }
   const { source, id } = value["diagram"];
-  if (source !== "sample" || typeof id !== "string" || typeof value["title"] !== "string") {
+  if (
+    (source !== "sample" && source !== "project") ||
+    typeof id !== "string" ||
+    typeof value["title"] !== "string"
+  ) {
     return null;
   }
   const diagram: DiagramRef = { source, id };
@@ -152,4 +191,33 @@ export function loadWorkspace(store: KeyValueStore | null): WorkspaceState {
 
 export function saveWorkspace(store: KeyValueStore | null, state: WorkspaceState): void {
   writeJson(store, STORAGE_KEY, state);
+}
+
+const PROJECT_TABS_KEY = "oa.projectTabs.v1";
+/** Projects whose tabs are remembered. */
+const PROJECT_TABS_LIMIT = 20;
+
+/** The tabs saved for each project, by project path (FR-UI-1411). */
+export function loadProjectTabs(store: KeyValueStore | null, path: string): WorkspaceState {
+  const all = readJson(store, PROJECT_TABS_KEY, (v) => (isRecord(v) ? v : null), {});
+  return parseWorkspace(all[path.toLowerCase()]) ?? EMPTY_WORKSPACE;
+}
+
+/** Saves the project tabs of a workspace for the project at `path`. */
+export function saveProjectTabs(
+  store: KeyValueStore | null,
+  path: string,
+  state: WorkspaceState,
+): void {
+  const all = readJson(store, PROJECT_TABS_KEY, (v) => (isRecord(v) ? v : null), {});
+  const tabs = state.tabs.filter((t) => t.diagram.source === "project");
+  const active = tabs.some((t) => t.key === state.active) ? state.active : (tabs[0]?.key ?? null);
+  const next: Record<string, unknown> = { ...all };
+  delete next[path.toLowerCase()];
+  next[path.toLowerCase()] = { tabs, active };
+  const keys = Object.keys(next);
+  for (const old of keys.slice(0, Math.max(0, keys.length - PROJECT_TABS_LIMIT))) {
+    delete next[old];
+  }
+  writeJson(store, PROJECT_TABS_KEY, next);
 }
