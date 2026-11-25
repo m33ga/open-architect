@@ -99,7 +99,7 @@ fn mcp_fails_clearly_for_a_missing_project() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(output.stdout.is_empty(), "nothing on stdout");
+    assert_eq!(output.stdout, Vec::<u8>::new(), "nothing on stdout");
     let message = String::from_utf8_lossy(&output.stderr);
     assert!(message.contains("missing.qea"), "{message}");
 }
