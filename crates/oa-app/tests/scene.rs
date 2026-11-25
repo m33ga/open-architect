@@ -211,9 +211,10 @@ fn compartments_and_content() {
     assert_eq!(by_name("Order").content.namespace, None);
 
     let ship = &by_name("Ship").content;
-    assert_eq!(ship.kind, ElementKind::Placeholder);
-    assert_eq!(ship.keyword.as_deref(), Some("Action"));
-    assert_eq!(p.approximations.len(), 1, "{:?}", p.approximations);
+    // Actions have their own notation since milestone M5.
+    assert_eq!(ship.kind, ElementKind::Action);
+    assert_eq!(ship.keyword, None);
+    assert_eq!(p.approximations, Vec::<String>::new());
 }
 
 /// FR-VIS-255, FR-VIS-264: connector ends carry roles with their
@@ -286,4 +287,82 @@ proptest! {
         let expected = (x as f64, y as f64, Some(w as f64), Some(h as f64));
         prop_assert_eq!((e.x, e.y, e.width, e.height), expected);
     }
+}
+
+/// FR-UML-181, FR-UML-186, FR-VIS-178: diagram bound Messages (connectors
+/// of type `Sequence` with `DiagramID`, no diagram link) project to scene
+/// Messages at their stored y, with synch, return and arguments; sequence
+/// elements get lifelines; a note linked to a Message attaches to it.
+#[test]
+fn fr_uml_181_stored_messages_project_to_scene_messages() {
+    use oa_model::codec::DiagramRect;
+    use oa_model::{Connector, Diagram, DiagramObject, Element};
+    use oa_repo::{ModelRead, ModelWrite, Repository, SqliteRepository};
+
+    let mut repo = SqliteRepository::create_in_memory().unwrap();
+    let model = repo.root_packages().unwrap()[0].id;
+    repo.transact(&mut |w: &mut dyn ModelWrite| {
+        let d = w.insert_diagram(&Diagram::new(DiagramType::Sequence, "Flow", model))?;
+        let a = w.insert_element(&Element::new(ElementType::Sequence, "a", model))?;
+        let b = w.insert_element(&Element::new(ElementType::Sequence, "b", model))?;
+        let mut note = Element::new(ElementType::Note, "", model);
+        note.subtype = 1;
+        for (e, x) in [(a, 50), (b, 250)] {
+            w.insert_diagram_object(&DiagramObject::new(
+                d,
+                e,
+                DiagramRect::from_xywh(x, 20, 90, 300),
+            ))?;
+        }
+        let mut call = Connector::new(ConnectorType::Sequence, a, b);
+        call.name = "load".into();
+        call.diagram = Some(d);
+        call.sequence = 1;
+        call.start_point = (100, -120);
+        call.pdata[0] = "Synchronous".into();
+        call.style_ex = oa_model::codec::KvList::parse("paramvalues=id;");
+        let call = w.insert_connector(&call)?;
+        let mut reply = Connector::new(ConnectorType::Sequence, b, a);
+        reply.name = "done".into();
+        reply.diagram = Some(d);
+        reply.sequence = 2;
+        reply.start_point = (290, -180);
+        reply.pdata[3] = "1".into();
+        w.insert_connector(&reply)?;
+        note.pdata[3] = format!("idref1={};", call.0);
+        let note = w.insert_element(&note)?;
+        w.insert_diagram_object(&DiagramObject::new(
+            d,
+            note,
+            DiagramRect::from_xywh(400, 100, 100, 50),
+        ))?;
+        Ok(())
+    })
+    .unwrap();
+    let s = Session::new(Box::new(repo));
+    let p = s.query().diagram_scene(&Ref::parse("Model/Flow")).unwrap();
+    let scene = &p.scene;
+    assert_eq!(p.approximations, Vec::<String>::new());
+    assert!(
+        scene
+            .elements
+            .iter()
+            .filter(|e| e.content.kind == ElementKind::Lifeline)
+            .all(|e| e.lifeline.is_some())
+    );
+    assert_eq!(scene.messages.len(), 2);
+    let (call, reply) = (&scene.messages[0], &scene.messages[1]);
+    assert_eq!(call.label, "load(id)");
+    assert!(call.synchronous);
+    assert!((call.y - 120.0).abs() < 1e-9);
+    assert_eq!(reply.sort, oa_layout::MessageSort::Reply);
+    assert!(
+        scene
+            .connectors
+            .iter()
+            .any(|c| c.kind == ConnectorKind::NoteLink && c.target == call.id)
+    );
+    oa_render::Renderer::new(oa_text::FontDb::bundled())
+        .render(scene, None)
+        .unwrap();
 }
