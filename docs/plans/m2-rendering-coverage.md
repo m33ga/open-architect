@@ -54,3 +54,7 @@ FR-UML-018 and FR-UML-019 element and connector vocabulary of the Class diagram 
 | Connector behaviour | FR-VIS-225, FR-VIS-228, FR-VIS-233, FR-VIS-234, FR-VIS-237, FR-VIS-238 (line jumps), FR-VIS-248, FR-VIS-251, FR-VIS-259 to FR-VIS-261, FR-VIS-264, FR-VIS-266, FR-VIS-269 to FR-VIS-272 | M4, M5 |
 | Styles and appearance sources | FR-VIS-274 to FR-VIS-277 (the renderer takes resolved overrides; the precedence rules belong to the application) | M4 |
 | Export formats and conformance | FR-VIS-302, FR-VIS-305, FR-VIS-312, FR-VIS-314 to FR-VIS-317 | M6 |
+
+## Added when merging with M1
+
+Exporting the diagrams of a project file (`open-architect export PROJECT --diagram | --all`, `open-architect diagrams`) and the projection of stored diagrams into scenes (docs/decisions/0003) move these rows forward: FR-VIS-126 to FR-VIS-130 and FR-VIS-145 (feature formatting from the diagram options, without the suppressed-name lists of FR-VIS-130), FR-VIS-259 (moved labels keep their offset; the y sign is unverified), FR-VIS-264 (role visibility prefix, the suppress option itself is a preference for M4), FR-VIS-271 (stored attach points) and FR-VIS-298 (abbreviation from the diagram type). Tests: `crates/oa-app/tests/scene.rs`, `crates/oa-cli/tests/export.rs` (golden `tests/golden/project-class-diagram.svg`).
