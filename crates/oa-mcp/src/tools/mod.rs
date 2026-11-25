@@ -310,9 +310,21 @@ fn unknown(name: &str) -> ToolError {
 }
 
 fn schema_type(property: &Value) -> String {
-    if let Some(values) = property.get("enum").and_then(Value::as_array) {
+    let values: Option<Vec<Value>> = property
+        .get("enum")
+        .and_then(Value::as_array)
+        .cloned()
+        .or_else(|| {
+            // Documented enumerations are `oneOf` constants.
+            let alternatives = property.get("oneOf")?.as_array()?;
+            alternatives
+                .iter()
+                .map(|a| a.get("const").cloned())
+                .collect::<Option<Vec<Value>>>()
+        });
+    if let Some(values) = values {
         let names: Vec<&str> = values.iter().filter_map(Value::as_str).collect();
-        return if names.len() > 12 {
+        return if names.len() > 16 {
             "string (one of the metamodel types)".to_owned()
         } else {
             names
@@ -330,10 +342,23 @@ fn schema_type(property: &Value) -> String {
             .filter(|t| *t != "null")
             .collect::<Vec<_>>()
             .join(" or "),
-        _ if property.get("oneOf").is_some() || property.get("anyOf").is_some() => {
-            "one of several forms".to_owned()
+        _ => {
+            // An optional value: the alternatives other than null.
+            let alternatives = property
+                .get("anyOf")
+                .or_else(|| property.get("oneOf"))
+                .and_then(Value::as_array);
+            return alternatives.map_or_else(
+                || "any".to_owned(),
+                |list| {
+                    list.iter()
+                        .filter(|a| a.get("type") != Some(&Value::from("null")))
+                        .map(schema_type)
+                        .collect::<Vec<_>>()
+                        .join(" or ")
+                },
+            );
         }
-        _ => "any".to_owned(),
     };
     if kind == "array"
         && let Some(items) = property.get("items")

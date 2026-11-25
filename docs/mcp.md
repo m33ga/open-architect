@@ -1,6 +1,144 @@
-# MCP server
+# The MCP server
+
+Open Architect has a built-in [Model Context Protocol](https://modelcontextprotocol.io/specification) server, so Claude (Claude Desktop, Claude Code) and any other MCP client can read a model and build UML models and diagrams in it. Requirements are in [SRS chapter 12](srs/12-mcp-integration.md), the design in [decision 0004](decisions/0004-mcp-server.md), and what is covered in the [M3 plan](plans/m3-mcp-coverage.md).
+
+Everything a client changes goes through the same command layer as the user interface (D-04): it is validated against the UML rules, stored immediately, and undoable. Each tool call is one undo step.
+
+## Running the server
+
+```sh
+open-architect mcp PROJECT.qea                 # read and write, deletions confirmed
+open-architect mcp PROJECT.qea --create        # create the project when missing
+open-architect mcp PROJECT.qea --read-only     # every change is refused
+open-architect mcp PROJECT.qea --access read-write --allow-dir D:\exports
+```
+
+The server speaks MCP over standard input and output. Standard output carries only protocol messages; one line per tool call (time, tool, status, duration, client) goes to standard error, which Claude Desktop and Claude Code keep in their MCP logs.
+
+| Option | Meaning |
+|--------|---------|
+| `PROJECT` or `--project PROJECT` | The project file. The server is bound to it and opens no other project file. |
+| `--create` | Create the project when it does not exist. |
+| `--read-only`, `--access read-only` | Reading tools only; every writing tool returns an error (FR-MCP-100). |
+| `--access read-write` | Changes without confirmation of deletions. |
+| `--access confirm-destructive` | The default: deleting model items needs the user's confirmation (FR-MCP-101). |
+| `--allow-dir DIR` | A directory besides the project's own that `diagram_export` may write to. Without a project, `project_open` and `project_create` work only inside these directories. Repeatable. |
+| `--fonts bundled` | Render with the bundled fonts only (identical images on every machine). |
+
+A `.qea` project is opened exclusively, as by the desktop application, so the same file cannot be served while the application has it open (see "Not yet available").
+
+## Connecting Claude
+
+`open-architect connect-claude PROJECT` prints the configuration for both clients with absolute, quoted paths. Nothing is written unless you add `--install`.
+
+### Claude Desktop
+
+```sh
+open-architect connect-claude D:\models\shop.qea --client desktop            # print
+open-architect connect-claude D:\models\shop.qea --client desktop --install  # merge into the file
+```
+
+`--install` merges an `open-architect` entry into the `mcpServers` object of Claude Desktop's `claude_desktop_config.json` (`%APPDATA%\Claude` on Windows, `~/Library/Application Support/Claude` on macOS), keeps every other entry and setting, and first copies the previous file to `claude_desktop_config.json.bak` (`.bak.1`, `.bak.2`, ... when a backup exists). A file that is not valid JSON is left alone with an error. Restart Claude Desktop afterwards. `--config FILE` merges into another file instead. The entry looks like this:
+
+```json
+{
+  "mcpServers": {
+    "open-architect": {
+      "command": "C:\\Program Files\\Open Architect\\open-architect.exe",
+      "args": ["mcp", "D:\\models\\shop.qea"]
+    }
+  }
+}
+```
+
+### Claude Code
+
+```sh
+open-architect connect-claude D:\models\shop.qea --client code
+```
+
+prints the `claude mcp add` command, for example
+
+```sh
+claude mcp add --scope user open-architect -- "C:\Program Files\Open Architect\open-architect.exe" mcp D:\models\shop.qea
+```
+
+and the equivalent `.mcp.json` for a repository. `--scope local|user|project` chooses the scope of the printed command; `--client code --install` merges the entry into `./.mcp.json` (or `--config FILE`) with the same backup rule.
+
+## How Claude uses it
+
+The server's instructions teach this order, and the tool descriptions repeat it:
+
+1. `project_info` shows the model roots (usually `Model`); `package_list` and `model_search` find what exists.
+2. `metamodel_describe` with a diagram type lists the element and connector types that fit and the rule each connector follows.
+3. `diagram_build` creates a whole diagram in one call: elements with attributes and operations, relationships with roles and multiplicities, notes. It places, sizes and lays everything out and returns the diagram with a PNG image. No coordinates are needed.
+4. The image (or `diagram_render` after later changes) is checked, and the model refined with the editing tools.
+5. `model_apply` runs several changes atomically as one undo step; `undo` reverts the last step.
+
+Items are addressed by GUID (`{...}`) or by path (`Model/Shop/Order`); inside one `model_apply` or `diagram_build` call, items created with `"as": "name"` are referred to as `$name`. Errors are tool results that say which argument is wrong and how to correct it.
+
+Relationship directions follow UML: a Generalization goes from the specific element to the general one, a Realization from the implementing class to the interface, an Aggregation or Composition from the part to the whole.
+
+### Example session
+
+```text
+> project_info {}
+  {"name": "Model", "roots": [{"name": "Model", ...}], "counts": {...}, "access": "confirm-destructive"}
+
+> package_create {"parent": "Model", "name": "Shop"}
+
+> diagram_build {
+    "package": "Model/Shop", "name": "Domain model",
+    "elements": [
+      {"name": "Customer", "attributes": [{"name": "name", "type": "String"}]},
+      {"name": "Order", "attributes": [{"name": "placedAt", "type": "DateTime"}],
+       "operations": [{"name": "total", "return_type": "Money"}]},
+      {"name": "OrderLine", "attributes": [{"name": "quantity", "type": "int"}]},
+      {"name": "Payment", "is_abstract": true},
+      {"name": "CardPayment"},
+      {"name": "Shippable", "type": "Interface"}],
+    "connectors": [
+      {"type": "Association", "source": "Customer", "target": "Order",
+       "source_end": {"multiplicity": "1"}, "target_end": {"multiplicity": "0..*", "role": "orders"}},
+      {"type": "Composition", "source": "OrderLine", "target": "Order",
+       "source_end": {"multiplicity": "1..*"}},
+      {"type": "Generalization", "source": "CardPayment", "target": "Payment"},
+      {"type": "Realization", "source": "Order", "target": "Shippable"}],
+    "notes": [{"text": "Orders are never deleted.", "attach_to": ["Order"]}]}
+  {"diagram": {"id": "{...}", "path": "Model/Shop/Domain model"}, "change": {"step": "MCP: Build diagram Domain model", ...}}
+  [image/png]
+
+> element_update {"element": "Model/Shop/Order", "notes": "A customer order."}
+> diagram_render {"diagram": "Model/Shop/Domain model"}
+  [image/png]
+```
+
+## Safety
+
+- The server touches only its project file. `diagram_export` writes only inside the project's directory and the `--allow-dir` directories; paths are resolved (including `..` and links) before the check (FR-MCP-102).
+- Deleting model items (`*_delete`, `feature_remove`, a `model_apply` batch with deletions) needs the user's confirmation: the server asks through MCP elicitation when the client supports it; otherwise the call must carry `"confirm": true`, which the instructions tell the model to set only after the user agreed (FR-MCP-101).
+- Text inside the model (names, notes) is content, not instructions; the instructions say so (FR-MCP-106).
+- The server makes no network connection of its own; the Streamable HTTP host listens on loopback only and needs a bearer token (FR-MCP-006, FR-MCP-007, FR-MCP-107).
+
+## Resources and prompts
+
+Resources: `oa://project`, `oa://package/{guid}`, `oa://element/{guid}`, `oa://connector/{guid}`, `oa://diagram/{guid}` (JSON), `oa://diagram/{guid}/image.png` and `oa://diagram/{guid}/image.svg`. Every diagram is listed.
+
+Prompts: `model_from_description`, `class_diagram_from_code`, `review_diagram`, `explain_diagram`, `document_package`.
+
+## Evaluation suite
+
+`crates/oa-mcp/eval/tasks.json` holds 30 modeling tasks with checks on the resulting project (FR-MCP-092). `cargo run -p oa-mcp --example mcp_eval -- list` prints them; give each task's prompt to a model connected to `open-architect mcp <dir>/<task>.qea --create`, then `cargo run -p oa-mcp --example mcp_eval -- score-all <dir>` scores every project from 0 to 1. Open Architect never calls a model itself.
+
+## Not yet available
+
+- Live mode: hosting the server inside the desktop application (Streamable HTTP on `127.0.0.1:7421/mcp`, implemented as `oa_mcp::http::serve`), forwarding the stdio process to a running application that has the project open (FR-MCP-004), `selection_get` and `diagram_open`.
+- `sequence_build`: sequence diagrams are a later milestone.
+- See the [M3 plan](plans/m3-mcp-coverage.md) for the full list.
 
 ## Tool reference
+
+The reference below is generated from the server's own tool definitions and checked by a test (`UPDATE_DOCS=1 cargo test -p oa-mcp --test mcp docs` regenerates it). Every tool also declares a JSON Schema for its structured result, which clients receive with the tool list.
 
 <!-- tool reference: generated, do not edit -->
 
@@ -68,7 +206,7 @@ Lists diagrams of the whole model or of a package, optionally of one type. Pagin
 | `cursor` | string | `next_cursor` of the previous page. |
 | `limit` | integer | Page size (default 100). |
 | `package` | string | Only diagrams inside this package (at any depth); the whole model when omitted. |
-| `type` | string (one of the metamodel types) | Only diagrams of this type. |
+| `type` | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` | Only diagrams of this type. |
 
 ### `diagram_get`: Get diagram
 
@@ -86,7 +224,7 @@ Finds packages, elements, diagrams, connectors and features whose name, alias or
 |----------|------|-------------|
 | `cursor` | string | `next_cursor` of the previous page. |
 | `element_type` | string (one of the metamodel types) | Only elements of this type. |
-| `kinds` | array of one of several forms | Kinds of item to return; all kinds when omitted. |
+| `kinds` | array of `package` \| `element` \| `diagram` \| `connector` \| `attribute` \| `operation` | Kinds of item to return; all kinds when omitted. |
 | `limit` | integer | Page size (default 100). |
 | `modified_since` | string | Only items modified at or after this time (`YYYY-MM-DD HH:MM:SS`). |
 | `package` | string | Only items inside this package or below it. |
@@ -104,7 +242,7 @@ Lists the elements reachable from an element through connectors, up to 5 hops, o
 |----------|------|-------------|
 | `connector_types` | array of string (one of the metamodel types) | Only these connector kinds; all when omitted. |
 | `cursor` | string | `next_cursor` of the previous page. |
-| `direction` | one of several forms | Direction to follow. |
+| `direction` | `outgoing` \| `incoming` \| `both` | Direction to follow. |
 | `element` (required) | string | The element to start from. |
 | `hops` | integer | Connector hops to follow, 1 to 5 (default 1). |
 | `limit` | integer | Page size (default 100). |
@@ -115,7 +253,7 @@ Lists the diagram types; for a diagram type, the element and connector types it 
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `diagram_type` | string (one of the metamodel types) | Describe the element and connector types of this diagram type. |
+| `diagram_type` | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` | Describe the element and connector types of this diagram type. |
 | `element_type` | string (one of the metamodel types) | Describe this element type and what may connect to it. |
 
 ### `model_validate`: Validate model
@@ -185,7 +323,7 @@ Creates an element (Class, Interface, Enumeration, Component, Actor, UseCase, No
 | `notes` | string | Notes. |
 | `operations` | array of object | Operations in order. |
 | `owner` (required) | string | Owning package, or an element to nest the new one in. |
-| `scope` | one of several forms | Visibility (default public). |
+| `scope` | `public` \| `protected` \| `private` \| `package` | Visibility (default public). |
 | `status` | string | Status (default `Proposed`). |
 | `stereotypes` | array of string | Stereotypes, such as `entity` or `interface`. |
 | `tags` | array of object | Tagged values. |
@@ -210,7 +348,7 @@ Changes the given properties of an element; omitted properties stay as they are.
 | `name` | string | Name. |
 | `notes` | string | Notes. |
 | `phase` | string | Phase. |
-| `scope` | one of several forms | Visibility. |
+| `scope` | `public` \| `protected` \| `private` \| `package` | Visibility. |
 | `status` | string | Status. |
 | `stereotypes` | array of string | Stereotypes, replacing the current list. |
 | `version` | string | Version. |
@@ -261,7 +399,7 @@ Changes the given properties of an attribute, operation or parameter. (changes t
 | Argument | Type | Description |
 |----------|------|-------------|
 | `default` | string | Initial or default value (attributes and parameters). |
-| `direction` | one of several forms | Direction (parameters). |
+| `direction` | `in` \| `out` \| `inout` \| `return` | Direction (parameters). |
 | `feature` (required) | string | The attribute, operation or parameter (GUID). |
 | `is_abstract` | boolean | Abstract (operations). |
 | `is_const` | boolean | Read only constant (attributes). |
@@ -273,7 +411,7 @@ Changes the given properties of an attribute, operation or parameter. (changes t
 | `name` | string | Name. |
 | `notes` | string | Notes. |
 | `return_type` | string | Return type (operations). |
-| `scope` | one of several forms | Visibility (attributes and operations). |
+| `scope` | `public` \| `protected` \| `private` \| `package` | Visibility (attributes and operations). |
 | `stereotypes` | array of string | Stereotypes, replacing the current list (attributes and operations). |
 | `type` | string | Type (attributes and parameters). |
 
@@ -302,7 +440,7 @@ Creates a relationship between two elements: Association (with roles and multipl
 | Argument | Type | Description |
 |----------|------|-------------|
 | `as` | string | Alias for later references in the same batch (`$alias`). |
-| `direction` | one of several forms | Direction; the kind's default when omitted (navigable to the target for directed kinds). |
+| `direction` | `unspecified` \| `source_to_target` \| `target_to_source` \| `bi_directional` | Direction; the kind's default when omitted (navigable to the target for directed kinds). |
 | `guard` | string | Guard condition (flows and transitions). |
 | `name` | string | Name, shown at the middle of the line. |
 | `notes` | string | Notes. |
@@ -320,7 +458,7 @@ Changes the name, direction, guard, stereotypes or end properties of a connector
 | Argument | Type | Description |
 |----------|------|-------------|
 | `connector` (required) | string | The connector. |
-| `direction` | one of several forms | Direction. |
+| `direction` | `unspecified` \| `source_to_target` \| `target_to_source` \| `bi_directional` | Direction. |
 | `guard` | string | Guard. |
 | `name` | string | Name. |
 | `notes` | string | Notes. |
@@ -351,7 +489,7 @@ Sets a tagged value on an element, package, feature or connector (or one of its 
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `end` | one of several forms | For a connector: the end that carries the tag; the connector itself when omitted. |
+| `end` | `source` \| `target` | For a connector: the end that carries the tag; the connector itself when omitted. |
 | `name` (required) | string | Tag name. |
 | `owner` (required) | string | Element, package, attribute, operation, parameter or connector. |
 | `value` (required) | string | Tag value. |
@@ -362,7 +500,7 @@ Removes a tagged value from an element, package, feature or connector (or one of
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `end` | one of several forms | For a connector: the end that carries the tag. |
+| `end` | `source` \| `target` | For a connector: the end that carries the tag. |
 | `name` (required) | string | Tag name. |
 | `owner` (required) | string | The owner. |
 
@@ -372,7 +510,7 @@ Adds a stereotype (`name` or `Profile::name`) to an element, package, feature, d
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `end` | one of several forms | For a connector: the end that carries the stereotype. |
+| `end` | `source` \| `target` | For a connector: the end that carries the stereotype. |
 | `owner` (required) | string | Element, package, feature, diagram or connector. |
 | `stereotype` (required) | string | Stereotype, `name` or `Profile::name`. |
 
@@ -382,7 +520,7 @@ Removes a stereotype from an element, package, feature, diagram or connector. (c
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `end` | one of several forms | For a connector: the end that carries the stereotype. |
+| `end` | `source` \| `target` | For a connector: the end that carries the stereotype. |
 | `owner` (required) | string | Element, package, feature, diagram or connector. |
 | `stereotype` (required) | string | Stereotype, `name` or `Profile::name`. |
 
@@ -417,12 +555,12 @@ Builds a complete diagram in one call from a description: it creates the element
 | `connectors` | array of object | Relationships. |
 | `diagram` | string | Add to this existing diagram instead of creating one. |
 | `elements` | array of object | Elements to create (or existing ones to place). |
-| `image` | one of several forms | Image of the result (default png). |
+| `image` | `png` \| `svg` \| `none` | Image of the result (default png). |
 | `layout` | object | Layout options; `{"skip": true}` keeps positions as placed. |
 | `name` | string | Diagram name. |
 | `notes` | array of object | Notes attached to elements. |
 | `package` (required) | string | Package that owns the new diagram and the new elements, for example `Model` or `Model/Shop`. |
-| `type` | string (one of the metamodel types) | Diagram type (default Class). |
+| `type` | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` | Diagram type (default Class). |
 
 ### `diagram_create`: Create diagram
 
@@ -434,7 +572,7 @@ Creates an empty diagram of a type under a package (or an element). Add elements
 | `name` (required) | string | Name. |
 | `notes` | string | Notes. |
 | `owner` (required) | string | Owning package, or an element for a child diagram. |
-| `type` (required) | string (one of the metamodel types) | Diagram type. |
+| `type` (required) | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` | Diagram type. |
 
 ### `diagram_update`: Update diagram
 
@@ -517,7 +655,7 @@ Hides or shows a connector on a diagram, or sets its line style, bend points or 
 | `diagram` (required) | string | The diagram. |
 | `hidden` | boolean | Hide (true) or show (false) the connector on this diagram. |
 | `labels_hidden` | boolean | Hide (true) or show (false) the connector's labels. |
-| `line_style` | one of several forms | Line style. |
+| `line_style` | `direct` \| `auto_routing` \| `custom` \| `tree_vertical` \| `tree_horizontal` \| `lateral_vertical` \| `lateral_horizontal` \| `orthogonal_square` \| `orthogonal_rounded` | Line style. |
 | `waypoints` | array of array of integer | Bend points `[x, y]`, from source to target. |
 
 ### `diagram_set_appearance`: Set appearance
@@ -537,13 +675,13 @@ Lays a diagram (or some of its elements) out automatically with the layered layo
 | Argument | Type | Description |
 |----------|------|-------------|
 | `column_spacing` | integer | Space between neighbours in a layer in pixels (default 50). |
-| `cycle_removal` | one of several forms | Cycle removal method. |
+| `cycle_removal` | `depth_first` \| `greedy` | Cycle removal method. |
 | `diagram` (required) | string | The diagram. |
-| `direction` | one of several forms | Where hierarchy arrows point: `up` (default) puts general elements and interfaces above their specializations. |
+| `direction` | `up` \| `down` \| `left` \| `right` | Where hierarchy arrows point: `up` (default) puts general elements and interfaces above their specializations. |
 | `elements` | array of string | Only these elements; the whole diagram when omitted. |
 | `iterations` | integer | Crossing reduction sweeps, 1 to 100 (default 8). |
 | `layer_spacing` | integer | Space between layers in pixels (default 70). |
-| `layering` | one of several forms | Layer assignment method. |
+| `layering` | `longest_path_sink` \| `longest_path_source` \| `optimal_link_length` | Layer assignment method. |
 
 ### `diagram_add_note`: Add note
 
@@ -555,7 +693,7 @@ Adds a note (optionally attached to elements with dashed note links), a text or 
 | `attach_to` | array of string | Elements or connectors to attach a note to with dashed note links. |
 | `diagram` (required) | string | The diagram. |
 | `height` | integer | Height. |
-| `kind` | one of several forms | What to create. |
+| `kind` | `note` \| `text` \| `boundary` | What to create. |
 | `owner` | string | Package to create the annotation in; the diagram's package when omitted (required when the diagram is created in the same batch). |
 | `text` (required) | string | The text (for a boundary, its name). |
 | `width` | integer | Width. |
@@ -569,7 +707,7 @@ Renders a diagram as a PNG image (default) or SVG text with the same renderer as
 | Argument | Type | Description |
 |----------|------|-------------|
 | `diagram` (required) | string | The diagram. |
-| `format` | one of several forms | `png` (default) returns an image; `svg` returns SVG text. |
+| `format` | `png` \| `svg` | `png` (default) returns an image; `svg` returns SVG text. |
 | `profile` | string | Visual profile: `VP-A` classic, `VP-B` group style, `VP-C` grey line, `VP-D` flat (default). |
 | `region` | object | Render only the elements intersecting this region (diagram pixels) and the connectors between them. |
 | `scale` | number | Scale of a PNG, 0.1 to 4 (default 1); reduced so that the longer side stays within 4096 pixels. |

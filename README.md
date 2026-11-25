@@ -10,6 +10,10 @@ Status: early development. The [Software Requirements Specification](docs/srs/RE
 
 Open Architect is an independent project. It is not affiliated with, endorsed by, or derived from the source code of Sparx Systems Pty Ltd. "Enterprise Architect" is a trademark of Sparx Systems Pty Ltd.
 
+## Using it with Claude
+
+`open-architect mcp PROJECT.qea` runs the built-in MCP server for a project file, and `open-architect connect-claude PROJECT.qea` prints (or, with `--install`, writes) the configuration for Claude Desktop and Claude Code. Claude can then inspect the model and build UML diagrams in it. See [docs/mcp.md](docs/mcp.md).
+
 ## Development
 
 Open Architect is a Cargo workspace of focused Rust crates (`crates/`), a Tauri 2 desktop application with a React and TypeScript user interface (`apps/desktop/`) and a developer task runner (`xtask/`). The design is described in [`docs/architecture.md`](docs/architecture.md).
