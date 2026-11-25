@@ -120,7 +120,7 @@ export function ProjectStart({
           ))}
         </ul>
       ) : open === null ? (
-        <p className="start__hint">
+        <p className="start__note">
           Recently opened projects appear here. You can also drop a project file on the window.
         </p>
       ) : null}

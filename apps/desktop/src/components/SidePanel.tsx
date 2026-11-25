@@ -132,7 +132,7 @@ export function SidePanel({
           </div>
         )
       ) : (
-        <div className="panel__body">{toolbox}</div>
+        <div className="panel__body panel__body--browser">{toolbox}</div>
       )}
     </aside>
   );
