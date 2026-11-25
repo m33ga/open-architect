@@ -1,5 +1,7 @@
 // Generated from apps/desktop/src-tauri/src by ts-rs. Do not edit.
 
+import type { ConnectorEndName } from "./canvas";
+
 export type PlaceOn = {
 /**
  * Diagram GUID.

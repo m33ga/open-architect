@@ -690,9 +690,69 @@ mod tests {
         ]
     }
 
-    fn file_text(decls: &[String]) -> String {
+    /// The name a declaration declares (`type Name = ...`).
+    fn declared(decl: &str) -> &str {
+        decl.split_whitespace().nth(1).unwrap_or_default()
+    }
+
+    /// Whether `text` names `name` as a whole word.
+    fn mentions(text: &str, name: &str) -> bool {
+        text.match_indices(name).any(|(at, _)| {
+            let before = text[..at].chars().next_back();
+            let after = text[at + name.len()..].chars().next();
+            let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+            !word(before) && !word(after)
+        })
+    }
+
+    /// The text of every bindings file, importing the types it uses from
+    /// the other files.
+    fn texts() -> Vec<(&'static str, String)> {
+        let files = bindings();
+        files
+            .iter()
+            .map(|(file, decls)| {
+                // Type names in doc comments are not uses.
+                let body: String = decls
+                    .join("\n")
+                    .split("/**")
+                    .map(|part| part.split_once("*/").map_or(part, |(_, code)| code))
+                    .collect();
+                let mut imports = String::new();
+                for (other, other_decls) in &files {
+                    if other == file {
+                        continue;
+                    }
+                    let used: Vec<&str> = other_decls
+                        .iter()
+                        .map(|d| declared(d))
+                        .filter(|name| mentions(&body, name))
+                        .collect();
+                    if !used.is_empty() {
+                        let module = other
+                            .rsplit('/')
+                            .next()
+                            .unwrap_or_default()
+                            .trim_end_matches(".ts");
+                        imports.push_str("import type { ");
+                        imports.push_str(&used.join(", "));
+                        imports.push_str(" } from \"./");
+                        imports.push_str(module);
+                        imports.push_str("\";\n");
+                    }
+                }
+                (*file, file_text(&imports, decls))
+            })
+            .collect()
+    }
+
+    fn file_text(imports: &str, decls: &[String]) -> String {
         let mut out =
             String::from("// Generated from apps/desktop/src-tauri/src by ts-rs. Do not edit.\n");
+        if !imports.is_empty() {
+            out.push('\n');
+            out.push_str(imports);
+        }
         for decl in decls {
             let body: Vec<&str> = decl.lines().map(str::trim_end).collect();
             out.push_str("\nexport ");
@@ -724,13 +784,12 @@ mod tests {
     /// The committed bindings must match the Rust types.
     #[test]
     fn typescript_bindings_are_up_to_date() {
-        for (file, decls) in bindings() {
+        for (file, text) in texts() {
             let committed = std::fs::read_to_string(path(file))
                 .unwrap_or_default()
                 .replace("\r\n", "\n");
             assert_eq!(
-                committed,
-                file_text(&decls),
+                committed, text,
                 "{file} is stale; run `cargo test -p open-architect-desktop -- --ignored regenerate`"
             );
         }
@@ -739,8 +798,8 @@ mod tests {
     #[test]
     #[ignore = "writes the TypeScript bindings; run explicitly"]
     fn regenerate_bindings() {
-        for (file, decls) in bindings() {
-            std::fs::write(path(file), file_text(&decls)).unwrap();
+        for (file, text) in texts() {
+            std::fs::write(path(file), text).unwrap();
         }
     }
 }
