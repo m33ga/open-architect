@@ -30,7 +30,7 @@ mod sql;
 mod store;
 mod write;
 
-pub use api::{ModelRead, ModelWrite, Repository};
+pub use api::{ElementSummary, ModelRead, ModelWrite, Repository};
 pub use changes::{ChangeKind, ChangeSet, ItemRef, ModelChange};
 pub use error::{Error, ItemKind, Result};
 pub use integrity::{Action, CheckKind, Finding, IntegrityReport, RECOVERED_PACKAGE};
