@@ -187,6 +187,19 @@ pub struct MetaDiagramType {
     pub frame_kind: String,
 }
 
+/// The toolbox of a diagram type: the element and connector types offered
+/// for it, by stored type name, in toolbox order (FR-MCP-029). Other types
+/// may still be placed on the diagram; these are the ones the language
+/// expects there.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Toolbox {
+    /// Element types.
+    pub elements: Vec<String>,
+    /// Connector types; a stereotype that selects a notation is written
+    /// `Type:stereotype` (`UseCase:include`).
+    pub connectors: Vec<String>,
+}
+
 /// The metamodel tables of the registry.
 #[derive(Debug, Clone, Default)]
 pub struct Metamodel {
@@ -194,6 +207,7 @@ pub struct Metamodel {
     pub(crate) connectors: Vec<MetaConnectorType>,
     pub(crate) diagrams: Vec<MetaDiagramType>,
     pub(crate) rules: Vec<ConnectionRule>,
+    pub(crate) toolboxes: Vec<(String, Toolbox)>,
 }
 
 impl Metamodel {
@@ -254,6 +268,49 @@ impl Metamodel {
             Some(existing) => *existing = def,
             None => self.diagrams.push(def),
         }
+    }
+
+    /// The toolbox of a diagram type, by stored name.
+    pub fn toolbox(&self, diagram_type: &str) -> Option<&Toolbox> {
+        self.toolboxes
+            .iter()
+            .find(|(name, _)| name == diagram_type)
+            .map(|(_, t)| t)
+    }
+
+    /// Registers or replaces the toolbox of a diagram type.
+    pub fn register_toolbox(&mut self, diagram_type: &str, toolbox: Toolbox) {
+        match self
+            .toolboxes
+            .iter_mut()
+            .find(|(name, _)| name == diagram_type)
+        {
+            Some(existing) => existing.1 = toolbox,
+            None => self.toolboxes.push((diagram_type.to_owned(), toolbox)),
+        }
+    }
+
+    /// A diagram type by stored name or by the name shown to users, in any
+    /// case (`Class` finds `Logical`, `use case` finds `Use Case`).
+    pub fn find_diagram_type(&self, name: &str) -> Option<&MetaDiagramType> {
+        let wanted = name.trim();
+        self.diagram_type(wanted).or_else(|| {
+            self.diagrams.iter().find(|t| {
+                t.name.eq_ignore_ascii_case(wanted)
+                    || t.label.eq_ignore_ascii_case(wanted)
+                    || format!("{} diagram", t.label).eq_ignore_ascii_case(wanted)
+            })
+        })
+    }
+
+    /// The connection rule that decides whether a connector of
+    /// `connector_type` with `stereotype` may join two types, if any.
+    pub fn rule_for(&self, connector_type: &str, stereotype: &str) -> Option<&ConnectionRule> {
+        let stereotype = stereotype.to_ascii_lowercase();
+        self.rules.iter().find(|r| {
+            r.connector_type == connector_type
+                && (r.stereotypes.is_empty() || r.stereotypes.contains(&stereotype))
+        })
     }
 
     /// Appends a connection rule; earlier rules take precedence.
@@ -365,6 +422,7 @@ impl Metamodel {
         builtin_connectors(&mut m);
         builtin_diagrams(&mut m);
         builtin_rules(&mut m);
+        builtin_toolboxes(&mut m);
         m
     }
 }
@@ -737,6 +795,244 @@ fn builtin_diagrams(m: &mut Metamodel) {
     }
 }
 
+/// Toolboxes of the built-in diagram types, from the UML diagram kinds
+/// (SRS chapter 3).
+#[expect(clippy::too_many_lines, reason = "the built-in toolbox table is data")]
+fn builtin_toolboxes(m: &mut Metamodel) {
+    const ANNOTATIONS: &[&str] = &["Note", "Text", "Boundary"];
+    let rows: &[(&str, &[&str], &[&str])] = &[
+        (
+            "Logical",
+            &[
+                "Class",
+                "Interface",
+                "Enumeration",
+                "DataType",
+                "PrimitiveType",
+                "Signal",
+                "Package",
+                "Object",
+                "Constraint",
+            ],
+            &[
+                "Association",
+                "Aggregation",
+                "Generalization",
+                "Realisation",
+                "Dependency",
+                "Usage",
+                "Abstraction",
+                "Nesting",
+                "InformationFlow",
+                "NoteLink",
+            ],
+        ),
+        (
+            "Object",
+            &["Object", "Class", "Interface", "Package"],
+            &["Association", "Dependency", "Instantiation", "NoteLink"],
+        ),
+        (
+            "Package",
+            &["Package", "Class", "Interface"],
+            &[
+                "Package:import",
+                "Package:merge",
+                "Dependency",
+                "Nesting",
+                "NoteLink",
+            ],
+        ),
+        (
+            "Component",
+            &[
+                "Component",
+                "Interface",
+                "Port",
+                "ProvidedInterface",
+                "RequiredInterface",
+                "Artifact",
+                "Class",
+                "Package",
+            ],
+            &[
+                "Assembly",
+                "Delegate",
+                "Realisation",
+                "Usage",
+                "Dependency",
+                "Association",
+                "InformationFlow",
+                "NoteLink",
+            ],
+        ),
+        (
+            "CompositeStructure",
+            &[
+                "Class",
+                "Part",
+                "Port",
+                "Interface",
+                "Collaboration",
+                "CollaborationOccurrence",
+            ],
+            &[
+                "Connector",
+                "Delegate",
+                "Assembly",
+                "Dependency",
+                "Realisation",
+                "NoteLink",
+            ],
+        ),
+        (
+            "Deployment",
+            &[
+                "Node",
+                "Device",
+                "ExecutionEnvironment",
+                "Artifact",
+                "DeploymentSpecification",
+                "Component",
+            ],
+            &[
+                "CommunicationPath",
+                "Deployment",
+                "Manifest",
+                "Dependency",
+                "Association",
+                "NoteLink",
+            ],
+        ),
+        (
+            "Use Case",
+            &["Actor", "UseCase", "Package"],
+            &[
+                "Association",
+                "UseCase:include",
+                "UseCase:extend",
+                "Generalization",
+                "Dependency",
+                "Realisation",
+                "NoteLink",
+            ],
+        ),
+        (
+            "Activity",
+            &[
+                "Activity",
+                "Action",
+                "ActivityPartition",
+                "Decision",
+                "MergeNode",
+                "Synchronization",
+                "StateNode",
+                "ObjectNode",
+                "CentralBufferNode",
+                "DataStore",
+                "ActionPin",
+                "ActivityParameter",
+                "ExpansionRegion",
+                "InterruptibleActivityRegion",
+            ],
+            &["ControlFlow", "ObjectFlow", "InterruptFlow", "NoteLink"],
+        ),
+        (
+            "Statechart",
+            &[
+                "State",
+                "StateNode",
+                "StateMachine",
+                "EntryPoint",
+                "ExitPoint",
+                "Synchronization",
+            ],
+            &["StateFlow", "NoteLink"],
+        ),
+        (
+            "Sequence",
+            &[
+                "Sequence",
+                "Actor",
+                "InteractionFragment",
+                "InteractionOccurrence",
+                "MessageEndpoint",
+            ],
+            &["Sequence", "NoteLink"],
+        ),
+        (
+            "Collaboration",
+            &["Object", "Actor", "Sequence"],
+            &["Collaboration", "Association", "NoteLink"],
+        ),
+        (
+            "InteractionOverview",
+            &[
+                "Interaction",
+                "InteractionOccurrence",
+                "Decision",
+                "MergeNode",
+                "Synchronization",
+                "StateNode",
+            ],
+            &["ControlFlow", "NoteLink"],
+        ),
+        ("Timing", &["TimeLine", "Actor"], &["Sequence", "NoteLink"]),
+        (
+            "Analysis",
+            &[
+                "Class",
+                "Activity",
+                "Action",
+                "Object",
+                "Requirement",
+                "Actor",
+            ],
+            &[
+                "InformationFlow",
+                "Dependency",
+                "Association",
+                "ControlFlow",
+                "ObjectFlow",
+                "NoteLink",
+            ],
+        ),
+        (
+            "Custom",
+            &[
+                "Requirement",
+                "Feature",
+                "Issue",
+                "Change",
+                "Defect",
+                "Risk",
+                "Class",
+            ],
+            &[
+                "Realisation",
+                "Dependency",
+                "Abstraction:trace",
+                "Aggregation",
+                "Association",
+                "NoteLink",
+            ],
+        ),
+    ];
+    for &(diagram, elements, connectors) in rows {
+        m.register_toolbox(
+            diagram,
+            Toolbox {
+                elements: elements
+                    .iter()
+                    .chain(ANNOTATIONS)
+                    .map(|&t| t.to_owned())
+                    .collect(),
+                connectors: connectors.iter().map(|&t| t.to_owned()).collect(),
+            },
+        );
+    }
+}
+
 #[expect(clippy::too_many_lines, reason = "the built-in rule table is data")]
 fn builtin_rules(m: &mut Metamodel) {
     use ElementCategory as C;
@@ -1003,6 +1299,42 @@ mod tests {
         assert_eq!(dep.kind_for("Trace"), Some(ConnectorKind::Trace));
         assert_eq!(m.diagram_type("Logical").unwrap().frame_kind, "class");
         assert_eq!(m.diagram_type("Use Case").unwrap().frame_kind, "uc");
+    }
+
+    /// FR-MCP-029: every diagram type has a toolbox naming registered types
+    /// only, and the class diagram offers what a class diagram needs.
+    #[test]
+    fn fr_mcp_029_toolboxes_name_registered_types() {
+        let m = Metamodel::uml();
+        for d in m.diagram_types() {
+            let toolbox = m.toolbox(&d.name).unwrap_or_else(|| panic!("{}", d.name));
+            for e in &toolbox.elements {
+                assert!(m.element_type(e).is_some(), "{}: {e}", d.name);
+            }
+            for c in &toolbox.connectors {
+                let name = c.split(':').next().unwrap_or_default();
+                assert!(m.connector_type(name).is_some(), "{}: {c}", d.name);
+            }
+        }
+        let class = m.toolbox("Logical").unwrap();
+        for e in ["Class", "Interface", "Enumeration", "Note"] {
+            assert!(class.elements.iter().any(|t| t == e), "{e}");
+        }
+        assert!(class.connectors.iter().any(|t| t == "Generalization"));
+        assert_eq!(m.find_diagram_type("class").unwrap().name, "Logical");
+        assert_eq!(
+            m.find_diagram_type("Use Case diagram").unwrap().name,
+            "Use Case"
+        );
+        assert_eq!(
+            m.find_diagram_type("State Machine").unwrap().name,
+            "Statechart"
+        );
+        assert!(m.find_diagram_type("Flowchart").is_none());
+        assert_eq!(
+            m.rule_for("Generalization", "").unwrap().ends,
+            super::EndRule::CompatibleClassifiers
+        );
     }
 
     #[test]
