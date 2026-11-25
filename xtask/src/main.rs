@@ -5,7 +5,10 @@
 //! - `commit-msg` validates a commit message file; the `commit-msg` hook
 //!   calls it (NFR-146).
 //! - `showcase` renders the fidelity showcase scenes to `target/showcase`.
+//! - `agreement` checks that the canvas painter and the raster back end
+//!   agree on the fidelity scenes.
 
+mod agreement;
 mod check;
 mod commit_msg;
 mod layering;
@@ -55,6 +58,10 @@ enum Task {
         #[arg(long)]
         bundled_fonts: bool,
     },
+    /// Check that the canvas painter of the desktop application and the
+    /// raster back end agree on every scene in `tests/fidelity/scenes/`, in
+    /// a real Chromium engine (`OA_AGREEMENT_CHANNEL`, default `msedge`).
+    Agreement,
 }
 
 fn main() -> ExitCode {
@@ -68,6 +75,7 @@ fn main() -> ExitCode {
             scale,
             bundled_fonts,
         } => showcase::run(scale, bundled_fonts),
+        Task::Agreement => agreement::run(),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

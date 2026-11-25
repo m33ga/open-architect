@@ -7,6 +7,7 @@ Thank you for helping build Open Architect. This guide covers the development se
 - **Rust.** The toolchain version is pinned in [`rust-toolchain.toml`](rust-toolchain.toml); `rustup` installs it automatically, together with `rustfmt` and `clippy`, the first time you run `cargo` in the repository.
 - **Node.js** 22.13 or later (24 recommended) with npm, for the desktop front end.
 - **cargo-deny** for the dependency audit: `cargo install cargo-deny --locked`.
+- **Microsoft Edge** (Windows) or **Google Chrome** (macOS, Linux), already installed, for the canvas agreement test. Playwright drives the installed browser; nothing is downloaded. `OA_AGREEMENT_CHANNEL` picks another channel, for example `chromium` after `npx playwright install chromium`.
 - **Platform libraries for Tauri 2**, as listed in the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/): on Windows the MSVC build tools and WebView2 (preinstalled on Windows 10 and 11), on macOS the Xcode command line tools, on Linux WebKitGTK 4.1 and its companions.
 
 ## Setup
@@ -53,8 +54,8 @@ It stops at the first failure and runs, in order:
 1. Front end (`apps/desktop`): `npm ci` when `node_modules` is missing, then type check (`tsc`, strict), lint (Biome), format check (Biome), unit tests (Vitest) and the production build that the desktop crate embeds.
 2. `cargo fmt --all --check`.
 3. `cargo clippy --workspace --all-targets --locked -- -D warnings`.
-4. `cargo test --workspace --locked`, including the crate layering test.
-5. `cargo deny check` (advisories, licenses, bans and sources). The gate fails when cargo-deny is missing; `cargo xtask check --skip-deny` runs the rest and says that the audit was skipped.
+. The canvas agreement test (`cargo xtask agreement`): every fidelity scene is painted by the desktop canvas painter in a real Chromium engine and compared with the raster back end at 100, 125, 150 and 200 percent. Tolerances and measurements are in [`docs/decisions/0002-desktop-shell.md`](docs/decisions/0002-desktop-shell.md); the measurements of the last run are in `target/agreement/report.json`.
+6. `cargo deny check` (advisories, licenses, bans and sources). The gate fails when cargo-deny is missing; `cargo xtask check --skip-deny` runs the rest and says that the audit was skipped.
 
 The `pre-push` hook runs the same gate. There is no hosted pipeline: the gate on your machine is the gate.
 
@@ -62,6 +63,7 @@ Useful pieces on their own:
 
 ```sh
 cargo xtask layering                 # crate dependency direction only
+cargo xtask agreement                # canvas painter against the raster back end
 cd apps/desktop && npm run format    # apply Biome formatting
 cargo fmt --all                      # apply rustfmt
 ```

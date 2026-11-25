@@ -1,12 +1,22 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { effectiveTheme, loadPreferences } from "./shell/preferences";
+import { browserStore } from "./shell/storage";
 import "./styles.css";
 
 const container = document.getElementById("root");
 if (container === null) {
   throw new Error("The #root element is missing from index.html");
 }
+
+// Apply the theme before the first paint, so the window never flashes the
+// other theme.
+const systemDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+document.documentElement.dataset["theme"] = effectiveTheme(
+  loadPreferences(browserStore()).theme,
+  systemDark,
+);
 
 createRoot(container).render(
   <StrictMode>

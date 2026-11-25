@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Least privilege capability of the main window: only the application's own commands.",
   "windows": ["main"],
-  "permissions": ["allow-app-info"]
+  "permissions": ["allow-app-info", "allow-list-diagrams", "allow-render-diagram"]
 }

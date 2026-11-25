@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
 
-use crate::workspace_root;
+use crate::{agreement, workspace_root};
 
 /// Runs every check in order and stops at the first failure.
 ///
@@ -42,6 +42,7 @@ pub(crate) fn run(skip_deny: bool) -> Result<()> {
         "tests",
         cargo(&root).args(["test", "--workspace", "--locked"]),
     )?;
+    agreement::check(&root)?;
     deny(&root, skip_deny)?;
 
     println!("\nquality gate passed in {:.0?}", started.elapsed());
@@ -67,7 +68,7 @@ fn deny(root: &Path, skip_deny: bool) -> Result<()> {
     )
 }
 
-fn ensure_node_modules(desktop: &Path) -> Result<()> {
+pub(crate) fn ensure_node_modules(desktop: &Path) -> Result<()> {
     if desktop
         .join("node_modules")
         .join(".package-lock.json")
@@ -78,7 +79,7 @@ fn ensure_node_modules(desktop: &Path) -> Result<()> {
     step("front end: npm ci", npm(desktop).arg("ci"))
 }
 
-fn step(name: &str, command: &mut Command) -> Result<()> {
+pub(crate) fn step(name: &str, command: &mut Command) -> Result<()> {
     println!("\n==> {name}");
     let status = command
         .status()
@@ -89,7 +90,7 @@ fn step(name: &str, command: &mut Command) -> Result<()> {
     Ok(())
 }
 
-fn cargo(dir: &Path) -> Command {
+pub(crate) fn cargo(dir: &Path) -> Command {
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let mut command = Command::new(cargo);
     command.current_dir(dir);

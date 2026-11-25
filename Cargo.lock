@@ -2620,6 +2620,10 @@ name = "open-architect-desktop"
 version = "0.1.0"
 dependencies = [
  "oa-app",
+ "oa-geom",
+ "oa-notation",
+ "oa-render",
+ "oa-text",
  "serde",
  "serde_json",
  "tauri",
