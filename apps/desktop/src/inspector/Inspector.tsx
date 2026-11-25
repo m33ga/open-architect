@@ -398,7 +398,13 @@ function Attributes({
     <Section
       title={`Attributes (${list.length})`}
       actions={
-        <button type="button" className="link-button" disabled={readOnly} onClick={add}>
+        <button
+          type="button"
+          className="link-button"
+          aria-label="Add attribute"
+          disabled={readOnly}
+          onClick={add}
+        >
           Add
         </button>
       }
@@ -552,7 +558,13 @@ function Operations({
     <Section
       title={`Operations (${list.length})`}
       actions={
-        <button type="button" className="link-button" disabled={readOnly} onClick={add}>
+        <button
+          type="button"
+          className="link-button"
+          aria-label="Add operation"
+          disabled={readOnly}
+          onClick={add}
+        >
           Add
         </button>
       }

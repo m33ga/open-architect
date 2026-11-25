@@ -1041,3 +1041,7 @@
     transition: none;
   }
 }
+
+.start__note {
+  color: var(--color-text-muted);
+}

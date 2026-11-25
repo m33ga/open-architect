@@ -109,7 +109,8 @@ interface Press {
 /** A pointer gesture in progress. */
 type Gesture =
   | { kind: "pan"; pointer: number; x: number; y: number }
-  | (Press & { kind: "pressing" })
+  /** Waiting for the hit test; `released` when the button is already up. */
+  | (Press & { kind: "pressing"; released: boolean })
   | (Press & {
       kind: "pressed";
       hit: CanvasHit | null;
@@ -848,23 +849,33 @@ export function DiagramCanvas({
       }
       // A connector tool starts on an element (FR-DGM-488).
       const tool = armed.tool;
-      const pending: Gesture = { ...press, kind: "pressing" };
+      const pending: Gesture & { kind: "pressing" } = {
+        ...press,
+        kind: "pressing",
+        released: false,
+      };
       gesture.current = pending;
       canvasApi.elementAt(e.diagram, at[0], at[1], []).then((source) => {
         if (gesture.current !== pending) {
           return;
+        }
+        if (source === null || pending.released) {
+          gesture.current = null;
         }
         if (source === null) {
           gesture.current = null;
           say(`Press on an element and drag to another one to draw the ${tool.label} connector.`);
           return;
         }
+        if (pending.released) {
+          return;
+        }
         gesture.current = { ...press, kind: "connect", tool, source, current: at, bends: [] };
-        setOverlay({ line: [center(source.rect), at] });
+        setOverlay({ line: [center(source.rect), at], dragging: true });
       });
       return;
     }
-    const pending: Gesture = { ...press, kind: "pressing" };
+    const pending: Gesture & { kind: "pressing" } = { ...press, kind: "pressing", released: false };
     gesture.current = pending;
     const before = selectedIds(e.selection);
     canvasApi.hit(e.diagram, at[0], at[1], view.current.zoom, before).then((hit) => {
@@ -898,6 +909,12 @@ export function DiagramCanvas({
           e.run({ op: "setWaypoints", diagram: e.diagram, connector: c.connector, points });
         }
         gesture.current = null;
+        return;
+      }
+      // A click released before the hit test answered takes effect now.
+      if (pending.released) {
+        gesture.current = null;
+        click(e, resolved);
         return;
       }
       // A drag that started while the hit test ran takes effect now.
@@ -951,11 +968,16 @@ export function DiagramCanvas({
     if (g === null || g.pointer !== event.pointerId) {
       return;
     }
+    setDragging(false);
+    if (g.kind === "pressing") {
+      // The hit test has not answered yet; it finishes the click.
+      g.released = true;
+      return;
+    }
     gesture.current = null;
     lastMove.current = null;
-    setDragging(false);
     const e = editorRef.current;
-    if (g.kind === "pan" || g.kind === "pressing" || e === null) {
+    if (g.kind === "pan" || e === null) {
       return;
     }
     // Keeps a preview until the new rendering replaces it, so the shape

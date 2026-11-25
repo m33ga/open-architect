@@ -164,6 +164,10 @@ export function App() {
   const restoredFor = useRef<string | null>(null);
   useEffect(() => {
     if (projectPath === null) {
+      if (restoredFor.current !== null) {
+        // A closed project leaves the Browser with its project actions.
+        layoutDo({ type: "showView", view: "browser" });
+      }
       if (restoredFor.current !== null || !project.state.busy) {
         workspaceDo({ type: "closeSource", source: "project" });
       }
