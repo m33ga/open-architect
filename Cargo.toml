@@ -46,6 +46,17 @@ harfrust = "0.16.1"
 tiny-skia = { version = "0.12.0", default-features = false, features = ["std", "simd"] }
 skrifa = "0.50.0"
 
+# MCP server (milestone M3, docs/decisions/0004-mcp-server.md).
+bytes = "1.12.2"
+http = "1.5.0"
+http-body-util = "0.1.5"
+hyper = { version = "1.13.0", features = ["http1", "server"] }
+hyper-util = { version = "0.1.21", features = ["tokio"] }
+rmcp = { version = "3.11.0", default-features = false, features = ["elicitation", "server", "transport-io", "transport-streamable-http-server"] }
+schemars = "1.2.3"
+tokio = { version = "1.54.1", features = ["io-std", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+tower-service = "0.3.3"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"
