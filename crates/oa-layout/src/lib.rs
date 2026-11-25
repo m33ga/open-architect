@@ -7,12 +7,22 @@
 //! the visible outlines (FR-VIS-268). [`place_label`] positions the eight
 //! connector labels ([`LabelSlot`]) at their default offsets.
 //!
+//! [`layered`] is the automatic layered layout of the classic Layout Diagram
+//! and Digraph commands (FR-DGM-626, FR-DGM-637, FR-DGM-638): it places
+//! nodes of given sizes in layers without overlaps and returns bend points
+//! for edges that span several layers.
+//!
 //! Layering: depends only on `oa-geom` (layer 2, below the renderer).
 
 mod labels;
+mod layered;
 mod route;
 mod style;
 
 pub use labels::{END_ALONG, END_GAP, LabelSlot, MIDDLE_GAP, place_label};
+pub use layered::{
+    CycleRemoval, EdgeRank, LayeredOptions, Layering, LayoutDirection, LayoutEdge, LayoutNode,
+    LayoutResult, layered,
+};
 pub use route::{ROUNDED_RADIUS, Route, RouteRequest, route};
 pub use style::LineStyle;
