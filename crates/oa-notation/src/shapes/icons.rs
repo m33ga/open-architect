@@ -198,7 +198,12 @@ impl IconShape {
             Some(aspect) => {
                 let b = fit_box(rect, aspect);
                 // Point-like figures sit in the middle of their bounds.
-                Rect::new(b.left(), rect.center().y - b.height() / 2.0, b.width(), b.height())
+                Rect::new(
+                    b.left(),
+                    rect.center().y - b.height() / 2.0,
+                    b.width(),
+                    b.height(),
+                )
             }
             None => rect,
         }
@@ -270,11 +275,7 @@ impl IconShape {
                     stroke: border,
                 });
                 if let IconFigure::History { deep } = self.figure {
-                    ops.extend(centred_text(
-                        ctx,
-                        if deep { "H*" } else { "H" },
-                        b.center(),
-                    ));
+                    ops.extend(centred_text(ctx, if deep { "H*" } else { "H" }, b.center()));
                 }
             }
             IconFigure::Synch => {

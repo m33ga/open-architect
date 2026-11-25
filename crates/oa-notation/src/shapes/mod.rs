@@ -24,8 +24,8 @@ pub(crate) use interaction::{ContinuationShape, FrameShape};
 pub(crate) use package::PackageShape;
 pub(crate) use plain::{BoundaryShape, NoteShape, TextShape};
 pub(crate) use state::StateShape;
-pub(crate) use structure::{BorderSquareShape, CollaborationShape, ExposedInterfaceShape};
 pub use structure::stem_point;
+pub(crate) use structure::{BorderSquareShape, CollaborationShape, ExposedInterfaceShape};
 
 use crate::{
     Color, DrawOp, ElementContent, ElementFamily, ElementKind, Gradient, GradientDirection,

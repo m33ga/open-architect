@@ -51,7 +51,9 @@ pub(crate) fn region_rects(el: &ElementContent, area: Rect) -> Vec<Rect> {
         let extent = if i + 1 == n {
             (total - at).max(0.0)
         } else {
-            r.size.map_or(share, |s| s.max(0.0)).min((total - at).max(0.0))
+            r.size
+                .map_or(share, |s| s.max(0.0))
+                .min((total - at).max(0.0))
         };
         rects.push(if el.vertical {
             Rect::new(area.left() + at, area.top(), extent, area.height())
@@ -140,7 +142,9 @@ pub(crate) struct StateShape;
 
 impl StateShape {
     fn radius(rect: Rect) -> f64 {
-        STATE_RADIUS.min(rect.height() / 2.0).min(rect.width() / 2.0)
+        STATE_RADIUS
+            .min(rect.height() / 2.0)
+            .min(rect.width() / 2.0)
     }
 
     /// Internal behaviour lines, left aligned (FR-VIS-177).
@@ -179,7 +183,8 @@ impl NativeShape for StateShape {
         let name = name_block(ctx, el, None, rect.width() - 2.0 * PLAIN_X);
         let name_h = lines_height(ctx.fonts, &name);
         let behaviours = Self::behaviours(ctx, el);
-        let simple = behaviours.is_empty() && el.regions.is_empty();
+        let divided = !behaviours.is_empty() || ctx.options.state_compartment;
+        let simple = !divided && el.regions.is_empty();
         let name_top = if simple {
             // A simple State centres its name (`d-state.png`).
             (rect.top() + (rect.height() - name_h) / 2.0)
@@ -188,10 +193,19 @@ impl NativeShape for StateShape {
         } else {
             rect.top() + pad / 2.0
         };
-        ops.extend(layout_lines(ctx.fonts, &name, rect.left() + PLAIN_X, rect.width() - 2.0 * PLAIN_X, name_top).0);
+        ops.extend(
+            layout_lines(
+                ctx.fonts,
+                &name,
+                rect.left() + PLAIN_X,
+                rect.width() - 2.0 * PLAIN_X,
+                name_top,
+            )
+            .0,
+        );
         let lw = ctx.style.line_width;
         let mut y = (name_top + name_h + pad / 2.0).round();
-        if !behaviours.is_empty() {
+        if divided {
             let mut d = Path::new();
             d.move_to(Point::new(rect.left(), y + lw / 2.0))
                 .line_to(Point::new(rect.right(), y + lw / 2.0));
@@ -210,7 +224,7 @@ impl NativeShape for StateShape {
             y += h + 2.0 * COMPARTMENT_PADDING;
         }
         if !el.regions.is_empty() {
-            if behaviours.is_empty() {
+            if !divided {
                 let mut d = Path::new();
                 d.move_to(Point::new(rect.left(), y + lw / 2.0))
                     .line_to(Point::new(rect.right(), y + lw / 2.0));
@@ -238,8 +252,8 @@ impl NativeShape for StateShape {
         let name = name_block(ctx, el, None, f64::INFINITY);
         let behaviours = Self::behaviours(ctx, el);
         let pad = ctx.profile.name_padding;
-        let w = lines_width(ctx.fonts, &name).max(lines_width(ctx.fonts, &behaviours))
-            + 2.0 * PLAIN_X;
+        let w =
+            lines_width(ctx.fonts, &name).max(lines_width(ctx.fonts, &behaviours)) + 2.0 * PLAIN_X;
         let mut h = lines_height(ctx.fonts, &name) + pad;
         if !behaviours.is_empty() {
             h += lines_height(ctx.fonts, &behaviours) + 2.0 * COMPARTMENT_PADDING;

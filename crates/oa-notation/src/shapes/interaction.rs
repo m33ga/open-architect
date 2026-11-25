@@ -7,7 +7,10 @@ use oa_geom::{Outline, Path, Point, Rect, Size};
 use super::activity::{boxed, name_block};
 use super::classifier::PLAIN_X;
 use super::state::region_rects;
-use super::{Align, NativeShape, ShapeContext, TextLine, border_rect, layout_lines, lines_height, lines_width};
+use super::{
+    Align, NativeShape, ShapeContext, TextLine, border_rect, layout_lines, lines_height,
+    lines_width,
+};
 use crate::{DrawOp, ElementContent, Stroke};
 
 /// Padding left and right of the tab text.
@@ -48,7 +51,9 @@ impl FrameShape {
         let text_w = ctx.measure(&self.tab_text(el), &style);
         let h = (ctx.line_height() + 4.0).ceil();
         let chamfer = h - TAB_VERTICAL;
-        let w = (TAB_PAD + text_w + TAB_PAD + chamfer).ceil().min(rect.width());
+        let w = (TAB_PAD + text_w + TAB_PAD + chamfer)
+            .ceil()
+            .min(rect.width());
         let (l, t) = (rect.left(), rect.top());
         (
             Size::new(w, h),
@@ -105,7 +110,16 @@ impl NativeShape for FrameShape {
             let top = (rect.top() + (rect.height() - h) / 2.0)
                 .round()
                 .max(rect.top() + tab.height);
-            ops.extend(layout_lines(ctx.fonts, &lines, rect.left() + PLAIN_X, rect.width() - 2.0 * PLAIN_X, top).0);
+            ops.extend(
+                layout_lines(
+                    ctx.fonts,
+                    &lines,
+                    rect.left() + PLAIN_X,
+                    rect.width() - 2.0 * PLAIN_X,
+                    top,
+                )
+                .0,
+            );
         }
         ops.extend(operands(ctx, el, rect, tab.height));
         ops

@@ -113,7 +113,9 @@ pub(crate) struct ActionShape {
 
 impl ActionShape {
     fn radius(rect: Rect) -> f64 {
-        ACTION_RADIUS.min(rect.height() / 2.0).min(rect.width() / 2.0)
+        ACTION_RADIUS
+            .min(rect.height() / 2.0)
+            .min(rect.width() / 2.0)
     }
 }
 
@@ -234,10 +236,7 @@ impl NativeShape for PentagonShape {
     fn content_size(&self, ctx: &ShapeContext<'_>, el: &ElementContent) -> Size {
         let lines = name_block(ctx, el, None, f64::INFINITY);
         let h = (lines_height(ctx.fonts, &lines) + 8.0).ceil();
-        Size::new(
-            (lines_width(ctx.fonts, &lines) + 6.0 + h / 2.0).ceil(),
-            h,
-        )
+        Size::new((lines_width(ctx.fonts, &lines) + 6.0 + h / 2.0).ceil(), h)
     }
 
     fn outline(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent, rect: Rect) -> Outline {
@@ -429,7 +428,9 @@ const REGION_PAD: f64 = 6.0;
 impl NativeShape for ActivityRegionShape {
     fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
         let mut ops = Vec::new();
-        let r = ACTION_RADIUS.min(rect.height() / 2.0).min(rect.width() / 2.0);
+        let r = ACTION_RADIUS
+            .min(rect.height() / 2.0)
+            .min(rect.width() / 2.0);
         let mut border = Path::new();
         border.rounded_rect(border_rect(rect, ctx.style.line_width), r);
         ops.push(DrawOp::Stroke {
@@ -473,7 +474,13 @@ impl NativeShape for ActivityRegionShape {
             );
             y += lh;
         }
-        ops.extend(super::state::region_dividers(ctx, el, rect, y, &REGION_DASH));
+        ops.extend(super::state::region_dividers(
+            ctx,
+            el,
+            rect,
+            y,
+            &REGION_DASH,
+        ));
         ops
     }
 
@@ -488,7 +495,9 @@ impl NativeShape for ActivityRegionShape {
     fn outline(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent, rect: Rect) -> Outline {
         Outline::RoundedRect {
             rect,
-            radius: ACTION_RADIUS.min(rect.height() / 2.0).min(rect.width() / 2.0),
+            radius: ACTION_RADIUS
+                .min(rect.height() / 2.0)
+                .min(rect.width() / 2.0),
         }
     }
 }

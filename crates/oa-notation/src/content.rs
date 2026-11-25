@@ -328,6 +328,9 @@ pub struct ShapeOptions {
     pub shadows: bool,
     /// Draw gradients; off in the Basic renderer (FR-VIS-002).
     pub gradients: bool,
+    /// Show the State compartment divider under every State name ("Show
+    /// State Compartment", FR-VIS-177, FR-UML-155; default off).
+    pub state_compartment: bool,
 }
 
 impl Default for ShapeOptions {
@@ -343,6 +346,7 @@ impl Default for ShapeOptions {
             italic_notes: false,
             shadows: true,
             gradients: true,
+            state_compartment: false,
         }
     }
 }

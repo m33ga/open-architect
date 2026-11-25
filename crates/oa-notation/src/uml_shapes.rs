@@ -84,7 +84,11 @@ const SUBTYPE_NOTATIONS: &[(&str, i64, ElementKind)] = &[
 /// Connector notations of this module: stored connector type, default
 /// notation and notations selected by stereotype.
 /// A connector notation row: type, default notation, stereotype notations.
-type ConnectorNotation = (&'static str, ConnectorKind, &'static [(&'static str, ConnectorKind)]);
+type ConnectorNotation = (
+    &'static str,
+    ConnectorKind,
+    &'static [(&'static str, ConnectorKind)],
+);
 
 const CONNECTOR_NOTATIONS: &[ConnectorNotation] = &[
     ("Assembly", ConnectorKind::Assembly, &[]),
@@ -178,13 +182,22 @@ pub(crate) fn register(r: &mut NotationRegistry) {
 
 /// One drawing definition: kind, display name, default size, minimum size
 /// and shape id.
-type DefinitionRow = (ElementKind, &'static str, (f64, f64), (f64, f64), &'static str);
+type DefinitionRow = (
+    ElementKind,
+    &'static str,
+    (f64, f64),
+    (f64, f64),
+    &'static str,
+);
 
 fn register_shapes(r: &mut NotationRegistry) {
     use IconFigure as F;
     r.register_shape("part", classifier(None, Icon::None, false));
     r.register_shape("lifeline", classifier(None, Icon::None, true));
-    r.register_shape("data-store", classifier(Some("datastore"), Icon::None, false));
+    r.register_shape(
+        "data-store",
+        classifier(Some("datastore"), Icon::None, false),
+    );
     r.register_shape(
         "central-buffer",
         classifier(Some("centralBuffer"), Icon::None, false),
@@ -297,7 +310,13 @@ fn register_definitions(r: &mut NotationRegistry) {
             point,
             "required-interface",
         ),
-        (K::Collaboration, "Collaboration", (90.0, 50.0), rect, "collaboration"),
+        (
+            K::Collaboration,
+            "Collaboration",
+            (90.0, 50.0),
+            rect,
+            "collaboration",
+        ),
         (
             K::CollaborationUse,
             "Collaboration Use",
@@ -319,7 +338,13 @@ fn register_definitions(r: &mut NotationRegistry) {
             point,
             "analysis-control",
         ),
-        (K::AnalysisEntity, "Entity", (50.0, 50.0), point, "analysis-entity"),
+        (
+            K::AnalysisEntity,
+            "Entity",
+            (50.0, 50.0),
+            point,
+            "analysis-entity",
+        ),
         (
             K::NaryAssociation,
             "N-ary Association",
@@ -337,8 +362,20 @@ fn register_definitions(r: &mut NotationRegistry) {
         (K::Action, "Action", (90.0, 50.0), rect, "action"),
         (K::Activity, "Activity", (90.0, 50.0), rect, "activity"),
         (K::SendSignal, "Send", (90.0, 40.0), rect, "send-signal"),
-        (K::AcceptEvent, "Receive", (90.0, 40.0), rect, "accept-event"),
-        (K::AcceptTime, "Accept Time Event", (40.0, 40.0), point, "accept-time"),
+        (
+            K::AcceptEvent,
+            "Receive",
+            (90.0, 40.0),
+            rect,
+            "accept-event",
+        ),
+        (
+            K::AcceptTime,
+            "Accept Time Event",
+            (40.0, 40.0),
+            point,
+            "accept-time",
+        ),
         (K::ObjectNode, "Object Node", (90.0, 50.0), rect, "part"),
         (K::Pin, "Pin", (15.0, 15.0), point, "border-square"),
         (
@@ -358,9 +395,21 @@ fn register_definitions(r: &mut NotationRegistry) {
         ),
         (K::Initial, "Initial", (20.0, 20.0), point, "initial"),
         (K::FinalNode, "Final", (20.0, 20.0), point, "final"),
-        (K::FlowFinal, "Flow Final", (20.0, 20.0), point, "flow-final"),
+        (
+            K::FlowFinal,
+            "Flow Final",
+            (20.0, 20.0),
+            point,
+            "flow-final",
+        ),
         (K::Decision, "Decision", (40.0, 40.0), point, "decision"),
-        (K::ForkJoin, "Fork/Join", (100.0, 6.0), (6.0, 6.0), "fork-join"),
+        (
+            K::ForkJoin,
+            "Fork/Join",
+            (100.0, 6.0),
+            (6.0, 6.0),
+            "fork-join",
+        ),
         (K::Partition, "Partition", (200.0, 100.0), rect, "partition"),
         (
             K::ActivityRegion,

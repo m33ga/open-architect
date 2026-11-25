@@ -262,11 +262,7 @@ impl Builder<'_> {
                             self.activations[i].level,
                             self.options.activation_width,
                         );
-                        if toward >= line.center_x {
-                            right
-                        } else {
-                            left
-                        }
+                        if toward >= line.center_x { right } else { left }
                     }
                     None => line.center_x,
                 }
@@ -505,11 +501,7 @@ mod tests {
         assert!((nested.bottom - 170.0).abs() < 1e-9);
         let (left, _) = SequenceLayout::bar_span(&l[0], 1, 10.0);
         assert!((left - 100.0).abs() < 1e-9);
-        let callee = layout
-            .activations
-            .iter()
-            .find(|a| a.lifeline == 1)
-            .unwrap();
+        let callee = layout.activations.iter().find(|a| a.lifeline == 1).unwrap();
         assert!((callee.bottom - 210.0).abs() < 1e-9);
     }
 

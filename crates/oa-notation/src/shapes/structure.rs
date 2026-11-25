@@ -17,6 +17,8 @@ use crate::{DrawOp, ElementContent, Side, Stroke};
 
 /// Gap between an embedded element and its label (FR-VIS-203).
 const LABEL_GAP: f64 = 2.0;
+/// How far a left side label reaches past the element's left end.
+const SIDE_LABEL_INSET: f64 = 6.0;
 /// Dash pattern of Collaboration ellipses (`d-collaboration.png`).
 const COLLABORATION_DASH: [f64; 2] = [5.0, 3.0];
 
@@ -25,24 +27,40 @@ const COLLABORATION_DASH: [f64; 2] = [5.0, 3.0];
 fn label_lines(ctx: &ShapeContext<'_>, el: &ElementContent, align: Align) -> Vec<TextLine> {
     let mut lines = Vec::new();
     if let Some(st) = stereotype_text(ctx, el) {
-        lines.push(TextLine::new(st, ctx.style.font.clone(), ctx.style.text, align));
+        lines.push(TextLine::new(
+            st,
+            ctx.style.font.clone(),
+            ctx.style.text,
+            align,
+        ));
     }
     let name = display_name(ctx, el);
     if !name.is_empty() {
-        lines.push(TextLine::new(name, ctx.style.font.clone(), ctx.style.text, align));
+        lines.push(TextLine::new(
+            name,
+            ctx.style.font.clone(),
+            ctx.style.text,
+            align,
+        ));
     }
     lines
 }
 
 /// The label of an embedded element, outside its owner next to the element
-/// (FR-VIS-203, `expansion-region-6262.png`): above for the top side, below
-/// for the other sides, extending away from the owner on the left and
-/// right sides.
-pub(crate) fn outside_label(ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
-    let (align, left_of) = match el.side {
-        Some(Side::Left) => (Align::Right, true),
-        Some(Side::Right) => (Align::Left, false),
-        _ => (Align::Center, false),
+/// (FR-VIS-203). On the left and right sides the label sits above the
+/// element and reaches away from the owner (`simpleactivitydiagram.png`:
+/// "Parameter 1" ends just inside the node's left end, "Output Parameter"
+/// starts at the node's middle); on the top side above, otherwise below,
+/// centred.
+pub(crate) fn outside_label(
+    ctx: &ShapeContext<'_>,
+    el: &ElementContent,
+    rect: Rect,
+) -> Vec<DrawOp> {
+    let align = match el.side {
+        Some(Side::Left) => Align::Right,
+        Some(Side::Right) => Align::Left,
+        _ => Align::Center,
     };
     let lines = label_lines(ctx, el, align);
     if lines.is_empty() {
@@ -51,11 +69,12 @@ pub(crate) fn outside_label(ctx: &ShapeContext<'_>, el: &ElementContent, rect: R
     let w = lines_width(ctx.fonts, &lines);
     let h = lines_height(ctx.fonts, &lines);
     let left = match align {
-        Align::Right if left_of => rect.right() - w,
-        Align::Left => rect.left(),
-        _ => rect.center().x - w / 2.0,
+        Align::Right => rect.left() + SIDE_LABEL_INSET - w,
+        Align::Left => rect.center().x,
+        Align::Center => rect.center().x - w / 2.0,
     };
-    let top = if el.side == Some(Side::Top) {
+    let above = matches!(el.side, Some(Side::Top | Side::Left | Side::Right));
+    let top = if above {
         rect.top() - LABEL_GAP - h
     } else {
         rect.bottom() + LABEL_GAP

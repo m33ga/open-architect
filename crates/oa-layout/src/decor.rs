@@ -31,7 +31,10 @@ pub fn interrupt_zigzag(points: &[Point]) -> Vec<Point> {
         .windows(2)
         .enumerate()
         .map(|(i, w)| (i, w[0].distance_to(w[1])))
-        .fold((0, -1.0), |best, cur| if cur.1 > best.1 { cur } else { best });
+        .fold(
+            (0, -1.0),
+            |best, cur| if cur.1 > best.1 { cur } else { best },
+        );
     let (a, b) = (points[i], points[i + 1]);
     let len = a.distance_to(b);
     if len < 3.0 * ZIGZAG_HALF {
@@ -132,7 +135,11 @@ mod tests {
         let p = jump_path(&line, &other, JUMP_RADIUS);
         let b = p.bounds().unwrap();
         assert!((b.top() - (50.0 - JUMP_RADIUS)).abs() < 0.5, "{b:?}");
-        assert!(p.elements().iter().any(|e| matches!(e, PathEl::CubicTo(..))));
+        assert!(
+            p.elements()
+                .iter()
+                .any(|e| matches!(e, PathEl::CubicTo(..)))
+        );
         let plain = jump_path(&line, &[], JUMP_RADIUS);
         assert_eq!(plain.elements().len(), 2);
         let vertical = [Point::new(50.0, 0.0), Point::new(50.0, 100.0)];
