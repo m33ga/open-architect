@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::toolbox::Toolboxes;
+
 use oa_geom::{Outline, Rect, Size};
 
 use crate::shapes::{
@@ -41,6 +43,7 @@ pub const INTERFACE_CIRCLE_SIZE: Size = Size::new(20.0, 20.0);
 #[derive(Debug)]
 pub struct NotationRegistry {
     metamodel: Metamodel,
+    toolboxes: Toolboxes,
     elements: BTreeMap<ElementKind, ElementTypeDef>,
     connectors: BTreeMap<ConnectorKind, ConnectorTypeDef>,
     shapes: BTreeMap<String, Box<dyn NativeShape>>,
@@ -75,6 +78,7 @@ impl NotationRegistry {
     pub fn empty() -> Self {
         Self {
             metamodel: Metamodel::default(),
+            toolboxes: Toolboxes::default(),
             elements: BTreeMap::new(),
             connectors: BTreeMap::new(),
             shapes: BTreeMap::new(),
@@ -87,6 +91,7 @@ impl NotationRegistry {
         use ElementKind as K;
         let mut r = Self::empty();
         r.metamodel = Metamodel::uml();
+        r.toolboxes = Toolboxes::uml();
         let classifier = |keyword, icon, node, implicit| ClassifierShape {
             keyword,
             icon,
@@ -275,6 +280,16 @@ impl NotationRegistry {
     /// The metamodel, for adding types and rules.
     pub fn metamodel_mut(&mut self) -> &mut Metamodel {
         &mut self.metamodel
+    }
+
+    /// The Toolbox pages of every diagram type (FR-DGM-217).
+    pub fn toolboxes(&self) -> &Toolboxes {
+        &self.toolboxes
+    }
+
+    /// The Toolbox pages, for adding pages.
+    pub fn toolboxes_mut(&mut self) -> &mut Toolboxes {
+        &mut self.toolboxes
     }
 
     /// The default size of a new diagram object of a stored element type
