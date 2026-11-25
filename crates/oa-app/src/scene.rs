@@ -333,6 +333,47 @@ impl<'a> Projector<'a> {
         })
     }
 
+    /// A scene with only the given placements of `d`, stored or not, for
+    /// measuring their automatic sizes (FR-MCP-062, FR-MCP-065). Scene ids
+    /// are the positions in `objects`.
+    pub(crate) fn measurement_scene(
+        &self,
+        d: &Diagram,
+        objects: &[DiagramObject],
+    ) -> AppResult<DiagramScene> {
+        let m = self.model;
+        let options = Options::of(d);
+        let mut elements: HashMap<ElementId, Element> = HashMap::new();
+        for o in objects {
+            if let std::collections::hash_map::Entry::Vacant(slot) = elements.entry(o.element) {
+                slot.insert(m.element(o.element)?);
+            }
+        }
+        let mut ctx = ElementContext {
+            diagram: d,
+            options: &options,
+            elements: &elements,
+            packages: HashMap::new(),
+        };
+        let mut scene = DiagramScene {
+            name: d.name.clone(),
+            kind: Some(self.frame_kind(d)),
+            profile: None,
+            options: Options::scene_options(d),
+            elements: Vec::with_capacity(objects.len()),
+            connectors: Vec::new(),
+        };
+        for (i, object) in objects.iter().enumerate() {
+            let placed = Placed {
+                object,
+                id: i.to_string(),
+            };
+            let e = &elements[&object.element];
+            scene.elements.push(self.element(&mut ctx, &placed, e)?);
+        }
+        Ok(scene)
+    }
+
     fn frame_kind(&self, d: &Diagram) -> String {
         if let Some(extended) = d.extended_type() {
             // Extended diagrams: the requirement diagram has its own

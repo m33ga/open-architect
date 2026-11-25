@@ -18,6 +18,7 @@ oa-repo.workspace = true
 serde.workspace = true
 
 [dev-dependencies]
+oa-text.workspace = true
 proptest.workspace = true
 rusqlite.workspace = true
 serde_json.workspace = true

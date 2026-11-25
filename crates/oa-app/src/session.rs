@@ -10,6 +10,7 @@ use serde::Serialize;
 
 use oa_model::Guid;
 use oa_notation::NotationRegistry;
+use oa_render::Renderer;
 use oa_repo::{
     IntegrityReport, ModelChange, ModelRead, ModelWrite, OpenMode, Repository, SqliteRepository,
 };
@@ -64,6 +65,7 @@ pub struct Session {
     history: History,
     subscribers: Vec<(SubscriptionId, Subscriber)>,
     next_subscription: u64,
+    renderer: Option<Arc<Renderer>>,
 }
 
 fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
@@ -91,6 +93,7 @@ impl Session {
             options,
             subscribers: Vec::new(),
             next_subscription: 0,
+            renderer: None,
         }
     }
 
@@ -130,6 +133,19 @@ impl Session {
     pub fn set_options(&mut self, options: SessionOptions) {
         self.history.set_limit(options.history_limit);
         self.options = options;
+    }
+
+    /// Gives the session a renderer to measure element content with. With
+    /// one, elements placed without a size and automatic layouts enlarge
+    /// objects to fit their visible content (FR-MCP-062, FR-VIS-149);
+    /// without one, new objects take the default size of their type.
+    pub fn set_renderer(&mut self, renderer: Option<Arc<Renderer>>) {
+        self.renderer = renderer;
+    }
+
+    /// The renderer used to measure element content, if any.
+    pub fn renderer(&self) -> Option<&Arc<Renderer>> {
+        self.renderer.as_ref()
     }
 
     /// The notation registry commands are validated against and diagrams
@@ -180,8 +196,10 @@ impl Session {
             repo,
             notation,
             options,
+            renderer,
             ..
         } = self;
+        let renderer = renderer.as_deref();
         let mut aliases: HashMap<String, Guid> = HashMap::new();
         let mut created = Vec::new();
         let mut failure = None;
@@ -191,6 +209,7 @@ impl Session {
                     w,
                     notation,
                     options,
+                    renderer,
                     aliases: &mut aliases,
                     created: &mut created,
                 };
