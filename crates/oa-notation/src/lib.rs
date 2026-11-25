@@ -46,7 +46,7 @@ pub use content::{
 pub use kinds::{ConnectorKind, ElementFamily, ElementKind};
 pub use metamodel::{
     ConnectionRule, ElementCategory, EndRule, MetaConnectorType, MetaDiagramType, MetaElementType,
-    Metamodel, Nesting, TypeSet,
+    Metamodel, Nesting, Toolbox, TypeSet,
 };
 pub use paint::{DrawOp, GradientStop, LineCap, LineJoin, Paint, Stroke};
 pub use profile::{

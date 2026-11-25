@@ -7,6 +7,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use oa_layout::{CycleRemoval, Layering, LayoutDirection};
 use oa_model::codec::{Appearance, DiagramPoint, LineStyle};
 use oa_model::{Aggregation, ConnectorType, DiagramType, Direction, ElementType, Navigability};
 
@@ -335,6 +336,51 @@ pub struct DiagramPatch {
     pub locked: Option<bool>,
     /// Show the diagram details note.
     pub show_details: Option<bool>,
+    /// Show the attribute compartments (`PDATA HideAtts`).
+    pub show_attributes: Option<bool>,
+    /// Show the operation compartments (`PDATA HideOps`).
+    pub show_operations: Option<bool>,
+    /// Show element stereotypes (`PDATA HideEStereo`).
+    pub show_element_stereotypes: Option<bool>,
+    /// Show feature stereotypes (`PDATA HideStereo`).
+    pub show_feature_stereotypes: Option<bool>,
+    /// Show the tagged values compartment (`PDATA ShowTags`).
+    pub show_tags: Option<bool>,
+    /// Show the constraints compartment (`PDATA ShowCons`).
+    pub show_constraints: Option<bool>,
+    /// Show element notes in a compartment (`StyleEx ShowNotes`).
+    pub show_notes: Option<bool>,
+    /// Show `(from Package)` on elements owned elsewhere (`ShowForeign`).
+    pub show_foreign: Option<bool>,
+    /// Show aliases instead of names (`PDATA UseAlias`).
+    pub use_alias: Option<bool>,
+    /// Operation parameter detail (`PDATA OpParams`): 0 none, 1 type only,
+    /// 2 full, 3 name only.
+    pub parameter_detail: Option<i64>,
+    /// Hide every connector label (`StyleEx SuppConnectorLabels`).
+    pub suppress_connector_labels: Option<bool>,
+}
+
+/// Options of an automatic layout (FR-DGM-638, FR-MCP-065); absent fields
+/// take the defaults of the layered layout.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LayoutSpec {
+    /// The side hierarchy arrows point to; `up` by default, so general
+    /// elements sit above their specializations.
+    pub direction: Option<LayoutDirection>,
+    /// Free space between layers in pixels (default 70).
+    pub layer_spacing: Option<i64>,
+    /// Free space between neighbours of one layer in pixels (default 50).
+    pub column_spacing: Option<i64>,
+    /// Crossing reduction sweeps (default 8).
+    pub iterations: Option<usize>,
+    /// Cycle removal method.
+    pub cycle_removal: Option<CycleRemoval>,
+    /// Layer assignment method.
+    pub layering: Option<Layering>,
+    /// Enlarge objects that are too small for their content (default on).
+    pub fit_to_content: Option<bool>,
 }
 
 /// An element to place on a diagram (FR-MCP-062).
@@ -758,6 +804,9 @@ pub enum Command {
         /// Bend points, y-down.
         #[serde(default)]
         waypoints: Option<Vec<DiagramPoint>>,
+        /// Hide or show every label of the connector on this diagram.
+        #[serde(default)]
+        labels_hidden: Option<bool>,
     },
     /// Sets appearance overrides of a placed element (FR-MCP-067).
     SetAppearance {
@@ -767,6 +816,39 @@ pub enum Command {
         element: Ref,
         /// Overrides; absent fields remove the override.
         appearance: Appearance,
+    },
+    /// Lays a diagram, or some of its elements, out automatically and
+    /// resets the routes of the connectors between them (FR-DGM-626,
+    /// FR-DGM-637, FR-MCP-065).
+    LayoutDiagram {
+        /// The diagram.
+        diagram: Ref,
+        /// Elements to lay out; the whole diagram when empty.
+        #[serde(default)]
+        elements: Vec<Ref>,
+        /// Layout options.
+        #[serde(default, flatten)]
+        options: LayoutSpec,
+    },
+    /// Copies a diagram (FR-MCP-061, FR-DGM-058): a shallow copy shows the
+    /// same elements, a deep copy shows copies of them.
+    CopyDiagram {
+        /// The diagram to copy.
+        diagram: Ref,
+        /// Package or element owning the copy; the original's owner when
+        /// absent.
+        #[serde(default)]
+        owner: Option<Ref>,
+        /// Name of the copy; the original name when absent.
+        #[serde(default)]
+        name: Option<String>,
+        /// Copy the elements, their features and the connectors between
+        /// them as well.
+        #[serde(default)]
+        deep: bool,
+        /// Local alias.
+        #[serde(default, rename = "as")]
+        local: Option<String>,
     },
 }
 
@@ -824,6 +906,13 @@ impl Command {
             Self::RemoveFromDiagram { .. } => "Remove from diagram".to_owned(),
             Self::SetDiagramLink { .. } => "Set diagram link".to_owned(),
             Self::SetAppearance { .. } => "Set appearance".to_owned(),
+            Self::LayoutDiagram { .. } => "Layout diagram".to_owned(),
+            Self::CopyDiagram { deep, .. } => if *deep {
+                "Deep copy diagram"
+            } else {
+                "Copy diagram"
+            }
+            .to_owned(),
         }
     }
 }

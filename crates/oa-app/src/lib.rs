@@ -35,8 +35,8 @@ mod session;
 
 pub use command::{
     AttributePatch, AttributeSpec, Command, ConnectorPatch, DiagramPatch, ElementPatch,
-    ElementSpec, End, EndSpec, OperationPatch, OperationSpec, PackagePatch, ParameterPatch,
-    ParameterSpec, Placement, TagSpec,
+    ElementSpec, End, EndSpec, LayoutSpec, OperationPatch, OperationSpec, PackagePatch,
+    ParameterPatch, ParameterSpec, Placement, TagSpec,
 };
 pub use error::{AppError, AppResult};
 pub use events::{ChangeEvent, Origin, SubscriptionId};

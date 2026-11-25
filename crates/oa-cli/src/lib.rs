@@ -11,14 +11,19 @@
 //! `open-architect export` renders diagrams to SVG, PNG or a display list:
 //! one diagram of a project file (`--diagram`), every diagram of it
 //! (`--all --out-dir`), or a serialized scene without a repository
-//! (`--scene`). `diagrams` lists the diagrams of a project. `mcp` is still a
-//! placeholder.
+//! (`--scene`). `diagrams` lists the diagrams of a project.
+//!
+//! `open-architect mcp PROJECT` runs the MCP server over stdio (milestone
+//! M3, FR-MCP-002), and `open-architect connect-claude PROJECT` prints or
+//! installs the configuration for Claude Desktop and Claude Code
+//! (FR-MCP-014).
 //!
 //! Layering: a front end adapter. Depends on `oa-mcp`, `oa-app`,
 //! `oa-render`, `oa-notation` and `oa-text`; no other workspace crate may
 //! depend on it.
 
 mod export;
+mod mcp;
 
 use std::fmt;
 use std::fmt::Write as _;
@@ -33,6 +38,9 @@ use oa_app::{AppError, Details, OpenMode, Ref, Session, TreeNode};
 pub use export::{
     DEFAULT_SCALE, ExportArgs, ExportFormat, FontChoice, SvgTextChoice, export_project,
     export_scene, file_stem, unique_name,
+};
+pub use mcp::{
+    AccessChoice, ClientChoice, ConnectArgs, McpArgs, ScopeChoice, absolute, run_connect, run_mcp,
 };
 
 /// The `open-architect` command line.
@@ -119,8 +127,13 @@ pub enum Command {
         #[command(flatten)]
         output: Output,
     },
-    /// Run the MCP server over stdio for a project file.
-    Mcp,
+    /// Run the MCP server over stdio for a project file (Claude Desktop and
+    /// Claude Code start this). Standard output carries only MCP messages.
+    Mcp(McpArgs),
+    /// Print the configuration that connects Claude Desktop or Claude Code
+    /// to a project, or merge it into the configuration file with
+    /// `--install`.
+    ConnectClaude(ConnectArgs),
     /// Export diagrams as SVG, PNG or display list: one diagram of a project
     /// (`PROJECT --diagram X -o FILE`), all of them (`PROJECT --all
     /// --out-dir DIR`) or a scene file (`--scene FILE -o FILE`).
@@ -137,7 +150,8 @@ impl Command {
             Self::Show { .. } => "show",
             Self::Check { .. } => "check",
             Self::Diagrams { .. } => "diagrams",
-            Self::Mcp => "mcp",
+            Self::Mcp(_) => "mcp",
+            Self::ConnectClaude(_) => "connect-claude",
             Self::Export(_) => "export",
         }
     }
@@ -146,13 +160,8 @@ impl Command {
 /// An error returned by a subcommand.
 #[derive(Debug)]
 pub enum Error {
-    /// The subcommand exists but has not been implemented yet.
-    NotImplemented {
-        /// The subcommand as typed.
-        command: &'static str,
-        /// What is missing.
-        detail: &'static str,
-    },
+    /// The MCP server or the client configuration failed.
+    Mcp(String),
     /// The command layer failed.
     App(AppError),
     /// Exporting a diagram failed.
@@ -164,10 +173,7 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NotImplemented { command, detail } => write!(
-                f,
-                "`open-architect {command}` is not implemented yet ({detail})"
-            ),
+            Self::Mcp(message) => f.write_str(message),
             Self::App(e) => e.fmt(f),
             Self::Export(message) => write!(f, "export failed: {message}"),
             Self::Io(e) => write!(f, "cannot write output: {e}"),
@@ -387,9 +393,10 @@ fn info(file: &std::path::Path, as_json: bool, out: &mut dyn Write) -> Result<()
 ///
 /// # Errors
 ///
-/// Returns [`Error::NotImplemented`] for `mcp`, [`Error::App`] when the
-/// project cannot be opened or the item resolved, and [`Error::Export`]
-/// when a diagram or scene cannot be read, rendered or written.
+/// Returns [`Error::App`] when the project cannot be opened or the item
+/// resolved, [`Error::Export`] when a diagram or scene cannot be read,
+/// rendered or written, and [`Error::Mcp`] when the MCP server or the
+/// client configuration fails.
 pub fn run(cli: &Cli, out: &mut dyn Write) -> Result<Status, Error> {
     match &cli.command {
         Command::New { file, output } => {
@@ -435,14 +442,8 @@ pub fn run(cli: &Cli, out: &mut dyn Write) -> Result<Status, Error> {
             recover,
             output,
         } => return check(file, *recover, output.json, out),
-        Command::Mcp => {
-            // The server identity is already defined; the transport is not.
-            let _server = oa_mcp::Implementation::current();
-            return Err(Error::NotImplemented {
-                command: "mcp",
-                detail: "planned for milestone M3",
-            });
-        }
+        Command::Mcp(args) => run_mcp(args).map_err(Error::Mcp)?,
+        Command::ConnectClaude(args) => run_connect(args, out).map_err(Error::Mcp)?,
         Command::Diagrams { file, output } => {
             let session = Session::open(file, OpenMode::ReadOnly)?;
             let diagrams = session.query().diagrams()?;
@@ -490,8 +491,22 @@ mod tests {
 
     #[test]
     fn parses_subcommands() {
-        let mcp = Cli::try_parse_from(["open-architect", "mcp"]).unwrap();
-        assert_eq!(mcp.command, Command::Mcp);
+        let mcp = Cli::try_parse_from(["open-architect", "mcp", "m.qea", "--read-only"]).unwrap();
+        let Command::Mcp(args) = &mcp.command else {
+            panic!("mcp expected");
+        };
+        assert!(args.read_only);
+        assert_eq!(args.project.as_deref(), Some(std::path::Path::new("m.qea")));
+        assert!(
+            Cli::try_parse_from([
+                "open-architect",
+                "mcp",
+                "--read-only",
+                "--access",
+                "read-write"
+            ])
+            .is_err()
+        );
         let export = Cli::try_parse_from(["open-architect", "export"]).unwrap();
         assert_eq!(export.command.name(), "export");
         assert!(run(&export, &mut Vec::new()).is_err(), "nothing to export");
@@ -562,12 +577,28 @@ mod tests {
     }
 
     #[test]
-    fn mcp_reports_not_implemented() {
-        let cli = Cli::try_parse_from(["open-architect", "mcp"]).unwrap();
+    fn mcp_configuration_from_arguments() {
+        let cli = Cli::try_parse_from(["open-architect", "mcp", "--create"]).unwrap();
+        let Command::Mcp(args) = &cli.command else {
+            panic!("mcp expected");
+        };
+        assert!(args.config().is_err(), "--create needs a project");
         let error = run(&cli, &mut Vec::new()).unwrap_err();
-        assert!(matches!(error, Error::NotImplemented { .. }));
-        let message = error.to_string();
-        assert!(message.contains("not implemented yet"), "{message}");
-        assert!(message.contains(cli.command.name()), "{message}");
+        assert!(matches!(error, Error::Mcp(_)));
+        let cli = Cli::try_parse_from([
+            "open-architect",
+            "mcp",
+            "--project",
+            "p.qea",
+            "--access",
+            "read-write",
+        ])
+        .unwrap();
+        let Command::Mcp(args) = &cli.command else {
+            panic!("mcp expected");
+        };
+        let config = args.config().unwrap();
+        assert_eq!(config.access, oa_mcp::AccessLevel::ReadWrite);
+        assert!(config.project.unwrap().is_absolute());
     }
 }

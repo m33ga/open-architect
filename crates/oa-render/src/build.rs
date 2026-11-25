@@ -181,6 +181,42 @@ impl Renderer {
         })
     }
 
+    /// The automatic size of every element of a scene (FR-VIS-149): the
+    /// type's default size, enlarged to fit the visible content, whatever
+    /// size the scene stores. Used to size new diagram objects and to lay
+    /// diagrams out. `profile` overrides the scene's profile.
+    pub fn auto_sizes(
+        &self,
+        scene: &DiagramScene,
+        profile: Option<ProfileId>,
+    ) -> Vec<(String, Size)> {
+        let profile = VisualProfile::get(profile.or(scene.profile).unwrap_or_default());
+        let mut options = scene.options.shapes.clone();
+        if scene.options.render_mode == RenderMode::Basic {
+            options.gradients = false;
+        }
+        scene
+            .elements
+            .iter()
+            .map(|el| {
+                let style = ElementStyle::resolve(
+                    &profile,
+                    el.content.kind,
+                    &options,
+                    &el.appearance,
+                    el.embedded,
+                );
+                let ctx = ShapeContext {
+                    fonts: &self.fonts,
+                    profile: &profile,
+                    options: &options,
+                    style,
+                };
+                (el.id.clone(), self.registry.auto_size(&ctx, &el.content))
+            })
+            .collect()
+    }
+
     fn place_elements(
         &self,
         scene: &DiagramScene,

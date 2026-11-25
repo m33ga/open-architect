@@ -136,14 +136,14 @@ fn version_flag_prints_the_version() {
 }
 
 #[test]
-fn placeholder_subcommands_fail_with_a_clear_message() {
+fn incomplete_invocations_fail_with_a_clear_message() {
+    // The MCP server without a client on stdin stops with an error and
+    // writes nothing to stdout.
     let output = run(&["mcp"]);
     assert_eq!(output.status.code(), Some(1));
+    assert_eq!(output.stdout, Vec::<u8>::new());
     let stderr = String::from_utf8(output.stderr).unwrap();
-    assert_eq!(
-        stderr.trim(),
-        "error: `open-architect mcp` is not implemented yet (planned for milestone M3)"
-    );
+    assert!(stderr.contains("error: the MCP connection"), "{stderr}");
     // Export without a project or scene says what it needs.
     let output = run(&["export"]);
     assert_eq!(output.status.code(), Some(1));

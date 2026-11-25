@@ -5,6 +5,7 @@
 //! the whole batch; the repository transaction then writes nothing.
 
 mod diagrams;
+mod layout;
 mod relations;
 mod structure;
 
@@ -20,6 +21,7 @@ use crate::error::{AppError, AppResult};
 use crate::refs::Resolver;
 use crate::session::SessionOptions;
 use oa_notation::NotationRegistry;
+use oa_render::Renderer;
 
 /// An item created by a command.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -39,6 +41,8 @@ pub(crate) struct Exec<'a> {
     pub(crate) w: &'a mut dyn ModelWrite,
     pub(crate) notation: &'a NotationRegistry,
     pub(crate) options: &'a SessionOptions,
+    /// Measures element content when present (FR-MCP-062).
+    pub(crate) renderer: Option<&'a Renderer>,
     pub(crate) aliases: &'a mut HashMap<String, Guid>,
     pub(crate) created: &'a mut Vec<CreatedItem>,
 }
@@ -177,7 +181,13 @@ impl Exec<'_> {
             | C::MoveDiagramObject { .. }
             | C::RemoveFromDiagram { .. }
             | C::SetDiagramLink { .. }
-            | C::SetAppearance { .. } => diagrams::run(self, command),
+            | C::SetAppearance { .. }
+            | C::CopyDiagram { .. } => diagrams::run(self, command),
+            C::LayoutDiagram {
+                diagram,
+                elements,
+                options,
+            } => layout::run(self, diagram, elements, options),
         }
     }
 }
