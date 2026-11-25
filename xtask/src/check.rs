@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
 
-use crate::{agreement, workspace_root};
+use crate::{agreement, e2e, workspace_root};
 
 /// Runs every check in order and stops at the first failure.
 ///
@@ -43,6 +43,7 @@ pub(crate) fn run(skip_deny: bool) -> Result<()> {
         cargo(&root).args(["test", "--workspace", "--locked"]),
     )?;
     agreement::check(&root)?;
+    e2e::run(true)?;
     deny(&root, skip_deny)?;
 
     println!("\nquality gate passed in {:.0?}", started.elapsed());

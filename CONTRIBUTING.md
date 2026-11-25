@@ -54,8 +54,10 @@ It stops at the first failure and runs, in order:
 1. Front end (`apps/desktop`): `npm ci` when `node_modules` is missing, then type check (`tsc`, strict), lint (Biome), format check (Biome), unit tests (Vitest) and the production build that the desktop crate embeds.
 2. `cargo fmt --all --check`.
 3. `cargo clippy --workspace --all-targets --locked -- -D warnings`.
-. The canvas agreement test (`cargo xtask agreement`): every fidelity scene is painted by the desktop canvas painter in a real Chromium engine and compared with the raster back end at 100, 125, 150 and 200 percent. Tolerances and measurements are in [`docs/decisions/0002-desktop-shell.md`](docs/decisions/0002-desktop-shell.md); the measurements of the last run are in `target/agreement/report.json`.
-6. `cargo deny check` (advisories, licenses, bans and sources). The gate fails when cargo-deny is missing; `cargo xtask check --skip-deny` runs the rest and says that the audit was skipped.
+4. `cargo test --workspace --locked`.
+5. The canvas agreement test (`cargo xtask agreement`): every fidelity scene is painted by the desktop canvas painter in a real Chromium engine and compared with the raster back end at 100, 125, 150 and 200 percent. Tolerances and measurements are in [`docs/decisions/0002-desktop-shell.md`](docs/decisions/0002-desktop-shell.md); the measurements of the last run are in `target/agreement/report.json`.
+6. The desktop end to end test (`cargo xtask e2e`): builds the debug application, starts it with the web view's DevTools protocol on a free local port, and drives it like a user through `apps/desktop/e2e/editing.e2e.mjs` (create a project, a package and a class diagram, drop and connect two classes, rename one in place, add an attribute in the Inspector, move a class, undo and redo, close and reopen). It then checks the stored model with `open-architect show --json` and the diagram's canvas pixels against `open-architect export` at the display's scale. It takes about half a minute after the build; screenshots go to `target/e2e/`. `cargo xtask e2e --no-build` reuses the last build.
+7. `cargo deny check` (advisories, licenses, bans and sources). The gate fails when cargo-deny is missing; `cargo xtask check --skip-deny` runs the rest and says that the audit was skipped.
 
 The `pre-push` hook runs the same gate. There is no hosted pipeline: the gate on your machine is the gate.
 
@@ -64,6 +66,7 @@ Useful pieces on their own:
 ```sh
 cargo xtask layering                 # crate dependency direction only
 cargo xtask agreement                # canvas painter against the raster back end
+cargo xtask e2e                      # drive the built desktop application end to end
 cd apps/desktop && npm run format    # apply Biome formatting
 cargo fmt --all                      # apply rustfmt
 ```
