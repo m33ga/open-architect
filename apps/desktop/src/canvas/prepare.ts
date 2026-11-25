@@ -19,9 +19,64 @@ export interface PathBackend<P> {
 /** Decodes an image from a URL. */
 export type ImageLoader<I> = (src: string) => Promise<I>;
 
-/** A paint operation with its path already built. */
+/** An axis aligned rectangle in diagram pixels. */
+export interface Bounds {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/**
+ * The bounds of SVG path data with absolute coordinates, as the display
+ * list writes it. Control points are included, so the bounds may be larger
+ * than the path, never smaller. `null` for a path without points.
+ */
+export function pathBounds(data: string): Bounds | null {
+  const numbers = data.match(/-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi);
+  if (numbers === null || numbers.length < 2) {
+    return null;
+  }
+  const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (let i = 0; i + 1 < numbers.length; i += 2) {
+    const x = Number(numbers[i]);
+    const y = Number(numbers[i + 1]);
+    b.x0 = Math.min(b.x0, x);
+    b.y0 = Math.min(b.y0, y);
+    b.x1 = Math.max(b.x1, x);
+    b.y1 = Math.max(b.y1, y);
+  }
+  return b;
+}
+
+function inflate(b: Bounds | null, by: number): Bounds | null {
+  return b === null ? null : { x0: b.x0 - by, y0: b.y0 - by, x1: b.x1 + by, y1: b.y1 + by };
+}
+
+function union(a: Bounds | null, b: Bounds): Bounds {
+  if (a === null) {
+    return b;
+  }
+  return {
+    x0: Math.min(a.x0, b.x0),
+    y0: Math.min(a.y0, b.y0),
+    x1: Math.max(a.x1, b.x1),
+    y1: Math.max(a.y1, b.y1),
+  };
+}
+
+/** Whether two rectangles overlap. */
+export function intersects(a: Bounds, b: Bounds): boolean {
+  return a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1;
+}
+
+/**
+ * A paint operation with its path already built. Drawing operations carry
+ * conservative bounds, so a view can skip what lies outside it; `null`
+ * bounds are always drawn.
+ */
 export type PreparedOp<P, I> =
-  | { kind: "fill"; path: P; paint: Paint }
+  | { kind: "fill"; path: P; paint: Paint; bounds: Bounds | null }
   | {
       kind: "stroke";
       path: P;
@@ -30,9 +85,18 @@ export type PreparedOp<P, I> =
       dash: number[];
       cap: LineCap;
       join: LineJoin;
+      bounds: Bounds | null;
     }
-  | { kind: "glyphs"; path: P; color: string }
-  | { kind: "image"; image: I; x: number; y: number; width: number; height: number }
+  | { kind: "glyphs"; path: P; color: string; bounds: Bounds | null }
+  | {
+      kind: "image";
+      image: I;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      bounds: Bounds | null;
+    }
   | { kind: "pushClip"; path: P }
   | { kind: "popClip" };
 
@@ -49,13 +113,19 @@ export class UnsupportedDisplayList extends Error {
   override name = "UnsupportedDisplayList";
 }
 
+/** A parsed glyph outline and its bounds in thousandths of an em. */
+export interface GlyphEntry<P> {
+  path: P;
+  bounds: Bounds | null;
+}
+
 /**
  * Remembers glyph outline paths by their path data, so that glyphs shared
  * between runs, diagrams and re-renders are parsed once. Least recently used
  * entries are dropped beyond `capacity`.
  */
 export class GlyphCache<P> {
-  private readonly entries = new Map<string, P>();
+  private readonly entries = new Map<string, GlyphEntry<P>>();
 
   constructor(
     private readonly backend: PathBackend<P>,
@@ -66,22 +136,22 @@ export class GlyphCache<P> {
     return this.entries.size;
   }
 
-  get(data: string): P {
+  get(data: string): GlyphEntry<P> {
     const hit = this.entries.get(data);
     if (hit !== undefined) {
       this.entries.delete(data);
       this.entries.set(data, hit);
       return hit;
     }
-    const path = this.backend.parse(data);
-    this.entries.set(data, path);
+    const entry = { path: this.backend.parse(data), bounds: pathBounds(data) };
+    this.entries.set(data, entry);
     if (this.entries.size > this.capacity) {
       const oldest = this.entries.keys().next();
       if (oldest.done !== true) {
         this.entries.delete(oldest.value);
       }
     }
-    return path;
+    return entry;
   }
 }
 
@@ -101,7 +171,7 @@ export async function prepareDiagram<P, I>(
       `This diagram was drawn in display list format ${list.version}, but the canvas understands format ${SUPPORTED_VERSION}. Update the application.`,
     );
   }
-  const glyphPath = (index: number): P => {
+  const glyph = (index: number): GlyphEntry<P> => {
     const data = list.glyphs[index];
     if (data === undefined) {
       throw new UnsupportedDisplayList(
@@ -114,7 +184,12 @@ export async function prepareDiagram<P, I>(
   for (const item of list.items) {
     switch (item.op) {
       case "fill":
-        ops.push({ kind: "fill", path: backend.parse(item.path), paint: item.paint });
+        ops.push({
+          kind: "fill",
+          path: backend.parse(item.path),
+          paint: item.paint,
+          bounds: pathBounds(item.path),
+        });
         break;
       case "stroke":
         ops.push({
@@ -125,19 +200,29 @@ export async function prepareDiagram<P, I>(
           dash: item.dash,
           cap: item.cap,
           join: item.join,
+          // A miter join reaches twice the width out at the miter limit of 4.
+          bounds: inflate(pathBounds(item.path), item.width * 2),
         });
         break;
       case "glyphs": {
         const scale = item.size / 1000;
-        const path = backend.combine(
-          item.glyphs.map((g) => ({
-            path: glyphPath(g.glyph),
-            scale,
-            x: item.x + g.x,
-            y: item.y + g.y,
-          })),
-        );
-        ops.push({ kind: "glyphs", path, color: item.color });
+        let bounds: Bounds | null = null;
+        const parts = item.glyphs.map((g) => {
+          const entry = glyph(g.glyph);
+          const x = item.x + g.x;
+          const y = item.y + g.y;
+          const b = entry.bounds;
+          if (b !== null) {
+            bounds = union(bounds, {
+              x0: x + b.x0 * scale,
+              y0: y + b.y0 * scale,
+              x1: x + b.x1 * scale,
+              y1: y + b.y1 * scale,
+            });
+          }
+          return { path: entry.path, scale, x, y };
+        });
+        ops.push({ kind: "glyphs", path: backend.combine(parts), color: item.color, bounds });
         break;
       }
       case "image":
@@ -148,6 +233,7 @@ export async function prepareDiagram<P, I>(
           y: item.y,
           width: item.width,
           height: item.height,
+          bounds: { x0: item.x, y0: item.y, x1: item.x + item.width, y1: item.y + item.height },
         });
         break;
       case "pushClip":

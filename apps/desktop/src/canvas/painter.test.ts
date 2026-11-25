@@ -4,6 +4,7 @@ import { type CanvasDiagram, MITER_LIMIT, paintDiagram } from "./paint";
 import {
   GlyphCache,
   type PathBackend,
+  pathBounds,
   prepareDiagram,
   SUPPORTED_VERSION,
   UnsupportedDisplayList,
@@ -167,7 +168,52 @@ describe("prepareDiagram", () => {
       y: 2,
       width: 3,
       height: 4,
+      bounds: { x0: 1, y0: 2, x1: 4, y1: 6 },
     });
+  });
+
+  it("gives every drawing operation conservative bounds", async () => {
+    const { diagram } = await prepared(
+      list(
+        [
+          {
+            op: "fill",
+            path: "M10 20 L30 20 L30 40 Z",
+            paint: { kind: "solid", color: "#000000" },
+          },
+          {
+            op: "stroke",
+            path: "M0 0 C5 -5 10 5 15 0",
+            color: "#000000",
+            width: 2,
+            dash: [],
+            cap: "butt",
+            join: "miter",
+          },
+          {
+            op: "glyphs",
+            x: 100,
+            y: 50,
+            size: 10,
+            color: "#000000",
+            text: "AA",
+            glyphs: [
+              { glyph: 0, x: 0, y: 0 },
+              { glyph: 0, x: 6, y: 0 },
+            ],
+          },
+        ],
+        ["M0 -700 L500 0 Z"],
+      ),
+    );
+    expect(diagram.ops.map((op) => ("bounds" in op ? op.bounds : null))).toEqual([
+      { x0: 10, y0: 20, x1: 30, y1: 40 },
+      // Control points count, and the stroke grows by its miter reach.
+      { x0: -4, y0: -9, x1: 19, y1: 9 },
+      { x0: 100, y0: 43, x1: 111, y1: 50 },
+    ]);
+    expect(pathBounds("Z")).toBeNull();
+    expect(pathBounds("M-1.5 2e1 L.5 -3")).toEqual({ x0: -1.5, y0: -3, x1: 0.5, y1: 20 });
   });
 });
 
@@ -285,6 +331,27 @@ describe("paintDiagram", () => {
       "restore()",
       "restore()",
     ]);
+  });
+
+  it("skips primitives outside the visible area and keeps clips balanced", async () => {
+    const { diagram } = await prepared(
+      list([
+        { op: "pushClip", path: "M0 0 L500 0 L500 500 Z" },
+        { op: "fill", path: "M0 0 L10 0 L10 10 Z", paint: { kind: "solid", color: "#111111" } },
+        {
+          op: "fill",
+          path: "M300 300 L310 300 L310 310 Z",
+          paint: { kind: "solid", color: "#222222" },
+        },
+        { op: "popClip" },
+      ]),
+    );
+    const { ctx, calls } = recordingContext();
+    paintDiagram(ctx, diagram, { scale: 1, x: 0, y: 0 }, { x0: 0, y0: 0, x1: 100, y1: 100 });
+    expect(calls).toContain('fillStyle="#111111"');
+    expect(calls).not.toContain('fillStyle="#222222"');
+    expect(calls.filter((c) => c === "save()")).toHaveLength(2);
+    expect(calls.filter((c) => c === "restore()")).toHaveLength(2);
   });
 
   it("ignores a pop without a matching push", async () => {

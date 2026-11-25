@@ -3,7 +3,7 @@
 // device pixels and issues one canvas call per primitive.
 
 import type { Paint } from "../bindings/diagram";
-import type { PreparedDiagram } from "./prepare";
+import { type Bounds, intersects, type PreparedDiagram } from "./prepare";
 
 /** A prepared diagram for the browser canvas. */
 export type CanvasDiagram = PreparedDiagram<Path2D, CanvasImageSource>;
@@ -37,12 +37,15 @@ function fillStyle(ctx: CanvasRenderingContext2D, paint: Paint): string | Canvas
 
 /**
  * Paints the whole canvas: the paper colour everywhere, as on an endless
- * sheet, then every primitive of the diagram in order.
+ * sheet, then every primitive of the diagram in order. With `visible`, the
+ * part of the diagram the canvas shows, primitives wholly outside it are
+ * skipped; they would not change a pixel.
  */
 export function paintDiagram(
   ctx: CanvasRenderingContext2D,
   diagram: CanvasDiagram,
   transform: DeviceTransform,
+  visible?: Bounds,
 ): void {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -55,6 +58,14 @@ export function paintDiagram(
   ctx.imageSmoothingQuality = "high";
   let clips = 0;
   for (const op of diagram.ops) {
+    if (
+      visible !== undefined &&
+      "bounds" in op &&
+      op.bounds !== null &&
+      !intersects(op.bounds, visible)
+    ) {
+      continue;
+    }
     switch (op.kind) {
       case "fill":
         ctx.fillStyle = fillStyle(ctx, op.paint);
