@@ -283,3 +283,42 @@ fn fr_vis_271_stored_anchors_move_the_line() {
     // Margin 0: the content starts at x = 0, the anchor is at x = 15.
     assert!((line.left() - 15.0).abs() <= 0.5, "{line:?}");
 }
+
+/// The layout reports the geometry the display list was drawn with, in
+/// diagram coordinates, so hit testing agrees with the picture.
+#[test]
+fn layout_matches_the_drawn_scene() {
+    use oa_geom::Point;
+    use oa_render::{Hit, HitOptions};
+    let mut scene = two_classes(ProfileId::Classic);
+    scene.options.margin = 6.0;
+    scene.connectors[0].name = "places".into();
+    let renderer = Renderer::new(FontDb::bundled());
+    let plain = renderer.render(&scene, None).unwrap();
+    let (list, layout) = renderer.render_with_layout(&scene, None).unwrap();
+    assert_eq!(plain, list);
+    assert_eq!(layout.origin, Point::new(-6.0, -6.0));
+    assert_eq!(layout.elements.len(), 2);
+    assert_eq!(layout.elements[1].rect, Rect::new(200.0, 150.0, 90.0, 70.0));
+    let line = &layout.connectors[0];
+    assert_eq!((line.source.as_str(), line.target.as_str()), ("a", "b"));
+    assert!(line.points.len() >= 2);
+    assert_eq!(line.labels.len(), 1);
+    let none: [String; 0] = [];
+    let options = HitOptions {
+        tolerance: 3.0,
+        handle_size: 8.0,
+        selected: &none,
+    };
+    let middle = line.points[0].midpoint(line.points[line.points.len() - 1]);
+    assert!(matches!(
+        layout.hit(middle, &options),
+        Some(Hit::Connector { .. } | Hit::Label { .. })
+    ));
+    assert_eq!(
+        layout.hit(Point::new(250.0, 200.0), &options),
+        Some(Hit::Element {
+            element: "b".into()
+        })
+    );
+}

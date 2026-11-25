@@ -14,6 +14,7 @@ use oa_text::{FontDb, TextStyle};
 use crate::display_list::{
     DISPLAY_LIST_VERSION, DisplayList, GlyphDef, GlyphRun, Item, PlacedGlyph,
 };
+use crate::layout::{ConnectorPath, ElementBox, LabelBox, SceneLayout};
 use crate::scene::{DiagramScene, RenderMode, SceneConnector};
 
 /// Gap between the content and the export frame.
@@ -121,6 +122,32 @@ impl Renderer {
         scene: &DiagramScene,
         profile: Option<ProfileId>,
     ) -> Result<DisplayList, RenderError> {
+        self.build(scene, profile, &mut SceneLayout::default())
+    }
+
+    /// Renders a scene and reports where every element, connector and
+    /// label was drawn, for hit testing and editing (see [`SceneLayout`]).
+    /// The display list is the one [`Renderer::render`] returns.
+    ///
+    /// # Errors
+    ///
+    /// Fails like [`Renderer::render`].
+    pub fn render_with_layout(
+        &self,
+        scene: &DiagramScene,
+        profile: Option<ProfileId>,
+    ) -> Result<(DisplayList, SceneLayout), RenderError> {
+        let mut layout = SceneLayout::default();
+        let list = self.build(scene, profile, &mut layout)?;
+        Ok((list, layout))
+    }
+
+    fn build(
+        &self,
+        scene: &DiagramScene,
+        profile: Option<ProfileId>,
+        layout: &mut SceneLayout,
+    ) -> Result<DisplayList, RenderError> {
         let profile = VisualProfile::get(profile.or(scene.profile).unwrap_or_default());
         let mut options = scene.options.shapes.clone();
         let basic = scene.options.render_mode == RenderMode::Basic;
@@ -128,8 +155,8 @@ impl Renderer {
             options.gradients = false;
         }
         let mut groups: Vec<(String, Vec<DrawOp>)> = Vec::new();
-        let placed = self.place_elements(scene, &profile, &options, &mut groups)?;
-        self.draw_connectors(scene, &profile, &placed, &mut groups)?;
+        let placed = self.place_elements(scene, &profile, &options, &mut groups, layout)?;
+        self.draw_connectors(scene, &profile, &placed, &mut groups, layout)?;
 
         let content = groups
             .iter()
@@ -152,6 +179,7 @@ impl Renderer {
         let width = ((outer.right() - 0.5).ceil() - left).max(1.0);
         let height = ((outer.bottom() - 0.5).ceil() - top).max(1.0);
         let shift = Affine::translate(-left, -top);
+        layout.origin = Point::new(left, top);
 
         let mut out = Emitter {
             fonts: &self.fonts,
@@ -187,6 +215,7 @@ impl Renderer {
         profile: &VisualProfile,
         options: &ShapeOptions,
         groups: &mut Vec<(String, Vec<DrawOp>)>,
+        layout: &mut SceneLayout,
     ) -> Result<HashMap<String, Placed>, RenderError> {
         let mut placed = HashMap::new();
         let mut order: Vec<usize> = (0..scene.elements.len()).collect();
@@ -220,6 +249,12 @@ impl Renderer {
             let outline = self.registry.outline(&ctx, &el.content, rect);
             let ops = self.registry.draw(&ctx, &el.content, rect);
             let ball = el.content.kind == ElementKind::Interface && el.content.circle_notation;
+            layout.elements.push(ElementBox {
+                id: el.id.clone(),
+                rect,
+                outline: outline.clone(),
+                min_size: self.min_size(&el.content),
+            });
             if placed
                 .insert(el.id.clone(), Placed { outline, ball })
                 .is_some()
@@ -237,6 +272,7 @@ impl Renderer {
         profile: &VisualProfile,
         placed: &HashMap<String, Placed>,
         groups: &mut Vec<(String, Vec<DrawOp>)>,
+        layout: &mut SceneLayout,
     ) -> Result<(), RenderError> {
         // Spread Direct connectors between the same pair (FR-VIS-273).
         let mut pair_count: HashMap<(String, String), usize> = HashMap::new();
@@ -282,12 +318,38 @@ impl Renderer {
             let mut routed = route(&request);
             let width = c.appearance.width.unwrap_or(1.0).clamp(1.0, 5.0);
             snap_route(&mut routed, width);
-            let ops = self.connector_ops(scene, c, &routed, profile, width, tgt.ball);
+            let mut labels = Vec::new();
+            let ops = self.connector_ops(scene, c, &routed, profile, width, tgt.ball, &mut labels);
+            let curved = routed
+                .path
+                .elements()
+                .iter()
+                .any(|el| matches!(el, PathEl::QuadTo(..) | PathEl::CubicTo(..)));
+            let points = if curved {
+                routed
+                    .path
+                    .flatten(0.25)
+                    .into_iter()
+                    .next()
+                    .map_or_else(|| routed.points.clone(), |(points, _)| points)
+            } else {
+                routed.points.clone()
+            };
+            layout.connectors.push(ConnectorPath {
+                id: name.clone(),
+                source: c.source.clone(),
+                target: c.target.clone(),
+                points,
+                curved,
+                waypoints: c.waypoints.clone(),
+                labels,
+            });
             groups.push((name, ops));
         }
         Ok(())
     }
 
+    #[expect(clippy::too_many_arguments, reason = "internal helper")]
     fn connector_ops(
         &self,
         scene: &DiagramScene,
@@ -296,6 +358,7 @@ impl Renderer {
         profile: &VisualProfile,
         width: f64,
         target_is_ball: bool,
+        labels: &mut Vec<LabelBox>,
     ) -> Vec<DrawOp> {
         let def = ConnectorTypeDef::of(c.kind);
         let color = c.appearance.color.unwrap_or(profile.connector);
@@ -340,7 +403,8 @@ impl Renderer {
                     slot,
                     offset: moved,
                 };
-                self.label_ops(scene, profile, routed, placed, &text, &style, &mut ops);
+                let rect = self.label_ops(scene, profile, routed, placed, &text, &style, &mut ops);
+                labels.push(LabelBox { slot, rect });
             }
         }
         ops
@@ -356,7 +420,7 @@ impl Renderer {
         text: &str,
         style: &TextStyle,
         ops: &mut Vec<DrawOp>,
-    ) {
+    ) -> Rect {
         let lines: Vec<&str> = text.lines().collect();
         let metrics = self.fonts.line_metrics(style);
         let widths: Vec<f64> = lines.iter().map(|l| self.fonts.measure(l, style)).collect();
@@ -384,6 +448,15 @@ impl Renderer {
             });
             y += metrics.height;
         }
+        Rect::new(left, top, w, h)
+    }
+
+    /// The smallest size an element may be resized to (FR-VIS-151).
+    fn min_size(&self, content: &oa_notation::ElementContent) -> Size {
+        self.registry
+            .element(content.kind)
+            .map_or(Size::new(10.0, 10.0), |d| d.min_size)
+            .max(Size::new(10.0, 10.0))
     }
 
     /// Draws the export frame and returns its outer rectangle
