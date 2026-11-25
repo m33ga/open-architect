@@ -8,7 +8,32 @@ fn main() {
     // set would otherwise leave a stale icon in the binary.
     println!("cargo:rerun-if-changed=icons");
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
-        tauri_build::AppManifest::new().commands(&["app_info", "list_diagrams", "render_diagram"]),
+        tauri_build::AppManifest::new().commands(&[
+            "app_info",
+            "list_diagrams",
+            "render_diagram",
+            "project_open",
+            "project_new",
+            "project_close",
+            "project_current",
+            "project_startup",
+            "pick_project_file",
+            "browser_children",
+            "browser_filter",
+            "browser_ancestors",
+            "inspect_item",
+            "edit_model",
+            "undo",
+            "redo",
+            "history",
+            "hit_test",
+            "element_at",
+            "items_within",
+            "selection_geometry",
+            "toolbox",
+            "diagram_types",
+            "check_connection",
+        ]),
     ))
     .expect("the Tauri build step succeeds");
 }

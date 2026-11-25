@@ -1,7 +1,37 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Least privilege capability of the main window: only the application's own commands.",
-  "windows": ["main"],
-  "permissions": ["allow-app-info", "allow-list-diagrams", "allow-render-diagram"]
+  "description": "Least privilege capability of the main window: the application commands, project change events and the window title.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-app-info",
+    "allow-list-diagrams",
+    "allow-render-diagram",
+    "allow-project-open",
+    "allow-project-new",
+    "allow-project-close",
+    "allow-project-current",
+    "allow-project-startup",
+    "allow-pick-project-file",
+    "allow-browser-children",
+    "allow-browser-filter",
+    "allow-browser-ancestors",
+    "allow-inspect-item",
+    "allow-edit-model",
+    "allow-undo",
+    "allow-redo",
+    "allow-history",
+    "allow-hit-test",
+    "allow-element-at",
+    "allow-items-within",
+    "allow-selection-geometry",
+    "allow-toolbox",
+    "allow-diagram-types",
+    "allow-check-connection",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-set-title"
+  ]
 }

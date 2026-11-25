@@ -2,10 +2,9 @@
 //! of them into the display list that the canvas painter replays (D-05).
 //!
 //! A diagram is named by a [`DiagramRef`], which says where its scene comes
-//! from. Today the only source is the bundled sample scenes; the diagrams of
-//! an open project become a second variant once the command layer provides
-//! their scenes. The painter only ever sees the display list, so adding a
-//! source changes nothing on the web side.
+//! from: a bundled sample scene, or a stored diagram of the open project,
+//! whose scene `oa-app` projects (`Queries::diagram_scene`). The painter
+//! only ever sees the display list.
 
 use std::sync::OnceLock;
 
@@ -15,6 +14,7 @@ use oa_text::FontDb;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::canvas::RenderedDiagram;
 use crate::samples;
 use crate::wire::DisplayList;
 
@@ -25,6 +25,11 @@ pub enum DiagramRef {
     /// A sample scene bundled with the application.
     Sample {
         /// The sample's identifier.
+        id: String,
+    },
+    /// A diagram of the open project.
+    Project {
+        /// The diagram GUID.
         id: String,
     },
 }
@@ -149,7 +154,8 @@ impl DiagramService {
         }
     }
 
-    fn renderer(&self) -> &Renderer {
+    /// The renderer, created on first use.
+    pub fn renderer(&self) -> &Renderer {
         self.renderer.get_or_init(|| {
             Renderer::new(match self.fonts {
                 FontSelection::Installed => FontDb::with_installed_fonts(),
@@ -220,11 +226,53 @@ impl DiagramService {
                 )
             })
     }
+
+    /// Renders a sample diagram for the canvas, with the diagram point its
+    /// display list starts at. Samples are read only.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the diagram does not exist or cannot be rendered.
+    pub fn render_view(
+        &self,
+        diagram: &DiagramRef,
+        options: &RenderOptions,
+    ) -> Result<RenderedDiagram, DiagramError> {
+        let scene = scene(diagram)?;
+        let (list, layout) = self
+            .renderer()
+            .render_with_layout(&scene, options.profile.map(ProfileId::from))
+            .map_err(|error| {
+                DiagramError::new(
+                    DiagramErrorKind::RenderFailed,
+                    format!(
+                        "The diagram \"{}\" cannot be drawn: {error}. Correct the diagram and open it again.",
+                        scene.name
+                    ),
+                )
+            })?;
+        Ok(RenderedDiagram {
+            list: DisplayList::from(&list),
+            origin_x: layout.origin.x,
+            origin_y: layout.origin.y,
+            revision: 0,
+            editable: false,
+            diagram_type: None,
+            name: scene.name,
+            approximations: Vec::new(),
+        })
+    }
 }
 
 /// The scene of a diagram, from whichever source the reference names.
 fn scene(diagram: &DiagramRef) -> Result<DiagramScene, DiagramError> {
     match diagram {
+        DiagramRef::Project { id } => Err(DiagramError::new(
+            DiagramErrorKind::UnknownDiagram,
+            format!(
+                "The project diagram {id} is drawn from the open project, not from the samples."
+            ),
+        )),
         DiagramRef::Sample { id } => {
             let sample = samples::find(id).ok_or_else(|| {
                 DiagramError::new(

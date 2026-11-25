@@ -48,6 +48,7 @@ pub use error::{AppError, AppResult};
 pub use events::{ChangeEvent, Origin, SubscriptionId};
 pub use exec::CreatedItem;
 pub use history::DEFAULT_HISTORY_LIMIT;
+pub use oa_repo::Error as RepoError;
 pub use oa_repo::{
     ChangeKind, IntegrityReport, ItemRef, ModelChange, OpenMode, SearchKind, SearchQuery,
 };
