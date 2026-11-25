@@ -3,9 +3,9 @@
 
 import { type ReactNode, useId } from "react";
 import type { DiagramSummary, VisualProfile } from "../bindings/diagram";
+import { useLoadedDiagram } from "../canvas/useLoadedDiagram";
 import { kindLabel, PROFILES, profileLabel } from "../shell/labels";
 import type { EditorTab } from "../shell/workspace";
-import { useLoadedDiagram } from "./EditorArea";
 import { DiagramIcon, SelectionIcon } from "./icons";
 
 interface Props {

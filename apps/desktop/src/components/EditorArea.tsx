@@ -1,12 +1,11 @@
 // The editor area (FR-UI-1398 to FR-UI-1400): a tab per open diagram, the
 // diagram view of the active tab, and the start page when nothing is open.
 
-import { type KeyboardEvent, type MouseEvent, useCallback, useEffect, useState } from "react";
+import { type KeyboardEvent, type MouseEvent, useCallback } from "react";
 import type { DiagramSummary } from "../bindings/diagram";
-import { diagramErrorMessage } from "../bridge";
 import { DiagramCanvas } from "../canvas/DiagramCanvas";
 import { DiagramPreview } from "../canvas/DiagramPreview";
-import { type LoadedDiagram, loadDiagram } from "../canvas/diagramCache";
+import { useLoadedDiagram } from "../canvas/useLoadedDiagram";
 import type { Viewport } from "../canvas/viewport";
 import type { DiagramControls } from "../shell/commands";
 import { kindLabel } from "../shell/labels";
@@ -15,38 +14,6 @@ import { CloseIcon, DiagramIcon } from "./icons";
 import { Keys } from "./Keys";
 import { LogoMark } from "./LogoMark";
 import type { SampleList } from "./SidePanel";
-
-/** A rendering in progress, done or failed. */
-type Loading =
-  | { state: "loading" }
-  | { state: "ready"; diagram: LoadedDiagram }
-  | { state: "failed"; message: string };
-
-/** Loads a diagram through the shared cache; `retry` loads it again. */
-export function useLoadedDiagram(tab: Pick<EditorTab, "diagram" | "profile"> | null) {
-  const [result, setResult] = useState<Loading>({ state: "loading" });
-  const [attempt, setAttempt] = useState(0);
-  const source = tab?.diagram.source;
-  const id = tab?.diagram.id;
-  const profile = tab?.profile ?? null;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: attempt re-runs the load on retry.
-  useEffect(() => {
-    if (source === undefined || id === undefined) {
-      return;
-    }
-    let live = true;
-    // The previous rendering stays on screen until the new one is ready.
-    loadDiagram({ source, id }, profile).then(
-      (diagram) => live && setResult({ state: "ready", diagram }),
-      (error: unknown) =>
-        live && setResult({ state: "failed", message: diagramErrorMessage(error) }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [source, id, profile, attempt]);
-  return { result, retry: () => setAttempt((n) => n + 1) };
-}
 
 interface Props {
   workspace: WorkspaceState;
