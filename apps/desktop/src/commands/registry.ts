@@ -4,7 +4,7 @@
 // refer to commands by identifier.
 
 /** A top-level menu of the menu bar, in display order (subset of FR-UI-1438). */
-export const MENUS = ["File", "View", "Diagram", "Help"] as const;
+export const MENUS = ["View", "Diagram", "Settings", "Help"] as const;
 export type MenuName = (typeof MENUS)[number];
 
 /** Where a command appears in the menu bar. */
@@ -27,6 +27,8 @@ export interface Command<C> {
   menu?: MenuPlacement;
   /** `true` when the command can run, otherwise the reason it cannot. */
   enabled?: (context: C) => true | string;
+  /** For a choice among options: whether this option is the current one. */
+  checked?: (context: C) => boolean;
   run: (context: C) => void;
 }
 
@@ -154,7 +156,11 @@ export function searchCommands<C>(
     };
     return enabled
       .map((command) => ({ command, label: commandLabel(command), positions: [] }))
-      .sort((a, b) => rank(a.command) - rank(b.command) || a.label.localeCompare(b.label));
+      .sort(
+        (a, b) =>
+          rank(a.command) - rank(b.command) ||
+          a.label.localeCompare(b.label, undefined, { numeric: true }),
+      );
   }
   const scored: Array<PaletteEntry<C> & { score: number }> = [];
   for (const command of enabled) {
@@ -180,6 +186,8 @@ export function searchCommands<C>(
     scored.push({ command, label, positions, score: best });
   }
   return scored
-    .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label))
+    .sort(
+      (a, b) => b.score - a.score || a.label.localeCompare(b.label, undefined, { numeric: true }),
+    )
     .map(({ command, label, positions }) => ({ command, label, positions }));
 }
