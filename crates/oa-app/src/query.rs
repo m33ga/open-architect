@@ -417,11 +417,11 @@ impl<'a> Queries<'a> {
         Self { repo, notation }
     }
 
-    fn model(&self) -> &'a dyn ModelRead {
+    pub(crate) fn model(&self) -> &'a dyn ModelRead {
         self.repo
     }
 
-    fn resolver(&self) -> Resolver<'a> {
+    pub(crate) fn resolver(&self) -> Resolver<'a> {
         Resolver::new(self.model(), None)
     }
 

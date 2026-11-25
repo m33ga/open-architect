@@ -41,8 +41,9 @@ fn apply_end(end: &mut ConnectorEnd, spec: &EndSpec) {
 /// Checks a connection: always the self, leaf and root rules for
 /// Generalization (FR-UML-360), the legality table under strict syntax
 /// (FR-UML-356).
-fn check(
-    x: &Exec<'_>,
+pub(crate) fn check(
+    notation: &oa_notation::NotationRegistry,
+    strict_syntax: bool,
     connector_type: &ConnectorType,
     stereotype: &str,
     source: &Element,
@@ -68,8 +69,8 @@ fn check(
             )));
         }
     }
-    if x.options.strict_syntax {
-        x.notation
+    if strict_syntax {
+        notation
             .metamodel()
             .check_connection(
                 connector_type.as_str(),
@@ -189,7 +190,14 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
             let first = stereotypes
                 .first()
                 .map_or_else(String::new, |n| Stereotype::new(n).name().to_owned());
-            check(x, connector_type, &first, &s, &t)?;
+            check(
+                x.notation,
+                x.options.strict_syntax,
+                connector_type,
+                &first,
+                &s,
+                &t,
+            )?;
             let mut c = Connector::new(connector_type.clone(), s.id, t.id);
             c.name.clone_from(name);
             c.notes.clone_from(notes);
@@ -260,7 +268,14 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
             let mut c = x.resolver().connector(connector)?;
             let source = x.model().element(c.source.element)?;
             let target = x.model().element(c.target.element)?;
-            check(x, &c.connector_type, &c.stereotype, &target, &source)?;
+            check(
+                x.notation,
+                x.options.strict_syntax,
+                &c.connector_type,
+                &c.stereotype,
+                &target,
+                &source,
+            )?;
             c.reverse();
             let id = c.id;
             update_connector(x, c)?;
@@ -273,7 +288,14 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
             let mut c = x.resolver().connector(connector)?;
             let source = x.model().element(c.source.element)?;
             let target = x.model().element(c.target.element)?;
-            check(x, connector_type, &c.stereotype, &source, &target)?;
+            check(
+                x.notation,
+                x.options.strict_syntax,
+                connector_type,
+                &c.stereotype,
+                &source,
+                &target,
+            )?;
             c.connector_type = connector_type.clone();
             update_connector(x, c)
         }
@@ -291,7 +313,14 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
             }
             let s = x.model().element(c.source.element)?;
             let t = x.model().element(c.target.element)?;
-            check(x, &c.connector_type, &c.stereotype, &s, &t)?;
+            check(
+                x.notation,
+                x.options.strict_syntax,
+                &c.connector_type,
+                &c.stereotype,
+                &s,
+                &t,
+            )?;
             let id = c.id;
             update_connector(x, c)?;
             sync_links(x, id)

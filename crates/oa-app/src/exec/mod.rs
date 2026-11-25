@@ -4,6 +4,7 @@
 //! and the ownership rules, then writes through [`ModelWrite`]. Errors abort
 //! the whole batch; the repository transaction then writes nothing.
 
+mod arrange;
 mod diagrams;
 mod relations;
 mod structure;
@@ -178,8 +179,14 @@ impl Exec<'_> {
             | C::RemoveFromDiagram { .. }
             | C::SetDiagramLink { .. }
             | C::SetAppearance { .. } => diagrams::run(self, command),
+            C::SetZOrder { .. }
+            | C::ArrangeObjects { .. }
+            | C::SetDiagramOptions { .. }
+            | C::SetLinkAppearance { .. }
+            | C::ReorderPackage { .. } => arrange::run(self, command),
         }
     }
 }
 
 pub(crate) use diagrams::sync_links;
+pub(crate) use relations::check as check_connection;

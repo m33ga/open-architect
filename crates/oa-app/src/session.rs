@@ -153,6 +153,35 @@ impl Session {
         Queries::new(&*self.repo, &self.notation)
     }
 
+    /// Checks, without changing anything, whether a connector of
+    /// `connector_type` may join `source` to `target` under the rules the
+    /// create command applies (FR-UML-356, FR-UML-360), so an editor can
+    /// refuse a connection while the user still drags it.
+    ///
+    /// # Errors
+    ///
+    /// Returns the reason the connection is not allowed, or why an end
+    /// does not resolve.
+    pub fn check_connection(
+        &self,
+        connector_type: &oa_model::ConnectorType,
+        stereotype: &str,
+        source: &crate::Ref,
+        target: &crate::Ref,
+    ) -> AppResult<()> {
+        let resolver = crate::Resolver::new(self.model(), None);
+        let source = resolver.element(source)?;
+        let target = resolver.element(target)?;
+        crate::exec::check_connection(
+            &self.notation,
+            self.options.strict_syntax,
+            connector_type,
+            stereotype,
+            &source,
+            &target,
+        )
+    }
+
     /// Runs one command as one undo step.
     ///
     /// # Errors
