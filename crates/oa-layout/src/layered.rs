@@ -308,7 +308,82 @@ pub fn layered(
     }
 
     finish(&mut result, nodes, options);
+    straighten(&mut result, edges, &valid);
     result
+}
+
+/// Clearance kept between a straightened edge and other nodes.
+const CLEARANCE: f64 = 8.0;
+
+/// `true` when the segment `a`-`b` passes through `r` (Liang-Barsky).
+fn crosses(a: Point, b: Point, r: Rect) -> bool {
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    let mut t0: f64 = 0.0;
+    let mut t1: f64 = 1.0;
+    for (p, q) in [
+        (-dx, a.x - r.left()),
+        (dx, r.right() - a.x),
+        (-dy, a.y - r.top()),
+        (dy, r.bottom() - a.y),
+    ] {
+        if p.abs() < 1e-12 {
+            if q < 0.0 {
+                return false;
+            }
+            continue;
+        }
+        let t = q / p;
+        if p < 0.0 {
+            t0 = t0.max(t);
+        } else {
+            t1 = t1.min(t);
+        }
+        if t0 > t1 {
+            return false;
+        }
+    }
+    true
+}
+
+/// Drops the bend points of long edges that a straight line of sight
+/// makes unnecessary: from each kept point, the edge goes to the farthest
+/// later point it can reach without passing through another node. Long
+/// edges then run straight where nothing is in the way instead of
+/// following every dummy position.
+fn straighten(result: &mut LayoutResult, edges: &[LayoutEdge], valid: &[bool]) {
+    for (i, edge) in edges.iter().enumerate() {
+        if !valid[i] || result.bends[i].is_empty() {
+            continue;
+        }
+        let (from, to) = (edge.upper, edge.lower);
+        let obstacles: Vec<Rect> = result
+            .nodes
+            .iter()
+            .enumerate()
+            .filter(|(n, _)| *n != from && *n != to)
+            .map(|(_, r)| r.inflate(CLEARANCE))
+            .collect();
+        let mut points = vec![result.nodes[from].center()];
+        points.extend(result.bends[i].iter().copied());
+        points.push(result.nodes[to].center());
+        let clear = |a: Point, b: Point| obstacles.iter().all(|r| !crosses(a, b, *r));
+        let mut kept = Vec::new();
+        let mut at = 0;
+        while at < points.len() - 1 {
+            let mut next = at + 1;
+            for j in (at + 1..points.len()).rev() {
+                if clear(points[at], points[j]) {
+                    next = j;
+                    break;
+                }
+            }
+            if next < points.len() - 1 {
+                kept.push(points[next]);
+            }
+            at = next;
+        }
+        result.bends[i] = kept;
+    }
 }
 
 /// Positions of one component in its own frame: node centre across the
@@ -1291,6 +1366,45 @@ mod tests {
         assert_eq!(r.layers[2], r.layers[1]);
         assert_eq!(overlaps(&r.nodes), vec![]);
         assert_eq!(r.bends[1], vec![]);
+    }
+
+    #[test]
+    fn long_edges_run_straight_when_nothing_is_in_the_way() {
+        // 0 -> 1 -> 2 -> 3 and 0 -> 3, with node 1 and 2 narrow: the long
+        // edge passes beside them and needs no bend at all...
+        let nodes = vec![
+            node(300.0, 40.0),
+            node(20.0, 40.0),
+            node(20.0, 40.0),
+            node(300.0, 40.0),
+        ];
+        let edges = vec![edge(0, 1), edge(1, 2), edge(2, 3), edge(0, 3)];
+        let r = layered(&nodes, &edges, &LayeredOptions::default());
+        assert_eq!(r.layers[3], 3);
+        assert!(
+            r.bends[3].len() <= 2,
+            "the long edge keeps only the bends it needs: {:?}",
+            r.bends[3]
+        );
+        // ...and never passes through another node.
+        let mut path = vec![r.nodes[0].center()];
+        path.extend(r.bends[3].iter().copied());
+        path.push(r.nodes[3].center());
+        for w in path.windows(2) {
+            for n in [1, 2] {
+                assert!(!super::crosses(w[0], w[1], r.nodes[n]), "{r:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn segment_rectangle_crossing() {
+        let r = Rect::new(10.0, 10.0, 10.0, 10.0);
+        let p = oa_geom::Point::new;
+        assert!(super::crosses(p(0.0, 15.0), p(30.0, 15.0), r));
+        assert!(!super::crosses(p(0.0, 0.0), p(30.0, 5.0), r));
+        assert!(super::crosses(p(15.0, 0.0), p(15.0, 30.0), r));
+        assert!(!super::crosses(p(0.0, 0.0), p(5.0, 30.0), r));
     }
 
     #[test]
