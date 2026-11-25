@@ -45,6 +45,8 @@ The Toolbox pages are data in the `oa-notation` registry (`Toolboxes`, D-07): pa
 
 The Browser loads one level at a time and renders only the visible rows of a flat list of the expanded tree (22 pixel rows plus a margin), so the number of nodes in the model does not change the cost of a frame. The filter searches names in the repository and shows the matches with their ancestors. Drag and drop uses pointer events rather than HTML drag and drop: the web view's file drop handling (which opens dropped project files) disables HTML drag and drop inside the page on Windows, and pointer events give the same behaviour for moves within the tree and drops on the diagram.
 
+A level is read in bulk: `ModelRead` gained `package_element_summaries` (only the columns a row shows), `package_child_count` and `package_element_child_counts` (one grouped query per kind of child), each with a default built on the item reads so other repositories keep working. A package of 50,000 elements previously cost a full element read and four count queries per element; with the bulk reads its level is read in about 0.3 s in a release build, and expands in about 3 s end to end in the window of a debug build. The Inspector reads a package without its contents for the same reason.
+
 ## Bindings
 
 The generated TypeScript bindings are split by area (`diagram`, `project`, `canvas`, `edit`, `inspect`); the generator adds `import type` lines for types a file uses from another one. 64-bit integers of payloads are declared as TypeScript numbers (`#[ts(type = "number")]`): diagram coordinates and positions are far inside the exact range of a double.
