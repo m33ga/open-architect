@@ -269,6 +269,23 @@ mod tests {
         assert!(merge("", "x", &json!({})).is_ok());
     }
 
+    /// The user's file keeps its key order; the new entry reads command
+    /// first.
+    #[test]
+    fn fr_mcp_014_merge_keeps_the_key_order() {
+        let current =
+            r#"{"zeta": 1, "mcpServers": {"b": {"command": "y", "args": []}}, "alpha": 2}"#;
+        let merged = merge(current, "open-architect", &launch().entry()).unwrap();
+        let at = |key: &str| merged.text.find(key).unwrap();
+        assert!(at("\"zeta\"") < at("\"mcpServers\"") && at("\"mcpServers\"") < at("\"alpha\""));
+        assert!(
+            at("\"b\"") < at("\"open-architect\""),
+            "new entries go last"
+        );
+        let entry = &merged.text[at("\"open-architect\"")..];
+        assert!(entry.find("\"command\"") < entry.find("\"args\""));
+    }
+
     #[test]
     fn fr_mcp_014_install_backs_up_and_merges() {
         let dir = tempfile::tempdir().unwrap();

@@ -176,10 +176,10 @@ Lists the packages, diagrams and elements below a package (all model roots when 
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `cursor` | string | `next_cursor` of the previous page. |
+| `package` | string | Package or element to list; every model root when omitted. |
 | `depth` | integer | Levels to descend (default 1). |
 | `limit` | integer | Page size (default 100). |
-| `package` | string | Package or element to list; every model root when omitted. |
+| `cursor` | string | `next_cursor` of the previous page. |
 
 ### `element_get`: Get element
 
@@ -203,10 +203,10 @@ Lists diagrams of the whole model or of a package, optionally of one type. Pagin
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `cursor` | string | `next_cursor` of the previous page. |
-| `limit` | integer | Page size (default 100). |
 | `package` | string | Only diagrams inside this package (at any depth); the whole model when omitted. |
 | `type` | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` | Only diagrams of this type. |
+| `limit` | integer | Page size (default 100). |
+| `cursor` | string | `next_cursor` of the previous page. |
 
 ### `diagram_get`: Get diagram
 
@@ -222,17 +222,17 @@ Finds packages, elements, diagrams, connectors and features whose name, alias or
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `cursor` | string | `next_cursor` of the previous page. |
-| `element_type` | string (one of the metamodel types) | Only elements of this type. |
-| `kinds` | array of `package` \| `element` \| `diagram` \| `connector` \| `attribute` \| `operation` | Kinds of item to return; all kinds when omitted. |
-| `limit` | integer | Page size (default 100). |
-| `modified_since` | string | Only items modified at or after this time (`YYYY-MM-DD HH:MM:SS`). |
-| `package` | string | Only items inside this package or below it. |
 | `query` | string | Text found in names, aliases and notes, case insensitive; empty matches everything the filters allow. |
-| `status` | string | Only elements with this status. |
+| `kinds` | array of `package` \| `element` \| `diagram` \| `connector` \| `attribute` \| `operation` | Kinds of item to return; all kinds when omitted. |
+| `element_type` | string (one of the metamodel types) | Only elements of this type. |
 | `stereotype` | string | Only items with this stereotype. |
+| `package` | string | Only items inside this package or below it. |
 | `tag` | string | Only elements with this tagged value name... |
 | `tag_value` | string | ...and, when given, this value. |
+| `status` | string | Only elements with this status. |
+| `modified_since` | string | Only items modified at or after this time (`YYYY-MM-DD HH:MM:SS`). |
+| `limit` | integer | Page size (default 100). |
+| `cursor` | string | `next_cursor` of the previous page. |
 
 ### `element_relationships`: Related elements
 
@@ -240,12 +240,12 @@ Lists the elements reachable from an element through connectors, up to 5 hops, o
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `connector_types` | array of string (one of the metamodel types) | Only these connector kinds; all when omitted. |
-| `cursor` | string | `next_cursor` of the previous page. |
-| `direction` | `outgoing` \| `incoming` \| `both` | Direction to follow. |
 | `element` (required) | string | The element to start from. |
 | `hops` | integer | Connector hops to follow, 1 to 5 (default 1). |
+| `connector_types` | array of string (one of the metamodel types) | Only these connector kinds; all when omitted. |
+| `direction` | `outgoing` \| `incoming` \| `both` | Direction to follow. |
 | `limit` | integer | Page size (default 100). |
+| `cursor` | string | `next_cursor` of the previous page. |
 
 ### `metamodel_describe`: Describe metamodel
 
@@ -274,10 +274,10 @@ Creates a package under a parent package (`Model` is the usual root). (changes t
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `as` | string | Alias for later references in the same batch (`$alias`). |
+| `parent` (required) | string | Parent package, for example the model root `Model`. |
 | `name` (required) | string | Name. |
 | `notes` | string | Notes. |
-| `parent` (required) | string | Parent package, for example the model root `Model`. |
+| `as` | string | Alias for later references in the same batch (`$alias`). |
 
 ### `package_update`: Update package
 
@@ -285,9 +285,9 @@ Changes the name, notes or version of a package. (changes the model)
 
 | Argument | Type | Description |
 |----------|------|-------------|
+| `package` (required) | string | The package. |
 | `name` | string | New name. |
 | `notes` | string | New notes. |
-| `package` (required) | string | The package. |
 | `version` | string | New version. |
 
 ### `package_move`: Move package
@@ -305,8 +305,8 @@ Deletes a package with everything in it. Undoable with undo. (may delete, asks f
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `confirm` | boolean | Set to true only after the user agreed to the deletion; needed when the client cannot ask the user itself. |
 | `item` (required) | string | The item to delete with everything it owns. |
+| `confirm` | boolean | Set to true only after the user agreed to the deletion; needed when the client cannot ask the user itself. |
 
 ### `element_create`: Create element
 
@@ -314,20 +314,20 @@ Creates an element (Class, Interface, Enumeration, Component, Actor, UseCase, No
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `alias` | string | Alias property (an alternative display name). |
-| `as` | string | Alias for later references in the same batch (`$alias`). |
-| `attributes` | array of object | Attributes in order. |
-| `diagram` | string | Also place the element on this diagram, at a free position and sized to its content. |
-| `is_abstract` | boolean | Abstract classifier (name shown in italics). |
-| `name` (required) | string | Name. |
-| `notes` | string | Notes. |
-| `operations` | array of object | Operations in order. |
 | `owner` (required) | string | Owning package, or an element to nest the new one in. |
-| `scope` | `public` \| `protected` \| `private` \| `package` | Visibility (default public). |
-| `status` | string | Status (default `Proposed`). |
-| `stereotypes` | array of string | Stereotypes, such as `entity` or `interface`. |
-| `tags` | array of object | Tagged values. |
 | `type` (required) | string (one of the metamodel types) | Element type. |
+| `name` (required) | string | Name. |
+| `alias` | string | Alias property (an alternative display name). |
+| `notes` | string | Notes. |
+| `stereotypes` | array of string | Stereotypes, such as `entity` or `interface`. |
+| `status` | string | Status (default `Proposed`). |
+| `scope` | `public` \| `protected` \| `private` \| `package` | Visibility (default public). |
+| `is_abstract` | boolean | Abstract classifier (name shown in italics). |
+| `attributes` | array of object | Attributes in order. |
+| `operations` | array of object | Operations in order. |
+| `tags` | array of object | Tagged values. |
+| `diagram` | string | Also place the element on this diagram, at a free position and sized to its content. |
+| `as` | string | Alias for later references in the same batch (`$alias`). |
 
 ### `element_update`: Update element
 
@@ -335,23 +335,23 @@ Changes the given properties of an element; omitted properties stay as they are.
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `alias` | string | Alias property. |
-| `author` | string | Author. |
-| `classifier` | string | Classifier of an instance (an Object's class). |
 | `element` (required) | string | The element. |
-| `is_abstract` | boolean | Abstract. |
-| `is_active` | boolean | Active class. |
-| `is_leaf` | boolean | Leaf (cannot be specialized). |
-| `is_root` | boolean | Root (has no general element). |
+| `name` | string | Name. |
+| `alias` | string | Alias property. |
+| `notes` | string | Notes. |
+| `stereotypes` | array of string | Stereotypes, replacing the current list. |
+| `status` | string | Status. |
+| `version` | string | Version. |
+| `phase` | string | Phase. |
+| `author` | string | Author. |
+| `scope` | `public` \| `protected` \| `private` \| `package` | Visibility. |
 | `keywords` | string | Keywords. |
 | `multiplicity` | string | Multiplicity. |
-| `name` | string | Name. |
-| `notes` | string | Notes. |
-| `phase` | string | Phase. |
-| `scope` | `public` \| `protected` \| `private` \| `package` | Visibility. |
-| `status` | string | Status. |
-| `stereotypes` | array of string | Stereotypes, replacing the current list. |
-| `version` | string | Version. |
+| `is_abstract` | boolean | Abstract. |
+| `is_leaf` | boolean | Leaf (cannot be specialized). |
+| `is_root` | boolean | Root (has no general element). |
+| `is_active` | boolean | Active class. |
+| `classifier` | string | Classifier of an instance (an Object's class). |
 
 ### `element_move`: Move element
 
@@ -368,8 +368,8 @@ Deletes an element with its features, nested elements, connectors and diagram pl
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `confirm` | boolean | Set to true only after the user agreed to the deletion; needed when the client cannot ask the user itself. |
 | `item` (required) | string | The item to delete with everything it owns. |
+| `confirm` | boolean | Set to true only after the user agreed to the deletion; needed when the client cannot ask the user itself. |
 
 ### `element_change_type`: Change element type
 
@@ -386,9 +386,9 @@ Adds attributes and operations to an element, or parameters to an operation. (ch
 
 | Argument | Type | Description |
 |----------|------|-------------|
+| `owner` (required) | string | The element that gets the attributes and operations, or the operation that gets the parameters. |
 | `attributes` | array of object | Attributes to add. |
 | `operations` | array of object | Operations to add. |
-| `owner` (required) | string | The element that gets the attributes and operations, or the operation that gets the parameters. |
 | `parameters` | array of object | Parameters to add (`owner` is then an operation). |
 | `position` | integer | Position of the first new feature in its list (0 is first); the end when omitted. |
 
@@ -398,22 +398,22 @@ Changes the given properties of an attribute, operation or parameter. (changes t
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `default` | string | Initial or default value (attributes and parameters). |
-| `direction` | `in` \| `out` \| `inout` \| `return` | Direction (parameters). |
 | `feature` (required) | string | The attribute, operation or parameter (GUID). |
-| `is_abstract` | boolean | Abstract (operations). |
+| `name` | string | Name. |
+| `type` | string | Type (attributes and parameters). |
+| `return_type` | string | Return type (operations). |
+| `scope` | `public` \| `protected` \| `private` \| `package` | Visibility (attributes and operations). |
+| `default` | string | Initial or default value (attributes and parameters). |
+| `multiplicity` | string | Multiplicity (attributes). |
+| `is_static` | boolean | Static (attributes and operations). |
 | `is_const` | boolean | Read only constant (attributes). |
 | `is_derived` | boolean | Derived (attributes). |
 | `is_literal` | boolean | Enumeration literal (attributes). |
+| `is_abstract` | boolean | Abstract (operations). |
 | `is_query` | boolean | Query, does not change state (operations). |
-| `is_static` | boolean | Static (attributes and operations). |
-| `multiplicity` | string | Multiplicity (attributes). |
-| `name` | string | Name. |
-| `notes` | string | Notes. |
-| `return_type` | string | Return type (operations). |
-| `scope` | `public` \| `protected` \| `private` \| `package` | Visibility (attributes and operations). |
+| `direction` | `in` \| `out` \| `inout` \| `return` | Direction (parameters). |
 | `stereotypes` | array of string | Stereotypes, replacing the current list (attributes and operations). |
-| `type` | string | Type (attributes and parameters). |
+| `notes` | string | Notes. |
 
 ### `feature_remove`: Remove features
 
@@ -421,8 +421,8 @@ Removes attributes, operations or parameters. (may delete, asks for confirmation
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `confirm` | boolean | Set to true only after the user agreed to the deletion; needed when the client cannot ask the user itself. |
 | `features` (required) | array of string | Attributes, operations or parameters to remove (GUIDs). |
+| `confirm` | boolean | Set to true only after the user agreed to the deletion; needed when the client cannot ask the user itself. |
 
 ### `feature_reorder`: Reorder feature
 
@@ -439,17 +439,17 @@ Creates a relationship between two elements: Association (with roles and multipl
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `as` | string | Alias for later references in the same batch (`$alias`). |
-| `direction` | `unspecified` \| `source_to_target` \| `target_to_source` \| `bi_directional` | Direction; the kind's default when omitted (navigable to the target for directed kinds). |
-| `guard` | string | Guard condition (flows and transitions). |
-| `name` | string | Name, shown at the middle of the line. |
-| `notes` | string | Notes. |
-| `source` (required) | string | Source element (the specific element of a Generalization, the part of an Aggregation or Composition). |
-| `source_end` | object | Role, multiplicity and navigability at the source end. |
-| `stereotypes` | array of string | Stereotypes. |
-| `target` (required) | string | Target element (the general element, the realized interface, the whole). |
-| `target_end` | object | Role, multiplicity and navigability at the target end. |
 | `type` (required) | string (one of the metamodel types) | Relationship kind. |
+| `source` (required) | string | Source element (the specific element of a Generalization, the part of an Aggregation or Composition). |
+| `target` (required) | string | Target element (the general element, the realized interface, the whole). |
+| `name` | string | Name, shown at the middle of the line. |
+| `stereotypes` | array of string | Stereotypes. |
+| `direction` | `unspecified` \| `source_to_target` \| `target_to_source` \| `bi_directional` | Direction; the kind's default when omitted (navigable to the target for directed kinds). |
+| `source_end` | object | Role, multiplicity and navigability at the source end. |
+| `target_end` | object | Role, multiplicity and navigability at the target end. |
+| `guard` | string | Guard condition (flows and transitions). |
+| `notes` | string | Notes. |
+| `as` | string | Alias for later references in the same batch (`$alias`). |
 
 ### `connector_update`: Update connector
 
@@ -458,13 +458,13 @@ Changes the name, direction, guard, stereotypes or end properties of a connector
 | Argument | Type | Description |
 |----------|------|-------------|
 | `connector` (required) | string | The connector. |
-| `direction` | `unspecified` \| `source_to_target` \| `target_to_source` \| `bi_directional` | Direction. |
-| `guard` | string | Guard. |
 | `name` | string | Name. |
 | `notes` | string | Notes. |
+| `direction` | `unspecified` \| `source_to_target` \| `target_to_source` \| `bi_directional` | Direction. |
+| `guard` | string | Guard. |
 | `source_end` | object | Source end properties to change. |
-| `stereotypes` | array of string | Stereotypes, replacing the current list. |
 | `target_end` | object | Target end properties to change. |
+| `stereotypes` | array of string | Stereotypes, replacing the current list. |
 
 ### `connector_reverse`: Reverse connector
 
@@ -480,8 +480,8 @@ Deletes a connector from the model and from every diagram. (may delete, asks for
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `confirm` | boolean | Set to true only after the user agreed to the deletion; needed when the client cannot ask the user itself. |
 | `item` (required) | string | The item to delete with everything it owns. |
+| `confirm` | boolean | Set to true only after the user agreed to the deletion; needed when the client cannot ask the user itself. |
 
 ### `tagged_value_set`: Set tagged value
 
@@ -489,9 +489,9 @@ Sets a tagged value on an element, package, feature or connector (or one of its 
 
 | Argument | Type | Description |
 |----------|------|-------------|
+| `owner` (required) | string | Element, package, attribute, operation, parameter or connector. |
 | `end` | `source` \| `target` | For a connector: the end that carries the tag; the connector itself when omitted. |
 | `name` (required) | string | Tag name. |
-| `owner` (required) | string | Element, package, attribute, operation, parameter or connector. |
 | `value` (required) | string | Tag value. |
 
 ### `tagged_value_remove`: Remove tagged value
@@ -500,9 +500,9 @@ Removes a tagged value from an element, package, feature or connector (or one of
 
 | Argument | Type | Description |
 |----------|------|-------------|
+| `owner` (required) | string | The owner. |
 | `end` | `source` \| `target` | For a connector: the end that carries the tag. |
 | `name` (required) | string | Tag name. |
-| `owner` (required) | string | The owner. |
 
 ### `stereotype_apply`: Apply stereotype
 
@@ -510,8 +510,8 @@ Adds a stereotype (`name` or `Profile::name`) to an element, package, feature, d
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `end` | `source` \| `target` | For a connector: the end that carries the stereotype. |
 | `owner` (required) | string | Element, package, feature, diagram or connector. |
+| `end` | `source` \| `target` | For a connector: the end that carries the stereotype. |
 | `stereotype` (required) | string | Stereotype, `name` or `Profile::name`. |
 
 ### `stereotype_remove`: Remove stereotype
@@ -520,8 +520,8 @@ Removes a stereotype from an element, package, feature, diagram or connector. (c
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `end` | `source` \| `target` | For a connector: the end that carries the stereotype. |
 | `owner` (required) | string | Element, package, feature, diagram or connector. |
+| `end` | `source` \| `target` | For a connector: the end that carries the stereotype. |
 | `stereotype` (required) | string | Stereotype, `name` or `Profile::name`. |
 
 ### `model_apply`: Apply batch
@@ -530,9 +530,9 @@ Runs several changing tools as one atomic batch and one undo step: either all op
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `confirm` | boolean | Set to true only after the user agreed to the deletions in the batch; needed when the client cannot ask the user itself. |
-| `name` | string | Name of the undo step; `Batch` when omitted. |
 | `operations` (required) | array of object | Operations, run in order. |
+| `name` | string | Name of the undo step; `Batch` when omitted. |
+| `confirm` | boolean | Set to true only after the user agreed to the deletions in the batch; needed when the client cannot ask the user itself. |
 
 ### `undo`: Undo
 
@@ -552,15 +552,15 @@ Builds a complete diagram in one call from a description: it creates the element
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `connectors` | array of object | Relationships. |
+| `package` (required) | string | Package that owns the new diagram and the new elements, for example `Model` or `Model/Shop`. |
+| `name` | string | Diagram name. |
+| `type` | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` | Diagram type (default Class). |
 | `diagram` | string | Add to this existing diagram instead of creating one. |
 | `elements` | array of object | Elements to create (or existing ones to place). |
-| `image` | `png` \| `svg` \| `none` | Image of the result (default png). |
-| `layout` | object | Layout options; `{"skip": true}` keeps positions as placed. |
-| `name` | string | Diagram name. |
+| `connectors` | array of object | Relationships. |
 | `notes` | array of object | Notes attached to elements. |
-| `package` (required) | string | Package that owns the new diagram and the new elements, for example `Model` or `Model/Shop`. |
-| `type` | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` | Diagram type (default Class). |
+| `layout` | object | Layout options; `{"skip": true}` keeps positions as placed. |
+| `image` | `png` \| `svg` \| `none` | Image of the result (default png). |
 
 ### `diagram_create`: Create diagram
 
@@ -568,11 +568,11 @@ Creates an empty diagram of a type under a package (or an element). Add elements
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `as` | string | Alias for later references in the same batch (`$alias`). |
-| `name` (required) | string | Name. |
-| `notes` | string | Notes. |
 | `owner` (required) | string | Owning package, or an element for a child diagram. |
 | `type` (required) | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` | Diagram type. |
+| `name` (required) | string | Name. |
+| `notes` | string | Notes. |
+| `as` | string | Alias for later references in the same batch (`$alias`). |
 
 ### `diagram_update`: Update diagram
 
@@ -583,18 +583,18 @@ Changes the name, notes, zoom or display options of a diagram. (changes the mode
 | `diagram` (required) | string | The diagram. |
 | `name` | string | Name. |
 | `notes` | string | Notes. |
-| `parameter_detail` | integer | Operation parameters: 0 none, 1 types only, 2 full, 3 names only. |
 | `scale` | integer | Zoom percent, 10 to 400. |
 | `show_attributes` | boolean | Show attribute compartments. |
-| `show_constraints` | boolean | Show a constraints compartment. |
+| `show_operations` | boolean | Show operation compartments. |
 | `show_element_stereotypes` | boolean | Show element stereotypes. |
 | `show_feature_stereotypes` | boolean | Show feature stereotypes. |
-| `show_foreign` | boolean | Show `(from Package)` on elements owned by other packages. |
-| `show_notes` | boolean | Show element notes in a compartment. |
-| `show_operations` | boolean | Show operation compartments. |
 | `show_tags` | boolean | Show a tagged values compartment. |
-| `suppress_connector_labels` | boolean | Hide all connector labels. |
+| `show_constraints` | boolean | Show a constraints compartment. |
+| `show_notes` | boolean | Show element notes in a compartment. |
+| `show_foreign` | boolean | Show `(from Package)` on elements owned by other packages. |
 | `use_alias` | boolean | Show aliases instead of names. |
+| `parameter_detail` | integer | Operation parameters: 0 none, 1 types only, 2 full, 3 names only. |
+| `suppress_connector_labels` | boolean | Hide all connector labels. |
 
 ### `diagram_delete`: Delete diagram
 
@@ -602,8 +602,8 @@ Deletes a diagram; the elements it shows stay in the model. (may delete, asks fo
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `confirm` | boolean | Set to true only after the user agreed to the deletion; needed when the client cannot ask the user itself. |
 | `item` (required) | string | The item to delete with everything it owns. |
+| `confirm` | boolean | Set to true only after the user agreed to the deletion; needed when the client cannot ask the user itself. |
 
 ### `diagram_copy`: Copy diagram
 
@@ -611,11 +611,11 @@ Copies a diagram with its layout: shallow (shows the same elements) or deep (cop
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `as` | string | Alias for later references in the same batch (`$alias`). |
-| `deep` | boolean | `true`: copy the elements and connectors too (a new, independent model fragment). |
 | `diagram` (required) | string | The diagram to copy. |
-| `name` | string | Name of the copy; the original name when omitted. |
 | `owner` | string | Owner of the copy; the original's owner when omitted. |
+| `name` | string | Name of the copy; the original name when omitted. |
+| `deep` | boolean | `true`: copy the elements and connectors too (a new, independent model fragment). |
+| `as` | string | Alias for later references in the same batch (`$alias`). |
 
 ### `diagram_add_elements`: Add elements to diagram
 
@@ -651,12 +651,12 @@ Hides or shows a connector on a diagram, or sets its line style, bend points or 
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `connector` (required) | string | The connector. |
 | `diagram` (required) | string | The diagram. |
+| `connector` (required) | string | The connector. |
 | `hidden` | boolean | Hide (true) or show (false) the connector on this diagram. |
-| `labels_hidden` | boolean | Hide (true) or show (false) the connector's labels. |
 | `line_style` | `direct` \| `auto_routing` \| `custom` \| `tree_vertical` \| `tree_horizontal` \| `lateral_vertical` \| `lateral_horizontal` \| `orthogonal_square` \| `orthogonal_rounded` | Line style. |
 | `waypoints` | array of array of integer | Bend points `[x, y]`, from source to target. |
+| `labels_hidden` | boolean | Hide (true) or show (false) the connector's labels. |
 
 ### `diagram_set_appearance`: Set appearance
 
@@ -674,13 +674,13 @@ Lays a diagram (or some of its elements) out automatically with the layered layo
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `column_spacing` | integer | Space between neighbours in a layer in pixels (default 50). |
-| `cycle_removal` | `depth_first` \| `greedy` | Cycle removal method. |
 | `diagram` (required) | string | The diagram. |
-| `direction` | `up` \| `down` \| `left` \| `right` | Where hierarchy arrows point: `up` (default) puts general elements and interfaces above their specializations. |
 | `elements` | array of string | Only these elements; the whole diagram when omitted. |
-| `iterations` | integer | Crossing reduction sweeps, 1 to 100 (default 8). |
+| `direction` | `up` \| `down` \| `left` \| `right` | Where hierarchy arrows point: `up` (default) puts general elements and interfaces above their specializations. |
 | `layer_spacing` | integer | Space between layers in pixels (default 70). |
+| `column_spacing` | integer | Space between neighbours in a layer in pixels (default 50). |
+| `iterations` | integer | Crossing reduction sweeps, 1 to 100 (default 8). |
+| `cycle_removal` | `depth_first` \| `greedy` | Cycle removal method. |
 | `layering` | `longest_path_sink` \| `longest_path_source` \| `optimal_link_length` | Layer assignment method. |
 
 ### `diagram_add_note`: Add note
@@ -689,16 +689,16 @@ Adds a note (optionally attached to elements with dashed note links), a text or 
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `as` | string | Alias for later references in the same batch (`$alias`). |
-| `attach_to` | array of string | Elements or connectors to attach a note to with dashed note links. |
 | `diagram` (required) | string | The diagram. |
-| `height` | integer | Height. |
-| `kind` | `note` \| `text` \| `boundary` | What to create. |
-| `owner` | string | Package to create the annotation in; the diagram's package when omitted (required when the diagram is created in the same batch). |
 | `text` (required) | string | The text (for a boundary, its name). |
-| `width` | integer | Width. |
+| `kind` | `note` \| `text` \| `boundary` | What to create. |
+| `attach_to` | array of string | Elements or connectors to attach a note to with dashed note links. |
+| `owner` | string | Package to create the annotation in; the diagram's package when omitted (required when the diagram is created in the same batch). |
 | `x` | integer | Left edge; a free position when omitted. |
 | `y` | integer | Top edge; a free position when omitted. |
+| `width` | integer | Width. |
+| `height` | integer | Height. |
+| `as` | string | Alias for later references in the same batch (`$alias`). |
 
 ### `diagram_render`: Render diagram
 
@@ -708,9 +708,9 @@ Renders a diagram as a PNG image (default) or SVG text with the same renderer as
 |----------|------|-------------|
 | `diagram` (required) | string | The diagram. |
 | `format` | `png` \| `svg` | `png` (default) returns an image; `svg` returns SVG text. |
-| `profile` | string | Visual profile: `VP-A` classic, `VP-B` group style, `VP-C` grey line, `VP-D` flat (default). |
-| `region` | object | Render only the elements intersecting this region (diagram pixels) and the connectors between them. |
 | `scale` | number | Scale of a PNG, 0.1 to 4 (default 1); reduced so that the longer side stays within 4096 pixels. |
+| `region` | object | Render only the elements intersecting this region (diagram pixels) and the connectors between them. |
+| `profile` | string | Visual profile: `VP-A` classic, `VP-B` group style, `VP-C` grey line, `VP-D` flat (default). |
 
 ### `diagram_export`: Export diagram
 
@@ -720,7 +720,7 @@ Writes a diagram image file (.png or .svg) into the project's directory or a dir
 |----------|------|-------------|
 | `diagram` (required) | string | The diagram. |
 | `path` (required) | string | File to write, inside the project's directory or a directory the user allowed. |
-| `profile` | string | Visual profile. |
 | `scale` | number | Scale of a PNG (default 1). |
+| `profile` | string | Visual profile. |
 
 <!-- end of tool reference -->
