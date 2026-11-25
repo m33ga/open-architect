@@ -208,6 +208,10 @@ pub fn route(req: &RouteRequest<'_>) -> Route {
         }
         LineStyle::TreeVertical => tree(req, true),
         LineStyle::TreeHorizontal => tree(req, false),
+        // A stored lateral line keeps its stored bend point.
+        LineStyle::LateralVertical | LineStyle::LateralHorizontal if !req.waypoints.is_empty() => {
+            orthogonal(req)
+        }
         LineStyle::LateralVertical => lateral(req, true),
         LineStyle::LateralHorizontal => lateral(req, false),
         LineStyle::Bezier => bezier(req),
@@ -563,6 +567,20 @@ mod tests {
         req.target_anchor = Some(Point::new(200.0, 60.0));
         assert_eq!(route(&req).start(), Point::new(90.0, 60.0));
         assert_eq!(route(&req).end(), Point::new(200.0, 60.0));
+    }
+
+    /// FR-VIS-230: a stored lateral line bends at its stored point.
+    #[test]
+    fn fr_vis_230_stored_lateral_keeps_its_bend() {
+        let (a, b) = (rect(200.0, 200.0), rect(0.0, 0.0));
+        let corner = [Point::new(45.0, 235.0)];
+        let mut req = RouteRequest::new(&a, &b, LineStyle::LateralVertical);
+        req.waypoints = &corner;
+        let r = route(&req);
+        assert!(r.points.contains(&corner[0]), "{:?}", r.points);
+        assert!(is_orthogonal(&r.points));
+        assert_eq!(r.start(), Point::new(200.0, 235.0));
+        assert_eq!(r.end(), Point::new(45.0, 70.0));
     }
 
     #[test]
