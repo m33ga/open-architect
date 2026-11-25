@@ -14,15 +14,22 @@
 //!
 //! Layering: depends only on `oa-geom` (layer 2, below the renderer).
 
+mod decor;
 mod labels;
 mod layered;
 mod route;
+mod sequence;
 mod style;
 
+pub use decor::{JUMP_RADIUS, interrupt_zigzag, jump_path};
 pub use labels::{END_ALONG, END_GAP, LabelSlot, MIDDLE_GAP, place_label};
 pub use layered::{
     CycleRemoval, EdgeRank, LayeredOptions, Layering, LayoutDirection, LayoutEdge, LayoutNode,
     LayoutResult, layered,
 };
 pub use route::{ROUNDED_RADIUS, Route, RouteRequest, route};
+pub use sequence::{
+    Activation, ActivationFlags, MessageEnd, MessageSort, SequenceLayout, SequenceLifeline,
+    SequenceMessage, SequenceOptions, layout_sequence,
+};
 pub use style::LineStyle;
