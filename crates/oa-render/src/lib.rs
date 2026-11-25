@@ -25,8 +25,10 @@
 
 mod build;
 mod display_list;
+mod extras;
 mod raster;
 mod scene;
+mod sequence;
 mod svg;
 
 pub use build::{RenderError, Renderer};
@@ -36,7 +38,7 @@ pub use display_list::{
 };
 pub use raster::{IMAGE_MEMORY_LIMIT, RgbImage, rasterize, to_png};
 pub use scene::{
-    ConnectorAppearance, ConnectorEnd, DiagramOptions, DiagramScene, RenderMode, SceneConnector,
-    SceneElement,
+    ConnectorAppearance, ConnectorEnd, DiagramOptions, DiagramScene, Lifeline, LinkMessage,
+    RenderMode, SceneConnector, SceneElement, SceneMessage, SequenceDiagramOptions,
 };
 pub use svg::{SvgOptions, SvgText, num, path_data, to_svg};
