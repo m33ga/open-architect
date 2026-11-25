@@ -145,6 +145,7 @@ pub struct ObjectAppearance {
     /// Font colour.
     pub font: String,
     /// Border width, 0 for the default.
+    #[ts(type = "number")]
     pub line_width: i64,
 }
 
@@ -249,6 +250,7 @@ pub struct ConnectorInfo {
     /// Line colour on the diagram, empty for the default.
     pub line_color: String,
     /// Line width on the diagram, 0 for the default.
+    #[ts(type = "number")]
     pub line_width: i64,
 }
 
@@ -524,19 +526,27 @@ pub fn inspect(session: &Session, item: &str, diagram: Option<&str>) -> BridgeRe
         }
         _ => (r.clone(), None),
     };
+    // A package is read without its contents: a package may hold tens of
+    // thousands of elements, and the Inspector only shows how many.
+    if let Ok(p) = resolver.package(&target) {
+        let node = q.browser_node(&Ref::Guid(p.guid.clone()))?;
+        return Ok(PackageInfo {
+            guid: p.guid.to_string(),
+            name: p.name,
+            stereotype: node.stereotype,
+            notes: p.notes,
+            version: p.version,
+            children: count(node.child_count),
+            is_root: p.parent.is_none(),
+        }
+        .into());
+    }
     Ok(match q.details(&target)? {
-        Details::Package(node) => {
-            let p = resolver.package(&target)?;
-            PackageInfo {
-                guid: p.guid.to_string(),
-                name: p.name,
-                stereotype: node.stereotype,
-                notes: p.notes,
-                version: p.version,
-                children: count(node.child_count),
-                is_root: p.parent.is_none(),
-            }
-            .into()
+        Details::Package(_) => {
+            return Err(crate::project::BridgeError::new(
+                crate::project::BridgeErrorKind::NotFound,
+                "The package does not exist any more.",
+            ));
         }
         Details::Element(d) => {
             let mut info = element(*d, focus);
