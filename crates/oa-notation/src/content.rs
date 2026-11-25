@@ -83,6 +83,12 @@ pub enum CompartmentKind {
     Notes,
     /// Any other compartment, shown with its heading.
     Custom,
+    /// State internal behaviours (`entry/`, `do/`, `exit/` and internal
+    /// transitions), shown without heading (FR-VIS-177).
+    Behaviors,
+    /// Object run state values (`variable = value`), shown without heading
+    /// (FR-UML-270).
+    RunState,
 }
 
 impl CompartmentKind {
@@ -90,7 +96,12 @@ impl CompartmentKind {
     /// (FR-VIS-120).
     pub const fn default_heading(self) -> Option<&'static str> {
         match self {
-            Self::Attributes | Self::Operations | Self::Literals | Self::Contents => None,
+            Self::Attributes
+            | Self::Operations
+            | Self::Literals
+            | Self::Contents
+            | Self::Behaviors
+            | Self::RunState => None,
             Self::ExtensionPoints => Some("extension points"),
             Self::Tags => Some("tags"),
             Self::Constraints => Some("constraints"),
@@ -135,6 +146,10 @@ impl Compartment {
 /// Everything a shape needs to draw an element.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each flag is an independent notation option of the baseline"
+)]
 pub struct ElementContent {
     /// Element type.
     pub kind: ElementKind,
@@ -175,6 +190,82 @@ pub struct ElementContent {
     /// visibility (FR-VIS-122).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub show_operations: Option<bool>,
+    /// Subdivisions of the element: Combined Fragment operands, State
+    /// regions, Loop and Conditional Node partitions.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub regions: Vec<Region>,
+    /// Vertical orientation: a vertical swimlane (name band at the top),
+    /// regions side by side.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub vertical: bool,
+    /// The element decomposes into a behaviour or child diagram: a rake on
+    /// Actions and Activities, the submachine sign on States.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub composite: bool,
+    /// For an element embedded in another one (Port, Pin, exposed
+    /// interface, Entry Point): the side of the owner it sits on. Decides
+    /// where its label goes and which way a socket opens (FR-VIS-162,
+    /// FR-VIS-203).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub side: Option<Side>,
+    /// Template parameters, shown in a dashed box over the top right
+    /// corner (FR-VIS-171).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub template_parameters: Vec<String>,
+    /// Use Case in rectangle notation (FR-UML-064, `UCRect=1`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub rectangle_notation: bool,
+}
+
+/// One subdivision of an element (see [`ElementContent::regions`]).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Region {
+    /// Text at the top left of the region: an operand guard (without the
+    /// brackets) or a region name.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub label: String,
+    /// Extent of the region across the dividing direction in pixels; the
+    /// last region takes what is left, and regions without a size share the
+    /// rest equally.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<f64>,
+}
+
+impl Region {
+    /// A region with a label and no stored size.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            size: None,
+        }
+    }
+}
+
+/// A side of an owning element.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Side {
+    /// Left edge.
+    Left,
+    /// Top edge.
+    Top,
+    /// Right edge.
+    Right,
+    /// Bottom edge.
+    Bottom,
+}
+
+impl Side {
+    /// The unit vector pointing away from the owner.
+    pub const fn outward(self) -> (f64, f64) {
+        match self {
+            Self::Left => (-1.0, 0.0),
+            Self::Top => (0.0, -1.0),
+            Self::Right => (1.0, 0.0),
+            Self::Bottom => (0.0, 1.0),
+        }
+    }
 }
 
 impl Default for ElementContent {
@@ -199,6 +290,12 @@ impl ElementContent {
             circle_notation: false,
             show_attributes: None,
             show_operations: None,
+            regions: Vec::new(),
+            vertical: false,
+            composite: false,
+            side: None,
+            template_parameters: Vec::new(),
+            rectangle_notation: false,
         }
     }
 }

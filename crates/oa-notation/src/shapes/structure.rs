@@ -1,0 +1,213 @@
+//! Composite structure and component notation: Ports and Pins on their
+//! owner's border, exposed interfaces as ball and socket, Collaborations
+//! and Collaboration Uses (FR-VIS-161 to FR-VIS-164, FR-VIS-203,
+//! Table VIS-T4).
+
+use std::f64::consts::{FRAC_PI_2, PI};
+
+use oa_geom::{Outline, Path, Point, Rect, Size};
+
+use super::activity::name_block;
+use super::icons::circle;
+use super::{
+    Align, NativeShape, ShapeContext, TextLine, border_rect, display_name, layout_lines,
+    lines_height, lines_width, stereotype_text,
+};
+use crate::{DrawOp, ElementContent, Side, Stroke};
+
+/// Gap between an embedded element and its label (FR-VIS-203).
+const LABEL_GAP: f64 = 2.0;
+/// Dash pattern of Collaboration ellipses (`d-collaboration.png`).
+const COLLABORATION_DASH: [f64; 2] = [5.0, 3.0];
+
+/// The label lines of an embedded element: stereotype and `name : Type`,
+/// regular weight.
+fn label_lines(ctx: &ShapeContext<'_>, el: &ElementContent, align: Align) -> Vec<TextLine> {
+    let mut lines = Vec::new();
+    if let Some(st) = stereotype_text(ctx, el) {
+        lines.push(TextLine::new(st, ctx.style.font.clone(), ctx.style.text, align));
+    }
+    let name = display_name(ctx, el);
+    if !name.is_empty() {
+        lines.push(TextLine::new(name, ctx.style.font.clone(), ctx.style.text, align));
+    }
+    lines
+}
+
+/// The label of an embedded element, outside its owner next to the element
+/// (FR-VIS-203, `expansion-region-6262.png`): above for the top side, below
+/// for the other sides, extending away from the owner on the left and
+/// right sides.
+pub(crate) fn outside_label(ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
+    let (align, left_of) = match el.side {
+        Some(Side::Left) => (Align::Right, true),
+        Some(Side::Right) => (Align::Left, false),
+        _ => (Align::Center, false),
+    };
+    let lines = label_lines(ctx, el, align);
+    if lines.is_empty() {
+        return Vec::new();
+    }
+    let w = lines_width(ctx.fonts, &lines);
+    let h = lines_height(ctx.fonts, &lines);
+    let left = match align {
+        Align::Right if left_of => rect.right() - w,
+        Align::Left => rect.left(),
+        _ => rect.center().x - w / 2.0,
+    };
+    let top = if el.side == Some(Side::Top) {
+        rect.top() - LABEL_GAP - h
+    } else {
+        rect.bottom() + LABEL_GAP
+    };
+    layout_lines(ctx.fonts, &lines, left, w, top).0
+}
+
+/// Port, Action Pin and Activity Parameter: a small filled square on the
+/// owner's border with its label outside (FR-VIS-161).
+#[derive(Debug)]
+pub(crate) struct BorderSquareShape;
+
+impl NativeShape for BorderSquareShape {
+    fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
+        let mut ops = Vec::new();
+        let mut p = Path::new();
+        p.rect(rect);
+        if let Some(s) = ctx.shadow(&p) {
+            ops.push(s);
+        }
+        ops.push(DrawOp::Fill {
+            path: p,
+            paint: ctx.style.fill_paint(rect),
+        });
+        let mut b = Path::new();
+        b.rect(border_rect(rect, ctx.style.line_width));
+        ops.push(DrawOp::Stroke {
+            path: b,
+            stroke: ctx.style.border(),
+        });
+        ops.extend(outside_label(ctx, el, rect));
+        ops
+    }
+
+    fn content_size(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent) -> Size {
+        Size::new(6.0, 6.0)
+    }
+
+    fn outline(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent, rect: Rect) -> Outline {
+        Outline::Rect(rect)
+    }
+}
+
+/// An exposed interface: the provided ball or the required socket, a half
+/// circle opening away from the owner (FR-VIS-162, FR-VIS-164). The stem
+/// joining it to the owner is drawn by the renderer, which knows where the
+/// owner is.
+#[derive(Debug)]
+pub(crate) struct ExposedInterfaceShape {
+    /// `true` for the required socket.
+    pub(crate) required: bool,
+}
+
+impl ExposedInterfaceShape {
+    fn disc(rect: Rect) -> Rect {
+        let d = rect.width().min(rect.height());
+        let c = rect.center();
+        Rect::new(c.x - d / 2.0, c.y - d / 2.0, d, d)
+    }
+}
+
+impl NativeShape for ExposedInterfaceShape {
+    fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
+        let mut ops = Vec::new();
+        let disc = Self::disc(rect);
+        let lw = ctx.style.line_width;
+        if self.required {
+            // The socket opens away from the owner; without an owner it
+            // opens to the right.
+            let (ox, oy) = el.side.unwrap_or(Side::Right).outward();
+            let away = oy.atan2(ox);
+            let c = disc.center();
+            let r = (disc.width() - lw) / 2.0;
+            let mut p = Path::new();
+            p.arc(c, r, r, away + FRAC_PI_2, PI);
+            ops.push(DrawOp::Stroke {
+                path: p,
+                stroke: ctx.style.border(),
+            });
+        } else {
+            let path = circle(disc);
+            if let Some(s) = ctx.shadow(&path) {
+                ops.push(s);
+            }
+            ops.push(DrawOp::Fill {
+                path,
+                paint: ctx.style.fill_paint(disc),
+            });
+            ops.push(DrawOp::Stroke {
+                path: circle(border_rect(disc, lw)),
+                stroke: ctx.style.border(),
+            });
+        }
+        ops.extend(outside_label(ctx, el, disc));
+        ops
+    }
+
+    fn content_size(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent) -> Size {
+        Size::new(8.0, 8.0)
+    }
+
+    fn outline(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent, rect: Rect) -> Outline {
+        Outline::Ellipse(Self::disc(rect))
+    }
+}
+
+/// Collaboration and Collaboration Use: a dashed ellipse with the name
+/// centred (`d-collaboration.png`).
+#[derive(Debug)]
+pub(crate) struct CollaborationShape;
+
+impl NativeShape for CollaborationShape {
+    fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
+        let mut ops = Vec::new();
+        let path = circle(rect);
+        if let Some(s) = ctx.shadow(&path) {
+            ops.push(s);
+        }
+        ops.push(DrawOp::Fill {
+            path,
+            paint: ctx.style.fill_paint(rect),
+        });
+        let width = rect.width() * 0.8;
+        let lines = name_block(ctx, el, None, width);
+        let h = lines_height(ctx.fonts, &lines);
+        let top = (rect.center().y - h / 2.0).round();
+        ops.extend(layout_lines(ctx.fonts, &lines, rect.center().x - width / 2.0, width, top).0);
+        ops.push(DrawOp::Stroke {
+            path: circle(border_rect(rect, ctx.style.line_width)),
+            stroke: Stroke::solid(ctx.style.line, ctx.style.line_width).dashed(&COLLABORATION_DASH),
+        });
+        ops
+    }
+
+    fn content_size(&self, ctx: &ShapeContext<'_>, el: &ElementContent) -> Size {
+        let lines = name_block(ctx, el, None, f64::INFINITY);
+        Size::new(
+            (lines_width(ctx.fonts, &lines) / 0.8).ceil(),
+            (lines_height(ctx.fonts, &lines) * std::f64::consts::SQRT_2 + 8.0).ceil(),
+        )
+    }
+
+    fn outline(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent, rect: Rect) -> Outline {
+        Outline::Ellipse(rect)
+    }
+}
+
+/// The centre of the stem end of an exposed interface or Port facing its
+/// owner, for the renderer's stem line.
+pub fn stem_point(rect: Rect, side: Side) -> Point {
+    let d = rect.width().min(rect.height());
+    let c = rect.center();
+    let (ox, oy) = side.outward();
+    Point::new(c.x - ox * d / 2.0, c.y - oy * d / 2.0)
+}
