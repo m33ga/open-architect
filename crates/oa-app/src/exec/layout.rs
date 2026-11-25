@@ -13,9 +13,10 @@
 //!
 //! Elements nested in another placed element move with it. Afterwards the
 //! routes of the laid out connectors are reset: attach points and moved
-//! labels are cleared (hidden labels stay hidden), generalizations between
-//! adjacent layers take the tree style, and edges that cross layers bend
-//! through the free space the layout reserved for them.
+//! labels are cleared (hidden labels stay hidden), a general element with
+//! several specializations in the next layer gets them in the tree style
+//! (one shared bus), and edges that cross layers bend through the free
+//! space the layout reserved for them.
 
 use std::collections::{HashMap, HashSet};
 
@@ -289,6 +290,22 @@ pub(super) fn run(
         }
     }
 
+    // Generalizations and realizations between adjacent layers share a
+    // tree bus when a general element has several of them; a single one is
+    // a straight line.
+    let tree_candidate = |i: usize, e: &LaidEdge| {
+        e.hierarchy
+            && e.upper_is_target
+            && result.bends[i].is_empty()
+            && result.layers[e.lower] == result.layers[e.upper] + 1
+    };
+    let mut tree_children: HashMap<usize, usize> = HashMap::new();
+    for (i, e) in laid.iter().enumerate() {
+        if tree_candidate(i, e) {
+            *tree_children.entry(e.upper).or_default() += 1;
+        }
+    }
+
     // Reset the routes of the laid out connectors.
     for (laid_index, edge) in laid.iter().enumerate() {
         let mut link = links[edge.link].clone();
@@ -323,9 +340,8 @@ pub(super) fn run(
             // Bends run from the upper end; the path runs from the source.
             bends.reverse();
         }
-        let adjacent = result.layers[edge.lower] == result.layers[edge.upper] + 1;
         link.style.set_line_style(LineStyle::Custom);
-        if edge.hierarchy && edge.upper_is_target && adjacent && bends.is_empty() {
+        if tree_candidate(laid_index, edge) && tree_children[&edge.upper] >= 2 {
             link.style.0.set("TREE", if vertical { "V" } else { "H" });
         } else {
             link.style.0.remove("TREE");
