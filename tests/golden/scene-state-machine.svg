@@ -1,152 +1,160 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="589" height="483" viewBox="0 0 589 483">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="483" viewBox="0 0 512 483">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="24" y1="86" x2="144" y2="86">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="86" x2="126" y2="86">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.5" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#E5DBCC"/>
     </linearGradient>
-    <clipPath id="clip0"><path d="M40 86 L128 86 C136.837 86 144 93.163 144 102 L144 132 C144 140.837 136.837 148 128 148 L40 148 C31.163 148 24 140.837 24 132 L24 102 C24 93.163 31.163 86 40 86 Z"/></clipPath>
-    <linearGradient id="lg1" gradientUnits="userSpaceOnUse" x1="212" y1="78" x2="332" y2="78">
+    <clipPath id="clip0"><path d="M22 86 L110 86 C118.837 86 126 93.163 126 102 L126 132 C126 140.837 118.837 148 110 148 L22 148 C13.163 148 6 140.837 6 132 L6 102 C6 93.163 13.163 86 22 86 Z"/></clipPath>
+    <linearGradient id="lg1" gradientUnits="userSpaceOnUse" x1="194" y1="78" x2="314" y2="78">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.5" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#E5DBCC"/>
     </linearGradient>
-    <clipPath id="clip1"><path d="M228 78 L316 78 C324.837 78 332 85.163 332 94 L332 120 C332 128.837 324.837 136 316 136 L228 136 C219.163 136 212 128.837 212 120 L212 94 C212 85.163 219.163 78 228 78 Z"/></clipPath>
-    <linearGradient id="lg2" gradientUnits="userSpaceOnUse" x1="188" y1="178" x2="371" y2="178">
+    <clipPath id="clip1"><path d="M210 78 L298 78 C306.837 78 314 85.163 314 94 L314 120 C314 128.837 306.837 136 298 136 L210 136 C201.163 136 194 128.837 194 120 L194 94 C194 85.163 201.163 78 210 78 Z"/></clipPath>
+    <linearGradient id="lg2" gradientUnits="userSpaceOnUse" x1="170" y1="178" x2="353" y2="178">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.5" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#E5DBCC"/>
     </linearGradient>
-    <clipPath id="clip2"><path d="M204 178 L355 178 C363.837 178 371 185.163 371 194 L371 250 C371 258.837 363.837 266 355 266 L204 266 C195.163 266 188 258.837 188 250 L188 194 C188 185.163 195.163 178 204 178 Z"/></clipPath>
-    <linearGradient id="lg3" gradientUnits="userSpaceOnUse" x1="200" y1="346" x2="320" y2="346">
+    <clipPath id="clip2"><path d="M186 178 L337 178 C345.837 178 353 185.163 353 194 L353 250 C353 258.837 345.837 266 337 266 L186 266 C177.163 266 170 258.837 170 250 L170 194 C170 185.163 177.163 178 186 178 Z"/></clipPath>
+    <linearGradient id="lg3" gradientUnits="userSpaceOnUse" x1="182" y1="346" x2="302" y2="346">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.5" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#E5DBCC"/>
     </linearGradient>
-    <clipPath id="clip3"><path d="M216 346 L304 346 C312.837 346 320 353.163 320 362 L320 390 C320 398.837 312.837 406 304 406 L216 406 C207.163 406 200 398.837 200 390 L200 362 C200 353.163 207.163 346 216 346 Z"/></clipPath>
-    <linearGradient id="lg4" gradientUnits="userSpaceOnUse" x1="41" y1="266" x2="61" y2="266">
+    <clipPath id="clip3"><path d="M198 346 L286 346 C294.837 346 302 353.163 302 362 L302 390 C302 398.837 294.837 406 286 406 L198 406 C189.163 406 182 398.837 182 390 L182 362 C182 353.163 189.163 346 198 346 Z"/></clipPath>
+    <linearGradient id="lg4" gradientUnits="userSpaceOnUse" x1="23" y1="266" x2="43" y2="266">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.5" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#E5DBCC"/>
     </linearGradient>
-    <linearGradient id="lg5" gradientUnits="userSpaceOnUse" x1="249" y1="441" x2="269" y2="441">
+    <linearGradient id="lg5" gradientUnits="userSpaceOnUse" x1="231" y1="441" x2="251" y2="441">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.5" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#E5DBCC"/>
     </linearGradient>
-    <linearGradient id="lg6" gradientUnits="userSpaceOnUse" x1="466" y1="370" x2="486" y2="370">
+    <linearGradient id="lg6" gradientUnits="userSpaceOnUse" x1="448" y1="370" x2="468" y2="370">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.5" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#E5DBCC"/>
     </linearGradient>
   </defs>
-  <rect width="589" height="483" fill="#FFFBF0"/>
+  <rect width="512" height="483" fill="#FFFBF0"/>
   <g id="init">
-    <path d="M97 19 C97 24.523 92.523 29 87 29 C81.477 29 77 24.523 77 19 C77 13.477 81.477 9 87 9 C92.523 9 97 13.477 97 19 Z" fill="#C0C0C0"/>
-    <path d="M94 16 C94 21.523 89.523 26 84 26 C78.477 26 74 21.523 74 16 C74 10.477 78.477 6 84 6 C89.523 6 94 10.477 94 16 Z" fill="#000000"/>
-    <text x="62" y="39" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">Compose</text>
+    <path d="M79 19 C79 24.523 74.523 29 69 29 C63.477 29 59 24.523 59 19 C59 13.477 63.477 9 69 9 C74.523 9 79 13.477 79 19 Z" fill="#C0C0C0"/>
+    <path d="M76 16 C76 21.523 71.523 26 66 26 C60.477 26 56 21.523 56 16 C56 10.477 60.477 6 66 6 C71.523 6 76 10.477 76 16 Z" fill="#000000"/>
+    <text x="44" y="38" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Compose</text>
   </g>
   <g id="composed">
-    <path d="M43 89 L131 89 C139.837 89 147 96.163 147 105 L147 135 C147 143.837 139.837 151 131 151 L43 151 C34.163 151 27 143.837 27 135 L27 105 C27 96.163 34.163 89 43 89 Z" fill="#C0C0C0"/>
-    <path d="M40 86 L128 86 C136.837 86 144 93.163 144 102 L144 132 C144 140.837 136.837 148 128 148 L40 148 C31.163 148 24 140.837 24 132 L24 102 C24 93.163 31.163 86 40 86 Z" fill="url(#lg0)"/>
+    <path d="M25 89 L113 89 C121.837 89 129 96.163 129 105 L129 135 C129 143.837 121.837 151 113 151 L25 151 C16.163 151 9 143.837 9 135 L9 105 C9 96.163 16.163 89 25 89 Z" fill="#C0C0C0"/>
+    <path d="M22 86 L110 86 C118.837 86 126 93.163 126 102 L126 132 C126 140.837 118.837 148 110 148 L22 148 C13.163 148 6 140.837 6 132 L6 102 C6 93.163 13.163 86 22 86 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
-      <text x="55" y="99.5" font-family="Tahoma" font-size="10.667" font-weight="bold" fill="#000000" xml:space="preserve">Composed</text>
-      <path d="M24 106.5 L144 106.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="41" y="99.5" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Composed</text>
+      <path d="M6 103.5 L126 103.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     </g>
-    <path d="M40.5 86.5 L127.5 86.5 C136.337 86.5 143.5 93.663 143.5 102.5 L143.5 131.5 C143.5 140.337 136.337 147.5 127.5 147.5 L40.5 147.5 C31.663 147.5 24.5 140.337 24.5 131.5 L24.5 102.5 C24.5 93.663 31.663 86.5 40.5 86.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M22.5 86.5 L109.5 86.5 C118.337 86.5 125.5 93.663 125.5 102.5 L125.5 131.5 C125.5 140.337 118.337 147.5 109.5 147.5 L22.5 147.5 C13.663 147.5 6.5 140.337 6.5 131.5 L6.5 102.5 C6.5 93.663 13.663 86.5 22.5 86.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="save">
-    <path d="M231 81 L319 81 C327.837 81 335 88.163 335 97 L335 123 C335 131.837 327.837 139 319 139 L231 139 C222.163 139 215 131.837 215 123 L215 97 C215 88.163 222.163 81 231 81 Z" fill="#C0C0C0"/>
-    <path d="M228 78 L316 78 C324.837 78 332 85.163 332 94 L332 120 C332 128.837 324.837 136 316 136 L228 136 C219.163 136 212 128.837 212 120 L212 94 C212 85.163 219.163 78 228 78 Z" fill="url(#lg1)"/>
+    <path d="M213 81 L301 81 C309.837 81 317 88.163 317 97 L317 123 C317 131.837 309.837 139 301 139 L213 139 C204.163 139 197 131.837 197 123 L197 97 C197 88.163 204.163 81 213 81 Z" fill="#C0C0C0"/>
+    <path d="M210 78 L298 78 C306.837 78 314 85.163 314 94 L314 120 C314 128.837 306.837 136 298 136 L210 136 C201.163 136 194 128.837 194 120 L194 94 C194 85.163 201.163 78 210 78 Z" fill="url(#lg1)"/>
     <g clip-path="url(#clip1)">
-      <text x="259" y="91.5" font-family="Tahoma" font-size="10.667" font-weight="bold" fill="#000000" xml:space="preserve">Save</text>
-      <path d="M212 98.5 L332 98.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="242" y="91.5" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Save</text>
+      <path d="M194 95.5 L314 95.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     </g>
-    <path d="M228.5 78.5 L315.5 78.5 C324.337 78.5 331.5 85.663 331.5 94.5 L331.5 119.5 C331.5 128.337 324.337 135.5 315.5 135.5 L228.5 135.5 C219.663 135.5 212.5 128.337 212.5 119.5 L212.5 94.5 C212.5 85.663 219.663 78.5 228.5 78.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M210.5 78.5 L297.5 78.5 C306.337 78.5 313.5 85.663 313.5 94.5 L313.5 119.5 C313.5 128.337 306.337 135.5 297.5 135.5 L210.5 135.5 C201.663 135.5 194.5 128.337 194.5 119.5 L194.5 94.5 C194.5 85.663 201.663 78.5 210.5 78.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="saved">
-    <path d="M207 181 L358 181 C366.837 181 374 188.163 374 197 L374 253 C374 261.837 366.837 269 358 269 L207 269 C198.163 269 191 261.837 191 253 L191 197 C191 188.163 198.163 181 207 181 Z" fill="#C0C0C0"/>
-    <path d="M204 178 L355 178 C363.837 178 371 185.163 371 194 L371 250 C371 258.837 363.837 266 355 266 L204 266 C195.163 266 188 258.837 188 250 L188 194 C188 185.163 195.163 178 204 178 Z" fill="url(#lg2)"/>
+    <path d="M189 181 L340 181 C348.837 181 356 188.163 356 197 L356 253 C356 261.837 348.837 269 340 269 L189 269 C180.163 269 173 261.837 173 253 L173 197 C173 188.163 180.163 181 189 181 Z" fill="#C0C0C0"/>
+    <path d="M186 178 L337 178 C345.837 178 353 185.163 353 194 L353 250 C353 258.837 345.837 266 337 266 L186 266 C177.163 266 170 258.837 170 250 L170 194 C170 185.163 177.163 178 186 178 Z" fill="url(#lg2)"/>
     <g clip-path="url(#clip2)">
-      <text x="263" y="191.5" font-family="Tahoma" font-size="10.667" font-weight="bold" fill="#000000" xml:space="preserve">Saved</text>
-      <path d="M188 198.5 L371 198.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="247" y="191.5" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Saved</text>
+      <path d="M170 195.5 L353 195.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     </g>
-    <path d="M204.5 178.5 L354.5 178.5 C363.337 178.5 370.5 185.663 370.5 194.5 L370.5 249.5 C370.5 258.337 363.337 265.5 354.5 265.5 L204.5 265.5 C195.663 265.5 188.5 258.337 188.5 249.5 L188.5 194.5 C188.5 185.663 195.663 178.5 204.5 178.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M347 254.5 L349 254.5 C349.828 254.5 350.5 255.172 350.5 256 L350.5 257 C350.5 257.828 349.828 258.5 349 258.5 L347 258.5 C346.172 258.5 345.5 257.828 345.5 257 L345.5 256 C345.5 255.172 346.172 254.5 347 254.5 Z M358 254.5 L360 254.5 C360.828 254.5 361.5 255.172 361.5 256 L361.5 257 C361.5 257.828 360.828 258.5 360 258.5 L358 258.5 C357.172 258.5 356.5 257.828 356.5 257 L356.5 256 C356.5 255.172 357.172 254.5 358 254.5 Z M350.5 256.5 L356.5 256.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M186.5 178.5 L336.5 178.5 C345.337 178.5 352.5 185.663 352.5 194.5 L352.5 249.5 C352.5 258.337 345.337 265.5 336.5 265.5 L186.5 265.5 C177.663 265.5 170.5 258.337 170.5 249.5 L170.5 194.5 C170.5 185.663 177.663 178.5 186.5 178.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M329 254.5 L331 254.5 C331.828 254.5 332.5 255.172 332.5 256 L332.5 257 C332.5 257.828 331.828 258.5 331 258.5 L329 258.5 C328.172 258.5 327.5 257.828 327.5 257 L327.5 256 C327.5 255.172 328.172 254.5 329 254.5 Z M340 254.5 L342 254.5 C342.828 254.5 343.5 255.172 343.5 256 L343.5 257 C343.5 257.828 342.828 258.5 342 258.5 L340 258.5 C339.172 258.5 338.5 257.828 338.5 257 L338.5 256 C338.5 255.172 339.172 254.5 340 254.5 Z M332.5 256.5 L338.5 256.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="deleted">
-    <path d="M219 349 L307 349 C315.837 349 323 356.163 323 365 L323 393 C323 401.837 315.837 409 307 409 L219 409 C210.163 409 203 401.837 203 393 L203 365 C203 356.163 210.163 349 219 349 Z" fill="#C0C0C0"/>
-    <path d="M216 346 L304 346 C312.837 346 320 353.163 320 362 L320 390 C320 398.837 312.837 406 304 406 L216 406 C207.163 406 200 398.837 200 390 L200 362 C200 353.163 207.163 346 216 346 Z" fill="url(#lg3)"/>
+    <path d="M201 349 L289 349 C297.837 349 305 356.163 305 365 L305 393 C305 401.837 297.837 409 289 409 L201 409 C192.163 409 185 401.837 185 393 L185 365 C185 356.163 192.163 349 201 349 Z" fill="#C0C0C0"/>
+    <path d="M198 346 L286 346 C294.837 346 302 353.163 302 362 L302 390 C302 398.837 294.837 406 286 406 L198 406 C189.163 406 182 398.837 182 390 L182 362 C182 353.163 189.163 346 198 346 Z" fill="url(#lg3)"/>
     <g clip-path="url(#clip3)">
-      <text x="238" y="359.5" font-family="Tahoma" font-size="10.667" font-weight="bold" fill="#000000" xml:space="preserve">Deleted</text>
-      <path d="M200 366.5 L320 366.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="223" y="359.5" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Deleted</text>
+      <path d="M182 363.5 L302 363.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     </g>
-    <path d="M216.5 346.5 L303.5 346.5 C312.337 346.5 319.5 353.663 319.5 362.5 L319.5 389.5 C319.5 398.337 312.337 405.5 303.5 405.5 L216.5 405.5 C207.663 405.5 200.5 398.337 200.5 389.5 L200.5 362.5 C200.5 353.663 207.663 346.5 216.5 346.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M198.5 346.5 L285.5 346.5 C294.337 346.5 301.5 353.663 301.5 362.5 L301.5 389.5 C301.5 398.337 294.337 405.5 285.5 405.5 L198.5 405.5 C189.663 405.5 182.5 398.337 182.5 389.5 L182.5 362.5 C182.5 353.663 189.663 346.5 198.5 346.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="discarded">
-    <path d="M64 279 C64 284.523 59.523 289 54 289 C48.477 289 44 284.523 44 279 C44 273.477 48.477 269 54 269 C59.523 269 64 273.477 64 279 Z" fill="#C0C0C0"/>
-    <path d="M61 276 C61 281.523 56.523 286 51 286 C45.477 286 41 281.523 41 276 C41 270.477 45.477 266 51 266 C56.523 266 61 270.477 61 276 Z" fill="url(#lg4)"/>
-    <path d="M60.5 276 C60.5 281.247 56.247 285.5 51 285.5 C45.753 285.5 41.5 281.247 41.5 276 C41.5 270.753 45.753 266.5 51 266.5 C56.247 266.5 60.5 270.753 60.5 276 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M55.8 276 C55.8 278.651 53.651 280.8 51 280.8 C48.349 280.8 46.2 278.651 46.2 276 C46.2 273.349 48.349 271.2 51 271.2 C53.651 271.2 55.8 273.349 55.8 276 Z" fill="#000000"/>
-    <text x="27" y="299" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">Discarded</text>
+    <path d="M46 279 C46 284.523 41.523 289 36 289 C30.477 289 26 284.523 26 279 C26 273.477 30.477 269 36 269 C41.523 269 46 273.477 46 279 Z" fill="#C0C0C0"/>
+    <path d="M43 276 C43 281.523 38.523 286 33 286 C27.477 286 23 281.523 23 276 C23 270.477 27.477 266 33 266 C38.523 266 43 270.477 43 276 Z" fill="url(#lg4)"/>
+    <path d="M42.5 276 C42.5 281.247 38.247 285.5 33 285.5 C27.753 285.5 23.5 281.247 23.5 276 C23.5 270.753 27.753 266.5 33 266.5 C38.247 266.5 42.5 270.753 42.5 276 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M37.8 276 C37.8 278.651 35.651 280.8 33 280.8 C30.349 280.8 28.2 278.651 28.2 276 C28.2 273.349 30.349 271.2 33 271.2 C35.651 271.2 37.8 273.349 37.8 276 Z" fill="#000000"/>
+    <text x="9" y="298" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Discarded</text>
   </g>
   <g id="purged">
-    <path d="M272 454 C272 459.523 267.523 464 262 464 C256.477 464 252 459.523 252 454 C252 448.477 256.477 444 262 444 C267.523 444 272 448.477 272 454 Z" fill="#C0C0C0"/>
-    <path d="M269 451 C269 456.523 264.523 461 259 461 C253.477 461 249 456.523 249 451 C249 445.477 253.477 441 259 441 C264.523 441 269 445.477 269 451 Z" fill="url(#lg5)"/>
-    <path d="M268.5 451 C268.5 456.247 264.247 460.5 259 460.5 C253.753 460.5 249.5 456.247 249.5 451 C249.5 445.753 253.753 441.5 259 441.5 C264.247 441.5 268.5 445.753 268.5 451 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M263.8 451 C263.8 453.651 261.651 455.8 259 455.8 C256.349 455.8 254.2 453.651 254.2 451 C254.2 448.349 256.349 446.2 259 446.2 C261.651 446.2 263.8 448.349 263.8 451 Z" fill="#000000"/>
-    <text x="242" y="474" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">Purged</text>
+    <path d="M254 454 C254 459.523 249.523 464 244 464 C238.477 464 234 459.523 234 454 C234 448.477 238.477 444 244 444 C249.523 444 254 448.477 254 454 Z" fill="#C0C0C0"/>
+    <path d="M251 451 C251 456.523 246.523 461 241 461 C235.477 461 231 456.523 231 451 C231 445.477 235.477 441 241 441 C246.523 441 251 445.477 251 451 Z" fill="url(#lg5)"/>
+    <path d="M250.5 451 C250.5 456.247 246.247 460.5 241 460.5 C235.753 460.5 231.5 456.247 231.5 451 C231.5 445.753 235.753 441.5 241 441.5 C246.247 441.5 250.5 445.753 250.5 451 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M245.8 451 C245.8 453.651 243.651 455.8 241 455.8 C238.349 455.8 236.2 453.651 236.2 451 C236.2 448.349 238.349 446.2 241 446.2 C243.651 446.2 245.8 448.349 245.8 451 Z" fill="#000000"/>
+    <text x="225" y="473" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Purged</text>
   </g>
   <g id="archived">
-    <path d="M489 383 C489 388.523 484.523 393 479 393 C473.477 393 469 388.523 469 383 C469 377.477 473.477 373 479 373 C484.523 373 489 377.477 489 383 Z" fill="#C0C0C0"/>
-    <path d="M486 380 C486 385.523 481.523 390 476 390 C470.477 390 466 385.523 466 380 C466 374.477 470.477 370 476 370 C481.523 370 486 374.477 486 380 Z" fill="url(#lg6)"/>
-    <path d="M485.5 380 C485.5 385.247 481.247 389.5 476 389.5 C470.753 389.5 466.5 385.247 466.5 380 C466.5 374.753 470.753 370.5 476 370.5 C481.247 370.5 485.5 374.753 485.5 380 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M480.8 380 C480.8 382.651 478.651 384.8 476 384.8 C473.349 384.8 471.2 382.651 471.2 380 C471.2 377.349 473.349 375.2 476 375.2 C478.651 375.2 480.8 377.349 480.8 380 Z" fill="#000000"/>
-    <text x="455" y="403" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">Archived</text>
+    <path d="M471 383 C471 388.523 466.523 393 461 393 C455.477 393 451 388.523 451 383 C451 377.477 455.477 373 461 373 C466.523 373 471 377.477 471 383 Z" fill="#C0C0C0"/>
+    <path d="M468 380 C468 385.523 463.523 390 458 390 C452.477 390 448 385.523 448 380 C448 374.477 452.477 370 458 370 C463.523 370 468 374.477 468 380 Z" fill="url(#lg6)"/>
+    <path d="M467.5 380 C467.5 385.247 463.247 389.5 458 389.5 C452.753 389.5 448.5 385.247 448.5 380 C448.5 374.753 452.753 370.5 458 370.5 C463.247 370.5 467.5 374.753 467.5 380 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M462.8 380 C462.8 382.651 460.651 384.8 458 384.8 C455.349 384.8 453.2 382.651 453.2 380 C453.2 377.349 455.349 375.2 458 375.2 C460.651 375.2 462.8 377.349 462.8 380 Z" fill="#000000"/>
+    <text x="438" y="402" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Archived</text>
   </g>
   <g id="connector-0">
-    <path d="M84.5 26.5 L84.5 86.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M79.5 71.5 L84.5 86.5 L89.5 71.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M66.5 26.5 L66.5 86.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M61.5 71.5 L66.5 86.5 L71.5 71.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="connector-1">
-    <path d="M144.5 113.5 L212.5 110.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M197.787 116.29 L212.5 110.5 L197.256 106.304" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="163" y="105" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">[Save]</text>
+    <path d="M126.5 113.5 L194.5 110.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M179.787 116.29 L194.5 110.5 L179.256 106.304" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M145 95 L176 95 L176 108 L145 108 Z" fill="#FFFBF0"/>
+    <text x="145" y="104" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">[Save]</text>
   </g>
   <g id="connector-2">
-    <path d="M265.5 136.5 L265.5 178.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M260.565 163.478 L265.5 178.5 L270.565 163.522" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="230" y="161" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">[Send]</text>
+    <path d="M247.5 136.5 L247.5 178.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M242.565 163.478 L247.5 178.5 L252.565 163.522" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M232 141 L264 141 L264 154 L232 154 Z" fill="#FFFBF0"/>
+    <text x="232" y="150" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">[Send]</text>
   </g>
   <g id="connector-3">
-    <path d="M51.5 148.5 L51.5 266.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M46.5 251.5 L51.5 266.5 L56.5 251.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="6" y="211" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">[Cancel]</text>
+    <path d="M33.5 148.5 L33.5 266.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M28.5 251.5 L33.5 266.5 L38.5 251.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M14 191 L54 191 L54 204 L14 204 Z" fill="#FFFBF0"/>
+    <text x="14" y="200" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">[Cancel]</text>
   </g>
   <g id="connector-4">
-    <path d="M86.5 148.5 L86.5 224.5 L188.5 222.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M173.552 227.655 L188.5 222.5 L173.449 217.655" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="71" y="218" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">[Send]</text>
+    <path d="M68.5 148.5 L68.5 224.5 L170.5 222.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M155.552 227.655 L170.5 222.5 L155.449 217.655" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M104 207 L136 207 L136 220 L104 220 Z" fill="#FFFBF0"/>
+    <text x="104" y="216" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">[Send]</text>
   </g>
   <g id="connector-5">
-    <path d="M293.5 266.5 L293.5 346.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M288.5 331.5 L293.5 346.5 L298.5 331.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="250" y="310" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">[Delete]</text>
+    <path d="M275.5 266.5 L275.5 346.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M270.5 331.5 L275.5 346.5 L280.5 331.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M256 290 L296 290 L296 303 L256 303 Z" fill="#FFFBF0"/>
+    <text x="256" y="299" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">[Delete]</text>
   </g>
   <g id="connector-6">
-    <path d="M221.5 346.5 L221.5 266.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M226.5 281.5 L221.5 266.5 L216.5 281.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="172" y="310" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">[Restore]</text>
+    <path d="M203.5 346.5 L203.5 266.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M208.5 281.5 L203.5 266.5 L198.5 281.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M181 290 L226 290 L226 303 L181 303 Z" fill="#FFFBF0"/>
+    <text x="181" y="299" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">[Restore]</text>
   </g>
   <g id="connector-7">
-    <path d="M259.5 406.5 L259.5 441.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M254.7 426.435 L259.5 441.5 L264.7 426.568" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="220" y="428" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">[Purge]</text>
+    <path d="M241.5 406.5 L241.5 441.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M236.7 426.435 L241.5 441.5 L246.7 426.568" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M224 407 L259 407 L259 420 L224 420 Z" fill="#FFFBF0"/>
+    <text x="224" y="416" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">[Purge]</text>
   </g>
   <g id="connector-8">
-    <path d="M342.5 266.5 L342.5 380.5 L466.5 380.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M451.5 385.5 L466.5 380.5 L451.5 375.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="403" y="361" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">Account Limit Reached [HighPriority]</text>
-    <text x="459" y="374" font-family="Tahoma" font-size="10.667" fill="#000000" xml:space="preserve">/SendMessage</text>
+    <path d="M324.5 266.5 L324.5 380.5 L448.5 380.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M433.5 385.5 L448.5 380.5 L433.5 375.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M330 351 L506 351 L506 377 L330 377 Z" fill="#FFFBF0"/>
+    <text x="330" y="360" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Account Limit Reached [HighPriority]</text>
+    <text x="330" y="373" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">/SendMessage</text>
   </g>
 </svg>

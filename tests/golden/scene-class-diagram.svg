@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="614" height="437" viewBox="0 0 614 437">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="8" y1="6" x2="177" y2="6">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip0"><path d="M8 6 L177 6 L177 157 L8 157 Z"/></clipPath>
+    <linearGradient id="lg1" gradientUnits="userSpaceOnUse" x1="427" y1="18" x2="584" y2="18">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip1"><path d="M427 18 L584 18 L584 145 L427 145 Z"/></clipPath>
+    <linearGradient id="lg2" gradientUnits="userSpaceOnUse" x1="6" y1="223" x2="217" y2="223">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip2"><path d="M6 223 L217 223 L217 428 L6 428 Z"/></clipPath>
+    <linearGradient id="lg3" gradientUnits="userSpaceOnUse" x1="432" y1="270" x2="563" y2="270">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip3"><path d="M432 270 L563 270 L563 358 L432 358 Z"/></clipPath>
+  </defs>
+  <rect width="614" height="437" fill="#FFFBF0"/>
+  <g id="account">
+    <path d="M11 9 L180 9 L180 160 L11 160 Z" fill="#C0C0C0"/>
+    <path d="M8 6 L177 6 L177 157 L8 157 Z" fill="url(#lg0)"/>
+    <g clip-path="url(#clip0)">
+      <text x="73" y="24" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Account</text>
+      <path d="M8 33.5 L177 33.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M8 43.5 L177 43.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    </g>
+    <path d="M8.5 6.5 L176.5 6.5 L176.5 156.5 L8.5 156.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="book">
+    <path d="M430 21 L587 21 L587 148 L430 148 Z" fill="#C0C0C0"/>
+    <path d="M427 18 L584 18 L584 145 L427 145 Z" fill="url(#lg1)"/>
+    <g clip-path="url(#clip1)">
+      <text x="474" y="36" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">AddressBook</text>
+      <path d="M427 45.5 L584 45.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="434" y="58" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
+      <text x="449" y="58" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">name: String</text>
+      <path d="M427 66.5 L584 66.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="434" y="79" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="449" y="79" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getContact() : Contact</text>
+      <text x="434" y="92" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="449" y="92" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getContacts() : Contact[]</text>
+      <text x="434" y="105" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="449" y="105" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getName() : String</text>
+      <text x="434" y="118" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="449" y="118" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">insertContact(contact) : void</text>
+      <text x="434" y="131" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="449" y="131" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">setName(String) : void</text>
+    </g>
+    <path d="M427.5 18.5 L583.5 18.5 L583.5 144.5 L427.5 144.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="contact">
+    <path d="M9 226 L220 226 L220 431 L9 431 Z" fill="#C0C0C0"/>
+    <path d="M6 223 L217 223 L217 428 L6 428 Z" fill="url(#lg2)"/>
+    <g clip-path="url(#clip2)">
+      <text x="93" y="241" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Contact</text>
+      <path d="M6 250.5 L217 250.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="13" y="263" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
+      <text x="28" y="263" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">emailAddress: String</text>
+      <text x="13" y="276" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
+      <text x="28" y="276" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">faxNumber: String</text>
+      <text x="13" y="289" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
+      <text x="28" y="289" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">name: String</text>
+      <text x="13" y="302" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
+      <text x="28" y="302" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">primaryContactMethod: String</text>
+      <path d="M6 310.5 L217 310.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="13" y="323" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="28" y="323" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getEmailAddress() : String</text>
+      <text x="13" y="336" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="28" y="336" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getFaxNumber() : String</text>
+      <text x="13" y="349" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="28" y="349" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getName() : String</text>
+      <text x="13" y="362" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="28" y="362" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getPrimaryContactMethod() : String</text>
+      <text x="13" y="375" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="28" y="375" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">setEmailAddress(String) : void</text>
+      <text x="13" y="388" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="28" y="388" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">setFaxNumber(String) : void</text>
+      <text x="13" y="401" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="28" y="401" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">setName(String) : void</text>
+      <text x="13" y="414" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="28" y="414" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">setPrimaryContactMethod(String) : void</text>
+    </g>
+    <path d="M6.5 223.5 L216.5 223.5 L216.5 427.5 L6.5 427.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="group">
+    <path d="M435 273 L566 273 L566 361 L435 361 Z" fill="#C0C0C0"/>
+    <path d="M432 270 L563 270 L563 358 L432 358 Z" fill="url(#lg3)"/>
+    <g clip-path="url(#clip3)">
+      <text x="464" y="288" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">ContactGroup</text>
+      <path d="M432 297.5 L563 297.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="439" y="310" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
+      <text x="454" y="310" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">name: String</text>
+      <path d="M432 318.5 L563 318.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="439" y="331" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="454" y="331" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getName() : String</text>
+      <text x="439" y="344" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="454" y="344" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">setName(String) : void</text>
+    </g>
+    <path d="M432.5 270.5 L562.5 270.5 L562.5 357.5 L432.5 357.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-0">
+    <path d="M427.5 81.5 L177.5 81.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M177.5 81.5 L187.493 75.988 L197.5 81.476 L187.507 86.988 Z" fill="#FFFBF0"/>
+    <path d="M177.5 81.5 L187.493 75.988 L197.5 81.476 L187.507 86.988 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="394" y="73" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">#Uses</text>
+    <text x="409" y="96" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">0..*</text>
+    <text x="180" y="72" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+IsAccessedBy</text>
+    <text x="180" y="95" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">1</text>
+  </g>
+  <g id="connector-1">
+    <path d="M217.5 248.5 L322.5 248.5 L322.5 119.5 L427.5 119.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M427.5 119.5 L417.5 125 L407.5 119.5 L417.5 114 Z" fill="#000000"/>
+    <path d="M427.5 119.5 L417.5 125 L407.5 119.5 L417.5 114 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="221" y="240" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">-Contains</text>
+    <text x="221" y="263" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">0..*</text>
+    <text x="351" y="111" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+IsContainedIn</text>
+  </g>
+  <g id="connector-2">
+    <path d="M497.5 270.5 L497.5 145.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M497.5 145.5 L503 155.5 L497.5 165.5 L492 155.5 Z" fill="#000000"/>
+    <path d="M497.5 145.5 L503 155.5 L497.5 165.5 L492 155.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="440" y="264" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+Contains</text>
+    <text x="506" y="251" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">0..*</text>
+    <text x="506" y="264" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">{ordered}</text>
+    <text x="421" y="158" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">-IsContainedIn</text>
+    <text x="506" y="158" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">1</text>
+  </g>
+  <g id="connector-3">
+    <path d="M563.5 287.5 L588.5 287.5 L588.5 340.5 L563.5 340.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M563.5 340.5 L573.5 335 L583.5 340.5 L573.5 346 Z" fill="#FFFBF0"/>
+    <path d="M563.5 340.5 L573.5 335 L583.5 340.5 L573.5 346 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="569" y="279" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+Child</text>
+    <text x="569" y="302" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">0..*</text>
+    <text x="569" y="355" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">#Parent</text>
+    <text x="569" y="332" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">1</text>
+  </g>
+  <g id="connector-4">
+    <path d="M217.5 408.5 L499.5 408.5 L499.5 358.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M499.5 358.5 L505 368.5 L499.5 378.5 L494 368.5 Z" fill="#FFFBF0"/>
+    <path d="M499.5 358.5 L505 368.5 L499.5 378.5 L494 368.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="221" y="400" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">#Contains</text>
+    <text x="221" y="423" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">0..*</text>
+    <text x="432" y="371" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+GroupedBy</text>
+    <text x="508" y="371" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">0..*</text>
+  </g>
+</svg>

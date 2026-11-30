@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="76" height="72" viewBox="0 0 76 72">
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="75" viewBox="0 0 76 75">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="13" y1="6.167" x2="63" y2="6.167">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="13" y1="5.66" x2="63" y2="5.66">
       <stop offset="0" stop-color="#FDFAF7"/>
       <stop offset="1" stop-color="#F6EADE"/>
     </linearGradient>
   </defs>
-  <rect width="76" height="72" fill="#FFFFFF"/>
+  <rect width="76" height="75" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M66 30 C66 41.506 56.673 50.833 45.167 50.833 C33.661 50.833 24.333 41.506 24.333 30 C24.333 18.494 33.661 9.167 45.167 9.167 C56.673 9.167 66 18.494 66 30 Z" fill="#D1D1D1"/>
-    <path d="M63 27 C63 38.506 53.673 47.833 42.167 47.833 C30.661 47.833 21.333 38.506 21.333 27 C21.333 15.494 30.661 6.167 42.167 6.167 C53.673 6.167 63 15.494 63 27 Z" fill="url(#lg0)"/>
-    <path d="M62.5 27 C62.5 38.23 53.396 47.333 42.167 47.333 C30.937 47.333 21.833 38.23 21.833 27 C21.833 15.77 30.937 6.667 42.167 6.667 C53.396 6.667 62.5 15.77 62.5 27 Z M13.5 12.417 L13.5 41.583 M13.5 27.5 L21.333 27.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="6" y="61.833" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Order Screen</text>
+    <path d="M66 31 C66 43.338 55.998 53.34 43.66 53.34 C31.321 53.34 21.319 43.338 21.319 31 C21.319 18.662 31.321 8.66 43.66 8.66 C55.998 8.66 66 18.662 66 31 Z" fill="#D1D1D1"/>
+    <path d="M63 28 C63 40.338 52.998 50.34 40.66 50.34 C28.321 50.34 18.319 40.338 18.319 28 C18.319 15.662 28.321 5.66 40.66 5.66 C52.998 5.66 63 15.662 63 28 Z" fill="url(#lg0)"/>
+    <path d="M62.5 28 C62.5 40.062 52.722 49.84 40.66 49.84 C28.597 49.84 18.819 40.062 18.819 28 C18.819 15.938 28.597 6.16 40.66 6.16 C52.722 6.16 62.5 15.938 62.5 28 Z M13.5 12.362 L13.5 43.638 M13.5 28.5 L18.319 28.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="6" y="64.34" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Order Screen</text>
   </g>
 </svg>

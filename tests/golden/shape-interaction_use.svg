@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="132" height="92" viewBox="0 0 132 92">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="44" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="45" y2="6">
       <stop offset="0" stop-color="#FDFAF7"/>
       <stop offset="1" stop-color="#F0EEEB"/>
     </linearGradient>
   </defs>
   <rect width="132" height="92" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M6 6 L44 6 L44 11 L30 25 L6 25 Z" fill="url(#lg0)"/>
-    <path d="M6.5 6.5 L125.5 6.5 L125.5 85.5 L6.5 85.5 Z M43.5 6.5 L43.5 11 L29.5 24.5 L6.5 24.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M6 6 L45 6 L45 11 L30 26 L6 26 Z" fill="url(#lg0)"/>
+    <path d="M6.5 6.5 L125.5 6.5 L125.5 85.5 L6.5 85.5 Z M44.5 6.5 L44.5 11 L29.5 25.5 L6.5 25.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <text x="11" y="19" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">ref</text>
-    <text x="35" y="50" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Authenticate</text>
+    <text x="35" y="49" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Authenticate</text>
   </g>
 </svg>

@@ -1,26 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="156" height="107" viewBox="0 0 156 107">
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="111" viewBox="0 0 156 111">
   <defs>
     <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="14" x2="139" y2="14">
       <stop offset="0" stop-color="#FDFAF7"/>
       <stop offset="1" stop-color="#F6EADE"/>
     </linearGradient>
-    <clipPath id="clip0"><path d="M6 14 L139 14 L139 98 L6 98 Z"/></clipPath>
+    <clipPath id="clip0"><path d="M6 14 L139 14 L139 102 L6 102 Z"/></clipPath>
   </defs>
-  <rect width="156" height="107" fill="#FFFFFF"/>
+  <rect width="156" height="111" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M9 17 L17 9 L150 9 L150 93 L142 101 L9 101 Z" fill="#D1D1D1"/>
-    <path d="M6 14 L139 14 L139 98 L6 98 Z" fill="url(#lg0)"/>
+    <path d="M9 17 L17 9 L150 9 L150 97 L142 105 L9 105 Z" fill="#D1D1D1"/>
+    <path d="M6 14 L139 14 L139 102 L6 102 Z" fill="url(#lg0)"/>
     <path d="M6 14 L14 6 L147 6 L139 14 Z" fill="#FEFDFC"/>
     <path d="M6.5 14.5 L14.5 6.5 L147.5 6.5 L139.5 14.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M139 14 L147 6 L147 90 L139 98 Z" fill="#E6DFD8"/>
-    <path d="M139.5 14.5 L147.5 6.5 L147.5 90.5 L139.5 98.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M139 14 L147 6 L147 94 L139 102 Z" fill="#E6DFD8"/>
+    <path d="M139.5 14.5 L147.5 6.5 L147.5 94.5 L139.5 102.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <g clip-path="url(#clip0)">
       <text x="12" y="33" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">«executionEnvironment»</text>
-      <text x="57" y="48" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Server</text>
-      <path d="M6 60.5 L139 60.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="62" y="75" font-family="Calibri" font-size="12" font-style="italic" fill="#595959" xml:space="preserve">tags</text>
-      <text x="12" y="90" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">os = Linux</text>
+      <text x="57" y="49" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Server</text>
+      <path d="M6 62.5 L139 62.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="62" y="77" font-family="Calibri" font-size="12" font-style="italic" fill="#595959" xml:space="preserve">tags</text>
+      <text x="12" y="93" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">os = Linux</text>
     </g>
-    <path d="M6.5 14.5 L138.5 14.5 L138.5 97.5 L6.5 97.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M6.5 14.5 L138.5 14.5 L138.5 101.5 L6.5 101.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

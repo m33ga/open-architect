@@ -16,9 +16,9 @@
     <path d="M88.5 14.5 L96.5 6.5 L96.5 88.5 L88.5 96.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <g clip-path="url(#clip0)">
       <text x="31" y="33" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Server</text>
-      <path d="M6 45.5 L88 45.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="37" y="60" font-family="Calibri" font-size="12" font-style="italic" fill="#595959" xml:space="preserve">tags</text>
-      <text x="12" y="75" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">os = Linux</text>
+      <path d="M6 46.5 L88 46.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="37" y="61" font-family="Calibri" font-size="12" font-style="italic" fill="#595959" xml:space="preserve">tags</text>
+      <text x="12" y="77" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">os = Linux</text>
     </g>
     <path d="M6.5 14.5 L87.5 14.5 L87.5 95.5 L6.5 95.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
