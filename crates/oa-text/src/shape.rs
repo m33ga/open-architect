@@ -172,6 +172,35 @@ mod tests {
         assert!((av - sum).abs() < 1e-9);
     }
 
+    /// FR-VIS-017: text is laid out at the whole pixel em size with the
+    /// font's hinted device widths. Checked against
+    /// `exampleofaclassdiagram.png` when Tahoma is installed; the bundled
+    /// fonts carry no device widths.
+    #[test]
+    fn fr_vis_017_installed_tahoma_matches_baseline_widths() {
+        let db = FontDb::with_installed_fonts();
+        let style = TextStyle::new("Tahoma", 8.0);
+        if db.font(&style).source() != crate::FontSource::Installed {
+            return;
+        }
+        let w = db.measure("getPrimaryContactMethod() : String", &style);
+        assert!((w - 163.0).abs() < 1e-9, "{w}");
+        let w = db.measure("AddressBook", &style.with_bold(true));
+        assert!((w - 67.0).abs() < 1e-9, "{w}");
+    }
+
+    #[test]
+    fn fr_vis_017_em_size_and_line_pitch() {
+        let db = FontDb::bundled();
+        let tahoma = TextStyle::new("Tahoma", 8.0);
+        assert!((tahoma.em_px() - 10.0).abs() < 1e-9);
+        assert!((TextStyle::new("Calibri", 9.0).em_px() - 12.0).abs() < 1e-9);
+        // FR-VIS-138: Calibri 9 pt has a 15 px pitch.
+        let m = db.line_metrics(&TextStyle::new("Calibri", 9.0));
+        assert!((m.height - 15.0).abs() < 1e-9, "{m:?}");
+        assert!((db.shape("x", &tahoma).em - 10.0).abs() < 1e-9);
+    }
+
     #[test]
     fn calibri_width_matches_known_metrics() {
         // Carlito is metric compatible with Calibri: "Account" at 9 pt bold.
