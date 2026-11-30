@@ -12,6 +12,10 @@
 //! - `perf` measures the release build of the desktop application.
 //! - `fuzz` edits at random in the debug desktop application and checks
 //!   the project's integrity and the picture.
+//! - `mcp-conformance` runs the official MCP conformance suite and the MCP
+//!   Inspector CLI against the MCP server.
+//! - `mcp-eval` runs the MCP evaluation suite against a live model through
+//!   Claude Code, when it is installed.
 
 mod agreement;
 mod check;
@@ -19,6 +23,8 @@ mod commit_msg;
 mod e2e;
 mod fuzz;
 mod layering;
+mod mcp_conformance;
+mod mcp_eval;
 mod perf;
 mod setup;
 mod showcase;
@@ -102,6 +108,24 @@ enum Task {
         #[arg(long)]
         only: Option<String>,
     },
+    /// Run the official MCP conformance suite (2026-07-28 and 2025-11-25
+    /// requirements) and the MCP Inspector CLI against the MCP server.
+    /// Needs Node.js; fetches the pinned packages with npx on first use.
+    McpConformance,
+    /// Run the MCP evaluation suite against a live model through Claude
+    /// Code (`claude -p`), with Claude Code's own credentials; skips when
+    /// `claude` is not installed.
+    McpEval {
+        /// Comma separated task identifiers; every task when omitted.
+        #[arg(long)]
+        tasks: Option<String>,
+        /// The model, as `claude --model` takes it.
+        #[arg(long)]
+        model: Option<String>,
+        /// Most agent turns per task.
+        #[arg(long, default_value_t = 40)]
+        max_turns: u32,
+    },
 }
 
 fn main() -> ExitCode {
@@ -122,6 +146,12 @@ fn main() -> ExitCode {
             e2e::Build::Full
         }),
         Task::Perf { no_build, only } => perf::run(!no_build, only.as_deref()),
+        Task::McpConformance => mcp_conformance::run(),
+        Task::McpEval {
+            tasks,
+            model,
+            max_turns,
+        } => mcp_eval::run(tasks.as_deref(), model.as_deref(), max_turns),
         Task::Fuzz {
             no_build,
             steps,
