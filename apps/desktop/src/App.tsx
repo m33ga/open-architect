@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { AgentsPanel } from "./agents/AgentsPanel";
+import { useAgents } from "./agents/useAgents";
 import type { Tool } from "./bindings/canvas";
 import type { DiagramSummary, VisualProfile } from "./bindings/diagram";
 import type { EditOp } from "./bindings/edit";
@@ -319,6 +321,9 @@ export function App() {
     },
     [activeProject],
   );
+
+  // The agent connection: status bar, confirmations, live mode (FR-MCP-104).
+  const agents = useAgents({ activeProject, selection, setSelection, workspaceDo });
 
   // A selection keeps only items that still exist after a change.
   const revision = project.state.revision;
@@ -946,6 +951,12 @@ export function App() {
                     />
                   )
                 }
+                agents={
+                  <AgentsPanel
+                    onShowItems={agents.showItems}
+                    say={(text, error) => (error ? fail(text) : say(text))}
+                  />
+                }
                 toolbox={
                   <Toolbox
                     diagramType={diagramType}
@@ -1056,6 +1067,12 @@ export function App() {
           diagram={diagram}
           keymapLabel={keymap.label}
           onKeymapClick={() => setShortcuts(true)}
+          agents={
+            agents.indicator === null
+              ? null
+              : { state: agents.indicator.state.kind, label: agents.indicator.label }
+          }
+          onAgentsClick={() => layoutDo({ type: "showView", view: "agents" })}
         />
       )}
       {palette ? (
@@ -1077,6 +1094,7 @@ export function App() {
           onClose={() => setShortcuts(false)}
         />
       ) : null}
+      {agents.dialog}
       {confirm !== null ? (
         <ConfirmDialog
           title={confirm.title}

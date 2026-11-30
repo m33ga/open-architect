@@ -4,7 +4,7 @@
 import type { JSX } from "react";
 import { formatBinding } from "../commands/keys";
 import type { SideView } from "../shell/layout";
-import { BrowserIcon, SettingsIcon, ToolboxIcon } from "./icons";
+import { AgentsIcon, BrowserIcon, SettingsIcon, ToolboxIcon } from "./icons";
 
 const ENTRIES: ReadonlyArray<{
   view: SideView;
@@ -14,6 +14,7 @@ const ENTRIES: ReadonlyArray<{
 }> = [
   { view: "browser", label: "Browser", command: "workbench.showBrowser", icon: BrowserIcon },
   { view: "toolbox", label: "Toolbox", command: "workbench.showToolbox", icon: ToolboxIcon },
+  { view: "agents", label: "Agents", command: "workbench.showAgents", icon: AgentsIcon },
 ];
 
 interface Props {

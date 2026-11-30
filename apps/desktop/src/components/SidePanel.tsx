@@ -1,5 +1,5 @@
 // The primary side panel and its views: the Browser (the project tree and
-// the bundled sample diagrams) and the Toolbox.
+// the bundled sample diagrams), the Toolbox and the Agents panel.
 
 import type { KeyboardEvent, ReactNode } from "react";
 import type { DiagramSummary } from "../bindings/diagram";
@@ -25,6 +25,8 @@ interface Props {
   /** Project actions shown when no project is open. */
   noProject: ReactNode;
   toolbox: ReactNode;
+  /** The Agents panel. */
+  agents: ReactNode;
 }
 
 function EmptyState({
@@ -107,8 +109,9 @@ export function SidePanel({
   browser,
   noProject,
   toolbox,
+  agents,
 }: Props) {
-  const label = view === "browser" ? "Browser" : "Toolbox";
+  const label = { browser: "Browser", toolbox: "Toolbox", agents: "Agents" }[view];
   return (
     <aside className="panel side-panel" aria-label={label} data-region="side" tabIndex={-1}>
       <h2 className="panel__title">{label}</h2>
@@ -131,6 +134,8 @@ export function SidePanel({
             </section>
           </div>
         )
+      ) : view === "agents" ? (
+        agents
       ) : (
         <div className="panel__body panel__body--browser">{toolbox}</div>
       )}
