@@ -241,18 +241,15 @@ impl Projector<'_> {
         }))
     }
 
-    /// Notation details that depend on the subtype, the owner, the diagram
-    /// type or other placements.
-    pub(super) fn decorate(
+    /// The stored label position of an embedded element or icon and the
+    /// stored partitions of an element.
+    fn stored_layout(
         &self,
-        ctx: &ElementContext<'_>,
         me: &Placed<'_>,
-        placed: &[Placed<'_>],
         e: &Element,
-        el: &mut SceneElement,
+        kind: ElementKind,
+        content: &mut oa_notation::ElementContent,
     ) -> AppResult<()> {
-        let kind = el.content.kind;
-        let content = &mut el.content;
         // A moved or hidden label of an embedded element or icon: the
         // ObjectStyle `LBL` slot (research section 14.2), offsets read y
         // down like connector labels (decision 0006).
@@ -286,6 +283,22 @@ impl Projector<'_> {
                     .collect();
             }
         }
+        Ok(())
+    }
+
+    /// Notation details that depend on the subtype, the owner, the diagram
+    /// type or other placements.
+    pub(super) fn decorate(
+        &self,
+        ctx: &ElementContext<'_>,
+        me: &Placed<'_>,
+        placed: &[Placed<'_>],
+        e: &Element,
+        el: &mut SceneElement,
+    ) -> AppResult<()> {
+        let kind = el.content.kind;
+        let content = &mut el.content;
+        self.stored_layout(me, e, kind, content)?;
         match kind {
             ElementKind::CombinedFragment => {
                 content.keyword = usize::try_from(e.subtype)

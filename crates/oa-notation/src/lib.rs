@@ -34,6 +34,7 @@ mod metamodel;
 mod paint;
 mod profile;
 mod registry;
+mod rich;
 mod shapes;
 mod toolbox;
 mod uml_shapes;
@@ -57,5 +58,6 @@ pub use profile::{
 pub use registry::{
     ElementTypeDef, INTERFACE_CIRCLE_SHAPE, INTERFACE_CIRCLE_SIZE, NotationRegistry,
 };
+pub use rich::{RichParagraph, RichSpan, has_markup, parse_rich};
 pub use shapes::{Appearance, ElementStyle, NativeShape, ShapeContext, stem_point};
 pub use toolbox::{EndAggregation, ToolKind, ToolboxItem, ToolboxPage, Toolboxes};

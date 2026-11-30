@@ -179,6 +179,11 @@ pub struct ElementContent {
     /// Text of Notes, Constraints and Text elements.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub notes: String,
+    /// Formatted text of Notes and Text elements, when the stored notes
+    /// carry formatting; drawn instead of [`ElementContent::notes`]
+    /// (FR-VIS-189).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub notes_rich: Vec<crate::RichParagraph>,
     /// Interface drawn as a circle (FR-VIS-165).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub circle_notation: bool,
@@ -300,6 +305,7 @@ impl ElementContent {
             namespace: None,
             compartments: Vec::new(),
             notes: String::new(),
+            notes_rich: Vec::new(),
             circle_notation: false,
             show_attributes: None,
             show_operations: None,
