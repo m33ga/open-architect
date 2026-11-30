@@ -122,6 +122,7 @@ pub(crate) struct ClassifierShape {
 
 /// Lines of a laid out compartment.
 struct CompartmentLayout {
+    kind: CompartmentKind,
     heading: Option<TextLine>,
     items: Vec<ItemLine>,
     height: f64,
@@ -215,7 +216,11 @@ impl ClassifierShape {
     ) -> CompartmentLayout {
         let regular = ctx.style.font.clone();
         let color = match c.kind {
-            CompartmentKind::Attributes | CompartmentKind::Literals => ctx.style.attributes,
+            // Run state values are attribute values and share their colour
+            // (`exampleofadeploymentdiagram.png`: dark red).
+            CompartmentKind::Attributes | CompartmentKind::Literals | CompartmentKind::RunState => {
+                ctx.style.attributes
+            }
             CompartmentKind::Operations => ctx.style.methods,
             CompartmentKind::Notes => ctx.style.notes,
             _ => ctx.style.label_text,
@@ -273,6 +278,7 @@ impl ClassifierShape {
             EMPTY_COMPARTMENT
         };
         CompartmentLayout {
+            kind: c.kind,
             heading,
             items,
             height,
@@ -280,7 +286,9 @@ impl ClassifierShape {
     }
 
     fn item_x(c: &CompartmentLayout) -> f64 {
-        if c.items.iter().any(|i| i.symbol.is_some()) {
+        // Run state values keep the feature column free
+        // (`exampleofadeploymentdiagram.png`: 23 px in).
+        if c.kind == CompartmentKind::RunState || c.items.iter().any(|i| i.symbol.is_some()) {
             FEATURE_X
         } else {
             PLAIN_X

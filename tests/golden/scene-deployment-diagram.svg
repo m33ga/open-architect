@@ -224,10 +224,10 @@
       <text x="450" y="102" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">2650</text>
       <path d="M450 103 L474 103 L474 104 L450 104 Z" fill="#000000"/>
       <path d="M387 111.5 L537 111.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="393" y="124" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Disk Controller = RAID 5</text>
-      <text x="393" y="137" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Disks = 4 x 80 GB</text>
-      <text x="393" y="150" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Processor = 2 x 2.8 GHZ</text>
-      <text x="393" y="163" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">RAM = 2 x 1024 MB</text>
+      <text x="409" y="124" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disk Controller = RAID 5</text>
+      <text x="409" y="137" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disks = 4 x 80 GB</text>
+      <text x="409" y="150" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Processor = 2 x 2.8 GHZ</text>
+      <text x="409" y="163" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">RAM = 2 x 1024 MB</text>
     </g>
     <path d="M387.5 71.5 L536.5 71.5 L536.5 194.5 L387.5 194.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
@@ -244,10 +244,10 @@
       <text x="418" y="276" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">PowerEdge 6650</text>
       <path d="M418 277 L500 277 L500 278 L418 278 Z" fill="#000000"/>
       <path d="M387 285.5 L530 285.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="393" y="298" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Disk Controller = RAID 5</text>
-      <text x="393" y="311" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Disks = 3 x 120 GB</text>
-      <text x="393" y="324" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Processor = 3.0 GHz</text>
-      <text x="393" y="337" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">RAM = 1024 Mb</text>
+      <text x="409" y="298" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disk Controller = RAID 5</text>
+      <text x="409" y="311" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disks = 3 x 120 GB</text>
+      <text x="409" y="324" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Processor = 3.0 GHz</text>
+      <text x="409" y="337" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">RAM = 1024 Mb</text>
     </g>
     <path d="M387.5 245.5 L529.5 245.5 L529.5 368.5 L387.5 368.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
@@ -264,10 +264,10 @@
       <text x="442" y="479" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">DL380</text>
       <path d="M442 480 L473 480 L473 481 L442 481 Z" fill="#000000"/>
       <path d="M387 488.5 L527 488.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="393" y="501" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Disk Controller = RAID 5</text>
-      <text x="393" y="514" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Disks = 4</text>
-      <text x="393" y="527" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Processor = 3.0 Ghz</text>
-      <text x="393" y="540" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">RAM = 2048 Mb</text>
+      <text x="409" y="501" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disk Controller = RAID 5</text>
+      <text x="409" y="514" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disks = 4</text>
+      <text x="409" y="527" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Processor = 3.0 Ghz</text>
+      <text x="409" y="540" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">RAM = 2048 Mb</text>
     </g>
     <path d="M387.5 448.5 L526.5 448.5 L526.5 558.5 L387.5 558.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
@@ -284,10 +284,10 @@
       <text x="416" y="650" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">PowerEdge 1650</text>
       <path d="M416 651 L498 651 L498 652 L416 652 Z" fill="#000000"/>
       <path d="M387 659.5 L527 659.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="393" y="672" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Disk Controller = RAID 5</text>
-      <text x="393" y="685" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Disks = 4 x 120 GB</text>
-      <text x="393" y="698" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">RAM = 1024 MB</text>
-      <text x="393" y="711" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Processor = 3.0 GHZ</text>
+      <text x="409" y="672" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disk Controller = RAID 5</text>
+      <text x="409" y="685" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disks = 4 x 120 GB</text>
+      <text x="409" y="698" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">RAM = 1024 MB</text>
+      <text x="409" y="711" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Processor = 3.0 GHZ</text>
     </g>
     <path d="M387.5 619.5 L526.5 619.5 L526.5 722.5 L387.5 722.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
