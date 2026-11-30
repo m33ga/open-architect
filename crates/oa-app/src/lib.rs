@@ -38,7 +38,7 @@ mod view;
 pub use command::{
     AttributePatch, AttributeSpec, Command, ConnectorPatch, DiagramPatch, ElementPatch,
     ElementSpec, End, EndSpec, LayoutSpec, OperationPatch, OperationSpec, PackagePatch,
-    ParameterPatch, ParameterSpec, Placement, TagSpec,
+    ParameterPatch, ParameterSpec, PastedElement, Placement, TagSpec,
 };
 pub use edit::{
     Arrangement, DiagramDisplayOptions, DiagramOptionsPatch, LinkAppearance, ParameterDisplay,
@@ -50,15 +50,16 @@ pub use exec::CreatedItem;
 pub use history::DEFAULT_HISTORY_LIMIT;
 pub use oa_repo::Error as RepoError;
 pub use oa_repo::{
-    ChangeKind, IntegrityReport, ItemRef, ModelChange, OpenMode, SearchKind, SearchQuery,
+    ChangeKind, IntegrityReport, ItemRef, ModelChange, ModelRead, OpenMode, SearchKind, SearchQuery,
 };
 pub use query::{
-    AttributeDetails, ConnectorDetails, ConstraintDetails, Details, DiagramDetails, ElementDetails,
-    EndDetails, ItemSummary, LinkDetails, LinkedConnector, ObjectDetails, OperationDetails,
-    ParameterDetails, ProjectInfo, Queries, RelatedElement, TagDetails, Traverse, TreeNode,
+    AttributeDetails, ConnectorDetails, ConstraintDetails, Details, DiagramDetails,
+    DiagramOverview, ElementDetails, EndDetails, ItemSummary, LinkDetails, LinkedConnector,
+    ObjectDetails, OperationDetails, ParameterDetails, ProjectInfo, Queries, RelatedElement,
+    TagDetails, Traverse, TreeNode,
 };
 pub use refs::{Item, Owner, Ref, Resolver};
-pub use scene::DiagramProjection;
+pub use scene::{DiagramProjection, stored_label_slot};
 pub use session::{Outcome, Session, SessionOptions};
 pub use view::{BrowserMatch, BrowserNode, DiagramIndex, IndexedLink, IndexedObject, NodeKind};
 

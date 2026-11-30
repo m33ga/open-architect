@@ -79,3 +79,8 @@ unimplemented = "deny"
 unwrap_used = "deny"
 allow_attributes_without_reason = "deny"
 undocumented_unsafe_blocks = "deny"
+
+# SQLite is C code that every test and the debug application run hot; built
+# unoptimised it makes the debug gate several times slower than needed.
+[profile.dev.package.libsqlite3-sys]
+opt-level = 3

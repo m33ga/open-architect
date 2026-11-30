@@ -33,6 +33,12 @@ fn main() {
             "toolbox",
             "diagram_types",
             "check_connection",
+            "preview_edit",
+            "neighbour",
+            "find_in_diagram",
+            "quick_links",
+            "toolbox_pages",
+            "open_window",
         ]),
     ))
     .expect("the Tauri build step succeeds");

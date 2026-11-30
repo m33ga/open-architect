@@ -6,7 +6,7 @@
 //! whose scene `oa-app` projects (`Queries::diagram_scene`). The painter
 //! only ever sees the display list.
 
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use oa_notation::ProfileId;
 use oa_render::{DiagramScene, Renderer};
@@ -131,7 +131,7 @@ impl DiagramError {
 /// bundled fonts (D-06) once, on first use.
 #[derive(Debug, Default)]
 pub struct DiagramService {
-    renderer: OnceLock<Renderer>,
+    renderer: OnceLock<Arc<Renderer>>,
     fonts: FontSelection,
 }
 
@@ -156,11 +156,17 @@ impl DiagramService {
 
     /// The renderer, created on first use.
     pub fn renderer(&self) -> &Renderer {
+        self.shared()
+    }
+
+    /// The renderer, shared with project sessions so that they size new
+    /// objects and automatic layouts by their content (FR-VIS-149).
+    pub fn shared(&self) -> &Arc<Renderer> {
         self.renderer.get_or_init(|| {
-            Renderer::new(match self.fonts {
+            Arc::new(Renderer::new(match self.fonts {
                 FontSelection::Installed => FontDb::with_installed_fonts(),
                 FontSelection::Bundled => FontDb::bundled(),
-            })
+            }))
         })
     }
 
@@ -253,6 +259,7 @@ impl DiagramService {
             })?;
         Ok(RenderedDiagram {
             list: DisplayList::from(&list),
+            patch: None,
             origin_x: layout.origin.x,
             origin_y: layout.origin.y,
             revision: 0,

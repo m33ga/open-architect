@@ -403,6 +403,28 @@ pub struct Placement {
     pub height: Option<i64>,
 }
 
+/// An element to paste onto a diagram (FR-DGM-389 to FR-DGM-391).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PastedElement {
+    /// The copied element.
+    pub element: Ref,
+    /// Left edge on the target diagram.
+    pub x: i64,
+    /// Top edge on the target diagram.
+    pub y: i64,
+    /// Name of the new element when pasting as new; the original name
+    /// when absent.
+    #[serde(default)]
+    pub name: Option<String>,
+    /// Local alias of the pasted element (the copy when pasting as new).
+    #[serde(default, rename = "as")]
+    pub local: Option<String>,
+}
+
+fn yes() -> bool {
+    true
+}
+
 /// A model change. See the module documentation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
@@ -897,6 +919,81 @@ pub enum Command {
         /// New position.
         position: i64,
     },
+    /// Spaces placed elements evenly between the outermost two, keeping
+    /// their sizes: the same gap between neighbours from left to right, or
+    /// from top to bottom (FR-DGM-369).
+    SpaceEvenly {
+        /// The diagram.
+        diagram: Ref,
+        /// The placed elements; at least three.
+        elements: Vec<Ref>,
+        /// Left to right instead of top to bottom.
+        horizontal: bool,
+    },
+    /// Sizes placed elements to fit their content (Autosize, FR-DGM-361,
+    /// FR-VIS-149): the type's default size enlarged to what the visible
+    /// content needs, keeping the top left corner.
+    Autosize {
+        /// The diagram.
+        diagram: Ref,
+        /// The placed elements.
+        elements: Vec<Ref>,
+    },
+    /// Moves, hides or shows one label of a connector on a diagram
+    /// (FR-DGM-525, FR-DGM-526). A moved label keeps its offset from the
+    /// default position (FR-VIS-259).
+    SetLinkLabel {
+        /// The diagram.
+        diagram: Ref,
+        /// The connector.
+        connector: Ref,
+        /// The stored label slot.
+        slot: oa_model::codec::LabelSlot,
+        /// Move the label by (dx, dy) pixels, y down, from where it is.
+        #[serde(default)]
+        moved_by: Option<(i64, i64)>,
+        /// Return the label to its default position first.
+        #[serde(default)]
+        reset: bool,
+        /// Hide or show the label.
+        #[serde(default)]
+        hidden: Option<bool>,
+    },
+    /// Copies an element with its features, stereotypes, tagged values and
+    /// constraints under a package or element, as a Ctrl drag in the
+    /// Browser does; a name already used there gets `- Copy`, `- Copy1`
+    /// and so on (FR-DGM-402).
+    DuplicateElement {
+        /// The element to copy.
+        element: Ref,
+        /// The package or element to put the copy under.
+        owner: Ref,
+        /// Local alias of the copy.
+        #[serde(default, rename = "as")]
+        local: Option<String>,
+    },
+    /// Pastes copied elements onto a diagram (FR-DGM-389 to FR-DGM-391):
+    /// as links, the elements themselves are placed and the connectors to
+    /// elements already shown appear; as new, copies with their features,
+    /// tagged values and constraints are created in the diagram's package,
+    /// with copies of the connectors between them. Packages are always
+    /// pasted as links (FR-DGM-393).
+    PasteElements {
+        /// The target diagram.
+        diagram: Ref,
+        /// The diagram the elements were copied from: pasted objects keep
+        /// their size and appearance there.
+        #[serde(default)]
+        source: Option<Ref>,
+        /// The elements and where they go.
+        elements: Vec<PastedElement>,
+        /// Create copies instead of placing the elements themselves.
+        #[serde(default)]
+        as_new: bool,
+        /// With `as_new`, copy the connectors whose both ends are copied.
+        #[serde(default = "yes")]
+        include_connectors: bool,
+    },
 }
 
 impl Command {
@@ -965,6 +1062,23 @@ impl Command {
             Self::SetDiagramOptions { .. } => "Set diagram options".to_owned(),
             Self::SetLinkAppearance { .. } => "Set connector appearance".to_owned(),
             Self::ReorderPackage { .. } => "Reorder package".to_owned(),
+            Self::SpaceEvenly {
+                horizontal: true, ..
+            } => "Space evenly horizontally".to_owned(),
+            Self::SpaceEvenly { .. } => "Space evenly vertically".to_owned(),
+            Self::DuplicateElement { .. } => "Copy element".to_owned(),
+            Self::Autosize { .. } => "Autosize".to_owned(),
+            Self::SetLinkLabel {
+                hidden: Some(true), ..
+            } => "Hide label".to_owned(),
+            Self::SetLinkLabel {
+                hidden: Some(false),
+                ..
+            } => "Show label".to_owned(),
+            Self::SetLinkLabel { .. } => "Move label".to_owned(),
+            Self::PasteElements { as_new, .. } => {
+                if *as_new { "Paste as new" } else { "Paste" }.to_owned()
+            }
         }
     }
 }

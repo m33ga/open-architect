@@ -1,5 +1,7 @@
 // Generated from apps/desktop/src-tauri/src by ts-rs. Do not edit.
 
+import type { DisplayList } from "./diagram";
+
 export type Handle = "topLeft" | "top" | "topRight" | "right" | "bottomRight" | "bottom" | "bottomLeft" | "left";
 
 export type ConnectorEndName = "source" | "target";
@@ -24,7 +26,19 @@ segment: number, } | { "kind": "label",
 /**
  * Connector GUID.
  */
-connector: string, } | { "kind": "handle",
+connector: string,
+/**
+ * Which label.
+ */
+slot: LabelSlotName,
+/**
+ * Where it is drawn.
+ */
+rect: Box2, } | { "kind": "quickLinker",
+/**
+ * Element GUID.
+ */
+element: string, } | { "kind": "handle",
 /**
  * Element GUID.
  */
@@ -106,7 +120,11 @@ minHeight: number,
 /**
  * The eight tracking handles (FR-VIS-101).
  */
-handles: Array<HandleBox>, };
+handles: Array<HandleBox>,
+/**
+ * The Quick Linker arrow beside the upper right corner (FR-DGM-303).
+ */
+linker: Box2, };
 
 export type ConnectorGeometry = {
 /**
@@ -163,6 +181,98 @@ elements: Array<ElementGeometry>,
  */
 connectors: Array<ConnectorGeometry>, };
 
+export type LabelSlotName = "sourceTop" | "sourceBottom" | "middleTop" | "middleBottom" | "targetTop" | "targetBottom" | "sourceExtra" | "targetExtra";
+
+export type PreviewObject = {
+/**
+ * Element GUID.
+ */
+element: string,
+/**
+ * Left edge.
+ */
+x: number,
+/**
+ * Top edge.
+ */
+y: number,
+/**
+ * Width.
+ */
+w: number,
+/**
+ * Height.
+ */
+h: number, };
+
+export type LinePoints = {
+/**
+ * Connector GUID.
+ */
+connector: string,
+/**
+ * Bend points in drawn order.
+ */
+points: Array<[number, number]>, };
+
+export type LabelMove = {
+/**
+ * Connector GUID.
+ */
+connector: string,
+/**
+ * The label as drawn.
+ */
+slot: LabelSlotName,
+/**
+ * Horizontal move in pixels.
+ */
+dx: number,
+/**
+ * Vertical move in pixels, y down.
+ */
+dy: number, };
+
+export type PreviewRequest = {
+/**
+ * Elements with new bounds.
+ */
+objects: Array<PreviewObject>,
+/**
+ * Connectors with new bend points.
+ */
+lines: Array<LinePoints>,
+/**
+ * Moved connector labels.
+ */
+labels: Array<LabelMove>,
+/**
+ * Further group ids to draw: those an earlier preview of the same
+ * drag replaced, so the canvas keeps showing them.
+ */
+include: Array<string>, };
+
+export type EditPreview = {
+/**
+ * The display list of the changed items only, in the coordinates of
+ * the view's rendering (display list position (0, 0) is the diagram
+ * point `origin_x`, `origin_y` of that rendering).
+ */
+list: DisplayList,
+/**
+ * The diagram point drawn at display list position (0, 0).
+ */
+originX: number,
+/**
+ * See `origin_x`.
+ */
+originY: number,
+/**
+ * Group ids of the view's display list that the preview replaces;
+ * the canvas leaves them out while it shows the preview.
+ */
+replaces: Array<string>, };
+
 export type ToolKind = "element" | "connector";
 
 export type Tool = {
@@ -212,3 +322,15 @@ name: string,
  * Tools.
  */
 tools: Array<Tool>, };
+
+export type QuickLinks = {
+/**
+ * Element types to create at the release point: the element tools of
+ * the diagram's Toolbox that some connector tool may join to the
+ * source. Empty when a target element is given.
+ */
+elements: Array<Tool>,
+/**
+ * Connector tools that may join the source to the target type.
+ */
+connectors: Array<Tool>, };

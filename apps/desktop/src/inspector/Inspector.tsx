@@ -85,6 +85,121 @@ export interface InspectTarget {
   item: string;
   /** The diagram the item was selected on, for its appearance there. */
   diagram: string | null;
+  /**
+   * Several elements selected together on the diagram: their shared
+   * properties, edited for all of them at once.
+   */
+  elements?: string[];
+}
+
+/** The most elements whose shared properties the Inspector reads. */
+const MULTIPLE_LIMIT = 100;
+
+/** The value every item has, or `null` when they differ. */
+function common<T>(values: T[]): T | null {
+  const first = values[0];
+  return first !== undefined && values.every((v) => v === first) ? first : null;
+}
+
+/** The shared properties of several elements (FR-UI-1415). */
+function MultipleView({
+  infos,
+  diagram,
+  readOnly,
+  run,
+}: {
+  infos: ElementInfo[];
+  diagram: string | null;
+  readOnly: boolean;
+  run: Props["run"];
+}) {
+  const elements = infos.map((i) => i.guid);
+  const update = (fields: Parameters<typeof elementChange>[0]) =>
+    run({ op: "updateElements", elements, fields: elementChange(fields) });
+  const text = (pick: (i: ElementInfo) => string) => common(infos.map(pick));
+  const mixed = "(mixed)";
+  const field = (label: string, pick: (i: ElementInfo) => string, key: string) => {
+    const value = text(pick);
+    return (
+      <TextField
+        label={label}
+        value={value ?? ""}
+        placeholder={value === null ? mixed : ""}
+        disabled={readOnly}
+        onCommit={(v) => update({ [key]: v })}
+      />
+    );
+  };
+  const choice = (
+    label: string,
+    pick: (i: ElementInfo) => string,
+    options: ReadonlyArray<readonly [string, string]>,
+    key: string,
+  ) => {
+    const value = text(pick);
+    return (
+      <SelectField
+        label={label}
+        value={value ?? ""}
+        options={value === null ? [["", mixed], ...options] : options}
+        disabled={readOnly}
+        onCommit={(v) => {
+          if (v !== "") {
+            update({ [key]: v });
+          }
+        }}
+      />
+    );
+  };
+  const appearance = infos.map((i) => i.appearance);
+  const shown = appearance.every((a) => a !== null) && diagram !== null;
+  const colour = (
+    label: string,
+    pick: (a: NonNullable<ElementInfo["appearance"]>) => string,
+    set: "fill" | "line" | "font",
+  ) =>
+    shown && diagram !== null ? (
+      <ColorField
+        label={label}
+        value={common(appearance.map((a) => (a === null ? "" : pick(a)))) ?? ""}
+        disabled={readOnly}
+        onCommit={(value) =>
+          run({
+            op: "setAppearance",
+            diagram,
+            elements,
+            fill: set === "fill" ? value : null,
+            line: set === "line" ? value : null,
+            font: set === "font" ? value : null,
+            lineWidth: null,
+          })
+        }
+      />
+    ) : null;
+  return (
+    <>
+      <Section title="General">
+        <div className="ifield-row">
+          {choice("Scope", (i) => i.scope, SCOPES, "scope")}
+          {choice("Status", (i) => i.status, STATUSES, "status")}
+        </div>
+        <div className="ifield-row">
+          {field("Version", (i) => i.version, "version")}
+          {field("Phase", (i) => i.phase, "phase")}
+        </div>
+        {field("Author", (i) => i.author, "author")}
+        {field("Keywords", (i) => i.keywords, "keywords")}
+      </Section>
+      {shown ? (
+        <Section title="Appearance on this diagram">
+          {colour("Fill", (a) => a.fill, "fill")}
+          {colour("Border", (a) => a.line, "line")}
+          {colour("Font", (a) => a.font, "font")}
+        </Section>
+      ) : null}
+      <p className="inspector__meta">Changes apply to all {infos.length} elements as one step.</p>
+    </>
+  );
 }
 
 interface Props {
@@ -1183,6 +1298,30 @@ export function ProjectInspector({ target, revision, readOnly, run }: Props) {
   >({ kind: "none" });
   const item = target?.item ?? null;
   const diagram = target?.diagram ?? null;
+  const several = (target?.elements ?? []).slice(0, MULTIPLE_LIMIT).join(",");
+  const [multiple, setMultiple] = useState<ElementInfo[] | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: revision re-reads the items after every change.
+  useEffect(() => {
+    if (several === "") {
+      setMultiple(null);
+      return;
+    }
+    let live = true;
+    Promise.all(several.split(",").map((guid) => projectApi.inspect(guid, diagram)))
+      .then((all) => {
+        if (live) {
+          setMultiple(
+            all.flatMap((i) =>
+              i.kind === "element" ? [i as ElementInfo & { kind: "element" }] : [],
+            ),
+          );
+        }
+      })
+      .catch(() => live && setMultiple(null));
+    return () => {
+      live = false;
+    };
+  }, [several, diagram, revision]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: revision re-reads the item after every change.
   useEffect(() => {
     if (item === null) {
@@ -1217,6 +1356,16 @@ export function ProjectInspector({ target, revision, readOnly, run }: Props) {
       <p className="panel__note panel__note--error" role="alert">
         {state.message}
       </p>
+    );
+  }
+  if (multiple !== null && multiple.length > 1) {
+    return (
+      <div className="inspector__body">
+        <div className="inspector__title">
+          <span className="inspector__name">{multiple.length} elements</span>
+        </div>
+        <MultipleView infos={multiple} diagram={diagram} readOnly={readOnly} run={run} />
+      </div>
     );
   }
   const info = state.info;

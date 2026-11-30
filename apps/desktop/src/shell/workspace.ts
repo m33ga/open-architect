@@ -17,6 +17,8 @@ export interface EditorTab {
   profile: VisualProfile | null;
   /** Zoom and pan; `null` until the diagram is first shown. */
   view: Viewport | null;
+  /** Kept at the left and by "Close Other Tabs" and "Close All Tabs". */
+  pinned: boolean;
 }
 
 export interface WorkspaceState {
@@ -38,7 +40,18 @@ export type WorkspaceAction =
   /** Closes every tab of a source, for example when the project closes. */
   | { type: "closeSource"; source: DiagramRef["source"] }
   /** Reopens tabs saved for a project (FR-UI-1411). */
-  | { type: "restore"; tabs: EditorTab[]; active: string | null };
+  | { type: "restore"; tabs: EditorTab[]; active: string | null }
+  /** Moves a tab to a position, within its group (pinned or not). */
+  | { type: "move"; key: string; to: number }
+  /** Pins or unpins a tab. */
+  | { type: "pin"; key: string; pinned: boolean }
+  /** Closes every unpinned tab except `key` (all unpinned when `null`). */
+  | { type: "closeOthers"; key: string | null };
+
+/** Pinned tabs first, each group in its own order. */
+function pinnedFirst(tabs: EditorTab[]): EditorTab[] {
+  return [...tabs.filter((t) => t.pinned), ...tabs.filter((t) => !t.pinned)];
+}
 
 /** The tab key of a diagram. */
 export function tabKey(diagram: DiagramRef): string {
@@ -63,12 +76,13 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
         kind: action.kind,
         profile: null,
         view: null,
+        pinned: false,
       };
-      // A new tab opens to the right of the active one.
+      // A new tab opens to the right of the active one, after the pinned.
       const at = state.tabs.findIndex((t) => t.key === state.active);
       const tabs = [...state.tabs];
       tabs.splice(at < 0 ? tabs.length : at + 1, 0, tab);
-      return { tabs, active: key };
+      return { tabs: pinnedFirst(tabs), active: key };
     }
     case "close": {
       const index = state.tabs.findIndex((t) => t.key === action.key);
@@ -114,6 +128,44 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
       const active = tabs.some((t) => t.key === state.active)
         ? state.active
         : (tabs[0]?.key ?? null);
+      return { tabs, active };
+    }
+    case "move": {
+      const from = state.tabs.findIndex((t) => t.key === action.key);
+      const tab = state.tabs[from];
+      if (tab === undefined) {
+        return state;
+      }
+      const tabs = state.tabs.filter((t) => t.key !== action.key);
+      const to = Math.max(0, Math.min(tabs.length, action.to));
+      tabs.splice(to, 0, tab);
+      const ordered = pinnedFirst(tabs);
+      return ordered.every((t, i) => t === state.tabs[i]) ? state : { ...state, tabs: ordered };
+    }
+    case "pin": {
+      const tab = state.tabs.find((t) => t.key === action.key);
+      if (tab === undefined || tab.pinned === action.pinned) {
+        return state;
+      }
+      // A pinned tab goes to the end of the pinned ones; an unpinned one
+      // to the start of the others.
+      const rest = state.tabs.filter((t) => t.key !== action.key);
+      const changed = { ...tab, pinned: action.pinned };
+      const pinned = rest.filter((t) => t.pinned);
+      const others = rest.filter((t) => !t.pinned);
+      return {
+        ...state,
+        tabs: [...pinned, changed, ...others].sort((a, b) => Number(b.pinned) - Number(a.pinned)),
+      };
+    }
+    case "closeOthers": {
+      const tabs = state.tabs.filter((t) => t.pinned || t.key === action.key);
+      if (tabs.length === state.tabs.length) {
+        return state;
+      }
+      const active = tabs.some((t) => t.key === state.active)
+        ? state.active
+        : (action.key ?? tabs[0]?.key ?? null);
       return { tabs, active };
     }
     case "restore": {
@@ -166,6 +218,7 @@ function parseTab(value: unknown): EditorTab | null {
     kind: typeof value["kind"] === "string" ? value["kind"] : null,
     profile: PROFILES.find((p) => p === value["profile"]) ?? null,
     view: parseView(value["view"]),
+    pinned: value["pinned"] === true,
   };
 }
 
@@ -182,7 +235,7 @@ export function parseWorkspace(value: unknown): WorkspaceState | null {
     }
   }
   const active = tabs.find((t) => t.key === value["active"])?.key ?? tabs[0]?.key ?? null;
-  return { tabs, active };
+  return { tabs: pinnedFirst(tabs), active };
 }
 
 export function loadWorkspace(store: KeyValueStore | null): WorkspaceState {

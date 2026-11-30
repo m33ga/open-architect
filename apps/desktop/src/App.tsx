@@ -3,7 +3,15 @@ import type { Tool } from "./bindings/canvas";
 import type { DiagramSummary, VisualProfile } from "./bindings/diagram";
 import type { EditOp } from "./bindings/edit";
 import type { TreeItem } from "./bindings/project";
-import { canvasApi, diagramErrorMessage, listDiagrams, projectApi, setWindowTitle } from "./bridge";
+import {
+  canvasApi,
+  diagramErrorMessage,
+  errorMessage,
+  listDiagrams,
+  openWindow,
+  projectApi,
+  setWindowTitle,
+} from "./bridge";
 import { Browser } from "./browser/Browser";
 import { EMPTY_SELECTION, isEmpty, prune, type Selection } from "./canvas/editing";
 import type { ArmedTool, CanvasEditor } from "./canvas/editor";
@@ -14,10 +22,17 @@ import { CommandRegistry } from "./commands/registry";
 import { ActivityBar } from "./components/ActivityBar";
 import { CommandPalette } from "./components/CommandPalette";
 import { ConfirmDialog } from "./components/ConfirmDialog";
+import { DropAsDialog } from "./components/DropAsDialog";
 import { EditorArea } from "./components/EditorArea";
+import { FindInModelDialog } from "./components/FindInModelDialog";
 import { Inspector } from "./components/Inspector";
 import { MenuBar } from "./components/MenuBar";
 import { NewDiagramDialog } from "./components/NewDiagramDialog";
+import {
+  PasteAsNewDialog,
+  type PasteCandidate,
+  type PasteChoice,
+} from "./components/PasteAsNewDialog";
 import { ProjectStart } from "./components/ProjectStart";
 import { ShortcutsDialog } from "./components/ShortcutsDialog";
 import { type SampleList, SidePanel } from "./components/SidePanel";
@@ -68,6 +83,10 @@ const TEXT_COMMANDS = new Set([
   "edit.selectAll",
   "edit.removeFromDiagram",
   "edit.deleteFromModel",
+  "edit.copy",
+  "edit.cut",
+  "edit.paste",
+  "edit.pasteAsNew",
 ]);
 
 const store = browserStore();
@@ -113,6 +132,17 @@ interface Shown {
   editable: boolean;
 }
 
+/**
+ * Elements copied or cut from a diagram, with their positions there
+ * (FR-DGM-389, FR-DGM-390). It names model items only; the model stays in
+ * the session.
+ */
+interface Clip {
+  diagram: string;
+  items: { element: string; x: number; y: number }[];
+  cut: boolean;
+}
+
 /** A pending confirmation of a destructive action. */
 interface Confirmation {
   title: string;
@@ -143,6 +173,14 @@ export function App() {
   const [reveal, setReveal] = useState<{ item: string; seq: number } | null>(null);
   const [confirm, setConfirm] = useState<Confirmation | null>(null);
   const [newDiagram, setNewDiagram] = useState<{ owner: string; name: string } | null>(null);
+  const [clipboard, setClipboard] = useState<Clip | null>(null);
+  const [findInModel, setFindInModel] = useState(false);
+  /** A Browser element dropped with Ctrl held, waiting for how to drop it. */
+  const [dropAs, setDropAs] = useState<{ item: TreeItem; x: number; y: number } | null>(null);
+  const [pasteDialog, setPasteDialog] = useState<{
+    candidates: PasteCandidate[];
+    paste: (choice: PasteChoice) => void;
+  } | null>(null);
   const browserItem = useRef<TreeItem | null>(null);
   const theme = effectiveTheme(preferences.theme, useSystemDark());
 
@@ -267,12 +305,17 @@ export function App() {
         return;
       }
       setSelections((all) => ({ ...all, [activeProject.key]: next }));
-      // The Inspector follows the diagram selection (FR-UI-1415).
+      // The Inspector follows the diagram selection (FR-UI-1415); several
+      // elements show their shared properties.
       const one =
         next.elements.length + next.connectors.length === 1
           ? (next.elements[0] ?? next.connectors[0] ?? null)
           : null;
-      setInspect({ item: one ?? activeProject.diagram.id, diagram: activeProject.diagram.id });
+      setInspect({
+        item: one ?? activeProject.diagram.id,
+        diagram: activeProject.diagram.id,
+        ...(next.elements.length > 1 ? { elements: next.elements } : {}),
+      });
     },
     [activeProject],
   );
@@ -339,6 +382,115 @@ export function App() {
     [run, say],
   );
 
+  // ---- Copy, cut and paste (FR-DGM-389 to FR-DGM-392) -------------------
+
+  const copySelection = useCallback(
+    async (cut: boolean) => {
+      if (activeProject === null || selection.elements.length === 0) {
+        return;
+      }
+      const diagramId = activeProject.diagram.id;
+      try {
+        const geometry = await canvasApi.selection(diagramId, selection.elements, 1);
+        const items = geometry.elements.map((e) => ({
+          element: e.element,
+          x: Math.round(e.rect.x),
+          y: Math.round(e.rect.y),
+        }));
+        setClipboard({ diagram: diagramId, items, cut });
+        const n = items.length;
+        const what = n === 1 ? "1 element" : `${n} elements`;
+        say(
+          cut
+            ? `Cut ${what}. Paste on another diagram to move ${n === 1 ? "it" : "them"} there.`
+            : `Copied ${what}.`,
+        );
+      } catch (e) {
+        fail(errorMessage(e));
+      }
+    },
+    [activeProject, selection, say, fail],
+  );
+
+  const pasteClip = useCallback(
+    async (asNew: boolean, clip: Clip | null, duplicate = false) => {
+      if (activeProject === null || clip === null || clip.items.length === 0) {
+        say("Copy or cut elements on a diagram first.");
+        return;
+      }
+      const target = activeProject.diagram.id;
+      const same = clip.diagram === target;
+      if (clip.cut && same) {
+        say("The cut elements are already on this diagram.");
+        return;
+      }
+      // An element shows once per diagram, so a paste onto its own
+      // diagram creates copies.
+      const copies = asNew || same;
+      const left = Math.min(...clip.items.map((i) => i.x));
+      const top = Math.min(...clip.items.map((i) => i.y));
+      const at = duplicate ? null : (diagram?.pointer() ?? null);
+      const snap = (v: number) =>
+        preferences.snapToGrid ? Math.round(v / preferences.gridSize) * preferences.gridSize : v;
+      const [dx, dy] =
+        at !== null ? [snap(at[0]) - left, snap(at[1]) - top] : same ? [20, 20] : [0, 0];
+      const paste = (names: Map<string, string> | null, includeConnectors: boolean) => {
+        const items = clip.items.filter((i) => names === null || names.has(i.element));
+        return run({
+          op: "paste",
+          diagram: target,
+          source: clip.diagram,
+          elements: items.map((i) => ({
+            element: i.element,
+            x: Math.round(i.x + dx),
+            y: Math.round(i.y + dy),
+            name: names?.get(i.element) ?? null,
+          })),
+          asNew: copies,
+          includeConnectors,
+          cutFrom: clip.cut ? clip.diagram : null,
+        }).then((result) => {
+          if (result === null) {
+            return;
+          }
+          if (clip.cut) {
+            setClipboard(null);
+          }
+          const pasted = copies
+            ? result.created.filter((c) => c.kind === "element").map((c) => c.guid)
+            : items.map((i) => i.element);
+          setSelection({ elements: pasted, connectors: [], context: pasted.at(-1) ?? null });
+        });
+      };
+      if (!asNew || duplicate || preferences.hidePasteAsNewDialog) {
+        await paste(null, true);
+        return;
+      }
+      const candidates = await Promise.all(
+        clip.items.map((i) =>
+          projectApi
+            .inspect(i.element, null)
+            .then((x) => ({
+              element: i.element,
+              name: x.name,
+              typeName: "typeName" in x ? x.typeName : "Package",
+            }))
+            .catch(() => ({ element: i.element, name: "", typeName: "" })),
+        ),
+      );
+      setPasteDialog({
+        candidates,
+        paste: (choice) => {
+          if (choice.hideDialog) {
+            setPreferences({ ...preferences, hidePasteAsNewDialog: true });
+          }
+          paste(new Map(choice.elements.map((e) => [e.element, e.name])), choice.includeConnectors);
+        },
+      });
+    },
+    [activeProject, diagram, preferences, run, say, setSelection],
+  );
+
   const edit: EditControls | null = useMemo(
     () =>
       activeProject === null
@@ -367,8 +519,49 @@ export function App() {
                   }),
                 )
                 .catch(() => {}),
+            copy: (cut: boolean) => {
+              copySelection(cut);
+            },
+            paste: (asNew: boolean) => {
+              pasteClip(asNew, clipboard);
+            },
+            duplicate: () => {
+              if (selection.elements.length === 0) {
+                return;
+              }
+              canvasApi
+                .selection(activeProject.diagram.id, selection.elements, 1)
+                .then((g) =>
+                  pasteClip(
+                    true,
+                    {
+                      diagram: activeProject.diagram.id,
+                      cut: false,
+                      items: g.elements.map((e) => ({
+                        element: e.element,
+                        x: Math.round(e.rect.x),
+                        y: Math.round(e.rect.y),
+                      })),
+                    },
+                    true,
+                  ),
+                )
+                .catch(() => {});
+            },
+            canPaste: clipboard !== null,
           },
-    [activeProject, activeShown, readOnly, selection, setSelection, run, confirmDelete],
+    [
+      activeProject,
+      activeShown,
+      readOnly,
+      selection,
+      setSelection,
+      run,
+      confirmDelete,
+      copySelection,
+      pasteClip,
+      clipboard,
+    ],
   );
 
   const openNewDiagram = useCallback(
@@ -422,6 +615,10 @@ export function App() {
       setPreferences,
       openPalette: () => setPalette({ query: "" }),
       openShortcuts: () => setShortcuts(true),
+      openFindInModel: () => setFindInModel(true),
+      newWindow: () => {
+        openWindow().catch((e: unknown) => fail(errorMessage(e)));
+      },
       focusRegion,
     }),
     [
@@ -436,6 +633,7 @@ export function App() {
       edit,
       openNewDiagram,
       focusRegion,
+      fail,
     ],
   );
   const contextRef = useRef(context);
@@ -456,7 +654,12 @@ export function App() {
   );
 
   // Global keyboard shortcuts of the active keymap.
-  const dialogOpen = palette !== null || shortcuts || confirm !== null || newDiagram !== null;
+  const dialogOpen =
+    palette !== null ||
+    shortcuts ||
+    confirm !== null ||
+    newDiagram !== null ||
+    pasteDialog !== null;
   const lastEscape = useRef(0);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -610,10 +813,15 @@ export function App() {
       : {
           diagram: activeProject.diagram.id,
           owner: activeShown?.owner ?? "",
+          diagramType: activeShown?.diagramType ?? null,
           editable: edit.editable,
           selection,
           setSelection,
           armed,
+          arm: (tool: Tool) => {
+            setArmed({ tool, sticky: false });
+            say(`Drag from one element to another to draw ${tool.label}.`);
+          },
           toolUsed: (used: boolean) => {
             if (!used || !armed?.sticky) {
               setArmed(null);
@@ -626,6 +834,7 @@ export function App() {
           keysFor,
           showProperties: () => layoutDo({ type: "show", panel: "inspector" }),
           runCommand,
+          canPaste: clipboard !== null,
         };
 
   const zen = layout.zen;
@@ -698,6 +907,7 @@ export function App() {
                     <Browser
                       project={info.path}
                       structure={project.state.structure}
+                      changed={project.state.browser}
                       readOnly={readOnly}
                       activeDiagram={activeKey}
                       reveal={reveal}
@@ -710,9 +920,19 @@ export function App() {
                       }}
                       onDelete={(items) => confirmDelete(items.map((i) => i.guid))}
                       onNewDiagram={(owner) => openNewDiagram(owner)}
-                      onDropOnDiagram={(items, x, y) => {
+                      onDropOnDiagram={(items, x, y, ask) => {
                         if (!dropOnDiagram(x, y) || diagram === null) {
                           return false;
+                        }
+                        const one = items[0];
+                        if (
+                          ask &&
+                          one !== undefined &&
+                          items.length === 1 &&
+                          one.kind === "element"
+                        ) {
+                          setDropAs({ item: one, x, y });
+                          return true;
                         }
                         diagram.dropElements(
                           items.map((i) => i.guid),
@@ -730,6 +950,15 @@ export function App() {
                   <Toolbox
                     diagramType={diagramType}
                     editable={edit?.editable ?? false}
+                    pinned={preferences.pinnedToolboxPages}
+                    onPin={(page, pin) =>
+                      setPreferences({
+                        ...preferences,
+                        pinnedToolboxPages: pin
+                          ? [...preferences.pinnedToolboxPages.filter((p) => p !== page), page]
+                          : preferences.pinnedToolboxPages.filter((p) => p !== page),
+                      })
+                    }
                     armed={armed}
                     onArm={(next) => {
                       setArmed(next);
@@ -781,6 +1010,9 @@ export function App() {
           }
           onActivate={(key) => workspaceDo({ type: "activate", key })}
           onClose={closeTab}
+          onMove={(key, to) => workspaceDo({ type: "move", key, to })}
+          onPin={(key, pinned) => workspaceDo({ type: "pin", key, pinned })}
+          onCloseOthers={(key) => workspaceDo({ type: "closeOthers", key })}
           onOpen={openSample}
           onViewChange={onViewChange}
           onControls={setDiagram}
@@ -853,6 +1085,41 @@ export function App() {
           action={confirm.action}
           onConfirm={confirm.run}
           onClose={() => setConfirm(null)}
+        />
+      ) : null}
+      {dropAs !== null ? (
+        <DropAsDialog
+          name={dropAs.item.name}
+          typeName={dropAs.item.typeName}
+          sequence={diagramType === "Sequence"}
+          onClose={() => setDropAs(null)}
+          onDrop={(kind, name) => diagram?.dropAs(dropAs.item.guid, kind, name, dropAs.x, dropAs.y)}
+        />
+      ) : null}
+      {findInModel ? (
+        <FindInModelDialog
+          onClose={() => setFindInModel(false)}
+          onOpenDiagram={(match) =>
+            workspaceDo({
+              type: "open",
+              diagram: { source: "project", id: match.item.guid },
+              title: match.item.name,
+              kind: match.item.typeName,
+            })
+          }
+          onLocate={(match) => {
+            layoutDo({ type: "showView", view: "browser" });
+            setReveal({ item: match.item.guid, seq: Date.now() });
+            browserItem.current = match.item;
+            setInspect({ item: match.item.guid, diagram: null });
+          }}
+        />
+      ) : null}
+      {pasteDialog !== null ? (
+        <PasteAsNewDialog
+          candidates={pasteDialog.candidates}
+          onPaste={pasteDialog.paste}
+          onClose={() => setPasteDialog(null)}
         />
       ) : null}
       {newDiagram !== null ? (

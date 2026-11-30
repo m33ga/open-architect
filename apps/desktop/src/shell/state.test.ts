@@ -9,12 +9,20 @@ import {
   PANEL_MIN,
   saveLayout,
 } from "./layout";
-import { effectiveTheme, loadPreferences, savePreferences } from "./preferences";
+import {
+  DEFAULT_PREFERENCES,
+  effectiveTheme,
+  loadPreferences,
+  type Preferences,
+  savePreferences,
+} from "./preferences";
 import type { KeyValueStore } from "./storage";
 import {
   EMPTY_WORKSPACE,
   loadWorkspace,
+  parseWorkspace,
   saveWorkspace,
+  type WorkspaceAction,
   type WorkspaceState,
   workspaceReducer,
 } from "./workspace";
@@ -114,7 +122,14 @@ describe("preferences", () => {
 
   it("FR-UI-1471: persists the theme and keymap choice", () => {
     const store = memoryStore();
-    const chosen = { theme: "dark", keymap: "ea", snapToGrid: false, gridSize: 20 } as const;
+    const chosen: Preferences = {
+      theme: "dark",
+      keymap: "ea",
+      snapToGrid: false,
+      gridSize: 20,
+      hidePasteAsNewDialog: true,
+      pinnedToolboxPages: ["class"],
+    };
     savePreferences(store, chosen);
     expect(loadPreferences(store)).toEqual(chosen);
     expect(
@@ -123,7 +138,7 @@ describe("preferences", () => {
           "oa.preferences.v1": '{"theme":"neon","keymap":"vim","snapToGrid":3,"gridSize":7}',
         }),
       ),
-    ).toEqual({ theme: "system", keymap: "modern", snapToGrid: true, gridSize: 10 });
+    ).toEqual(DEFAULT_PREFERENCES);
   });
 });
 
@@ -206,5 +221,49 @@ describe("workspace", () => {
     expect(state.tabs).toHaveLength(1);
     expect(state.tabs[0]?.view?.zoom).toBe(4);
     expect(state.active).toBe("sample:a");
+  });
+});
+
+describe("tab order and pinned tabs", () => {
+  const open = (id: string): WorkspaceAction => ({
+    type: "open",
+    diagram: { source: "project", id },
+    title: id,
+    kind: null,
+  });
+  const keys = (s: WorkspaceState) => s.tabs.map((t) => `${t.diagram.id}${t.pinned ? "*" : ""}`);
+  const start = [open("a"), open("b"), open("c")].reduce(workspaceReducer, EMPTY_WORKSPACE);
+
+  it("moves a tab by dragging it", () => {
+    expect(keys(workspaceReducer(start, { type: "move", key: "project:c", to: 0 }))).toEqual([
+      "c",
+      "a",
+      "b",
+    ]);
+  });
+
+  it("keeps pinned tabs at the left and through Close Other Tabs", () => {
+    const pinned = workspaceReducer(start, { type: "pin", key: "project:c", pinned: true });
+    expect(keys(pinned)).toEqual(["c*", "a", "b"]);
+    // An unpinned tab cannot move between the pinned ones.
+    expect(keys(workspaceReducer(pinned, { type: "move", key: "project:b", to: 0 }))).toEqual([
+      "c*",
+      "b",
+      "a",
+    ]);
+    const others = workspaceReducer(pinned, { type: "closeOthers", key: "project:a" });
+    expect(keys(others)).toEqual(["c*", "a"]);
+    expect(keys(workspaceReducer(pinned, { type: "closeOthers", key: null }))).toEqual(["c*"]);
+    const unpinned = workspaceReducer(pinned, { type: "pin", key: "project:c", pinned: false });
+    expect(keys(unpinned)).toEqual(["c", "a", "b"]);
+  });
+
+  it("remembers pinned tabs", () => {
+    const pinned = workspaceReducer(start, { type: "pin", key: "project:b", pinned: true });
+    expect(keys(parseWorkspace(JSON.parse(JSON.stringify(pinned))) ?? EMPTY_WORKSPACE)).toEqual([
+      "b*",
+      "a",
+      "c",
+    ]);
   });
 });

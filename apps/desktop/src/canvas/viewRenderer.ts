@@ -58,6 +58,7 @@ export class ViewRenderer {
   /** Milliseconds the last cache paint took. */
   private cost = 0;
   private settle = 0;
+  private hidden: ReadonlySet<string> = new Set();
 
   /** `repaint` asks for another `draw` with the current view. */
   constructor(
@@ -70,6 +71,19 @@ export class ViewRenderer {
   setDiagram(diagram: CanvasDiagram): void {
     this.diagram = diagram;
     this.cache = null;
+  }
+
+  /**
+   * Leaves groups out of the picture, for example the elements and lines a
+   * drag preview shows at their new place; an empty set shows everything.
+   */
+  setHidden(hidden: ReadonlySet<string>): void {
+    if (hidden.size === 0 && this.hidden.size === 0) {
+      return;
+    }
+    this.hidden = new Set(hidden);
+    this.cache = null;
+    this.repaint();
   }
 
   dispose(): void {
@@ -99,7 +113,7 @@ export class ViewRenderer {
     const current =
       cache !== null && cache.scale === transform.scale && contains(cache, needed)
         ? cache
-        : this.fill(view, diagram, transform.scale);
+        : this.fill(view, diagram, transform.scale, transform.zoom);
     this.blit(ctx, current, transform);
   }
 
@@ -113,19 +127,24 @@ export class ViewRenderer {
     };
   }
 
-  /** Paints the cache: the whole diagram if it fits, else the view and a margin. */
-  private fill(view: DeviceRect, diagram: DeviceRect, scale: number): Cache {
-    let rect = diagram;
-    if (diagram.width * diagram.height > MAX_CACHE_PIXELS) {
-      const mx = Math.round(view.width / 3);
-      const my = Math.round(view.height / 3);
-      const around = {
-        x: view.x - mx,
-        y: view.y - my,
-        width: view.width + 2 * mx,
-        height: view.height + 2 * my,
-      };
-      rect = intersection(around, diagram);
+  /**
+   * Paints the cache: the view and half a view on each side, within the
+   * diagram. Painting what is visible only keeps a repaint cheap on large
+   * diagrams, so zoom steps paint sharply at once instead of scaling a
+   * whole diagram image; a pan within the margin is a copy.
+   */
+  private fill(view: DeviceRect, diagram: DeviceRect, scale: number, zoom?: number): Cache {
+    const mx = Math.round(view.width / 2);
+    const my = Math.round(view.height / 2);
+    const around = {
+      x: view.x - mx,
+      y: view.y - my,
+      width: view.width + 2 * mx,
+      height: view.height + 2 * my,
+    };
+    let rect = intersection(around, diagram);
+    if (rect.width * rect.height > MAX_CACHE_PIXELS) {
+      rect = intersection(view, diagram);
     }
     const canvas = this.cache?.canvas ?? document.createElement("canvas");
     const width = Math.max(1, rect.width);
@@ -138,13 +157,16 @@ export class ViewRenderer {
     paintDiagram(
       diagramContext(canvas),
       this.diagram,
-      { scale, x: -rect.x, y: -rect.y },
+      zoom === undefined
+        ? { scale, x: -rect.x, y: -rect.y }
+        : { scale, x: -rect.x, y: -rect.y, zoom },
       {
         x0: rect.x / scale,
         y0: rect.y / scale,
         x1: (rect.x + width) / scale,
         y1: (rect.y + height) / scale,
       },
+      { hidden: this.hidden },
     );
     this.cost = performance.now() - started;
     this.cache = { canvas, scale, ...rect, width, height };

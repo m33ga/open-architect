@@ -5,6 +5,9 @@
 //! every storage class. Writers only touch columns whose mapped value
 //! changed, so untouched columns keep their bytes (FR-REPO-144).
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use rusqlite::types::{Value, ValueRef};
 use rusqlite::{Connection, OptionalExtension, Row};
 
@@ -24,14 +27,54 @@ fn value_text(value: ValueRef<'_>) -> String {
     }
 }
 
+/// Column positions found by name, by statement and column name.
+type IndexCache = HashMap<(usize, usize, usize), usize>;
+
+thread_local! {
+    static COLUMNS: RefCell<IndexCache> = RefCell::new(HashMap::new());
+}
+
+/// The value of a named column. A lookup by name compares the name with
+/// every column of the statement, and the rows of `SELECT *` on the wide
+/// EA tables read 60 to 90 columns each, which made reading a row cost far
+/// more than the query: a 400 element diagram took 450 ms to project. The
+/// position found for a name is remembered for the statement and checked
+/// against the statement's column name on every use, so a remembered
+/// position is never applied to another statement's columns.
+pub(crate) fn column<'r>(row: &'r Row<'_>, name: &str) -> rusqlite::Result<ValueRef<'r>> {
+    let stmt: &rusqlite::Statement<'_> = row.as_ref();
+    let key = (
+        std::ptr::from_ref(stmt) as usize,
+        name.as_ptr() as usize,
+        name.len(),
+    );
+    let known = COLUMNS.with(|c| c.borrow().get(&key).copied());
+    if let Some(i) = known
+        && stmt
+            .column_name(i)
+            .is_ok_and(|n| n.eq_ignore_ascii_case(name))
+    {
+        return row.get_ref(i);
+    }
+    let i = stmt.column_index(name)?;
+    COLUMNS.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.len() > 8192 {
+            c.clear();
+        }
+        c.insert(key, i);
+    });
+    row.get_ref(i)
+}
+
 /// Text of a column; NULL reads as empty.
-pub(crate) fn text(row: &Row<'_>, column: &str) -> rusqlite::Result<String> {
-    Ok(value_text(row.get_ref(column)?))
+pub(crate) fn text(row: &Row<'_>, column_name: &str) -> rusqlite::Result<String> {
+    Ok(value_text(column(row, column_name)?))
 }
 
 /// Integer of a column; NULL and non numeric text read as `None`.
-pub(crate) fn opt_int(row: &Row<'_>, column: &str) -> rusqlite::Result<Option<i64>> {
-    Ok(match row.get_ref(column)? {
+pub(crate) fn opt_int(row: &Row<'_>, name: &str) -> rusqlite::Result<Option<i64>> {
+    Ok(match column(row, name)? {
         ValueRef::Null => None,
         ValueRef::Integer(i) => Some(i),
         #[expect(
@@ -49,8 +92,8 @@ pub(crate) fn int(row: &Row<'_>, column: &str) -> rusqlite::Result<i64> {
 }
 
 /// A flag stored as an integer or as text: non zero and `true` are set.
-pub(crate) fn flag(row: &Row<'_>, column: &str) -> rusqlite::Result<bool> {
-    Ok(match row.get_ref(column)? {
+pub(crate) fn flag(row: &Row<'_>, name: &str) -> rusqlite::Result<bool> {
+    Ok(match column(row, name)? {
         ValueRef::Null => false,
         ValueRef::Integer(i) => i != 0,
         ValueRef::Real(r) => r != 0.0,

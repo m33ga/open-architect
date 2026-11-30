@@ -1,6 +1,6 @@
 //! Turns a [`DiagramScene`] into a [`DisplayList`].
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 use oa_geom::{Affine, Outline, Path, PathEl, Point, Rect, Size};
@@ -77,6 +77,13 @@ pub struct Renderer {
     registry: NotationRegistry,
 }
 
+/// The scene ids a subset rendering draws, and the diagram point its
+/// display list starts at.
+struct Only<'a> {
+    ids: &'a HashSet<String>,
+    origin: Point,
+}
+
 /// Where a connector label goes: its slot and the offset of a moved
 /// label from the slot's default position.
 #[derive(Clone, Copy)]
@@ -144,7 +151,7 @@ impl Renderer {
         scene: &DiagramScene,
         profile: Option<ProfileId>,
     ) -> Result<DisplayList, RenderError> {
-        self.build(scene, profile, &mut SceneLayout::default())
+        self.build(scene, profile, &mut SceneLayout::default(), None)
     }
 
     /// Renders a scene and reports where every element, connector and
@@ -160,7 +167,33 @@ impl Renderer {
         profile: Option<ProfileId>,
     ) -> Result<(DisplayList, SceneLayout), RenderError> {
         let mut layout = SceneLayout::default();
-        let list = self.build(scene, profile, &mut layout)?;
+        let list = self.build(scene, profile, &mut layout, None)?;
+        Ok((list, layout))
+    }
+
+    /// Renders only the groups of some scene ids (elements and connectors)
+    /// of a scene, with display list coordinates relative to origin
+    /// instead of to the content's own corner. Everything else is placed
+    /// and routed exactly as [`Renderer::render_with_layout`] does, so a
+    /// group comes out as it would in a full rendering of the scene, but
+    /// shapes and labels outside ids are not drawn. An editor uses it to
+    /// show elements being dragged and the lines that follow them at the
+    /// exact rendering a release would commit, without drawing the rest of
+    /// the diagram on every pointer move.
+    ///
+    /// # Errors
+    ///
+    /// Fails like [`Renderer::render`].
+    pub fn render_subset(
+        &self,
+        scene: &DiagramScene,
+        profile: Option<ProfileId>,
+        ids: &HashSet<String>,
+        origin: Point,
+    ) -> Result<(DisplayList, SceneLayout), RenderError> {
+        let mut layout = SceneLayout::default();
+        let only = Only { ids, origin };
+        let list = self.build(scene, profile, &mut layout, Some(&only))?;
         Ok((list, layout))
     }
 
@@ -169,6 +202,7 @@ impl Renderer {
         scene: &DiagramScene,
         profile: Option<ProfileId>,
         layout: &mut SceneLayout,
+        only: Option<&Only<'_>>,
     ) -> Result<DisplayList, RenderError> {
         let profile = VisualProfile::get(profile.or(scene.profile).unwrap_or_default());
         let mut options = scene.options.shapes.clone();
@@ -177,10 +211,14 @@ impl Renderer {
             options.gradients = false;
         }
         let mut groups: Vec<(String, Vec<DrawOp>)> = Vec::new();
-        let mut placed = self.place_elements(scene, &profile, &options, &mut groups, layout)?;
+        let mut placed =
+            self.place_elements(scene, &profile, &options, &mut groups, layout, only)?;
         crate::extras::draw_owner_stems(scene, &profile, &options, &placed, &mut groups);
         self.draw_sequence(scene, &profile, &options, &mut placed, &mut groups)?;
-        self.draw_connectors(scene, &profile, &mut placed, &mut groups, layout)?;
+        self.draw_connectors(scene, &profile, &mut placed, &mut groups, layout, only)?;
+        if let Some(only) = only {
+            groups.retain(|(id, _)| only.ids.contains(id));
+        }
 
         let content = groups
             .iter()
@@ -190,7 +228,9 @@ impl Renderer {
             .unwrap_or_default();
         let margin = scene.options.margin.max(0.0);
         let mut frame_ops = Vec::new();
-        let outer = if scene.options.frame {
+        let outer = if only.is_some() {
+            content
+        } else if scene.options.frame {
             let frame = self.frame(scene, &profile, content, &mut frame_ops);
             frame.inflate(margin)
         } else {
@@ -198,8 +238,10 @@ impl Renderer {
         };
         // Half a pixel of stroke overhang at the very edge is not worth a
         // pixel column of its own.
-        let left = (outer.left() + 0.5).floor();
-        let top = (outer.top() + 0.5).floor();
+        let (left, top) = match only {
+            Some(only) => (only.origin.x, only.origin.y),
+            None => ((outer.left() + 0.5).floor(), (outer.top() + 0.5).floor()),
+        };
         let width = ((outer.right() - 0.5).ceil() - left).max(1.0);
         let height = ((outer.bottom() - 0.5).ceil() - top).max(1.0);
         let shift = Affine::translate(-left, -top);
@@ -276,6 +318,7 @@ impl Renderer {
         options: &ShapeOptions,
         groups: &mut Vec<(String, Vec<DrawOp>)>,
         layout: &mut SceneLayout,
+        only: Option<&Only<'_>>,
     ) -> Result<HashMap<String, Placed>, RenderError> {
         let mut placed = HashMap::new();
         let mut order: Vec<usize> = (0..scene.elements.len()).collect();
@@ -318,7 +361,11 @@ impl Renderer {
                 &el.content
             };
             let outline = self.registry.outline(&ctx, content, rect);
-            let ops = self.registry.draw(&ctx, content, rect);
+            let ops = if only.is_none_or(|o| o.ids.contains(&el.id)) {
+                self.registry.draw(&ctx, content, rect)
+            } else {
+                Vec::new()
+            };
             let ball = el.content.kind == ElementKind::Interface && el.content.circle_notation;
             layout.elements.push(ElementBox {
                 id: el.id.clone(),
@@ -352,6 +399,7 @@ impl Renderer {
         placed: &mut HashMap<String, Placed>,
         groups: &mut Vec<(String, Vec<DrawOp>)>,
         layout: &mut SceneLayout,
+        only: Option<&Only<'_>>,
     ) -> Result<(), RenderError> {
         // Spread Direct connectors between the same pair (FR-VIS-273).
         let mut pair_count: HashMap<(String, String), usize> = HashMap::new();
@@ -413,9 +461,9 @@ impl Renderer {
                 &drawn,
                 class_outline.as_ref(),
             );
-            ops.splice(
-                0..0,
-                self.connector_ops(
+            // A subset rendering draws only its own lines and labels.
+            if only.is_none_or(|o| o.ids.contains(&name)) {
+                let line = self.connector_ops(
                     scene,
                     c,
                     &routed,
@@ -424,8 +472,9 @@ impl Renderer {
                     tgt.ball,
                     &obstacles,
                     &mut labels,
-                ),
-            );
+                );
+                ops.splice(0..0, line);
+            }
             let curved = routed
                 .path
                 .elements()

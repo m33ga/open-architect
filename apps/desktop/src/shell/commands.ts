@@ -23,10 +23,31 @@ export interface DiagramControls {
   dropTool(tool: Tool, clientX: number, clientY: number): void;
   /** Places Browser elements at a window position (FR-DGM-271). */
   dropElements(items: string[], clientX: number, clientY: number): void;
+  /**
+   * Places a Browser element as chosen in the drop dialog (FR-DGM-273):
+   * itself, an instance classified by it, or a specialization of it.
+   */
+  dropAs(
+    item: string,
+    kind: "link" | "instance" | "child",
+    name: string,
+    clientX: number,
+    clientY: number,
+  ): void;
   /** Starts renaming the selected element or connector in place. */
   rename(): void;
   /** Moves the selection, or resizes it when `resize` is set. */
   nudge(dx: number, dy: number, resize: boolean): void;
+  /** The diagram point under the pointer while it is over the view. */
+  pointer(): readonly [number, number] | null;
+  /** Opens Find in Diagram. */
+  find(): void;
+  /** Shows or hides the Pan & Zoom window. */
+  togglePanZoom(): void;
+  /** Whether the Pan & Zoom window is shown. */
+  panZoomShown(): boolean;
+  /** Scrolls an element or connector into the middle of the view. */
+  reveal(item: string): void;
 }
 
 /** The open project and what the shell does with projects. */
@@ -59,6 +80,14 @@ export interface EditControls {
   locate(item: string): void;
   /** Selects every element and connector of the diagram. */
   selectAll(): void;
+  /** Copies the selected elements, or cuts them when `cut` is set. */
+  copy(cut: boolean): void;
+  /** Pastes the copied elements as links, or as new elements. */
+  paste(asNew: boolean): void;
+  /** Pastes copies of the selected elements beside them. */
+  duplicate(): void;
+  /** Something was copied or cut. */
+  canPaste: boolean;
 }
 
 /** What commands can read and change. */
@@ -79,6 +108,10 @@ export interface ShellContext {
   setPreferences(preferences: Preferences): void;
   openPalette(): void;
   openShortcuts(): void;
+  /** Opens the Find in Model dialog. */
+  openFindInModel(): void;
+  /** Opens another window. */
+  newWindow(): void;
   focusRegion(direction: 1 | -1): void;
 }
 
@@ -275,6 +308,16 @@ function editCommands(): ShellCommand[] {
   const elements = needsSelection("elements");
   const many = needsSelection("many");
   const connectors = needsSelection("connectors");
+  const pasteable = (c: ShellContext): true | string => {
+    const e = c.edit;
+    if (e === null) {
+      return "Open a project diagram first.";
+    }
+    if (!e.editable) {
+      return READ_ONLY;
+    }
+    return e.canPaste || "Copy or cut elements on a diagram first.";
+  };
   return [
     {
       id: "edit.rename",
@@ -320,6 +363,69 @@ function editCommands(): ShellCommand[] {
           e.confirmDelete([...e.selection.elements, ...e.selection.connectors]);
         }
       },
+    },
+    {
+      id: "edit.copy",
+      title: "Copy",
+      category: "Edit",
+      keywords: ["Copy Elements", "Clipboard"],
+      menu: { menu: "Edit", group: 1 },
+      enabled: elements,
+      run: (c) => c.edit?.copy(false),
+    },
+    {
+      id: "edit.cut",
+      title: "Cut",
+      category: "Edit",
+      keywords: ["Move to Another Diagram", "Clipboard"],
+      menu: { menu: "Edit", group: 1 },
+      enabled: elements,
+      run: (c) => c.edit?.copy(true),
+    },
+    {
+      id: "edit.paste",
+      title: "Paste",
+      category: "Edit",
+      keywords: ["Paste Element(s) as Link", "Clipboard"],
+      menu: { menu: "Edit", group: 1 },
+      enabled: pasteable,
+      run: (c) => c.edit?.paste(false),
+    },
+    {
+      id: "edit.pasteAsNew",
+      title: "Paste as New...",
+      category: "Edit",
+      keywords: ["Paste Element(s) as New", "Copy Elements"],
+      menu: { menu: "Edit", group: 1 },
+      enabled: pasteable,
+      run: (c) => c.edit?.paste(true),
+    },
+    {
+      id: "edit.duplicate",
+      title: "Duplicate",
+      category: "Edit",
+      keywords: ["Copy Elements", "Paste as New"],
+      menu: { menu: "Edit", group: 1 },
+      enabled: elements,
+      run: (c) => c.edit?.duplicate(),
+    },
+    {
+      id: "edit.findInDiagram",
+      title: "Find in Diagram",
+      category: "Edit",
+      keywords: ["Search Diagram", "Find Element"],
+      menu: { menu: "Edit", group: 2 },
+      enabled: (c) => c.edit !== null || "Open a project diagram first.",
+      run: (c) => c.diagram?.find(),
+    },
+    {
+      id: "edit.findInModel",
+      title: "Find in Model...",
+      category: "Edit",
+      keywords: ["Find in Project", "Model Search", "Search"],
+      menu: { menu: "Edit", group: 2 },
+      enabled: needsProject,
+      run: (c) => c.openFindInModel(),
     },
     {
       id: "edit.selectAll",
@@ -412,6 +518,76 @@ function editCommands(): ShellCommand[] {
       }),
     ),
     {
+      id: "diagram.autosize",
+      title: "Autosize",
+      category: "Diagram",
+      keywords: ["Size to Fit", "Fit Content"],
+      menu: { menu: "Diagram", group: 3 },
+      enabled: elements,
+      run: (c) => {
+        const e = c.edit;
+        if (e !== null) {
+          e.run({ op: "autosize", diagram: e.diagram, elements: e.selection.elements });
+        }
+      },
+    },
+    ...([true, false] as const).map(
+      (horizontal): ShellCommand => ({
+        id: horizontal ? "diagram.spaceEvenlyHorizontally" : "diagram.spaceEvenlyVertically",
+        title: horizontal ? "Space Evenly Horizontally" : "Space Evenly Vertically",
+        category: "Diagram",
+        keywords: ["Distribute", "Alignment", "Arrange"],
+        menu: { menu: "Diagram", group: 3 },
+        enabled: (c) => {
+          const ok = elements(c);
+          if (ok !== true) {
+            return ok;
+          }
+          return (c.edit?.selection.elements.length ?? 0) >= 3 || "Select three or more elements.";
+        },
+        run: (c) => {
+          const e = c.edit;
+          if (e !== null) {
+            e.run({
+              op: "spaceEvenly",
+              diagram: e.diagram,
+              elements: e.selection.elements,
+              horizontal,
+            });
+          }
+        },
+      }),
+    ),
+    {
+      id: "diagram.layout",
+      title: "Layout Diagram",
+      category: "Diagram",
+      keywords: ["Auto Layout", "Layout Tools", "Arrange Diagram", "Digraph"],
+      menu: { menu: "Diagram", group: 3 },
+      enabled: (c) =>
+        c.edit === null ? "Open a project diagram first." : c.edit.editable || READ_ONLY,
+      run: (c) => {
+        const e = c.edit;
+        if (e !== null) {
+          e.run({ op: "layoutDiagram", diagram: e.diagram, elements: [] });
+        }
+      },
+    },
+    {
+      id: "diagram.layoutSelection",
+      title: "Layout Selected Elements",
+      category: "Diagram",
+      keywords: ["Auto Layout", "Layout Tools"],
+      menu: { menu: "Diagram", group: 3 },
+      enabled: many,
+      run: (c) => {
+        const e = c.edit;
+        if (e !== null) {
+          e.run({ op: "layoutDiagram", diagram: e.diagram, elements: e.selection.elements });
+        }
+      },
+    },
+    {
       id: "diagram.reverseConnector",
       title: "Reverse Direction",
       category: "Diagram",
@@ -454,6 +630,14 @@ export function shellCommands(): ShellCommand[] {
       keywords: ["Command Palette", "Find Command"],
       menu: { menu: "View", group: 0 },
       run: (c) => c.openPalette(),
+    },
+    {
+      id: "workbench.newWindow",
+      title: "New Window",
+      category: "View",
+      keywords: ["Open Window", "Second Project"],
+      menu: { menu: "File", group: 2 },
+      run: (c) => c.newWindow(),
     },
     {
       id: "workbench.showBrowser",
@@ -559,6 +743,16 @@ export function shellCommands(): ShellCommand[] {
       menu: { menu: "Diagram", group: 1 },
       enabled: needsDiagram,
       run: (c) => c.diagram?.zoomStep(1),
+    },
+    {
+      id: "diagram.panZoom",
+      title: "Pan & Zoom Window",
+      category: "Diagram",
+      keywords: ["Overview", "Navigator", "Thumbnail"],
+      menu: { menu: "Diagram", group: 1 },
+      enabled: needsDiagram,
+      checked: (c) => c.diagram?.panZoomShown() ?? false,
+      run: (c) => c.diagram?.togglePanZoom(),
     },
     {
       id: "diagram.zoomOut",

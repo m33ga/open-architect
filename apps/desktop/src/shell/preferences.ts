@@ -16,6 +16,13 @@ export interface Preferences {
   snapToGrid: boolean;
   /** Grid pitch in diagram pixels (FR-DGM-373, FR-VIS-044). */
   gridSize: number;
+  /**
+   * Paste as New pastes copies with their names without asking
+   * ("Hide diagram element paste as new dialog", FR-DGM-392).
+   */
+  hidePasteAsNewDialog: boolean;
+  /** Toolbox pages pinned for every diagram type (FR-DGM-227). */
+  pinnedToolboxPages: string[];
 }
 
 /** Grid pitches offered; 10 px is the default (FR-VIS-044). */
@@ -26,6 +33,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   keymap: "modern",
   snapToGrid: true,
   gridSize: 10,
+  hidePasteAsNewDialog: false,
+  pinnedToolboxPages: [],
 };
 
 const STORAGE_KEY = "oa.preferences.v1";
@@ -44,6 +53,10 @@ export function parsePreferences(value: unknown): Preferences | null {
         ? value["snapToGrid"]
         : DEFAULT_PREFERENCES.snapToGrid,
     gridSize: GRID_SIZES.find((g) => g === value["gridSize"]) ?? DEFAULT_PREFERENCES.gridSize,
+    hidePasteAsNewDialog: value["hidePasteAsNewDialog"] === true,
+    pinnedToolboxPages: Array.isArray(value["pinnedToolboxPages"])
+      ? value["pinnedToolboxPages"].filter((p): p is string => typeof p === "string")
+      : [],
   };
 }
 

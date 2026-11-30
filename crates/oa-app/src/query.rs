@@ -364,6 +364,19 @@ pub struct DiagramDetails {
     pub links: Vec<LinkDetails>,
 }
 
+/// A diagram without its contents (see [`Queries::diagram_overview`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DiagramOverview {
+    /// Summary.
+    pub summary: ItemSummary,
+    /// Notes.
+    pub notes: String,
+    /// Placed elements.
+    pub elements: usize,
+    /// Shown connectors.
+    pub connectors: usize,
+}
+
 /// Direction filter for relationship queries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -876,6 +889,49 @@ impl<'a> Queries<'a> {
     pub fn diagram_scene(&self, r: &Ref) -> AppResult<DiagramProjection> {
         let d = self.resolver().diagram(r)?;
         Projector::new(self.model(), self.notation).project(&d)
+    }
+
+    /// A diagram's summary, notes and how many elements and shown
+    /// connectors it has, without reading them (the Inspector's view of a
+    /// diagram, which [`Queries::diagram`] would make cost a read of every
+    /// placed element).
+    ///
+    /// # Errors
+    ///
+    /// Fails when the reference is not a diagram or the model cannot be
+    /// read.
+    pub fn diagram_overview(&self, r: &Ref) -> AppResult<DiagramOverview> {
+        let d = self.resolver().diagram(r)?;
+        let m = self.model();
+        Ok(DiagramOverview {
+            summary: self.diagram_summary(&d)?,
+            notes: d.notes.clone(),
+            elements: m.diagram_objects(d.id)?.len(),
+            connectors: m.diagram_links(d.id)?.iter().filter(|l| !l.hidden).count(),
+        })
+    }
+
+    /// The projection of a diagram after `changes`, given its projection
+    /// `previous` from before them: only the moved, sized or restyled
+    /// placements and links are projected again when that is all that
+    /// changed, otherwise the whole diagram. The result always equals
+    /// [`Queries::diagram_scene`].
+    ///
+    /// # Errors
+    ///
+    /// Fails like [`Queries::diagram_scene`].
+    pub fn diagram_scene_after(
+        &self,
+        r: &Ref,
+        previous: &DiagramProjection,
+        changes: &[oa_repo::ModelChange],
+    ) -> AppResult<DiagramProjection> {
+        let d = self.resolver().diagram(r)?;
+        let projector = Projector::new(self.model(), self.notation);
+        match projector.update(&d, previous, changes)? {
+            Some(projection) => Ok(projection),
+            None => projector.project(&d),
+        }
     }
 
     /// Every diagram of the model in package tree order, each with its

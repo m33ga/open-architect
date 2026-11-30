@@ -10,7 +10,7 @@
 //! Stored diagram geometry is already y-down in `oa-model` (its codecs
 //! negate EA's y values), so positions map one to one onto scene pixels.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use serde::Serialize;
 
@@ -29,7 +29,7 @@ use oa_notation::{
 use oa_render::{
     ConnectorAppearance, ConnectorEnd, DiagramOptions, DiagramScene, SceneConnector, SceneElement,
 };
-use oa_repo::ModelRead;
+use oa_repo::{ChangeKind, ItemRef, ModelChange, ModelRead};
 
 use crate::error::AppResult;
 mod uml;
@@ -184,6 +184,35 @@ const fn layout_slot(slot: StoredSlot) -> LabelSlot {
         StoredSlot::TargetBottom => LabelSlot::TargetBottom,
         StoredSlot::Irhs => LabelSlot::TargetExtra,
         StoredSlot::Ilhs => LabelSlot::SourceExtra,
+    }
+}
+
+/// The stored slot of a label drawn in slot (FR-DGM-526): the inverse of
+/// the projection's mapping, with the ends swapped for a link that is drawn
+/// from its stored target (`reversed`).
+pub fn stored_label_slot(slot: LabelSlot, reversed: bool) -> StoredSlot {
+    let slot = if reversed {
+        match slot {
+            LabelSlot::SourceTop => LabelSlot::TargetTop,
+            LabelSlot::SourceBottom => LabelSlot::TargetBottom,
+            LabelSlot::SourceExtra => LabelSlot::TargetExtra,
+            LabelSlot::TargetTop => LabelSlot::SourceTop,
+            LabelSlot::TargetBottom => LabelSlot::SourceBottom,
+            LabelSlot::TargetExtra => LabelSlot::SourceExtra,
+            middle => middle,
+        }
+    } else {
+        slot
+    };
+    match slot {
+        LabelSlot::SourceBottom => StoredSlot::SourceBottom,
+        LabelSlot::SourceTop => StoredSlot::SourceTop,
+        LabelSlot::MiddleTop => StoredSlot::MiddleTop,
+        LabelSlot::MiddleBottom => StoredSlot::MiddleBottom,
+        LabelSlot::TargetTop => StoredSlot::TargetTop,
+        LabelSlot::TargetBottom => StoredSlot::TargetBottom,
+        LabelSlot::TargetExtra => StoredSlot::Irhs,
+        LabelSlot::SourceExtra => StoredSlot::Ilhs,
     }
 }
 
@@ -354,6 +383,110 @@ impl<'a> Projector<'a> {
             scene,
             approximations,
         })
+    }
+
+    /// The projection of `d` after `changes`, built from `previous` (its
+    /// projection before them) when the changes only move, size, restyle
+    /// or reorder placed elements and shown connectors of `d`: those are
+    /// projected again, everything else is kept. `None` when any other
+    /// change happened, or the diagram has messages (whose layout follows
+    /// the lifelines), and the caller must project the whole diagram.
+    pub(crate) fn update(
+        &self,
+        d: &Diagram,
+        previous: &DiagramProjection,
+        changes: &[ModelChange],
+    ) -> AppResult<Option<DiagramProjection>> {
+        if !previous.scene.messages.is_empty() {
+            return Ok(None);
+        }
+        let mut objects_changed = BTreeSet::new();
+        let mut links_changed = BTreeSet::new();
+        for change in changes {
+            match (change.kind, &change.item) {
+                (ChangeKind::Updated, ItemRef::DiagramObject { diagram, id })
+                    if *diagram == d.id =>
+                {
+                    objects_changed.insert(*id);
+                }
+                (ChangeKind::Updated, ItemRef::DiagramLink { diagram, id }) if *diagram == d.id => {
+                    links_changed.insert(*id);
+                }
+                // Placements and links of other diagrams do not show here.
+                (
+                    _,
+                    ItemRef::DiagramObject { diagram, .. } | ItemRef::DiagramLink { diagram, .. },
+                ) if *diagram != d.id => {}
+                _ => return Ok(None),
+            }
+        }
+        let m = self.model;
+        let mut projection = previous.clone();
+        let objects = m.diagram_objects(d.id)?;
+        let placed: Vec<Placed<'_>> = objects
+            .iter()
+            .map(|o| Placed {
+                object: o,
+                id: format!("object-{}", o.id.0),
+            })
+            .collect();
+        if !objects_changed.is_empty() {
+            let on_diagram: BTreeSet<ElementId> = objects.iter().map(|o| o.element).collect();
+            let mut elements: HashMap<ElementId, Element> = HashMap::new();
+            for p in placed
+                .iter()
+                .filter(|p| objects_changed.contains(&p.object.id))
+            {
+                let e = m.element(p.object.element)?;
+                if let Some(parent) = e.parent.filter(|p| on_diagram.contains(p)) {
+                    elements.insert(parent, m.element(parent)?);
+                }
+                elements.insert(e.id, e);
+            }
+            let options = Options::of(d);
+            let mut ctx = ElementContext {
+                diagram: d,
+                options: &options,
+                elements: &elements,
+                packages: HashMap::new(),
+            };
+            for p in placed
+                .iter()
+                .filter(|p| objects_changed.contains(&p.object.id))
+            {
+                let e = &elements[&p.object.element];
+                let mut el = self.element(&mut ctx, p, e)?;
+                self.decorate(&ctx, p, &placed, e, &mut el)?;
+                match projection.scene.elements.iter_mut().find(|s| s.id == p.id) {
+                    Some(slot) => *slot = el,
+                    None => return Ok(None),
+                }
+            }
+        }
+        if !links_changed.is_empty() {
+            for link in m.diagram_links(d.id)? {
+                if !links_changed.contains(&link.id) {
+                    continue;
+                }
+                let c = m.connector(link.connector)?;
+                if link.hidden || uml::is_message(&c) {
+                    return Ok(None);
+                }
+                let Ok(sc) = self.connector(&link, &c, &placed)? else {
+                    return Ok(None);
+                };
+                match projection
+                    .scene
+                    .connectors
+                    .iter_mut()
+                    .find(|s| s.id == sc.id)
+                {
+                    Some(slot) => *slot = sc,
+                    None => return Ok(None),
+                }
+            }
+        }
+        Ok(Some(projection))
     }
 
     /// A scene with only the given placements of `d`, stored or not, for
@@ -776,12 +909,29 @@ mod tests {
 
     use oa_geom::Point;
     use oa_layout::LabelSlot;
-    use oa_model::codec::{LinkGeometry, LinkStyle};
+    use oa_model::codec::{LabelSlot as StoredSlot, LinkGeometry, LinkStyle};
     use oa_notation::{ConnectorKind, Direction};
     use oa_render::SceneConnector;
     use proptest::prelude::*;
 
     use super::{LABEL_OFFSET_Y, labels, reversed};
+
+    /// FR-DGM-526: a drawn label maps back to the slot it is stored in.
+    #[test]
+    fn stored_label_slots_invert_the_projection() {
+        for stored in StoredSlot::ALL {
+            let drawn = super::layout_slot(stored);
+            assert_eq!(super::stored_label_slot(drawn, false), stored);
+        }
+        assert_eq!(
+            super::stored_label_slot(LabelSlot::SourceTop, true),
+            StoredSlot::TargetTop
+        );
+        assert_eq!(
+            super::stored_label_slot(LabelSlot::MiddleTop, true),
+            StoredSlot::MiddleTop
+        );
+    }
 
     #[test]
     fn stored_label_offsets_and_hidden_labels() {

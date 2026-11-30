@@ -7,16 +7,16 @@
 
 use oa_app::{
     Arrangement, AttributePatch, AttributeSpec, Command, ConnectorPatch, DiagramOptionsPatch,
-    DiagramPatch, ElementPatch, ElementSpec, End, EndSpec, Item, LinkAppearance, OperationPatch,
-    OperationSpec, PackagePatch, ParameterDisplay, ParameterPatch, ParameterSpec, Placement, Ref,
-    Resolver, Session, ZOrder,
+    DiagramPatch, ElementPatch, ElementSpec, End, EndSpec, Item, LayoutSpec, LinkAppearance,
+    OperationPatch, OperationSpec, PackagePatch, ParameterDisplay, ParameterPatch, ParameterSpec,
+    PastedElement, Placement, Ref, Resolver, Session, ZOrder,
 };
 use oa_model::codec::{Appearance, Colorref, DiagramPoint, LineStyle as StoredLineStyle};
 use oa_model::{Aggregation, ConnectorType, DiagramType, Direction, ElementType, Navigability};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::canvas::{ConnectorEndName, ViewCache};
+use crate::canvas::{ConnectorEndName, LabelSlotName, ViewCache};
 use crate::project::{BridgeError, BridgeErrorKind, BridgeResult, Workspace};
 
 /// Where a new element is placed on a diagram.
@@ -56,6 +56,21 @@ pub struct ObjectBounds {
     /// Height.
     #[ts(type = "number")]
     pub h: i64,
+}
+
+/// An element to paste and where it goes.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+pub struct PasteItem {
+    /// GUID of the copied element.
+    pub element: String,
+    /// Left edge on the target diagram.
+    #[ts(type = "number")]
+    pub x: i64,
+    /// Top edge on the target diagram.
+    #[ts(type = "number")]
+    pub y: i64,
+    /// Name of the new element when pasting as new; `null` keeps the name.
+    pub name: Option<String>,
 }
 
 /// A connector line style (FR-DGM-504).
@@ -385,6 +400,14 @@ pub enum EditOp {
         /// Changes.
         fields: ElementFields,
     },
+    /// Changes the same properties of several elements in one step
+    /// (the Inspector of a multiple selection).
+    UpdateElements {
+        /// Element GUIDs.
+        elements: Vec<String>,
+        /// Changes.
+        fields: ElementFields,
+    },
     /// Changes package properties.
     UpdatePackage {
         /// Package GUID.
@@ -464,6 +487,129 @@ pub enum EditOp {
         context: String,
         /// The change.
         change: ArrangeChange,
+    },
+    /// Pastes copied or cut elements onto a diagram (FR-DGM-389 to
+    /// FR-DGM-391); the pasted elements come to the front.
+    Paste {
+        /// Target diagram GUID.
+        diagram: String,
+        /// Diagram the elements were copied from, for their sizes.
+        source: Option<String>,
+        /// Elements and their positions.
+        elements: Vec<PasteItem>,
+        /// Create copies instead of placing the elements themselves.
+        as_new: bool,
+        /// With `as_new`, copy the connectors between copied elements.
+        include_connectors: bool,
+        /// A cut: remove the elements from this diagram in the same step.
+        cut_from: Option<String>,
+    },
+    /// Places a new element made from a dropped Browser element
+    /// (FR-DGM-273): an instance classified by it (a Lifeline on a sequence
+    /// diagram), or with `child` a specialization of it.
+    DropAs {
+        /// Owning package or element GUID of the new element.
+        owner: String,
+        /// The dropped element.
+        element: String,
+        /// A specialization instead of an instance.
+        child: bool,
+        /// The diagram is a sequence diagram.
+        sequence: bool,
+        /// Name of the new element; a default name when `null`.
+        name: Option<String>,
+        /// Where to place it.
+        place: PlaceOn,
+    },
+    /// Copies an element under a package or element (Ctrl drag in the
+    /// Browser, FR-DGM-402).
+    CopyInBrowser {
+        /// The element.
+        item: String,
+        /// The new owner.
+        parent: String,
+    },
+    /// Creates an element connected to an existing one, from the Quick
+    /// Linker (FR-DGM-304, FR-DGM-307): one undo step.
+    CreateLinked {
+        /// Owning package or element GUID of the new element.
+        owner: String,
+        /// Stored element type.
+        element_type: String,
+        /// Stereotype of the new element.
+        element_stereotype: Option<String>,
+        /// Where to place it.
+        place: PlaceOn,
+        /// The existing element the connector starts at.
+        source: String,
+        /// Stored connector type.
+        connector_type: String,
+        /// Connector stereotype.
+        connector_stereotype: Option<String>,
+        /// Target end aggregation: shared or composite.
+        aggregation: Option<String>,
+        /// Directed from source to target.
+        directed: bool,
+    },
+    /// Sizes elements to fit their content (Alt+Z, FR-DGM-361).
+    Autosize {
+        /// Diagram GUID.
+        diagram: String,
+        /// Element GUIDs.
+        elements: Vec<String>,
+    },
+    /// Spaces three or more elements evenly (FR-DGM-369).
+    SpaceEvenly {
+        /// Diagram GUID.
+        diagram: String,
+        /// Element GUIDs.
+        elements: Vec<String>,
+        /// Left to right instead of top to bottom.
+        horizontal: bool,
+    },
+    /// Moves a connector label by a drag (FR-DGM-525).
+    MoveLabel {
+        /// Diagram GUID.
+        diagram: String,
+        /// Connector GUID.
+        connector: String,
+        /// The label as drawn.
+        slot: LabelSlotName,
+        /// Horizontal move in pixels.
+        #[ts(type = "number")]
+        dx: i64,
+        /// Vertical move in pixels, y down.
+        #[ts(type = "number")]
+        dy: i64,
+    },
+    /// Hides or shows connector labels on a diagram (FR-DGM-526): one
+    /// label, or all labels of the connectors when `slot` is `null`.
+    SetLabelVisibility {
+        /// Diagram GUID.
+        diagram: String,
+        /// Connector GUIDs.
+        connectors: Vec<String>,
+        /// The label as drawn; every label when `null`.
+        slot: Option<LabelSlotName>,
+        /// Hide instead of show.
+        hidden: bool,
+    },
+    /// Returns a moved connector label to its default position.
+    ResetLabel {
+        /// Diagram GUID.
+        diagram: String,
+        /// Connector GUID.
+        connector: String,
+        /// The label as drawn.
+        slot: LabelSlotName,
+    },
+    /// Lays the diagram, or some of its elements, out automatically and
+    /// resets the routes between them (FR-DGM-626, FR-DGM-637).
+    LayoutDiagram {
+        /// Diagram GUID.
+        diagram: String,
+        /// Element GUIDs to lay out; the whole diagram when empty.
+        elements: Vec<String>,
     },
     /// Sets the line style of connectors (FR-DGM-504, FR-DGM-509).
     SetLineStyle {
@@ -877,6 +1023,46 @@ fn stored_end(views: &ViewCache, diagram: &str, connector: &str, end: ConnectorE
     }
 }
 
+/// Whether a connector is drawn from its stored target on a diagram.
+fn drawn_reversed(views: &ViewCache, diagram: &str, connector: &str) -> bool {
+    views
+        .with(diagram, |v| {
+            v.index
+                .links
+                .iter()
+                .any(|l| l.connector.to_string() == connector && l.reversed)
+        })
+        .unwrap_or(false)
+}
+
+fn stored_slot(
+    views: &ViewCache,
+    diagram: &str,
+    connector: &str,
+    slot: LabelSlotName,
+) -> oa_model::codec::LabelSlot {
+    oa_app::stored_label_slot(slot.into(), drawn_reversed(views, diagram, connector))
+}
+
+fn element_patch(fields: &ElementFields) -> ElementPatch {
+    ElementPatch {
+        name: fields.name.clone(),
+        alias: fields.alias.clone(),
+        notes: fields.notes.clone(),
+        status: fields.status.clone(),
+        version: fields.version.clone(),
+        phase: fields.phase.clone(),
+        author: fields.author.clone(),
+        scope: fields.scope.clone(),
+        keywords: fields.keywords.clone(),
+        is_abstract: fields.is_abstract,
+        is_leaf: fields.is_leaf,
+        is_root: fields.is_root,
+        is_active: fields.is_active,
+        ..ElementPatch::default()
+    }
+}
+
 fn appearance_of(session: &Session, diagram: &str, element: &str) -> BridgeResult<Appearance> {
     let e = Resolver::new(session.model(), None).element(&guid(element))?;
     session
@@ -1023,23 +1209,18 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
             "Edit element properties".to_owned(),
             vec![Command::UpdateElement {
                 element: guid(element),
-                patch: ElementPatch {
-                    name: fields.name.clone(),
-                    alias: fields.alias.clone(),
-                    notes: fields.notes.clone(),
-                    status: fields.status.clone(),
-                    version: fields.version.clone(),
-                    phase: fields.phase.clone(),
-                    author: fields.author.clone(),
-                    scope: fields.scope.clone(),
-                    keywords: fields.keywords.clone(),
-                    is_abstract: fields.is_abstract,
-                    is_leaf: fields.is_leaf,
-                    is_root: fields.is_root,
-                    is_active: fields.is_active,
-                    ..ElementPatch::default()
-                },
+                patch: element_patch(fields),
             }],
+        ),
+        EditOp::UpdateElements { elements, fields } => (
+            format!("Edit {} elements", elements.len()),
+            elements
+                .iter()
+                .map(|element| Command::UpdateElement {
+                    element: guid(element),
+                    patch: element_patch(fields),
+                })
+                .collect(),
         ),
         EditOp::UpdatePackage {
             package,
@@ -1194,6 +1375,308 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
                 }],
             )
         }
+        EditOp::Paste {
+            diagram,
+            source,
+            elements,
+            as_new,
+            include_connectors,
+            cut_from,
+        } => {
+            let aliases: Vec<String> = (0..elements.len()).map(|i| format!("pasted{i}")).collect();
+            let mut commands = vec![Command::PasteElements {
+                diagram: guid(diagram),
+                source: source.as_deref().map(guid),
+                elements: elements
+                    .iter()
+                    .zip(&aliases)
+                    .map(|(e, alias)| PastedElement {
+                        element: guid(&e.element),
+                        x: e.x,
+                        y: e.y,
+                        name: e.name.clone(),
+                        local: Some(alias.clone()),
+                    })
+                    .collect(),
+                as_new: *as_new,
+                include_connectors: *include_connectors,
+            }];
+            commands.push(Command::SetZOrder {
+                diagram: guid(diagram),
+                elements: aliases.iter().map(|a| Ref::Alias(a.clone())).collect(),
+                order: ZOrder::BringToTop,
+            });
+            if let Some(from) = cut_from.as_deref().filter(|f| f != diagram) {
+                commands.insert(
+                    0,
+                    Command::RemoveFromDiagram {
+                        diagram: guid(from),
+                        elements: elements.iter().map(|e| guid(&e.element)).collect(),
+                    },
+                );
+            }
+            let n = elements.len();
+            let what = if n == 1 {
+                "element".to_owned()
+            } else {
+                format!("{n} elements")
+            };
+            let name = if cut_from.is_some() {
+                format!("Move {what} to diagram")
+            } else if *as_new {
+                format!("Paste {what} as new")
+            } else {
+                format!("Paste {what}")
+            };
+            (name, commands)
+        }
+        EditOp::DropAs {
+            owner,
+            element,
+            child,
+            sequence,
+            name,
+            place,
+        } => {
+            let source = Resolver::new(session.model(), None).element(&guid(element))?;
+            let element_type = if *child {
+                source.element_type.to_string()
+            } else if *sequence {
+                "Sequence".to_owned()
+            } else {
+                "Object".to_owned()
+            };
+            let name = match name.as_deref().map(str::trim) {
+                Some(n) if !n.is_empty() => n.to_owned(),
+                _ => q.default_element_name(&guid(owner), &element_type)?,
+            };
+            let mut commands = vec![Command::CreateElement {
+                owner: guid(owner),
+                spec: ElementSpec::new(ElementType::parse(&element_type), name.clone()),
+                local: Some("new".into()),
+            }];
+            if *child {
+                commands.push(Command::CreateConnector {
+                    connector_type: ConnectorType::Generalization,
+                    source: Ref::Alias("new".into()),
+                    target: guid(element),
+                    name: String::new(),
+                    stereotypes: Vec::new(),
+                    direction: None,
+                    source_end: EndSpec::default(),
+                    target_end: EndSpec::default(),
+                    guard: String::new(),
+                    notes: String::new(),
+                    local: None,
+                });
+            } else {
+                commands.push(Command::UpdateElement {
+                    element: Ref::Alias("new".into()),
+                    patch: ElementPatch {
+                        classifier: Some(guid(element)),
+                        ..ElementPatch::default()
+                    },
+                });
+            }
+            commands.push(Command::AddToDiagram {
+                diagram: guid(&place.diagram),
+                elements: vec![Placement {
+                    element: Ref::Alias("new".into()),
+                    x: Some(place.x),
+                    y: Some(place.y),
+                    width: place.width,
+                    height: place.height,
+                }],
+            });
+            commands.push(Command::SetZOrder {
+                diagram: guid(&place.diagram),
+                elements: vec![Ref::Alias("new".into())],
+                order: ZOrder::BringToTop,
+            });
+            (format!("Create {element_type} {name}"), commands)
+        }
+        EditOp::CopyInBrowser { item, parent } => (
+            "Copy element".to_owned(),
+            vec![Command::DuplicateElement {
+                element: guid(item),
+                owner: guid(parent),
+                local: Some("copy".into()),
+            }],
+        ),
+        EditOp::CreateLinked {
+            owner,
+            element_type,
+            element_stereotype,
+            place,
+            source,
+            connector_type,
+            connector_stereotype,
+            aggregation: aggregate,
+            directed,
+        } => {
+            let name = q.default_element_name(&guid(owner), element_type)?;
+            let mut spec = ElementSpec::new(ElementType::parse(element_type), name.clone());
+            spec.stereotypes = element_stereotype.iter().cloned().collect();
+            let commands = vec![
+                Command::CreateElement {
+                    owner: guid(owner),
+                    spec,
+                    local: Some("new".into()),
+                },
+                Command::AddToDiagram {
+                    diagram: guid(&place.diagram),
+                    elements: vec![Placement {
+                        element: Ref::Alias("new".into()),
+                        x: Some(place.x),
+                        y: Some(place.y),
+                        width: place.width,
+                        height: place.height,
+                    }],
+                },
+                Command::SetZOrder {
+                    diagram: guid(&place.diagram),
+                    elements: vec![Ref::Alias("new".into())],
+                    order: ZOrder::BringToTop,
+                },
+                Command::CreateConnector {
+                    connector_type: ConnectorType::parse(connector_type),
+                    source: guid(source),
+                    target: Ref::Alias("new".into()),
+                    name: String::new(),
+                    stereotypes: connector_stereotype.iter().cloned().collect(),
+                    direction: directed.then_some(Direction::SourceToDestination),
+                    source_end: EndSpec::default(),
+                    target_end: EndSpec {
+                        aggregation: aggregate.as_deref().map(aggregation).transpose()?,
+                        ..EndSpec::default()
+                    },
+                    guard: String::new(),
+                    notes: String::new(),
+                    local: Some("link".into()),
+                },
+            ];
+            (format!("Create {element_type} {name}"), commands)
+        }
+        EditOp::Autosize { diagram, elements } => (
+            "Autosize".to_owned(),
+            vec![Command::Autosize {
+                diagram: guid(diagram),
+                elements: guids(elements),
+            }],
+        ),
+        EditOp::SpaceEvenly {
+            diagram,
+            elements,
+            horizontal,
+        } => (
+            if *horizontal {
+                "Space evenly horizontally"
+            } else {
+                "Space evenly vertically"
+            }
+            .to_owned(),
+            vec![Command::SpaceEvenly {
+                diagram: guid(diagram),
+                elements: guids(elements),
+                horizontal: *horizontal,
+            }],
+        ),
+        EditOp::MoveLabel {
+            diagram,
+            connector,
+            slot,
+            dx,
+            dy,
+        } => (
+            "Move label".to_owned(),
+            vec![Command::SetLinkLabel {
+                diagram: guid(diagram),
+                connector: guid(connector),
+                slot: stored_slot(views, diagram, connector, *slot),
+                moved_by: Some((*dx, *dy)),
+                reset: false,
+                hidden: None,
+            }],
+        ),
+        EditOp::ResetLabel {
+            diagram,
+            connector,
+            slot,
+        } => (
+            "Reset label position".to_owned(),
+            vec![Command::SetLinkLabel {
+                diagram: guid(diagram),
+                connector: guid(connector),
+                slot: stored_slot(views, diagram, connector, *slot),
+                moved_by: None,
+                reset: true,
+                hidden: None,
+            }],
+        ),
+        EditOp::SetLabelVisibility {
+            diagram,
+            connectors,
+            slot,
+            hidden,
+        } => {
+            let mut commands = Vec::new();
+            for connector in connectors {
+                if let Some(slot) = slot {
+                    commands.push(Command::SetLinkLabel {
+                        diagram: guid(diagram),
+                        connector: guid(connector),
+                        slot: stored_slot(views, diagram, connector, *slot),
+                        moved_by: None,
+                        reset: false,
+                        hidden: Some(*hidden),
+                    });
+                } else {
+                    // Every label: the link's own flag, and each slot shown
+                    // again when showing all.
+                    commands.push(Command::SetDiagramLink {
+                        diagram: guid(diagram),
+                        connector: guid(connector),
+                        hidden: None,
+                        line_style: None,
+                        waypoints: None,
+                        labels_hidden: Some(*hidden),
+                    });
+                    if !*hidden {
+                        for slot in oa_model::codec::LabelSlot::ALL {
+                            commands.push(Command::SetLinkLabel {
+                                diagram: guid(diagram),
+                                connector: guid(connector),
+                                slot,
+                                moved_by: None,
+                                reset: false,
+                                hidden: Some(false),
+                            });
+                        }
+                    }
+                }
+            }
+            (
+                if *hidden {
+                    "Hide labels"
+                } else {
+                    "Show labels"
+                }
+                .to_owned(),
+                commands,
+            )
+        }
+        EditOp::LayoutDiagram { diagram, elements } => (
+            if elements.is_empty() {
+                "Layout diagram".to_owned()
+            } else {
+                "Layout selected elements".to_owned()
+            },
+            vec![Command::LayoutDiagram {
+                diagram: guid(diagram),
+                elements: guids(elements),
+                options: LayoutSpec::default(),
+            }],
+        ),
         EditOp::SetLineStyle {
             diagram,
             connectors,

@@ -1,8 +1,8 @@
 // The browser implementations of the painter's path and image hooks.
 
-import type { DisplayList } from "../bindings/diagram";
+import type { DisplayList, DisplayPatch } from "../bindings/diagram";
 import type { CanvasDiagram } from "./paint";
-import { GlyphCache, type PathBackend, prepareDiagram } from "./prepare";
+import { applyPatch, GlyphCache, type PathBackend, prepareDiagram } from "./prepare";
 
 /** Paths are native `Path2D` objects, which parse SVG path data themselves. */
 export const path2dBackend: PathBackend<Path2D> = {
@@ -54,4 +54,13 @@ function glyphCache(): GlyphCache<Path2D> {
 /** Prepares a display list for painting in this window. */
 export function prepareForCanvas(list: DisplayList): Promise<CanvasDiagram> {
   return prepareDiagram(list, path2dBackend, glyphCache(), loadImage);
+}
+
+/** Applies a display list patch to a diagram prepared in this window. */
+export function patchForCanvas(
+  previous: CanvasDiagram,
+  list: DisplayList,
+  patch: DisplayPatch,
+): Promise<CanvasDiagram> {
+  return applyPatch(previous, list, patch, path2dBackend, glyphCache(), loadImage);
 }

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { guardBrowser } from "./shell/browserGuard";
 import { effectiveTheme, loadPreferences } from "./shell/preferences";
 import { browserStore } from "./shell/storage";
 import "./styles.css";
@@ -18,6 +19,12 @@ document.documentElement.dataset["theme"] = effectiveTheme(
   loadPreferences(browserStore()).theme,
   systemDark,
 );
+
+// The web view's own print, reload, find, zoom and context menu stay out
+// of the application. Development builds keep them for debugging.
+if (import.meta.env.PROD) {
+  guardBrowser(window);
+}
 
 createRoot(container).render(
   <StrictMode>

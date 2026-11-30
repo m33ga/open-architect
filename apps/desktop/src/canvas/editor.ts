@@ -17,11 +17,15 @@ export interface CanvasEditor {
   diagram: string;
   /** GUID of the package or element owning the diagram. */
   owner: string;
+  /** Stored diagram type, for the Quick Linker menus; `null` until drawn. */
+  diagramType: string | null;
   /** `false` for a read only project: selection only. */
   editable: boolean;
   selection: Selection;
   setSelection(selection: Selection): void;
   armed: ArmedTool | null;
+  /** Arms a tool, as a click on it in the Toolbox does. */
+  arm(tool: Tool): void;
   /** Forgets the armed tool, or keeps it when it is sticky and `used`. */
   toolUsed(used: boolean): void;
   grid: Grid;
@@ -35,4 +39,6 @@ export interface CanvasEditor {
   showProperties(): void;
   /** Runs a shell command by identifier. */
   runCommand(id: string): void;
+  /** Something was copied or cut, so Paste is available. */
+  canPaste: boolean;
 }
