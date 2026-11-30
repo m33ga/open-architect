@@ -7,14 +7,16 @@
 //! through [`SessionActor::call`] and wait for the answer; the thread runs
 //! them one after another, so model changes never interleave.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 
-use oa_app::ItemRef;
+use oa_app::ModelRead;
 use oa_app::{AppError, ChangeEvent, OpenMode, Origin, Session, SessionOptions};
+use oa_app::{ChangeKind, ItemRef, ModelChange};
+use oa_render::Renderer;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -158,8 +160,95 @@ pub struct ProjectChanged {
     /// Packages, elements, features or diagrams were created, deleted or
     /// changed, so the Browser may show something else.
     pub structure: bool,
+    /// The Browser items that were created or changed, with the node they
+    /// are listed under now, so the Browser reads again only the levels
+    /// that show them; `null` when items were deleted, and every loaded
+    /// level must be read again.
+    pub browser: Option<Vec<BrowserChange>>,
     /// The history after the change.
     pub history: History,
+}
+
+/// A created or changed Browser item and the node it is listed under.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+pub struct BrowserChange {
+    /// GUID of the item.
+    pub item: String,
+    /// GUID of the package or element it is listed under; `""` for a
+    /// model root.
+    pub parent: String,
+}
+
+/// The Browser items a set of changes touched, or `None` when items were
+/// deleted (their place in the tree went with them) or cannot be read.
+fn browser_changes(model: &dyn ModelRead, events: &[ChangeEvent]) -> Option<Vec<BrowserChange>> {
+    let mut out: Vec<BrowserChange> = Vec::new();
+    let package_guid = |id| model.package(id).ok().map(|p| p.guid.to_string());
+    let owner_guid = |package, parent: Option<oa_model::ElementId>| match parent {
+        Some(e) => model.element(e).ok().map(|e| e.guid.to_string()),
+        None => package_guid(package),
+    };
+    for change in events.iter().flat_map(|e| e.changes.iter()) {
+        let tracked = matches!(
+            change.item,
+            ItemRef::Package { .. }
+                | ItemRef::Element { .. }
+                | ItemRef::Attribute { .. }
+                | ItemRef::Operation { .. }
+                | ItemRef::Diagram { .. }
+        );
+        if !tracked {
+            continue;
+        }
+        if change.kind == ChangeKind::Deleted {
+            return None;
+        }
+        let entry = match change.item {
+            ItemRef::Package { id } => {
+                let p = model.package(id).ok()?;
+                BrowserChange {
+                    item: p.guid.to_string(),
+                    parent: match p.parent {
+                        Some(parent) => package_guid(parent)?,
+                        None => String::new(),
+                    },
+                }
+            }
+            ItemRef::Element { id } => {
+                let e = model.element(id).ok()?;
+                BrowserChange {
+                    item: e.guid.to_string(),
+                    parent: owner_guid(e.package, e.parent)?,
+                }
+            }
+            ItemRef::Attribute { id } => {
+                let a = model.attribute(id).ok()?;
+                BrowserChange {
+                    item: a.guid.to_string(),
+                    parent: model.element(a.owner).ok()?.guid.to_string(),
+                }
+            }
+            ItemRef::Operation { id } => {
+                let o = model.operation(id).ok()?;
+                BrowserChange {
+                    item: o.guid.to_string(),
+                    parent: model.element(o.owner).ok()?.guid.to_string(),
+                }
+            }
+            ItemRef::Diagram { id } => {
+                let d = model.diagram(id).ok()?;
+                BrowserChange {
+                    item: d.guid.to_string(),
+                    parent: owner_guid(d.package, d.parent)?,
+                }
+            }
+            _ => continue,
+        };
+        if !out.contains(&entry) {
+            out.push(entry);
+        }
+    }
+    Some(out)
 }
 
 /// The state the worker thread owns.
@@ -169,7 +258,15 @@ pub struct Workspace {
     /// Change events recorded during the current job.
     pending: Arc<Mutex<Vec<ChangeEvent>>>,
     notify: Option<Notify>,
+    /// Measures element content for the sessions this workspace opens.
+    renderer: Option<Arc<Renderer>>,
+    /// The changes of the latest revisions, oldest first, so a diagram
+    /// rendered at an earlier revision is projected again incrementally.
+    log: VecDeque<(u32, Vec<ModelChange>)>,
 }
+
+/// Revisions whose changes the workspace keeps.
+const LOG_LENGTH: usize = 256;
 
 /// An open project.
 pub struct OpenProject {
@@ -213,6 +310,37 @@ impl Workspace {
         *self.revision.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// Gives the projects opened from now on a renderer, so new elements
+    /// and automatic layouts take the size their content needs
+    /// (FR-VIS-149); the open project gets it too.
+    pub fn set_renderer(&mut self, renderer: Arc<Renderer>) {
+        if let Some(open) = &mut self.open {
+            open.session.set_renderer(Some(Arc::clone(&renderer)));
+        }
+        self.renderer = Some(renderer);
+    }
+
+    /// The changes made after `revision` up to the current one, oldest
+    /// first; None when they are not all known (the project was opened
+    /// again, or too many changes happened since).
+    pub fn changes_since(&self, revision: u32) -> Option<Vec<ModelChange>> {
+        let current = self.revision();
+        if revision == current {
+            return Some(Vec::new());
+        }
+        let first = self.log.front()?.0;
+        if revision.wrapping_add(1) < first || revision > current {
+            return None;
+        }
+        Some(
+            self.log
+                .iter()
+                .filter(|(r, _)| *r > revision)
+                .flat_map(|(_, changes)| changes.iter().cloned())
+                .collect(),
+        )
+    }
+
     /// Whether a project is open.
     pub fn is_open(&self) -> bool {
         self.open.is_some()
@@ -222,6 +350,15 @@ impl Workspace {
     fn flush(&mut self) {
         let events: Vec<ChangeEvent> =
             std::mem::take(&mut *self.pending.lock().unwrap_or_else(PoisonError::into_inner));
+        let revision = self.revision();
+        let count = u32::try_from(events.len()).unwrap_or(u32::MAX);
+        for (i, event) in (0_u32..).zip(&events) {
+            let at = revision.wrapping_sub(count).wrapping_add(i).wrapping_add(1);
+            self.log.push_back((at, event.changes.clone()));
+            if self.log.len() > LOG_LENGTH {
+                self.log.pop_front();
+            }
+        }
         let (Some(last), Some(notify), Some(project)) =
             (events.last(), self.notify.as_ref(), self.open.as_ref())
         else {
@@ -247,6 +384,11 @@ impl Workspace {
             }
             .to_owned(),
             structure,
+            browser: if structure {
+                browser_changes(project.session.model(), &events)
+            } else {
+                Some(Vec::new())
+            },
             history: history_of(&project.session),
         });
     }
@@ -283,6 +425,8 @@ impl SessionActor {
                     revision: shared,
                     pending: Arc::new(Mutex::new(Vec::new())),
                     notify: None,
+                    renderer: None,
+                    log: VecDeque::new(),
                 };
                 for job in rx {
                     job(&mut workspace);
@@ -513,6 +657,7 @@ pub fn open(
             .unwrap_or_default(),
         ..SessionOptions::default()
     });
+    session.set_renderer(workspace.renderer.clone());
     let info = info_of(&session, path, read_only)?;
     let revision = Arc::clone(&workspace.revision);
     let pending = Arc::clone(&workspace.pending);
@@ -534,6 +679,7 @@ pub fn open(
             .unwrap_or_else(PoisonError::into_inner);
         *r = r.wrapping_add(1);
     }
+    workspace.log.clear();
     workspace.open = Some(OpenProject {
         session,
         info: info.clone(),
@@ -545,6 +691,7 @@ pub fn open(
 /// Closes the open project, if any.
 pub fn close(workspace: &mut Workspace) {
     workspace.open = None;
+    workspace.log.clear();
     {
         let mut r = workspace
             .revision

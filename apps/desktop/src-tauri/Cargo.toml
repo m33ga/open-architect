@@ -14,6 +14,7 @@ tauri-build.workspace = true
 [dependencies]
 oa-app.workspace = true
 oa-geom.workspace = true
+oa-layout.workspace = true
 oa-model.workspace = true
 oa-notation.workspace = true
 oa-render.workspace = true

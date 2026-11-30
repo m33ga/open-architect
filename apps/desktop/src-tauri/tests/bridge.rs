@@ -89,7 +89,7 @@ impl Fixture {
                 (projection, index, revision)
             })
             .unwrap();
-        let (_, layout) = service
+        let (list, layout) = service
             .renderer()
             .render_with_layout(&projection.scene, None)
             .unwrap();
@@ -99,6 +99,9 @@ impl Fixture {
                 revision,
                 layout,
                 index,
+                projection,
+                sent: Arc::new(open_architect_desktop::DisplayList::from(&list)),
+                profile: None,
             },
         );
     }

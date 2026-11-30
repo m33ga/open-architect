@@ -281,13 +281,132 @@ impl From<&NotationPaint> for Paint {
     }
 }
 
+/// A segment of a display list: the items before the first group, or one
+/// group with its markers, keyed by the group id and its occurrence.
+fn segments(items: &[DisplayItem]) -> Vec<(String, &[DisplayItem])> {
+    let mut out: Vec<(String, &[DisplayItem])> = Vec::new();
+    let mut seen: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    let mut start = 0;
+    let mut depth = 0_usize;
+    let mut key = String::new();
+    for (i, item) in items.iter().enumerate() {
+        match item {
+            DisplayItem::BeginGroup { id } => {
+                if depth == 0 {
+                    if i > start {
+                        out.push((key.clone(), &items[start..i]));
+                    }
+                    let n = seen.entry(id.as_str()).or_insert(0);
+                    *n += 1;
+                    key = format!("{id}#{n}");
+                    start = i;
+                }
+                depth += 1;
+            }
+            DisplayItem::EndGroup => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    out.push((std::mem::take(&mut key), &items[start..=i]));
+                    start = i + 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    if start < items.len() {
+        out.push((key, &items[start..]));
+    }
+    out
+}
+
+/// One segment of a [`DisplayPatch`].
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Segment {
+    /// The canvas has this segment already, unchanged.
+    Kept {
+        /// The segment key: `""` for the items before the first group,
+        /// else the group id and its occurrence, `id#n`.
+        key: String,
+    },
+    /// A new or changed segment.
+    Drawn {
+        /// See `Kept::key`.
+        key: String,
+        /// Its items, group markers included.
+        items: Vec<DisplayItem>,
+    },
+}
+
+/// A display list as the change from one the canvas already shows: the
+/// segments in drawing order, most of them kept. After a move, a resize or
+/// a line edit only the changed element and the lines that follow it are
+/// sent and prepared again, instead of the whole list (decision 0008).
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+pub struct DisplayPatch {
+    /// The model revision of the rendering the patch applies to.
+    pub base: u32,
+    /// Every segment, in drawing order.
+    pub segments: Vec<Segment>,
+}
+
+impl DisplayList {
+    /// The list without items and glyphs: its size and paper.
+    #[must_use]
+    pub fn clone_frame(&self) -> Self {
+        Self {
+            version: self.version,
+            width: self.width,
+            height: self.height,
+            background: self.background.clone(),
+            antialias: self.antialias,
+            items: Vec::new(),
+            glyphs: Vec::new(),
+        }
+    }
+
+    /// The change from `before` to this list, or `None` when a patch would
+    /// not be smaller or cannot be applied: the size, paper or anti-aliasing
+    /// changed (the content moved against the origin), or glyph numbers
+    /// changed meaning.
+    pub fn patch_from(&self, before: &Self, base: u32) -> Option<DisplayPatch> {
+        let same_frame = self.width.to_bits() == before.width.to_bits()
+            && self.height.to_bits() == before.height.to_bits()
+            && self.background == before.background
+            && self.antialias == before.antialias
+            && self.version == before.version
+            && self.glyphs.starts_with(&before.glyphs);
+        if !same_frame {
+            return None;
+        }
+        let old: std::collections::HashMap<String, &[DisplayItem]> =
+            segments(&before.items).into_iter().collect();
+        let mut drawn = 0_usize;
+        let segments: Vec<Segment> = segments(&self.items)
+            .into_iter()
+            .map(|(key, items)| {
+                if old.get(&key).is_some_and(|o| *o == items) {
+                    Segment::Kept { key }
+                } else {
+                    drawn += items.len();
+                    Segment::Drawn {
+                        key,
+                        items: items.to_vec(),
+                    }
+                }
+            })
+            .collect();
+        (drawn * 2 < self.items.len()).then_some(DisplayPatch { base, segments })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use oa_geom::{Path, Point, Rect};
     use oa_notation::{Color, GradientStop as NotationStop, LineCap, LineJoin, Paint, Stroke};
     use oa_render::{DisplayList, GlyphDef, GlyphRun, Item, PlacedGlyph};
 
-    use super::{DisplayItem, DisplayList as WireList};
+    use super::{DisplayItem, DisplayList as WireList, Segment};
 
     fn square() -> Path {
         let mut path = Path::new();
@@ -452,5 +571,57 @@ mod tests {
                 src: "data:image/png;base64,AAAA".into()
             }
         );
+    }
+
+    fn wire(groups: &[(&str, &str)]) -> WireList {
+        let mut items = vec![DisplayItem::PopClip];
+        for (id, path) in groups {
+            items.push(DisplayItem::BeginGroup {
+                id: (*id).to_owned(),
+            });
+            items.push(DisplayItem::PushClip {
+                path: (*path).to_owned(),
+            });
+            items.push(DisplayItem::EndGroup);
+        }
+        WireList {
+            version: 1,
+            width: 100.0,
+            height: 50.0,
+            background: "#ffffff".to_owned(),
+            antialias: true,
+            items,
+            glyphs: vec!["M0 0".to_owned()],
+        }
+    }
+
+    /// Decision 0008: a patch keeps unchanged groups and sends the others.
+    #[test]
+    fn patches_send_only_changed_groups() {
+        let before = wire(&[("a", "M0 0"), ("b", "M1 1"), ("c", "M2 2"), ("d", "M3 3")]);
+        let after = wire(&[("a", "M0 0"), ("b", "M9 9"), ("c", "M2 2"), ("d", "M3 3")]);
+        let patch = after.patch_from(&before, 7).unwrap();
+        assert_eq!(patch.base, 7);
+        let drawn: Vec<&str> = patch
+            .segments
+            .iter()
+            .filter_map(|s| match s {
+                Segment::Drawn { key, .. } => Some(key.as_str()),
+                Segment::Kept { .. } => None,
+            })
+            .collect();
+        assert_eq!(drawn, ["b#1"]);
+        assert_eq!(
+            patch.segments.len(),
+            5,
+            "the ungrouped prefix and four groups"
+        );
+        // A changed size moves everything against the origin: no patch.
+        let mut wider = after.clone();
+        wider.width = 120.0;
+        assert!(wider.patch_from(&before, 7).is_none());
+        // Most groups changed: the whole list is smaller to send.
+        let all = wire(&[("a", "M5 5"), ("b", "M6 6"), ("c", "M7 7"), ("d", "M3 3")]);
+        assert!(all.patch_from(&before, 7).is_none());
     }
 }

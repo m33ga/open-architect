@@ -227,11 +227,43 @@ export type LineCap = "butt" | "round" | "square";
 
 export type LineJoin = "miter" | "round" | "bevel";
 
+export type Segment = { "kind": "kept",
+/**
+ * The segment key: `""` for the items before the first group,
+ * else the group id and its occurrence, `id#n`.
+ */
+key: string, } | { "kind": "drawn",
+/**
+ * See `Kept::key`.
+ */
+key: string,
+/**
+ * Its items, group markers included.
+ */
+items: Array<DisplayItem>, };
+
+export type DisplayPatch = {
+/**
+ * The model revision of the rendering the patch applies to.
+ */
+base: number,
+/**
+ * Every segment, in drawing order.
+ */
+segments: Array<Segment>, };
+
 export type RenderedDiagram = {
 /**
- * The display list to paint.
+ * The display list to paint. When `patch` is set, its items and
+ * glyphs are left out: the patch says how to build them from the
+ * rendering the canvas has.
  */
 list: DisplayList,
+/**
+ * The change from the rendering of revision `patch.base`, which the
+ * canvas asked for with `since`.
+ */
+patch: DisplayPatch | null,
 /**
  * The diagram point drawn at display list position (0, 0).
  */

@@ -44,6 +44,17 @@ undo: Array<string>,
  */
 redo: Array<string>, };
 
+export type BrowserChange = {
+/**
+ * GUID of the item.
+ */
+item: string,
+/**
+ * GUID of the package or element it is listed under; `""` for a
+ * model root.
+ */
+parent: string, };
+
 export type ProjectChanged = {
 /**
  * Model revision after the change; renderings older than it are stale.
@@ -62,6 +73,13 @@ origin: string,
  * changed, so the Browser may show something else.
  */
 structure: boolean,
+/**
+ * The Browser items that were created or changed, with the node they
+ * are listed under now, so the Browser reads again only the levels
+ * that show them; `null` when items were deleted, and every loaded
+ * level must be read again.
+ */
+browser: Array<BrowserChange> | null,
 /**
  * The history after the change.
  */

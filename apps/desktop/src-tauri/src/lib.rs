@@ -34,8 +34,9 @@ use tauri::{Emitter, Manager};
 use ts_rs::TS;
 
 pub use canvas::{
-    Box2, CanvasHit, ConnectorEndName, ConnectorGeometry, ElementGeometry, Handle, HandleBox,
-    Items, RenderedDiagram, SelectionGeometry, Tool, ToolKind, ToolPage, View, ViewCache,
+    Box2, CanvasHit, ConnectorEndName, ConnectorGeometry, EditPreview, ElementGeometry, Handle,
+    HandleBox, Items, LabelMove, LabelSlotName, LinePoints, PreviewObject, PreviewRequest,
+    QuickLinks, RenderedDiagram, SelectionGeometry, Tool, ToolKind, ToolPage, View, ViewCache,
 };
 pub use diagram::{
     DiagramError, DiagramErrorKind, DiagramRef, DiagramService, DiagramSummary, FontSelection,
@@ -44,7 +45,7 @@ pub use diagram::{
 pub use edit::{
     ArrangeChange, AttributeFields, ConnectorFields, Created, DiagramOptionFields, EditOp,
     EditResult, ElementFields, EndFields, LineStyle, ObjectBounds, OperationFields,
-    ParameterFields, PlaceOn, ZOrderChange,
+    ParameterFields, PasteItem, PlaceOn, ZOrderChange,
 };
 pub use inspect::{
     AttributeInfo, ConnectorInfo, DiagramInfo, DiagramOptionsInfo, ElementInfo, EndInfo,
@@ -52,10 +53,13 @@ pub use inspect::{
     TreeMatch,
 };
 pub use project::{
-    BridgeError, BridgeErrorKind, BridgeResult, History, Hosts, ProjectChanged, ProjectHost,
-    ProjectInfo, SessionActor, Workspace,
+    BridgeError, BridgeErrorKind, BridgeResult, BrowserChange, History, Hosts, ProjectChanged,
+    ProjectHost, ProjectInfo, SessionActor, Workspace,
 };
-pub use wire::{DisplayItem, DisplayList, GradientStop, LineCap, LineJoin, Paint, PlacedGlyph};
+pub use wire::{
+    DisplayItem, DisplayList, DisplayPatch, GradientStop, LineCap, LineJoin, Paint, PlacedGlyph,
+    Segment,
+};
 
 /// The event sent to a window after its project changed.
 pub const PROJECT_CHANGED: &str = "project-changed";
@@ -135,6 +139,7 @@ fn render_diagram(
     hosts: HostsState<'_>,
     diagram: DiagramRef,
     options: RenderOptions,
+    since: Option<u32>,
 ) -> Result<RenderedDiagram, DiagramError> {
     match &diagram {
         DiagramRef::Sample { .. } => service.render_view(&diagram, &options),
@@ -142,15 +147,31 @@ fn render_diagram(
             let host = host(&window, &hosts);
             let id = id.clone();
             let reference = Ref::parse(&id);
+            // The view drawn last: when only geometry changed since, the
+            // projection is updated instead of read again (decision 0008).
+            let previous = host
+                .views
+                .with(&id, |v| (v.revision, v.projection.clone(), v.index.clone()))
+                .ok();
+            // What the canvas shows, when it is the rendering sent last.
+            let shown = host
+                .views
+                .with(&id, |v| {
+                    (since == Some(v.revision) && v.profile == options.profile.map(ProfileId::from))
+                        .then(|| (v.revision, Arc::clone(&v.sent)))
+                })
+                .ok()
+                .flatten();
             let (projection, index, revision, diagram_type, owner, editable) = host
                 .actor
                 .call(move |ws| -> BridgeResult<_> {
                     let revision = ws.revision();
+                    let changes = previous
+                        .as_ref()
+                        .and_then(|(at, _, _)| ws.changes_since(*at));
                     let project = ws.project()?;
                     let q = project.session.query();
-                    let projection = q.diagram_scene(&reference)?;
-                    let index = q.diagram_index(&reference, &projection)?;
-                    let d = q.diagram(&reference)?;
+                    let (projection, index) = project_again(&q, &reference, previous, changes)?;
                     let stored =
                         oa_app::Resolver::new(project.session.model(), None).diagram(&reference)?;
                     let owner = match stored.parent {
@@ -161,7 +182,7 @@ fn render_diagram(
                         projection,
                         index,
                         revision,
-                        d.summary.item_type,
+                        stored.diagram_type.to_string(),
                         owner.to_string(),
                         !project.info.read_only,
                     ))
@@ -179,8 +200,20 @@ fn render_diagram(
                         projection.scene.name
                     ),
                 })?;
+            let sent = Arc::new(DisplayList::from(&list));
+            let patch = shown.and_then(|(base, before)| sent.patch_from(&before, base));
+            let list = if patch.is_some() {
+                DisplayList {
+                    items: Vec::new(),
+                    glyphs: sent.glyphs.clone(),
+                    ..(*sent).clone_frame()
+                }
+            } else {
+                (*sent).clone()
+            };
             let rendered = RenderedDiagram {
-                list: DisplayList::from(&list),
+                list,
+                patch,
                 origin_x: layout.origin.x,
                 origin_y: layout.origin.y,
                 revision,
@@ -188,7 +221,7 @@ fn render_diagram(
                 diagram_type: Some(diagram_type),
                 owner: Some(owner),
                 name: projection.scene.name.clone(),
-                approximations: projection.approximations,
+                approximations: projection.approximations.clone(),
             };
             host.views.store(
                 &id,
@@ -196,11 +229,47 @@ fn render_diagram(
                     revision,
                     layout,
                     index,
+                    projection,
+                    sent,
+                    profile,
                 },
             );
             Ok(rendered)
         }
     }
+}
+
+/// The projection of a diagram and its index: from the view drawn last when
+/// only geometry changed since (decision 0008), else read again.
+fn project_again(
+    q: &oa_app::Queries<'_>,
+    reference: &Ref,
+    previous: Option<(u32, oa_app::DiagramProjection, oa_app::DiagramIndex)>,
+    changes: Option<Vec<oa_app::ModelChange>>,
+) -> BridgeResult<(oa_app::DiagramProjection, oa_app::DiagramIndex)> {
+    let (Some((_, before, index)), Some(changes)) = (previous, changes) else {
+        let projection = q.diagram_scene(reference)?;
+        let index = q.diagram_index(reference, &projection)?;
+        return Ok((projection, index));
+    };
+    let after = q.diagram_scene_after(reference, &before, &changes)?;
+    // The same placements and links: the same index.
+    let same = after.scene.elements.iter().map(|e| &e.id).eq(before
+        .scene
+        .elements
+        .iter()
+        .map(|e| &e.id))
+        && after.scene.connectors.iter().map(|c| &c.id).eq(before
+            .scene
+            .connectors
+            .iter()
+            .map(|c| &c.id));
+    let index = if same {
+        index
+    } else {
+        q.diagram_index(reference, &after)?
+    };
+    Ok((after, index))
 }
 
 fn notifier(app: &tauri::AppHandle, label: &str) -> project::Notify {
@@ -220,14 +289,18 @@ fn project_open(
     window: tauri::Window,
     app: tauri::AppHandle,
     hosts: HostsState<'_>,
+    service: tauri::State<'_, DiagramService>,
     path: String,
     read_only: bool,
 ) -> BridgeResult<ProjectInfo> {
     let host = host(&window, &hosts);
     let notify = notifier(&app, window.label());
+    let renderer = Arc::clone(service.shared());
     host.views.clear();
-    host.actor
-        .call(move |ws| project::open(ws, &PathBuf::from(path), false, read_only, notify))?
+    host.actor.call(move |ws| {
+        ws.set_renderer(renderer);
+        project::open(ws, &PathBuf::from(path), false, read_only, notify)
+    })?
 }
 
 /// Creates a project file and opens it (FR-UI-001).
@@ -237,13 +310,17 @@ fn project_new(
     window: tauri::Window,
     app: tauri::AppHandle,
     hosts: HostsState<'_>,
+    service: tauri::State<'_, DiagramService>,
     path: String,
 ) -> BridgeResult<ProjectInfo> {
     let host = host(&window, &hosts);
     let notify = notifier(&app, window.label());
+    let renderer = Arc::clone(service.shared());
     host.views.clear();
-    host.actor
-        .call(move |ws| project::open(ws, &PathBuf::from(path), true, false, notify))?
+    host.actor.call(move |ws| {
+        ws.set_renderer(renderer);
+        project::open(ws, &PathBuf::from(path), true, false, notify)
+    })?
 }
 
 /// Closes the open project (FR-UI-004).
@@ -455,6 +532,39 @@ fn items_within(
     })
 }
 
+/// The element beside `from` in a direction, or the next or previous
+/// connector when `from` is a connector (FR-DGM-333, FR-DGM-337).
+#[tauri::command]
+#[expect(clippy::needless_pass_by_value, reason = "Tauri command arguments")]
+fn neighbour(
+    window: tauri::Window,
+    hosts: HostsState<'_>,
+    diagram: String,
+    from: String,
+    dx: i32,
+    dy: i32,
+) -> BridgeResult<Option<String>> {
+    host(&window, &hosts).views.with(&diagram, |v| {
+        v.neighbour(&from, dx, dy)
+            .or_else(|| v.next_connector(&from, dx + dy > 0))
+    })
+}
+
+/// The elements and connectors of a diagram whose name contains `text`
+/// (Find in Diagram).
+#[tauri::command]
+#[expect(clippy::needless_pass_by_value, reason = "Tauri command arguments")]
+fn find_in_diagram(
+    window: tauri::Window,
+    hosts: HostsState<'_>,
+    diagram: String,
+    text: String,
+) -> BridgeResult<Items> {
+    host(&window, &hosts)
+        .views
+        .with(&diagram, |v| v.find(&text))
+}
+
 /// The geometry of the selected items, with handles for `zoom`.
 #[tauri::command]
 #[expect(clippy::needless_pass_by_value, reason = "Tauri command arguments")]
@@ -470,11 +580,56 @@ fn selection_geometry(
         .with(&diagram, |v| v.selection(&selected, zoom))
 }
 
+/// Renders what an edit in progress would commit (a drag of elements or
+/// line points), for the live preview of the diagram view.
+#[tauri::command(async)]
+#[expect(clippy::needless_pass_by_value, reason = "Tauri command arguments")]
+fn preview_edit(
+    window: tauri::Window,
+    hosts: HostsState<'_>,
+    service: tauri::State<'_, DiagramService>,
+    diagram: String,
+    request: PreviewRequest,
+) -> BridgeResult<EditPreview> {
+    host(&window, &hosts)
+        .views
+        .with_copy(&diagram, |v| v.preview(service.renderer(), &request))?
+}
+
 /// The Toolbox pages of a diagram type.
 #[tauri::command]
 #[expect(clippy::needless_pass_by_value, reason = "Tauri command arguments")]
 fn toolbox(service: tauri::State<'_, DiagramService>, diagram_type: String) -> Vec<ToolPage> {
     canvas::toolbox(service.renderer().registry(), &diagram_type)
+}
+
+/// Toolbox pages by identifier, for pages pinned in the Toolbox
+/// (FR-DGM-227); unknown identifiers are left out.
+#[tauri::command]
+#[expect(clippy::needless_pass_by_value, reason = "Tauri command arguments")]
+fn toolbox_pages(service: tauri::State<'_, DiagramService>, ids: Vec<String>) -> Vec<ToolPage> {
+    let registry = service.renderer().registry();
+    ids.iter()
+        .filter_map(|id| canvas::toolbox_page(registry, id))
+        .collect()
+}
+
+/// The Quick Linker menus for a source element type, and a target type
+/// when the arrow was released on an element (FR-DGM-304, FR-DGM-308).
+#[tauri::command]
+#[expect(clippy::needless_pass_by_value, reason = "Tauri command arguments")]
+fn quick_links(
+    service: tauri::State<'_, DiagramService>,
+    diagram_type: String,
+    source: String,
+    target: Option<String>,
+) -> QuickLinks {
+    canvas::quick_links(
+        service.renderer().registry(),
+        &diagram_type,
+        &source,
+        target.as_deref(),
+    )
 }
 
 /// The diagram types the user can create.
@@ -580,7 +735,12 @@ pub fn run() {
             element_at,
             items_within,
             selection_geometry,
+            neighbour,
+            find_in_diagram,
+            preview_edit,
             toolbox,
+            quick_links,
+            toolbox_pages,
             diagram_types,
             check_connection,
         ])
@@ -594,20 +754,23 @@ mod tests {
 
     use super::{
         AppInfoDto, ArrangeChange, AttributeFields, AttributeInfo, Box2, BridgeError,
-        BridgeErrorKind, CanvasHit, ConnectorEndName, ConnectorFields, ConnectorGeometry,
-        ConnectorInfo, Created, DiagramError, DiagramErrorKind, DiagramInfo, DiagramOptionFields,
-        DiagramOptionsInfo, DiagramRef, DiagramSummary, DiagramTypeInfo, DisplayItem, DisplayList,
-        EditOp, EditResult, ElementFields, ElementGeometry, ElementInfo, EndFields, EndInfo,
-        GradientStop, Handle, HandleBox, History, Inspection, Items, LineCap, LineJoin, LineStyle,
+        BridgeErrorKind, BrowserChange, CanvasHit, ConnectorEndName, ConnectorFields,
+        ConnectorGeometry, ConnectorInfo, Created, DiagramError, DiagramErrorKind, DiagramInfo,
+        DiagramOptionFields, DiagramOptionsInfo, DiagramRef, DiagramSummary, DiagramTypeInfo,
+        DisplayItem, DisplayList, DisplayPatch, EditOp, EditPreview, EditResult, ElementFields,
+        ElementGeometry, ElementInfo, EndFields, EndInfo, GradientStop, Handle, HandleBox, History,
+        Inspection, Items, LabelMove, LabelSlotName, LineCap, LineJoin, LinePoints, LineStyle,
         ObjectAppearance, ObjectBounds, OperationFields, OperationInfo, PackageInfo, Paint,
-        ParameterFields, ParameterInfo, PlaceOn, PlacedGlyph, ProjectChanged, ProjectInfo,
-        RenderOptions, RenderedDiagram, SelectionGeometry, Tag, Tool, ToolKind, ToolPage, TreeItem,
-        TreeMatch, VisualProfile, ZOrderChange, app_info,
+        ParameterFields, ParameterInfo, PasteItem, PlaceOn, PlacedGlyph, PreviewObject,
+        PreviewRequest, ProjectChanged, ProjectInfo, QuickLinks, RenderOptions, RenderedDiagram,
+        Segment, SelectionGeometry, Tag, Tool, ToolKind, ToolPage, TreeItem, TreeMatch,
+        VisualProfile, ZOrderChange, app_info,
     };
 
     /// The committed bindings, relative to this crate, and the Rust types
     /// each file declares. Regenerate them with
     /// `cargo test -p open-architect-desktop -- --ignored regenerate`.
+    #[expect(clippy::too_many_lines, reason = "one line per generated type")]
     fn bindings() -> Vec<(&'static str, Vec<String>)> {
         let cfg = ts_rs::Config::default();
         vec![
@@ -628,6 +791,8 @@ mod tests {
                     GradientStop::decl(&cfg),
                     LineCap::decl(&cfg),
                     LineJoin::decl(&cfg),
+                    Segment::decl(&cfg),
+                    DisplayPatch::decl(&cfg),
                     RenderedDiagram::decl(&cfg),
                 ],
             ),
@@ -638,6 +803,7 @@ mod tests {
                     BridgeError::decl(&cfg),
                     ProjectInfo::decl(&cfg),
                     History::decl(&cfg),
+                    BrowserChange::decl(&cfg),
                     ProjectChanged::decl(&cfg),
                     TreeItem::decl(&cfg),
                     TreeMatch::decl(&cfg),
@@ -656,9 +822,16 @@ mod tests {
                     ConnectorGeometry::decl(&cfg),
                     Items::decl(&cfg),
                     SelectionGeometry::decl(&cfg),
+                    LabelSlotName::decl(&cfg),
+                    PreviewObject::decl(&cfg),
+                    LinePoints::decl(&cfg),
+                    LabelMove::decl(&cfg),
+                    PreviewRequest::decl(&cfg),
+                    EditPreview::decl(&cfg),
                     ToolKind::decl(&cfg),
                     Tool::decl(&cfg),
                     ToolPage::decl(&cfg),
+                    QuickLinks::decl(&cfg),
                 ],
             ),
             (
@@ -666,6 +839,7 @@ mod tests {
                 vec![
                     PlaceOn::decl(&cfg),
                     ObjectBounds::decl(&cfg),
+                    PasteItem::decl(&cfg),
                     LineStyle::decl(&cfg),
                     ZOrderChange::decl(&cfg),
                     ArrangeChange::decl(&cfg),
@@ -790,6 +964,41 @@ mod tests {
         let json = serde_json::to_string(&app_info()).unwrap();
         assert!(json.contains("\"name\":\"Open Architect\""), "{json}");
         assert!(json.contains("\"version\":"), "{json}");
+    }
+
+    /// The commands the web view may call: every command the handler
+    /// registers, from `lib.rs`.
+    fn registered_commands() -> Vec<String> {
+        let source = std::fs::read_to_string(path("src/lib.rs")).unwrap();
+        let start = source.find("generate_handler![").unwrap() + "generate_handler![".len();
+        let end = start + source[start..].find(']').unwrap();
+        let mut names: Vec<String> = source[start..end]
+            .split(',')
+            .map(|s| s.trim().to_owned())
+            .filter(|s| !s.is_empty())
+            .collect();
+        names.sort();
+        names
+    }
+
+    /// A command missing from `build.rs` or the capability is refused at
+    /// run time ("not allowed"), which no unit test of the command sees.
+    #[test]
+    fn every_command_is_permitted() {
+        let commands = registered_commands();
+        let build = std::fs::read_to_string(path("build.rs")).unwrap();
+        let capability = std::fs::read_to_string(path("capabilities/default.json")).unwrap();
+        for command in &commands {
+            assert!(
+                build.contains(&format!("\"{command}\"")),
+                "{command} is missing from build.rs"
+            );
+            let permission = format!("\"allow-{}\"", command.replace('_', "-"));
+            assert!(
+                capability.contains(&permission),
+                "{permission} is missing from capabilities/default.json"
+            );
+        }
     }
 
     /// The committed bindings must match the Rust types.

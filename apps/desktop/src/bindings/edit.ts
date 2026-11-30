@@ -1,6 +1,6 @@
 // Generated from apps/desktop/src-tauri/src by ts-rs. Do not edit.
 
-import type { ConnectorEndName } from "./canvas";
+import type { ConnectorEndName, LabelSlotName } from "./canvas";
 
 export type PlaceOn = {
 /**
@@ -45,6 +45,24 @@ w: number,
  * Height.
  */
 h: number, };
+
+export type PasteItem = {
+/**
+ * GUID of the copied element.
+ */
+element: string,
+/**
+ * Left edge on the target diagram.
+ */
+x: number,
+/**
+ * Top edge on the target diagram.
+ */
+y: number,
+/**
+ * Name of the new element when pasting as new; `null` keeps the name.
+ */
+name: string | null, };
 
 export type LineStyle = "direct" | "autoRouting" | "customLine" | "treeVertical" | "treeHorizontal" | "lateralVertical" | "lateralHorizontal" | "orthogonalSquare" | "orthogonalRounded";
 
@@ -531,7 +549,175 @@ context: string,
 /**
  * The change.
  */
-change: ArrangeChange, } | { "op": "setLineStyle",
+change: ArrangeChange, } | { "op": "paste",
+/**
+ * Target diagram GUID.
+ */
+diagram: string,
+/**
+ * Diagram the elements were copied from, for their sizes.
+ */
+source: string | null,
+/**
+ * Elements and their positions.
+ */
+elements: Array<PasteItem>,
+/**
+ * Create copies instead of placing the elements themselves.
+ */
+asNew: boolean,
+/**
+ * With `as_new`, copy the connectors between copied elements.
+ */
+includeConnectors: boolean,
+/**
+ * A cut: remove the elements from this diagram in the same step.
+ */
+cutFrom: string | null, } | { "op": "dropAs",
+/**
+ * Owning package or element GUID of the new element.
+ */
+owner: string,
+/**
+ * The dropped element.
+ */
+element: string,
+/**
+ * A specialization instead of an instance.
+ */
+child: boolean,
+/**
+ * The diagram is a sequence diagram.
+ */
+sequence: boolean,
+/**
+ * Name of the new element; a default name when `null`.
+ */
+name: string | null,
+/**
+ * Where to place it.
+ */
+place: PlaceOn, } | { "op": "copyInBrowser",
+/**
+ * The element.
+ */
+item: string,
+/**
+ * The new owner.
+ */
+parent: string, } | { "op": "createLinked",
+/**
+ * Owning package or element GUID of the new element.
+ */
+owner: string,
+/**
+ * Stored element type.
+ */
+elementType: string,
+/**
+ * Stereotype of the new element.
+ */
+elementStereotype: string | null,
+/**
+ * Where to place it.
+ */
+place: PlaceOn,
+/**
+ * The existing element the connector starts at.
+ */
+source: string,
+/**
+ * Stored connector type.
+ */
+connectorType: string,
+/**
+ * Connector stereotype.
+ */
+connectorStereotype: string | null,
+/**
+ * Target end aggregation: shared or composite.
+ */
+aggregation: string | null,
+/**
+ * Directed from source to target.
+ */
+directed: boolean, } | { "op": "autosize",
+/**
+ * Diagram GUID.
+ */
+diagram: string,
+/**
+ * Element GUIDs.
+ */
+elements: Array<string>, } | { "op": "spaceEvenly",
+/**
+ * Diagram GUID.
+ */
+diagram: string,
+/**
+ * Element GUIDs.
+ */
+elements: Array<string>,
+/**
+ * Left to right instead of top to bottom.
+ */
+horizontal: boolean, } | { "op": "moveLabel",
+/**
+ * Diagram GUID.
+ */
+diagram: string,
+/**
+ * Connector GUID.
+ */
+connector: string,
+/**
+ * The label as drawn.
+ */
+slot: LabelSlotName,
+/**
+ * Horizontal move in pixels.
+ */
+dx: number,
+/**
+ * Vertical move in pixels, y down.
+ */
+dy: number, } | { "op": "setLabelVisibility",
+/**
+ * Diagram GUID.
+ */
+diagram: string,
+/**
+ * Connector GUIDs.
+ */
+connectors: Array<string>,
+/**
+ * The label as drawn; every label when `null`.
+ */
+slot: LabelSlotName | null,
+/**
+ * Hide instead of show.
+ */
+hidden: boolean, } | { "op": "resetLabel",
+/**
+ * Diagram GUID.
+ */
+diagram: string,
+/**
+ * Connector GUID.
+ */
+connector: string,
+/**
+ * The label as drawn.
+ */
+slot: LabelSlotName, } | { "op": "layoutDiagram",
+/**
+ * Diagram GUID.
+ */
+diagram: string,
+/**
+ * Element GUIDs to lay out; the whole diagram when empty.
+ */
+elements: Array<string>, } | { "op": "setLineStyle",
 /**
  * Diagram GUID.
  */

@@ -2677,6 +2677,7 @@ version = "0.1.0"
 dependencies = [
  "oa-app",
  "oa-geom",
+ "oa-layout",
  "oa-model",
  "oa-notation",
  "oa-render",

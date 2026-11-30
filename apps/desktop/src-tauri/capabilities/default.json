@@ -30,6 +30,11 @@
     "allow-toolbox",
     "allow-diagram-types",
     "allow-check-connection",
+    "allow-preview-edit",
+    "allow-neighbour",
+    "allow-find-in-diagram",
+    "allow-quick-links",
+    "allow-toolbox-pages",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:window:allow-set-title"

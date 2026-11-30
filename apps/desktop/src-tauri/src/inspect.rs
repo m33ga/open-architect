@@ -405,6 +405,28 @@ fn tags(list: Vec<oa_app::TagDetails>) -> Vec<Tag> {
         .collect()
 }
 
+/// What the Inspector shows for a diagram.
+fn diagram_info(session: &Session, target: &Ref) -> BridgeResult<Inspection> {
+    let q = session.query();
+    let d = q.diagram_overview(target)?;
+    let label = session
+        .notation()
+        .metamodel()
+        .diagram_type(&d.summary.item_type)
+        .map_or_else(|| d.summary.item_type.clone(), |t| t.label.clone());
+    Ok(Inspection::Diagram(Box::new(DiagramInfo {
+        guid: d.summary.guid.to_string(),
+        type_label: label,
+        type_name: d.summary.item_type.clone(),
+        name: d.summary.name.clone(),
+        notes: d.notes,
+        path: d.summary.path.clone(),
+        elements: count(d.elements),
+        connectors: count(d.connectors),
+        options: q.diagram_display_options(target)?.into(),
+    })))
+}
+
 fn hex(c: Option<oa_model::codec::Colorref>) -> String {
     c.and_then(oa_model::codec::Colorref::to_hex)
         .unwrap_or_default()
@@ -503,7 +525,6 @@ fn count(n: usize) -> u32 {
 /// # Errors
 ///
 /// Fails when the item does not exist.
-#[expect(clippy::too_many_lines, reason = "one arm per kind of item")]
 pub fn inspect(session: &Session, item: &str, diagram: Option<&str>) -> BridgeResult<Inspection> {
     let q = session.query();
     let r = Ref::parse(item);
@@ -541,6 +562,10 @@ pub fn inspect(session: &Session, item: &str, diagram: Option<&str>) -> BridgeRe
         }
         .into());
     }
+    // A diagram without reading its contents: the Inspector shows counts.
+    if resolver.diagram(&target).is_ok() {
+        return diagram_info(session, &target);
+    }
     Ok(match q.details(&target)? {
         Details::Package(_) => {
             return Err(crate::project::BridgeError::new(
@@ -551,39 +576,44 @@ pub fn inspect(session: &Session, item: &str, diagram: Option<&str>) -> BridgeRe
         Details::Element(d) => {
             let mut info = element(*d, focus);
             if let Some(diagram) = diagram {
-                let guid = info.guid.clone();
-                info.appearance = q
+                // The placement's own row only: reading the diagram's
+                // details would read every element on it.
+                let model = session.model();
+                info.appearance = resolver
                     .diagram(&Ref::parse(diagram))
                     .ok()
-                    .and_then(|dd| {
-                        dd.objects
+                    .zip(resolver.element(&target).ok())
+                    .and_then(|(dd, e)| {
+                        model
+                            .diagram_objects(dd.id)
+                            .ok()?
                             .into_iter()
-                            .find(|o| o.element.guid.to_string() == guid)
+                            .find(|o| o.element == e.id)
                     })
-                    .map(|o| ObjectAppearance {
-                        fill: hex(o.appearance.fill),
-                        line: hex(o.appearance.line_color),
-                        font: hex(o.appearance.font_color),
-                        line_width: o.appearance.line_width.filter(|w| *w > 0).unwrap_or(0),
+                    .map(|o| {
+                        let a = o.style.appearance();
+                        ObjectAppearance {
+                            fill: hex(a.fill),
+                            line: hex(a.line_color),
+                            font: hex(a.font_color),
+                            line_width: a.line_width.filter(|w| *w > 0).unwrap_or(0),
+                        }
                     });
             }
             Inspection::Element(Box::new(info))
         }
         Details::Connector(c) => {
             let (mut line_color, mut line_width) = (String::new(), 0);
+            // The link's own row only: projecting the diagram would read
+            // all of it (FR-DGM-521).
             if let Some(diagram) = diagram
-                && let Ok(projection) = q.diagram_scene(&Ref::parse(diagram))
-                && let Ok(index) = q.diagram_index(&Ref::parse(diagram), &projection)
-                && let Some(id) = index.scene_id_of_connector(&c.guid)
-                && let Some(sc) = projection.scene.connectors.iter().find(|s| s.id == id)
+                && let Ok(dd) = resolver.diagram(&Ref::parse(diagram))
+                && let Ok(stored) = resolver.connector(&target)
+                && let Ok(links) = session.model().diagram_links(dd.id)
+                && let Some(link) = links.iter().find(|l| l.connector == stored.id)
             {
-                line_color = sc.appearance.color.map_or_else(String::new, |col| {
-                    format!("#{:02X}{:02X}{:02X}", col.r, col.g, col.b)
-                });
-                #[expect(clippy::cast_possible_truncation, reason = "widths are 1 to 5")]
-                {
-                    line_width = sc.appearance.width.map_or(0, |w| w.round() as i64);
-                }
+                line_color = hex(link.style.color());
+                line_width = link.style.width().filter(|w| *w > 0).unwrap_or(0);
             }
             Inspection::Connector(Box::new(ConnectorInfo {
                 guid: c.guid.to_string(),
@@ -600,24 +630,7 @@ pub fn inspect(session: &Session, item: &str, diagram: Option<&str>) -> BridgeRe
                 line_width,
             }))
         }
-        Details::Diagram(d) => {
-            let label = session
-                .notation()
-                .metamodel()
-                .diagram_type(&d.summary.item_type)
-                .map_or_else(|| d.summary.item_type.clone(), |t| t.label.clone());
-            Inspection::Diagram(Box::new(DiagramInfo {
-                guid: d.summary.guid.to_string(),
-                type_label: label,
-                type_name: d.summary.item_type.clone(),
-                name: d.summary.name.clone(),
-                notes: d.notes.clone(),
-                path: d.summary.path.clone(),
-                elements: count(d.objects.len()),
-                connectors: count(d.links.iter().filter(|l| !l.hidden).count()),
-                options: q.diagram_display_options(&target)?.into(),
-            }))
-        }
+        Details::Diagram(_) => diagram_info(session, &target)?,
     })
 }
 
