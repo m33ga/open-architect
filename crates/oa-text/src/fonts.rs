@@ -246,16 +246,17 @@ impl Font {
         u16::try_from(gid.to_u32()).ok()
     }
 
-    /// Line metrics at the em size `size_px`, rounded like GDI
-    /// (`tmAscent` and `tmDescent` are the Windows ascent and descent
-    /// rounded each), plus one pixel of line spacing below: Tahoma at 10 px
-    /// gives 10 + 2 + 1 = 13 px (`exampleofaclassdiagram.png` feature
-    /// pitch), Calibri at 12 px 11 + 3 + 1 = 15 px and at 15 px (125
-    /// percent) 14 + 4 + 1 = 19 px (FR-VIS-138).
+    /// Line metrics at the em size `size_px`: the line pitch is the
+    /// Windows ascent plus descent rounded to whole pixels, plus one pixel
+    /// of line spacing, with the baseline at the rounded ascent. Measured
+    /// pitches: Tahoma at 10 px 12 + 1 = 13 px
+    /// (`exampleofaclassdiagram.png`), Calibri at 13 px 16 + 1 = 17 px
+    /// (`compartmented-element.png`) and at 15 px 18 + 1 = 19 px
+    /// (FR-VIS-138). Calibri 9 pt at 100 percent (12 px) gives 16 px.
     pub fn line_metrics(&self, size_px: f64) -> LineMetrics {
         let scale = size_px / self.units_per_em;
         let ascent = (self.win_ascent * scale).round();
-        let height = ascent + (self.win_descent * scale).round() + 1.0;
+        let height = ((self.win_ascent + self.win_descent) * scale).round() + 1.0;
         LineMetrics {
             ascent,
             descent: height - ascent,
@@ -480,10 +481,16 @@ mod tests {
     }
 
     #[test]
-    fn calibri_nine_point_line_pitch_is_fifteen_pixels() {
-        // FR-VIS-138: about 15 px pitch at 9 pt Calibri, 100 percent.
-        let m = FontDb::bundled().line_metrics(&TextStyle::new("Calibri", 9.0));
-        assert!((m.height - 15.0).abs() < f64::EPSILON, "{m:?}");
+    fn fr_vis_138_line_pitch_follows_the_measured_rule() {
+        // Calibri at 13 px gives the 17 px pitch of compartmented-element.png,
+        // at 15 px (125 percent) the 19 px of FR-VIS-138; 9 pt at 100
+        // percent is 16 px.
+        let db = FontDb::bundled();
+        let m = db.line_metrics(&TextStyle::new("Calibri", 9.0));
+        assert!((m.height - 16.0).abs() < f64::EPSILON, "{m:?}");
+        let font = db.font(&TextStyle::new("Calibri", 9.0));
+        assert!((font.line_metrics(13.0).height - 17.0).abs() < f64::EPSILON);
+        assert!((font.line_metrics(15.0).height - 19.0).abs() < f64::EPSILON);
         assert!((m.ascent + m.descent - m.height).abs() < f64::EPSILON);
     }
 

@@ -195,9 +195,9 @@ mod tests {
         let tahoma = TextStyle::new("Tahoma", 8.0);
         assert!((tahoma.em_px() - 10.0).abs() < 1e-9);
         assert!((TextStyle::new("Calibri", 9.0).em_px() - 12.0).abs() < 1e-9);
-        // FR-VIS-138: Calibri 9 pt has a 15 px pitch.
+        // FR-VIS-138: Calibri 9 pt has a 16 px pitch at 100 percent.
         let m = db.line_metrics(&TextStyle::new("Calibri", 9.0));
-        assert!((m.height - 15.0).abs() < 1e-9, "{m:?}");
+        assert!((m.height - 16.0).abs() < 1e-9, "{m:?}");
         assert!((db.shape("x", &tahoma).em - 10.0).abs() < 1e-9);
     }
 
