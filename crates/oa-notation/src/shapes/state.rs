@@ -204,7 +204,10 @@ impl NativeShape for StateShape {
             .0,
         );
         let lw = ctx.style.line_width;
-        let mut y = (name_top + name_h + pad / 2.0).round();
+        // The divider runs right under the name, without padding below it:
+        // `exampleofastatemachineorstatechart.png` draws it 16 px below
+        // the top of a State with a 13 px Tahoma name starting 3 px down.
+        let mut y = (name_top + name_h).floor();
         if divided {
             let mut d = Path::new();
             d.move_to(Point::new(rect.left(), y + lw / 2.0))

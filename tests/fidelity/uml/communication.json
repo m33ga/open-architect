@@ -2,71 +2,18 @@
   "name": "Order System",
   "kind": "sd",
   "profile": "VP-A",
+  "options": { "message_colors": ["#921B7D", "#810401", "#017501"] },
   "elements": [
-    {
-      "id": "actor",
-      "kind": "actor",
-      "name": "Actor",
-      "x": 2,
-      "y": 110,
-      "width": 30,
-      "height": 60
-    },
-    {
-      "id": "sys",
-      "kind": "object",
-      "name": "OrderSystem",
-      "x": 155,
-      "y": 100,
-      "width": 80,
-      "height": 80
-    },
-    {
-      "id": "login",
-      "kind": "object",
-      "name": "LoginScreen",
-      "x": 310,
-      "y": 0,
-      "width": 95,
-      "height": 60
-    },
-    {
-      "id": "val",
-      "kind": "object",
-      "name": "UserValidator",
-      "x": 580,
-      "y": 0,
-      "width": 80,
-      "height": 55
-    },
-    {
-      "id": "search",
-      "kind": "object",
-      "name": "SearchScreen",
-      "x": 310,
-      "y": 175,
-      "width": 105,
-      "height": 70
-    },
-    {
-      "id": "cart",
-      "kind": "object",
-      "name": "Cart",
-      "x": 583,
-      "y": 112,
-      "width": 70,
-      "height": 50
-    },
-    {
-      "id": "book",
-      "kind": "object",
-      "name": "book",
-      "classifier": "Book",
-      "x": 583,
-      "y": 200,
-      "width": 80,
-      "height": 55
-    }
+    { "id": "actor", "kind": "actor", "name": "Actor", "x": 1, "y": 114, "width": 29, "height": 65 },
+    { "id": "sys", "kind": "object", "name": "OrderSystem", "x": 157, "y": 103, "width": 74, "height": 90 },
+    { "id": "login", "kind": "object", "name": "LoginScreen", "x": 314, "y": 2, "width": 90, "height": 60 },
+    { "id": "val", "kind": "object", "name": "UserValidator", "x": 580, "y": 4, "width": 78, "height": 49 },
+    { "id": "search", "kind": "object", "name": "SearchScreen", "x": 310, "y": 177, "width": 104, "height": 70 },
+    { "id": "cart", "kind": "object", "name": "Cart", "x": 581, "y": 112, "width": 70, "height": 48 },
+    { "id": "book", "kind": "object", "name": "book", "classifier": "Book", "x": 582, "y": 199, "width": 86, "height": 55 },
+    { "id": "oscreen", "kind": "object", "name": "OrderScreen", "x": 341, "y": 320, "width": 102, "height": 59 },
+    { "id": "order", "kind": "object", "name": "Order", "x": 603, "y": 320, "width": 72, "height": 50 },
+    { "id": "inv", "kind": "object", "name": "Inventory", "x": 598, "y": 431, "width": 82, "height": 53 }
   ],
   "connectors": [
     {
@@ -74,132 +21,85 @@
       "source": "actor",
       "target": "sys",
       "messages": [
-        {
-          "label": "1: login(pwd, id)"
-        },
-        {
-          "label": "2: browseCatalogue()"
-        },
-        {
-          "label": "3: placeOrder()"
-        }
-      ],
-      "source_anchor": [
-        0,
-        0
+        { "label": "1: login(pwd, id)" },
+        { "label": "2: browseCatalogue()" },
+        { "label": "3: placeOrder()" }
       ]
     },
     {
       "kind": "association",
       "source": "sys",
       "target": "login",
-      "style": "orthogonal_square",
-      "waypoints": [
-        [
-          185,
-          100
-        ],
-        [
-          185,
-          33
-        ],
-        [
-          310,
-          33
-        ]
-      ],
-      "messages": [
-        {
-          "label": "1.1: login()",
-          "synchronous": true
-        }
-      ]
+      "style": "custom_line",
+      "waypoints": [[184, 33]],
+      "source_anchor": [-9.5, 0],
+      "target_anchor": [0, 1.5],
+      "messages": [{ "label": "1.1: login()", "synchronous": true }]
     },
     {
       "kind": "association",
       "source": "login",
       "target": "val",
-      "messages": [
-        {
-          "label": "1.2: permission= checkUser()",
-          "synchronous": true
-        }
-      ],
-      "source_anchor": [
-        0,
-        3
-      ],
-      "target_anchor": [
-        0,
-        6
-      ]
+      "source_anchor": [0, 1.5],
+      "target_anchor": [0, 5],
+      "messages": [{ "label": "1.2:  permission= checkUser()", "synchronous": true }]
     },
     {
       "kind": "association",
       "source": "sys",
       "target": "search",
-      "style": "orthogonal_square",
-      "waypoints": [
-        [
-          235,
-          150
-        ],
-        [
-          363,
-          150
-        ],
-        [
-          363,
-          175
-        ]
-      ],
-      "messages": [
-        {
-          "label": "2.1: cart= search()",
-          "synchronous": true
-        }
-      ]
+      "style": "custom_line",
+      "waypoints": [[363, 151]],
+      "source_anchor": [0, 3.5],
+      "target_anchor": [1.5, 0],
+      "messages": [{ "label": "2.1:  cart= search()", "synchronous": true }]
     },
     {
       "kind": "association",
       "source": "search",
       "target": "cart",
       "style": "custom_line",
-      "waypoints": [
-        [
-          385,
-          137
-        ]
-      ],
-      "messages": [
-        {
-          "label": "2.3: cart= addToCart(book)",
-          "synchronous": true
-        }
-      ],
-      "source_anchor": [
-        22.5,
-        0
-      ]
+      "waypoints": [[384, 136]],
+      "source_anchor": [22.5, 0],
+      "target_anchor": [0, 0.5],
+      "messages": [{ "label": "2.3:  cart= addToCart(book)", "synchronous": true }]
     },
     {
       "kind": "association",
       "source": "search",
       "target": "book",
-      "messages": [
-        {
-          "label": "2.2: book= selectBook()",
-          "synchronous": true
-        }
-      ],
-      "source_anchor": [
-        0,
-        22
-      ],
-      "target_anchor": [
-        0,
-        5
-      ]
+      "source_anchor": [0, 19.5],
+      "target_anchor": [0, 5],
+      "messages": [{ "label": "2.2:  book= selectBook()", "synchronous": true }]
+    },
+    {
+      "kind": "association",
+      "source": "sys",
+      "target": "oscreen",
+      "name": "web page",
+      "style": "custom_line",
+      "waypoints": [[185, 346]],
+      "source_anchor": [-8.5, 0],
+      "target_anchor": [0, -3],
+      "messages": [{ "label": "3.1: assembleOrder(cart)", "synchronous": true }]
+    },
+    {
+      "kind": "association",
+      "source": "oscreen",
+      "target": "order",
+      "source_anchor": [0, -2],
+      "target_anchor": [0, 2.5],
+      "messages": [{ "label": "3.2:  order= createOrder()", "synchronous": true }]
+    },
+    {
+      "kind": "association",
+      "source": "oscreen",
+      "target": "inv",
+      "style": "custom_line",
+      "waypoints": [[383, 460]],
+      "source_anchor": [-8.5, 0],
+      "target_anchor": [0, 3],
+      "messages": [{ "label": "3.3:  stockLevel= updateInventory(order)", "synchronous": true }]
     }
   ]
 }

@@ -19,10 +19,15 @@ use crate::scene::{DiagramScene, SceneElement};
 
 /// Lifeline dash: 6 to 7 px on, 4 px off (FR-VIS-248, `d-lifeline.png`).
 pub(crate) const STEM_DASH: [f64; 2] = [6.0, 4.0];
-/// Half size of the destruction cross (`exampleofasequencediagram.png`).
-const DESTROY_HALF: f64 = 6.0;
-/// Gap between a Message line and its label.
-const LABEL_GAP: f64 = 2.0;
+/// Half size of the destruction cross (`exampleofasequencediagram.png`:
+/// 11 x 10 px).
+const DESTROY_HALF: f64 = 5.0;
+/// Gap between a Message line and the bottom of its label's line box: the
+/// labels of `exampleofasequencediagram.png` sit right on the line.
+const LABEL_GAP: f64 = 0.0;
+/// Distance of a self message label from the bar it leaves ("check" in
+/// `exampleofasequencediagram.png`).
+const SELF_LABEL_X: f64 = 3.0;
 /// Gap between an icon head's label and the stem.
 const STEM_GAP: f64 = 2.0;
 /// Length of a Message arrowhead.
@@ -283,14 +288,14 @@ impl Renderer {
             // Centred above a straight message; a self message carries its
             // label above the loop, from where it leaves (`d-selfmessage.png`).
             let left = if self_message {
-                snapped[0].x + LABEL_GAP + 1.0
+                snapped[0].x + SELF_LABEL_X
             } else {
                 mid.x - w / 2.0
             };
             let offset = m.label_offset.unwrap_or_default();
-            let top = y - LABEL_GAP - metrics.height + offset.y;
+            let top = (y - LABEL_GAP - metrics.height + offset.y).floor();
             ops.push(DrawOp::Text {
-                origin: Point::new((left + offset.x).round(), top.round() + metrics.ascent),
+                origin: Point::new((left + offset.x).round(), top + metrics.ascent),
                 text,
                 style,
                 color: profile.label_text,

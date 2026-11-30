@@ -22,7 +22,8 @@
 //!   reply. An activation ends at least `min_height` after it starts and
 //!   `tail` after the last message it took part in.
 //! - A self message opens a short nested activation where the loop returns.
-//! - A delete message ends the target's lifeline with a cross.
+//! - A delete message activates its target like a call; the target's
+//!   lifeline ends with a cross `destroy_gap` below that activation.
 
 use serde::{Deserialize, Serialize};
 
@@ -105,8 +106,11 @@ pub struct SequenceOptions {
     pub tail: f64,
     /// Drop of a self message from where it leaves to where it returns.
     pub self_drop: f64,
-    /// Horizontal reach of a self message loop.
+    /// Horizontal reach of a self message loop from the edge it leaves.
     pub self_reach: f64,
+    /// Distance from the end of a deleted lifeline's last activation to
+    /// the centre of its destruction cross.
+    pub destroy_gap: f64,
     /// Draw activations at all (`SuppressFOC` off).
     pub activations: bool,
 }
@@ -117,8 +121,13 @@ impl Default for SequenceOptions {
             activation_width: 10.0,
             min_height: 10.0,
             tail: 10.0,
+            // `exampleofasequencediagram.png`: "addItem" and "check" loop
+            // 40 px out from the bar and return 15 to 16 px lower.
             self_drop: 15.0,
-            self_reach: 20.0,
+            self_reach: 40.0,
+            // The cross of ":Cart Item" is centred 30 px below the end of
+            // the 10 px activation its delete message opens.
+            destroy_gap: 30.0,
             activations: true,
         }
     }
@@ -346,7 +355,7 @@ pub fn layout_sequence(
                 b.finish(open);
             }
             let x1 = b.end_x(m.target, Some(nested), f64::INFINITY);
-            let reach = x0.max(x1) + options.self_reach;
+            let reach = x0 + options.self_reach;
             vec![
                 Point::new(x0, m.y),
                 Point::new(reach, m.y),
@@ -383,8 +392,18 @@ pub fn layout_sequence(
                     }
                 }
                 (MessageSort::Delete, Some(t)) => {
-                    while b.end_innermost(t, m.y).is_some() {}
-                    destroyed[t] = Some(m.y);
+                    // The deleted lifeline takes the message in a short
+                    // activation and ends with a cross below it.
+                    let i = b.start(t, m.y);
+                    if let Some(open) = b.open[t].pop() {
+                        b.finish(open);
+                    }
+                    while let Some(open) = b.open[t].pop() {
+                        b.finish(open);
+                    }
+                    let end = b.activations[i].bottom;
+                    destroyed[t] = Some(end + options.destroy_gap);
+                    target_bar = Some(i);
                 }
                 _ => {}
             }
@@ -515,6 +534,8 @@ mod tests {
         let r = &layout.routes[0];
         assert_eq!(r.len(), 4);
         assert!(r[1].x > r[0].x && (r[3].y - 115.0).abs() < 1e-9);
+        // The loop reaches 40 px out from the bar it leaves.
+        assert!((r[1].x - r[0].x - 40.0).abs() < 1e-9);
         assert!(layout.activations.iter().any(|a| a.level == 1));
     }
 
@@ -530,14 +551,20 @@ mod tests {
             ],
             &SequenceOptions::default(),
         );
-        assert_eq!(layout.destroyed[1], Some(150.0));
+        // The delete opens a 10 px activation; the cross is 30 px below
+        // it (`exampleofasequencediagram.png`).
+        assert_eq!(layout.destroyed[1], Some(190.0));
         assert!(
             layout
                 .activations
                 .iter()
                 .filter(|a| a.lifeline == 1)
-                .all(|a| a.bottom <= 150.0)
+                .all(|a| a.bottom <= 190.0)
         );
+        assert!(layout.activations.iter().any(|a| a.lifeline == 1
+            && (a.top - 150.0).abs() < 1e-9
+            && (a.bottom - 160.0).abs() < 1e-9));
+        assert_eq!(layout.routes[1][1].x, 295.0);
     }
 
     /// FR-UML-192: a message from a lifeline outside the call chain starts

@@ -708,3 +708,37 @@ fn fr_mcp_026_search_finds_items_by_text_and_filters() {
         Vec::<String>::new()
     );
 }
+
+/// FR-UML-209, FR-UML-210: an element's `t_xref` rows are read as stored,
+/// and a `Partitions` row yields its operands in order.
+#[test]
+fn fr_uml_209_cross_references_and_partitions_are_read() {
+    let (mut repo, root) = repo();
+    let fragment = write(&mut repo, |w| {
+        w.insert_element(&Element::new(
+            ElementType::parse("InteractionFragment"),
+            "",
+            root,
+        ))
+    });
+    let guid = repo.element(fragment).unwrap().guid;
+    repo.connection()
+        .execute(
+            "INSERT INTO t_xref (XrefID, Name, Type, Visibility, Partition, Description, Client, Supplier) \
+             VALUES ('{11111111-1111-1111-1111-111111111111}', 'Partitions', 'element property', 'Public', '0', \
+             '@PAR;Name=x > 0;Size=50;@ENDPAR;@PAR;Name=else;@ENDPAR;', ?1, '<none>')",
+            [guid.as_str()],
+        )
+        .unwrap();
+    let refs = repo.cross_references(&guid).unwrap();
+    assert_eq!(refs.len(), 1);
+    assert_eq!(refs[0].name, "Partitions");
+    assert_eq!(refs[0].kind, "element property");
+    let parts = oa_repo::partitions(&refs);
+    assert_eq!(parts.len(), 2);
+    assert_eq!(
+        (parts[0].name.as_str(), parts[0].size),
+        ("x > 0", Some(50.0))
+    );
+    assert_eq!((parts[1].name.as_str(), parts[1].size), ("else", None));
+}

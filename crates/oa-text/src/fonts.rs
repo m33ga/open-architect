@@ -59,6 +59,9 @@ pub struct Font {
     win_descent: f64,
     underline_position: f64,
     underline_thickness: f64,
+    /// Device advance widths of the `hdmx` table by pixel size: the hinted
+    /// whole-pixel advances GDI lays text out with.
+    device_widths: Vec<(u8, Vec<u8>)>,
     outlines: Mutex<HashMap<u16, Path>>,
     model: ModelFont,
     scaler: skrifa::ScalerFont,
@@ -125,6 +128,15 @@ impl Font {
                         f64::from(post.underline_thickness().to_i16()),
                     )
                 });
+        let device_widths = match face.hdmx() {
+            Ok(hdmx) => hdmx
+                .records()
+                .iter()
+                .filter_map(Result::ok)
+                .map(|r| (r.pixel_size(), r.widths().to_vec()))
+                .collect(),
+            Err(_) => Vec::new(),
+        };
         let blob: harfrust::font::Blob = match &data {
             FontData::Static(b) => (*b).into(),
             FontData::Owned(b) => {
@@ -149,6 +161,7 @@ impl Font {
             win_descent,
             underline_position,
             underline_thickness,
+            device_widths,
             outlines: Mutex::new(HashMap::new()),
         })
     }
@@ -214,18 +227,35 @@ impl Font {
         &self.model.0
     }
 
+    /// The device advance width of `glyph` at the whole pixel em size
+    /// `ppem` from the font's `hdmx` table, when the font has one for that
+    /// size. GDI lays text out with these hinted widths, also under
+    /// `ClearType` ("compatible widths").
+    pub fn device_advance(&self, glyph: u16, ppem: f64) -> Option<f64> {
+        let (_, widths) = self
+            .device_widths
+            .iter()
+            .find(|(size, _)| (f64::from(*size) - ppem).abs() < 1e-9)?;
+        widths.get(usize::from(glyph)).map(|&w| f64::from(w))
+    }
+
     /// The glyph mapped to a character, if any.
     pub fn glyph_for(&self, c: char) -> Option<u16> {
         let gid = self.model().charmap().map_unicode(u32::from(c))?;
         u16::try_from(gid.to_u32()).ok()
     }
 
-    /// Line metrics at the em size `size_px`, rounded like GDI: the line
-    /// height is the Windows ascent plus descent rounded up to whole pixels.
+    /// Line metrics at the em size `size_px`: the line pitch is the
+    /// Windows ascent plus descent rounded to whole pixels, plus one pixel
+    /// of line spacing, with the baseline at the rounded ascent. Measured
+    /// pitches: Tahoma at 10 px 12 + 1 = 13 px
+    /// (`exampleofaclassdiagram.png`), Calibri at 13 px 16 + 1 = 17 px
+    /// (`compartmented-element.png`) and at 15 px 18 + 1 = 19 px
+    /// (FR-VIS-138). Calibri 9 pt at 100 percent (12 px) gives 16 px.
     pub fn line_metrics(&self, size_px: f64) -> LineMetrics {
         let scale = size_px / self.units_per_em;
-        let height = ((self.win_ascent + self.win_descent) * scale - 1e-6).ceil();
         let ascent = (self.win_ascent * scale).round();
+        let height = ((self.win_ascent + self.win_descent) * scale).round() + 1.0;
         LineMetrics {
             ascent,
             descent: height - ascent,
@@ -357,7 +387,7 @@ impl FontDb {
 
     /// Line metrics for a style.
     pub fn line_metrics(&self, style: &TextStyle) -> LineMetrics {
-        self.font(style).line_metrics(style.size_px())
+        self.font(style).line_metrics(style.em_px())
     }
 
     fn installed_font(&self, style: &TextStyle) -> Option<Font> {
@@ -450,10 +480,16 @@ mod tests {
     }
 
     #[test]
-    fn calibri_nine_point_line_pitch_is_fifteen_pixels() {
-        // FR-VIS-138: about 15 px pitch at 9 pt Calibri, 100 percent.
-        let m = FontDb::bundled().line_metrics(&TextStyle::new("Calibri", 9.0));
-        assert!((m.height - 15.0).abs() < f64::EPSILON, "{m:?}");
+    fn fr_vis_138_line_pitch_follows_the_measured_rule() {
+        // Calibri at 13 px gives the 17 px pitch of compartmented-element.png,
+        // at 15 px (125 percent) the 19 px of FR-VIS-138; 9 pt at 100
+        // percent is 16 px.
+        let db = FontDb::bundled();
+        let m = db.line_metrics(&TextStyle::new("Calibri", 9.0));
+        assert!((m.height - 16.0).abs() < f64::EPSILON, "{m:?}");
+        let font = db.font(&TextStyle::new("Calibri", 9.0));
+        assert!((font.line_metrics(13.0).height - 17.0).abs() < f64::EPSILON);
+        assert!((font.line_metrics(15.0).height - 19.0).abs() < f64::EPSILON);
         assert!((m.ascent + m.descent - m.height).abs() < f64::EPSILON);
     }
 

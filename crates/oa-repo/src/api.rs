@@ -171,6 +171,9 @@ pub trait ModelRead {
     fn stereotypes(&self, owner: StereotypeOwner) -> Result<Vec<Stereotype>>;
     /// The constraints of an owner.
     fn constraints(&self, owner: ConstraintOwner) -> Result<Vec<Constraint>>;
+    /// Every `t_xref` row owned by the item with this GUID, in stored
+    /// order (see [`crate::xref`]).
+    fn cross_references(&self, client: &Guid) -> Result<Vec<crate::CrossReference>>;
 
     /// Searches names, aliases and notes (FR-MCP-026).
     fn search(&self, query: &SearchQuery) -> Result<Vec<SearchHit>>;

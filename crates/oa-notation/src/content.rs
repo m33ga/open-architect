@@ -179,6 +179,11 @@ pub struct ElementContent {
     /// Text of Notes, Constraints and Text elements.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub notes: String,
+    /// Formatted text of Notes and Text elements, when the stored notes
+    /// carry formatting; drawn instead of [`ElementContent::notes`]
+    /// (FR-VIS-189).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub notes_rich: Vec<crate::RichParagraph>,
     /// Interface drawn as a circle (FR-VIS-165).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub circle_notation: bool,
@@ -215,6 +220,19 @@ pub struct ElementContent {
     /// Use Case in rectangle notation (FR-UML-064, `UCRect=1`).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub rectangle_notation: bool,
+    /// Offset of the label of an embedded element or icon from its default
+    /// position, as the user moved it (`ObjectStyle` `LBL` `OX`/`OY`,
+    /// FR-VIS-203).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label_offset: Option<oa_geom::Point>,
+    /// The label of an embedded element or icon is hidden (`LBL` `HDN=1`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub label_hidden: bool,
+    /// Drawn as the head of a sequence lifeline (FR-VIS-178, FR-VIS-182),
+    /// which changes the name style and the Actor figure. Set by the
+    /// renderer for scene elements with a lifeline.
+    #[serde(skip)]
+    pub head: bool,
 }
 
 /// One subdivision of an element (see [`ElementContent::regions`]).
@@ -287,6 +305,7 @@ impl ElementContent {
             namespace: None,
             compartments: Vec::new(),
             notes: String::new(),
+            notes_rich: Vec::new(),
             circle_notation: false,
             show_attributes: None,
             show_operations: None,
@@ -296,6 +315,9 @@ impl ElementContent {
             side: None,
             template_parameters: Vec::new(),
             rectangle_notation: false,
+            label_offset: None,
+            label_hidden: false,
+            head: false,
         }
     }
 }

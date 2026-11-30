@@ -1,0 +1,338 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="581" height="759" viewBox="0 0 581 759">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="16" y1="194" x2="117" y2="194">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip0"><path d="M16 194 L117 194 L117 242 L16 242 Z"/></clipPath>
+    <linearGradient id="lg1" gradientUnits="userSpaceOnUse" x1="16" y1="309" x2="108" y2="309">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip1"><path d="M16 309 L108 309 L108 383 L16 383 Z"/></clipPath>
+    <linearGradient id="lg2" gradientUnits="userSpaceOnUse" x1="235" y1="108" x2="336" y2="108">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip2"><path d="M235 108 L336 108 L336 156 L235 156 Z"/></clipPath>
+    <linearGradient id="lg3" gradientUnits="userSpaceOnUse" x1="235" y1="210" x2="336" y2="210">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip3"><path d="M235 210 L336 210 L336 258 L235 258 Z"/></clipPath>
+    <linearGradient id="lg4" gradientUnits="userSpaceOnUse" x1="235" y1="299" x2="336" y2="299">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip4"><path d="M235 299 L336 299 L336 347 L235 347 Z"/></clipPath>
+    <linearGradient id="lg5" gradientUnits="userSpaceOnUse" x1="235" y1="468" x2="336" y2="468">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip5"><path d="M235 468 L336 468 L336 516 L235 516 Z"/></clipPath>
+    <linearGradient id="lg6" gradientUnits="userSpaceOnUse" x1="235" y1="554" x2="336" y2="554">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip6"><path d="M235 554 L336 554 L336 603 L235 603 Z"/></clipPath>
+    <linearGradient id="lg7" gradientUnits="userSpaceOnUse" x1="235" y1="647" x2="336" y2="647">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip7"><path d="M235 647 L336 647 L336 695 L235 695 Z"/></clipPath>
+    <linearGradient id="lg8" gradientUnits="userSpaceOnUse" x1="387" y1="71" x2="537" y2="71">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip8"><path d="M387 71 L537 71 L537 195 L387 195 Z"/></clipPath>
+    <linearGradient id="lg9" gradientUnits="userSpaceOnUse" x1="387" y1="245" x2="530" y2="245">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip9"><path d="M387 245 L530 245 L530 369 L387 369 Z"/></clipPath>
+    <linearGradient id="lg10" gradientUnits="userSpaceOnUse" x1="387" y1="448" x2="527" y2="448">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip10"><path d="M387 448 L527 448 L527 559 L387 559 Z"/></clipPath>
+    <linearGradient id="lg11" gradientUnits="userSpaceOnUse" x1="387" y1="619" x2="527" y2="619">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip11"><path d="M387 619 L527 619 L527 723 L387 723 Z"/></clipPath>
+  </defs>
+  <rect width="581" height="759" fill="#FFFBF0"/>
+  <path d="M6.5 6.5 L574.5 6.5 L574.5 752.5 L6.5 752.5 Z M150.5 6.5 L150.5 12.5 L137.5 25.5 L6.5 25.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  <text x="13" y="18" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">deployment</text>
+  <text x="74" y="18" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">HO Servers</text>
+  <g id="dmz">
+    <path d="M212 35 L565 35 L565 385 L212 385 Z" fill="#FFFFFF"/>
+    <text x="378" y="48" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">DMZ</text>
+    <path d="M212.5 35.5 L564.5 35.5 L564.5 384.5 L212.5 384.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="lan">
+    <path d="M218 417 L560 417 L560 743 L218 743 Z" fill="#FFFFFF"/>
+    <text x="380" y="430" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">LAN</text>
+    <path d="M218.5 417.5 L559.5 417.5 L559.5 742.5 L218.5 742.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="frr01">
+    <path d="M19 197 L27 189 L128 189 L128 237 L120 245 L19 245 Z" fill="#C0C0C0"/>
+    <path d="M16 194 L117 194 L117 242 L16 242 Z" fill="url(#lg0)"/>
+    <path d="M16 194 L24 186 L125 186 L117 194 Z" fill="#FEFAF4"/>
+    <path d="M16.5 194.5 L24.5 186.5 L125.5 186.5 L117.5 194.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M117 194 L125 186 L125 234 L117 242 Z" fill="#DED5C7"/>
+    <path d="M117.5 194.5 L125.5 186.5 L125.5 234.5 L117.5 242.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <g clip-path="url(#clip0)">
+      <text x="36" y="212" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">FRR01 :Intel</text>
+      <path d="M36 213 L97 213 L97 214 L36 214 Z" fill="#000000"/>
+      <text x="35" y="225" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">19510 Frame</text>
+      <path d="M35 226 L99 226 L99 227 L35 227 Z" fill="#000000"/>
+      <text x="35" y="238" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Relay Router</text>
+      <path d="M35 239 L99 239 L99 240 L35 240 Z" fill="#000000"/>
+    </g>
+    <path d="M16.5 194.5 L116.5 194.5 L116.5 241.5 L16.5 241.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="hofw">
+    <path d="M19 312 L27 304 L119 304 L119 378 L111 386 L19 386 Z" fill="#C0C0C0"/>
+    <path d="M16 309 L108 309 L108 383 L16 383 Z" fill="url(#lg1)"/>
+    <path d="M16 309 L24 301 L116 301 L108 309 Z" fill="#FEFAF4"/>
+    <path d="M16.5 309.5 L24.5 301.5 L116.5 301.5 L108.5 309.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M108 309 L116 301 L116 375 L108 383 Z" fill="#DED5C7"/>
+    <path d="M108.5 309.5 L116.5 301.5 L116.5 375.5 L108.5 383.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <g clip-path="url(#clip1)">
+      <text x="46" y="327" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">HOFW</text>
+      <path d="M46 328 L78 328 L78 329 L46 329 Z" fill="#000000"/>
+      <text x="24" y="340" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">:WatchGuard III</text>
+      <path d="M24 341 L100 341 L100 342 L24 342 Z" fill="#000000"/>
+      <text x="43" y="353" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Firewall</text>
+      <path d="M43 354 L82 354 L82 355 L43 355 Z" fill="#000000"/>
+    </g>
+    <path d="M16.5 309.5 L107.5 309.5 L107.5 382.5 L16.5 382.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="eth96">
+    <path d="M238 111 L246 103 L347 103 L347 151 L339 159 L238 159 Z" fill="#C0C0C0"/>
+    <path d="M235 108 L336 108 L336 156 L235 156 Z" fill="url(#lg2)"/>
+    <path d="M235 108 L243 100 L344 100 L336 108 Z" fill="#FEFAF4"/>
+    <path d="M235.5 108.5 L243.5 100.5 L344.5 100.5 L336.5 108.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M336 108 L344 100 L344 148 L336 156 Z" fill="#DED5C7"/>
+    <path d="M336.5 108.5 L344.5 100.5 L344.5 148.5 L336.5 156.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <g clip-path="url(#clip2)">
+      <text x="251" y="126" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">216.239.46.96</text>
+      <path d="M251 127 L320 127 L320 128 L251 128 Z" fill="#000000"/>
+      <text x="242" y="139" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">:Ethernet Adaptor</text>
+      <path d="M242 140 L330 140 L330 141 L242 141 Z" fill="#000000"/>
+    </g>
+    <path d="M235.5 108.5 L335.5 108.5 L335.5 155.5 L235.5 155.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="hoes01">
+    <path d="M238 213 L246 205 L347 205 L347 253 L339 261 L238 261 Z" fill="#C0C0C0"/>
+    <path d="M235 210 L336 210 L336 258 L235 258 Z" fill="url(#lg3)"/>
+    <path d="M235 210 L243 202 L344 202 L336 210 Z" fill="#FEFAF4"/>
+    <path d="M235.5 210.5 L243.5 202.5 L344.5 202.5 L336.5 210.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M336 210 L344 202 L344 250 L336 258 Z" fill="#DED5C7"/>
+    <path d="M336.5 210.5 L344.5 202.5 L344.5 250.5 L336.5 258.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <g clip-path="url(#clip3)">
+      <text x="241" y="228" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">HOES01 :Ethernet</text>
+      <path d="M241 229 L330 229 L330 230 L241 230 Z" fill="#000000"/>
+      <text x="252" y="241" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Switched Hub</text>
+      <path d="M252 242 L319 242 L319 243 L252 243 Z" fill="#000000"/>
+    </g>
+    <path d="M235.5 210.5 L335.5 210.5 L335.5 257.5 L235.5 257.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="eth95">
+    <path d="M238 302 L246 294 L347 294 L347 342 L339 350 L238 350 Z" fill="#C0C0C0"/>
+    <path d="M235 299 L336 299 L336 347 L235 347 Z" fill="url(#lg4)"/>
+    <path d="M235 299 L243 291 L344 291 L336 299 Z" fill="#FEFAF4"/>
+    <path d="M235.5 299.5 L243.5 291.5 L344.5 291.5 L336.5 299.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M336 299 L344 291 L344 339 L336 347 Z" fill="#DED5C7"/>
+    <path d="M336.5 299.5 L344.5 291.5 L344.5 339.5 L336.5 347.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <g clip-path="url(#clip4)">
+      <text x="251" y="317" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">216.239.46.95</text>
+      <path d="M251 318 L320 318 L320 319 L251 319 Z" fill="#000000"/>
+      <text x="242" y="330" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">:Ethernet Adaptor</text>
+      <path d="M242 331 L330 331 L330 332 L242 332 Z" fill="#000000"/>
+    </g>
+    <path d="M235.5 299.5 L335.5 299.5 L335.5 346.5 L235.5 346.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="eth02">
+    <path d="M238 471 L246 463 L347 463 L347 511 L339 519 L238 519 Z" fill="#C0C0C0"/>
+    <path d="M235 468 L336 468 L336 516 L235 516 Z" fill="url(#lg5)"/>
+    <path d="M235 468 L243 460 L344 460 L336 468 Z" fill="#FEFAF4"/>
+    <path d="M235.5 468.5 L243.5 460.5 L344.5 460.5 L336.5 468.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M336 468 L344 460 L344 508 L336 516 Z" fill="#DED5C7"/>
+    <path d="M336.5 468.5 L344.5 460.5 L344.5 508.5 L336.5 516.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <g clip-path="url(#clip5)">
+      <text x="259" y="486" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">192.168.02</text>
+      <path d="M259 487 L313 487 L313 488 L259 488 Z" fill="#000000"/>
+      <text x="242" y="499" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">:Ethernet Adaptor</text>
+      <path d="M242 500 L330 500 L330 501 L242 501 Z" fill="#000000"/>
+    </g>
+    <path d="M235.5 468.5 L335.5 468.5 L335.5 515.5 L235.5 515.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="hoes02">
+    <path d="M238 557 L246 549 L347 549 L347 598 L339 606 L238 606 Z" fill="#C0C0C0"/>
+    <path d="M235 554 L336 554 L336 603 L235 603 Z" fill="url(#lg6)"/>
+    <path d="M235 554 L243 546 L344 546 L336 554 Z" fill="#FEFAF4"/>
+    <path d="M235.5 554.5 L243.5 546.5 L344.5 546.5 L336.5 554.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M336 554 L344 546 L344 595 L336 603 Z" fill="#DED5C7"/>
+    <path d="M336.5 554.5 L344.5 546.5 L344.5 595.5 L336.5 603.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <g clip-path="url(#clip6)">
+      <text x="241" y="572" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">HOES02 :Ethernet</text>
+      <path d="M241 573 L330 573 L330 574 L241 574 Z" fill="#000000"/>
+      <text x="252" y="585" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Switched Hub</text>
+      <path d="M252 586 L319 586 L319 587 L252 587 Z" fill="#000000"/>
+    </g>
+    <path d="M235.5 554.5 L335.5 554.5 L335.5 602.5 L235.5 602.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="eth03">
+    <path d="M238 650 L246 642 L347 642 L347 690 L339 698 L238 698 Z" fill="#C0C0C0"/>
+    <path d="M235 647 L336 647 L336 695 L235 695 Z" fill="url(#lg7)"/>
+    <path d="M235 647 L243 639 L344 639 L336 647 Z" fill="#FEFAF4"/>
+    <path d="M235.5 647.5 L243.5 639.5 L344.5 639.5 L336.5 647.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M336 647 L344 639 L344 687 L336 695 Z" fill="#DED5C7"/>
+    <path d="M336.5 647.5 L344.5 639.5 L344.5 687.5 L336.5 695.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <g clip-path="url(#clip7)">
+      <text x="257" y="665" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">192.168.0.3</text>
+      <path d="M257 666 L314 666 L314 667 L257 667 Z" fill="#000000"/>
+      <text x="242" y="678" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">:Ethernet Adaptor</text>
+      <path d="M242 679 L330 679 L330 680 L242 680 Z" fill="#000000"/>
+    </g>
+    <path d="M235.5 647.5 L335.5 647.5 L335.5 694.5 L235.5 694.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="web">
+    <path d="M390 74 L398 66 L548 66 L548 190 L540 198 L390 198 Z" fill="#C0C0C0"/>
+    <path d="M387 71 L537 71 L537 195 L387 195 Z" fill="url(#lg8)"/>
+    <path d="M387 71 L395 63 L545 63 L537 71 Z" fill="#FEFAF4"/>
+    <path d="M387.5 71.5 L395.5 63.5 L545.5 63.5 L537.5 71.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M537 71 L545 63 L545 187 L537 195 Z" fill="#DED5C7"/>
+    <path d="M537.5 71.5 L545.5 63.5 L545.5 187.5 L537.5 195.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <g clip-path="url(#clip8)">
+      <text x="392" y="89" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Web Server :Dell PowerEdge</text>
+      <path d="M392 90 L533 90 L533 91 L392 91 Z" fill="#000000"/>
+      <text x="450" y="102" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">2650</text>
+      <path d="M450 103 L474 103 L474 104 L450 104 Z" fill="#000000"/>
+      <path d="M387 111.5 L537 111.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="409" y="124" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disk Controller = RAID 5</text>
+      <text x="409" y="137" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disks = 4 x 80 GB</text>
+      <text x="409" y="150" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Processor = 2 x 2.8 GHZ</text>
+      <text x="409" y="163" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">RAM = 2 x 1024 MB</text>
+    </g>
+    <path d="M387.5 71.5 L536.5 71.5 L536.5 194.5 L387.5 194.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="webdata">
+    <path d="M390 248 L398 240 L541 240 L541 364 L533 372 L390 372 Z" fill="#C0C0C0"/>
+    <path d="M387 245 L530 245 L530 369 L387 369 Z" fill="url(#lg9)"/>
+    <path d="M387 245 L395 237 L538 237 L530 245 Z" fill="#FEFAF4"/>
+    <path d="M387.5 245.5 L395.5 237.5 L538.5 237.5 L530.5 245.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M530 245 L538 237 L538 361 L530 369 Z" fill="#DED5C7"/>
+    <path d="M530.5 245.5 L538.5 237.5 L538.5 361.5 L530.5 369.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <g clip-path="url(#clip9)">
+      <text x="407" y="263" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">WebDataServer :Dell</text>
+      <path d="M407 264 L510 264 L510 265 L407 265 Z" fill="#000000"/>
+      <text x="418" y="276" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">PowerEdge 6650</text>
+      <path d="M418 277 L500 277 L500 278 L418 278 Z" fill="#000000"/>
+      <path d="M387 285.5 L530 285.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="409" y="298" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disk Controller = RAID 5</text>
+      <text x="409" y="311" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disks = 3 x 120 GB</text>
+      <text x="409" y="324" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Processor = 3.0 GHz</text>
+      <text x="409" y="337" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">RAM = 1024 Mb</text>
+    </g>
+    <path d="M387.5 245.5 L529.5 245.5 L529.5 368.5 L387.5 368.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="mail">
+    <path d="M390 451 L398 443 L538 443 L538 554 L530 562 L390 562 Z" fill="#C0C0C0"/>
+    <path d="M387 448 L527 448 L527 559 L387 559 Z" fill="url(#lg10)"/>
+    <path d="M387 448 L395 440 L535 440 L527 448 Z" fill="#FEFAF4"/>
+    <path d="M387.5 448.5 L395.5 440.5 L535.5 440.5 L527.5 448.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M527 448 L535 440 L535 551 L527 559 Z" fill="#DED5C7"/>
+    <path d="M527.5 448.5 L535.5 440.5 L535.5 551.5 L527.5 559.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <g clip-path="url(#clip10)">
+      <text x="396" y="466" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Mail Server :HP ProLiant</text>
+      <path d="M396 467 L519 467 L519 468 L396 468 Z" fill="#000000"/>
+      <text x="442" y="479" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">DL380</text>
+      <path d="M442 480 L473 480 L473 481 L442 481 Z" fill="#000000"/>
+      <path d="M387 488.5 L527 488.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="409" y="501" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disk Controller = RAID 5</text>
+      <text x="409" y="514" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disks = 4</text>
+      <text x="409" y="527" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Processor = 3.0 Ghz</text>
+      <text x="409" y="540" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">RAM = 2048 Mb</text>
+    </g>
+    <path d="M387.5 448.5 L526.5 448.5 L526.5 558.5 L387.5 558.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="client">
+    <path d="M390 622 L398 614 L538 614 L538 718 L530 726 L390 726 Z" fill="#C0C0C0"/>
+    <path d="M387 619 L527 619 L527 723 L387 723 Z" fill="url(#lg11)"/>
+    <path d="M387 619 L395 611 L535 611 L527 619 Z" fill="#FEFAF4"/>
+    <path d="M387.5 619.5 L395.5 611.5 L535.5 611.5 L527.5 619.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M527 619 L535 611 L535 715 L527 723 Z" fill="#DED5C7"/>
+    <path d="M527.5 619.5 L535.5 611.5 L535.5 715.5 L527.5 723.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <g clip-path="url(#clip11)">
+      <text x="399" y="637" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Client Data Server :Dell</text>
+      <path d="M399 638 L515 638 L515 639 L399 639 Z" fill="#000000"/>
+      <text x="416" y="650" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">PowerEdge 1650</text>
+      <path d="M416 651 L498 651 L498 652 L416 652 Z" fill="#000000"/>
+      <path d="M387 659.5 L527 659.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="409" y="672" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disk Controller = RAID 5</text>
+      <text x="409" y="685" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Disks = 4 x 120 GB</text>
+      <text x="409" y="698" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">RAM = 1024 MB</text>
+      <text x="409" y="711" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">Processor = 3.0 GHZ</text>
+    </g>
+    <path d="M387.5 619.5 L526.5 619.5 L526.5 722.5 L387.5 722.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-0">
+    <path d="M344.5 127.5 L387.5 127.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M387.5 127.5 L377.5 133 L367.5 127.5 L377.5 122 Z" fill="#000000"/>
+    <path d="M387.5 127.5 L377.5 133 L367.5 127.5 L377.5 122 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-1">
+    <path d="M344.5 317.5 L387.5 317.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M387.5 317.5 L377.5 323 L367.5 317.5 L377.5 312 Z" fill="#000000"/>
+    <path d="M387.5 317.5 L377.5 323 L367.5 317.5 L377.5 312 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-2">
+    <path d="M344.5 499.5 L387.5 499.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M387.5 499.5 L377.5 505 L367.5 499.5 L377.5 494 Z" fill="#000000"/>
+    <path d="M387.5 499.5 L377.5 505 L367.5 499.5 L377.5 494 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-3">
+    <path d="M344.5 666.5 L387.5 666.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M387.5 666.5 L377.5 672 L367.5 666.5 L377.5 661 Z" fill="#000000"/>
+    <path d="M387.5 666.5 L377.5 672 L367.5 666.5 L377.5 661 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-4">
+    <path d="M70.5 242.5 L70.5 301.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="16" y="295" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+Internet</text>
+  </g>
+  <g id="connector-5">
+    <path d="M116.5 325.5 L175.5 325.5 L175.5 232.5 L235.5 232.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="120" y="317" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+DMZ</text>
+  </g>
+  <g id="connector-6">
+    <path d="M70.5 383.5 L70.5 552.5 L235.5 552.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="37" y="396" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+LAN</text>
+  </g>
+  <g id="connector-7">
+    <path d="M289.5 156.5 L289.5 202.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-8">
+    <path d="M289.5 258.5 L289.5 291.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-9">
+    <path d="M290.5 516.5 L290.5 546.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-10">
+    <path d="M286.5 603.5 L286.5 639.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>

@@ -1,113 +1,35 @@
 {
   "name": "Overview",
   "kind": "sd",
-  "profile": "VP-B",
-  "options": {
-    "frame": true
-  },
+  "profile": "VP-A",
   "elements": [
-    {
-      "id": "start",
-      "kind": "initial",
-      "name": "",
-      "x": 150,
-      "y": 10,
-      "width": 20,
-      "height": 20
-    },
-    {
-      "id": "ref1",
-      "kind": "interaction_use",
-      "name": "Authenticate",
-      "x": 80,
-      "y": 60,
-      "width": 160,
-      "height": 50
-    },
-    {
-      "id": "dec",
-      "kind": "decision",
-      "name": "",
-      "x": 140,
-      "y": 140,
-      "width": 40,
-      "height": 40
-    },
-    {
-      "id": "sd",
-      "kind": "diagram_frame",
-      "keyword": "sd",
-      "name": "Browse",
-      "x": 20,
-      "y": 210,
-      "width": 150,
-      "height": 90
-    },
-    {
-      "id": "ref2",
-      "kind": "interaction_use",
-      "name": "Checkout",
-      "x": 200,
-      "y": 230,
-      "width": 140,
-      "height": 50
-    },
-    {
-      "id": "merge",
-      "kind": "decision",
-      "name": "",
-      "x": 140,
-      "y": 330,
-      "width": 40,
-      "height": 40
-    },
-    {
-      "id": "end",
-      "kind": "final_node",
-      "name": "",
-      "x": 150,
-      "y": 400,
-      "width": 20,
-      "height": 20
-    }
+    { "id": "start", "kind": "initial", "name": "", "x": 316, "y": 8, "width": 21, "height": 21 },
+    { "id": "search", "kind": "interaction_use", "name": "SearchForItem", "x": 242, "y": 96, "width": 170, "height": 72 },
+    { "id": "found", "kind": "decision", "name": "", "x": 312, "y": 216, "width": 26, "height": 33 },
+    { "id": "checkout", "kind": "interaction_use", "name": "Checkout", "x": 238, "y": 329, "width": 177, "height": 80 },
+    { "id": "final", "kind": "decision", "name": "Sale Finalized?", "x": 313, "y": 472, "width": 26, "height": 33 },
+    { "id": "cancel", "kind": "interaction_use", "name": "CancelSale", "x": 13, "y": 445, "width": 187, "height": 80 },
+    { "id": "record", "kind": "interaction_use", "name": "CreateRecord", "x": 233, "y": 580, "width": 186, "height": 80 },
+    { "id": "end1", "kind": "final_node", "name": "", "x": 95, "y": 597, "width": 21, "height": 21 },
+    { "id": "end2", "kind": "final_node", "name": "", "x": 315, "y": 714, "width": 21, "height": 21 }
   ],
   "connectors": [
+    { "kind": "flow", "source": "start", "target": "search", "name": "RequestItem" },
+    { "kind": "flow", "source": "search", "target": "found", "source_anchor": [-2, 0] },
     {
       "kind": "flow",
-      "source": "start",
-      "target": "ref1"
+      "source": "found",
+      "target": "search",
+      "name": "Item not found",
+      "style": "custom_line",
+      "waypoints": [[186, 232], [186, 140]],
+      "target_anchor": [0, 8]
     },
-    {
-      "kind": "flow",
-      "source": "ref1",
-      "target": "dec"
-    },
-    {
-      "kind": "flow",
-      "source": "dec",
-      "target": "sd",
-      "guard": "browse"
-    },
-    {
-      "kind": "flow",
-      "source": "dec",
-      "target": "ref2",
-      "guard": "buy"
-    },
-    {
-      "kind": "flow",
-      "source": "sd",
-      "target": "merge"
-    },
-    {
-      "kind": "flow",
-      "source": "ref2",
-      "target": "merge"
-    },
-    {
-      "kind": "flow",
-      "source": "merge",
-      "target": "end"
-    }
+    { "kind": "flow", "source": "found", "target": "checkout", "name": "Item found", "target_anchor": [-1.5, 0] },
+    { "kind": "flow", "source": "checkout", "target": "final", "source_anchor": [-0.5, 0] },
+    { "kind": "flow", "source": "final", "target": "cancel", "name": "No", "target_anchor": [0, 3] },
+    { "kind": "flow", "source": "final", "target": "record", "name": "Yes" },
+    { "kind": "flow", "source": "cancel", "target": "end1", "source_anchor": [-0.5, 0], "target_anchor": [0.5, 0] },
+    { "kind": "flow", "source": "record", "target": "end2", "target_anchor": [0.5, 0] }
   ]
 }

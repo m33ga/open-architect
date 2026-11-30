@@ -8,7 +8,9 @@ use std::path::{Path, PathBuf};
 use clap::{Args, ValueEnum};
 use oa_app::{OpenMode, Ref, Session};
 use oa_notation::ProfileId;
-use oa_render::{DiagramScene, Renderer, SvgOptions, SvgText, to_png, to_svg};
+use oa_render::{
+    DiagramScene, RasterOptions, Renderer, SvgOptions, SvgText, TextSmoothing, to_png_with, to_svg,
+};
 use oa_text::FontDb;
 
 /// Output formats of the export command.
@@ -51,6 +53,16 @@ pub enum SvgTextChoice {
     Text,
     /// Glyph outlines.
     Outlines,
+}
+
+/// How PNG text is smoothed (FR-VIS-008).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, ValueEnum)]
+pub enum TextSmoothingChoice {
+    /// Sub-pixel (ClearType style) smoothing, as in the baseline's images.
+    #[default]
+    Cleartype,
+    /// Grey-scale anti-aliasing, as the desktop canvas draws.
+    Grayscale,
 }
 
 /// Arguments of `open-architect export`.
@@ -101,6 +113,9 @@ pub struct ExportArgs {
     /// SVG text mode.
     #[arg(long, value_enum, default_value_t = SvgTextChoice::Text)]
     pub svg_text: SvgTextChoice,
+    /// PNG text smoothing.
+    #[arg(long, value_enum, default_value_t = TextSmoothingChoice::Cleartype)]
+    pub text_smoothing: TextSmoothingChoice,
 }
 
 /// Default bitmap scale (FR-VIS-304).
@@ -159,8 +174,17 @@ impl<'a> Exporter<'a> {
                 };
                 to_svg(&list, &SvgOptions { text }).into_bytes()
             }
-            ExportFormat::Png => to_png(&list, self.args.scale.unwrap_or(DEFAULT_SCALE))
-                .map_err(|e| e.to_string())?,
+            ExportFormat::Png => to_png_with(
+                &list,
+                self.args.scale.unwrap_or(DEFAULT_SCALE),
+                &RasterOptions {
+                    text: match self.args.text_smoothing {
+                        TextSmoothingChoice::Cleartype => TextSmoothing::ClearType,
+                        TextSmoothingChoice::Grayscale => TextSmoothing::Grayscale,
+                    },
+                },
+            )
+            .map_err(|e| e.to_string())?,
             ExportFormat::DisplayList => list.to_json().map_err(|e| e.to_string())?.into_bytes(),
         })
     }

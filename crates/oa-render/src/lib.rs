@@ -28,6 +28,7 @@ mod display_list;
 mod extras;
 mod hit;
 mod layout;
+mod lcd;
 mod raster;
 mod scene;
 mod sequence;
@@ -42,7 +43,10 @@ pub use hit::{
     HandlePosition, Hit, HitOptions, LineEnd, element_handles, point_handle, segment_distance,
 };
 pub use layout::{ConnectorPath, ElementBox, LabelBox, SceneLayout};
-pub use raster::{IMAGE_MEMORY_LIMIT, RgbImage, rasterize, to_png};
+pub use raster::{
+    IMAGE_MEMORY_LIMIT, RasterOptions, RgbImage, TextSmoothing, rasterize, rasterize_with, to_png,
+    to_png_with,
+};
 pub use scene::{
     ConnectorAppearance, ConnectorEnd, DiagramOptions, DiagramScene, Lifeline, LinkMessage,
     RenderMode, SceneConnector, SceneElement, SceneMessage, SequenceDiagramOptions,

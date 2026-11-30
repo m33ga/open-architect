@@ -481,6 +481,10 @@ impl<'a> Projector<'a> {
             ElementKind::Note | ElementKind::Constraint | ElementKind::Text
         ) {
             content.notes = plain_notes(&e.notes);
+            // Formatted notes keep their formatting (FR-VIS-189).
+            if kind == ElementKind::Note && oa_notation::has_markup(&e.notes) {
+                content.notes_rich = oa_notation::parse_rich(&e.notes);
+            }
             if kind == ElementKind::Text && content.notes.is_empty() {
                 content.notes.clone_from(&e.name);
             }

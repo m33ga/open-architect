@@ -11,7 +11,7 @@
     <path d="M9 9 L99 9 L99 59 L9 59 Z" fill="#D1D1D1"/>
     <path d="M6 6 L96 6 L96 56 L6 56 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
-      <text x="13" y="27" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">«centralBuffer»</text>
+      <text x="13" y="26" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">«centralBuffer»</text>
       <text x="35" y="42" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Queue</text>
     </g>
     <path d="M6.5 6.5 L95.5 6.5 L95.5 55.5 L6.5 55.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>

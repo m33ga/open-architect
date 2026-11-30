@@ -155,6 +155,9 @@ fn check_pixels(root: &Path, project: &Path, out: &Path, result: &Value) -> Resu
             "Model/Shop/Orders",
             "--scale",
             &ratio.to_string(),
+            // The canvas draws grey-scale text (decision 0007).
+            "--text-smoothing",
+            "grayscale",
             "-o",
             &png.to_string_lossy(),
         ],

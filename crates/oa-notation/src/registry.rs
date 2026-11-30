@@ -485,6 +485,63 @@ mod tests {
         )));
     }
 
+    /// FR-VIS-203: a stored label offset moves the outside label of an
+    /// embedded element; a hidden label is not drawn.
+    #[test]
+    fn fr_vis_203_stored_labels_move_or_hide() {
+        let r = NotationRegistry::builtin();
+        let fonts = FontDb::bundled();
+        let p = VisualProfile::get(ProfileId::Classic);
+        let o = ShapeOptions::default();
+        let c = ctx(&fonts, &p, &o, ElementKind::Port);
+        let rect = Rect::new(100.0, 100.0, 15.0, 15.0);
+        let origin = |el: &ElementContent| {
+            r.draw(&c, el, rect).into_iter().find_map(|op| match op {
+                DrawOp::Text { origin, .. } => Some(origin),
+                _ => None,
+            })
+        };
+        let mut el = ElementContent::new(ElementKind::Port, "p1");
+        el.side = Some(crate::Side::Left);
+        let at = origin(&el).unwrap();
+        el.label_offset = Some(oa_geom::Point::new(7.0, -3.0));
+        let moved = origin(&el).unwrap();
+        assert!((moved.x - at.x - 7.0).abs() < 1e-9 && (moved.y - at.y + 3.0).abs() < 1e-9);
+        el.label_hidden = true;
+        assert_eq!(origin(&el), None);
+    }
+
+    /// FR-VIS-182: classic sequence heads (`exampleofasequencediagram.png`):
+    /// Lifelines and Actors regular and plain, analysis icon instances bold
+    /// and underlined.
+    #[test]
+    fn fr_vis_182_sequence_head_name_styles() {
+        let r = NotationRegistry::builtin();
+        let fonts = FontDb::bundled();
+        let p = VisualProfile::get(ProfileId::Classic);
+        let o = ShapeOptions::default();
+        let style_of = |kind: ElementKind| {
+            let c = ctx(&fonts, &p, &o, kind);
+            let mut el = ElementContent::new(kind, ":Order");
+            el.head = true;
+            r.draw(&c, &el, Rect::new(0.0, 0.0, 90.0, 50.0))
+                .into_iter()
+                .find_map(|op| match op {
+                    DrawOp::Text { text, style, .. } if text == ":Order" => Some(style),
+                    _ => None,
+                })
+                .unwrap()
+        };
+        for kind in [ElementKind::Lifeline, ElementKind::Actor] {
+            let s = style_of(kind);
+            assert!(!s.bold && !s.underline, "{kind:?}");
+        }
+        for kind in [ElementKind::AnalysisBoundary, ElementKind::AnalysisEntity] {
+            let s = style_of(kind);
+            assert!(s.bold && s.underline, "{kind:?}");
+        }
+    }
+
     #[test]
     fn fr_vis_019_abstract_names_are_bold_italic() {
         let r = NotationRegistry::builtin();

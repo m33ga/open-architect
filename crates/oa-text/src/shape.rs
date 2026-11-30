@@ -32,6 +32,8 @@ pub struct ShapedText {
     pub glyphs: Vec<ShapedGlyph>,
     /// Total advance width in pixels.
     pub width: f64,
+    /// The em size the glyphs are drawn at ([`TextStyle::em_px`]).
+    pub em: f64,
     /// Line metrics of the face at the style size.
     pub metrics: LineMetrics,
 }
@@ -67,7 +69,7 @@ impl FontDb {
     /// [`FontDb::wrap`] first.
     pub fn shape(&self, text: &str, style: &TextStyle) -> ShapedText {
         let font = self.font(style);
-        let size = style.size_px();
+        let size = style.em_px();
         let metrics = font.line_metrics(size);
         let mut glyphs = Vec::new();
         let mut pen = 0.0;
@@ -81,13 +83,18 @@ impl FontDb {
             let scale = size / font.units_per_em();
             let bold_extra = if font.synthetic_bold() { 1.0 } else { 0.0 };
             for (info, pos) in output.glyph_infos().iter().zip(output.glyph_positions()) {
-                // GDI places glyphs on whole pixels with integer advances.
-                let advance = (f64::from(pos.x_advance) * scale).round() + bold_extra;
                 #[expect(
                     clippy::cast_possible_truncation,
                     reason = "glyph ids of OpenType fonts fit in 16 bits"
                 )]
                 let id = info.glyph_id as u16;
+                // GDI places glyphs on whole pixels with integer advances:
+                // the hinted device widths where the font lists them,
+                // otherwise the design advance rounded.
+                let advance = font
+                    .device_advance(id, size)
+                    .unwrap_or_else(|| (f64::from(pos.x_advance) * scale).round())
+                    + bold_extra;
                 glyphs.push(ShapedGlyph {
                     id,
                     x: pen + (f64::from(pos.x_offset) * scale).round(),
@@ -104,6 +111,7 @@ impl FontDb {
             text: text.to_owned(),
             glyphs,
             width: pen,
+            em: size,
             metrics,
         }
     }
@@ -162,6 +170,35 @@ mod tests {
         let av = db.measure("AV", &run.style);
         let sum = db.measure("A", &run.style) + db.measure("V", &run.style);
         assert!((av - sum).abs() < 1e-9);
+    }
+
+    /// FR-VIS-017: text is laid out at the whole pixel em size with the
+    /// font's hinted device widths. Checked against
+    /// `exampleofaclassdiagram.png` when Tahoma is installed; the bundled
+    /// fonts carry no device widths.
+    #[test]
+    fn fr_vis_017_installed_tahoma_matches_baseline_widths() {
+        let db = FontDb::with_installed_fonts();
+        let style = TextStyle::new("Tahoma", 8.0);
+        if db.font(&style).source() != crate::FontSource::Installed {
+            return;
+        }
+        let w = db.measure("getPrimaryContactMethod() : String", &style);
+        assert!((w - 163.0).abs() < 1e-9, "{w}");
+        let w = db.measure("AddressBook", &style.with_bold(true));
+        assert!((w - 67.0).abs() < 1e-9, "{w}");
+    }
+
+    #[test]
+    fn fr_vis_017_em_size_and_line_pitch() {
+        let db = FontDb::bundled();
+        let tahoma = TextStyle::new("Tahoma", 8.0);
+        assert!((tahoma.em_px() - 10.0).abs() < 1e-9);
+        assert!((TextStyle::new("Calibri", 9.0).em_px() - 12.0).abs() < 1e-9);
+        // FR-VIS-138: Calibri 9 pt has a 16 px pitch at 100 percent.
+        let m = db.line_metrics(&TextStyle::new("Calibri", 9.0));
+        assert!((m.height - 16.0).abs() < 1e-9, "{m:?}");
+        assert!((db.shape("x", &tahoma).em - 10.0).abs() < 1e-9);
     }
 
     #[test]

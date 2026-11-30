@@ -241,6 +241,51 @@ impl Projector<'_> {
         }))
     }
 
+    /// The stored label position of an embedded element or icon and the
+    /// stored partitions of an element.
+    fn stored_layout(
+        &self,
+        me: &Placed<'_>,
+        e: &Element,
+        kind: ElementKind,
+        content: &mut oa_notation::ElementContent,
+    ) -> AppResult<()> {
+        // A moved or hidden label of an embedded element or icon: the
+        // ObjectStyle `LBL` slot (research section 14.2), offsets read y
+        // down like connector labels (decision 0006).
+        if let Some(lbl) = me.object.style.0.get("LBL") {
+            let slot = oa_model::codec::KvList::parse_with(lbl, ':');
+            content.label_hidden = slot.get_bool("HDN").unwrap_or(false);
+            let (ox, oy) = (
+                slot.get_int("OX").unwrap_or(0),
+                slot.get_int("OY").unwrap_or(0),
+            );
+            if ox != 0 || oy != 0 {
+                content.label_offset = Some(oa_geom::Point::new(px(ox), LABEL_OFFSET_Y * px(oy)));
+            }
+        }
+        // Combined Fragment operands, State regions and Loop, Conditional
+        // and Expansion region partitions are stored as `t_xref` partitions
+        // [inferred encoding, see oa_repo::xref] (FR-UML-118, FR-UML-121,
+        // FR-UML-140, FR-UML-209, FR-UML-210).
+        if matches!(
+            kind,
+            ElementKind::CombinedFragment | ElementKind::State | ElementKind::ActivityRegion
+        ) {
+            let stored = oa_repo::partitions(&self.model.cross_references(&e.guid)?);
+            if !stored.is_empty() {
+                content.regions = stored
+                    .into_iter()
+                    .map(|p| oa_notation::Region {
+                        label: p.name,
+                        size: p.size,
+                    })
+                    .collect();
+            }
+        }
+        Ok(())
+    }
+
     /// Notation details that depend on the subtype, the owner, the diagram
     /// type or other placements.
     pub(super) fn decorate(
@@ -253,6 +298,7 @@ impl Projector<'_> {
     ) -> AppResult<()> {
         let kind = el.content.kind;
         let content = &mut el.content;
+        self.stored_layout(me, e, kind, content)?;
         match kind {
             ElementKind::CombinedFragment => {
                 content.keyword = usize::try_from(e.subtype)

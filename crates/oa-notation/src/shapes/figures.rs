@@ -11,8 +11,41 @@ use crate::{CompartmentKind, DrawOp, ElementContent, Paint, Stroke};
 
 /// Gap between an icon and its label below.
 const LABEL_GAP: f64 = 3.0;
-/// Width to height ratio of the stick figure (FR-VIS-153).
-const ACTOR_ASPECT: f64 = 0.5;
+/// Proportions of a stick figure, as fractions of its height.
+#[derive(Debug, Clone, Copy)]
+struct Figure {
+    /// Width.
+    width: f64,
+    /// Head diameter.
+    head: f64,
+    /// Height of the arms below the top.
+    arms: f64,
+    /// Height of the hip, where the legs start, below the top.
+    hip: f64,
+}
+
+/// The Actor figure (FR-VIS-153, FR-VIS-173): `d-actor.png` measures a
+/// figure 31 px wide and 75 px tall with a 22 px head, the arms 28 px and
+/// the hip 44 px below the top.
+const ACTOR: Figure = Figure {
+    width: 31.0 / 75.0,
+    head: 22.0 / 75.0,
+    arms: 28.0 / 75.0,
+    hip: 44.0 / 75.0,
+};
+
+/// The smaller figure of an Actor heading a sequence lifeline
+/// (`exampleofasequencediagram.png`: 11 x 31 px, a 10 px head, the arms
+/// 15 px and the hip 20 px below the top), at most `HEAD_ACTOR_HEIGHT`.
+const HEAD_ACTOR: Figure = Figure {
+    width: 11.0 / 31.0,
+    head: 10.0 / 31.0,
+    arms: 15.0 / 31.0,
+    hip: 20.0 / 31.0,
+};
+
+/// Height of the figure of an Actor heading a lifeline.
+const HEAD_ACTOR_HEIGHT: f64 = 31.0;
 
 /// Name label lines drawn under an icon shape (FR-VIS-154).
 fn label_lines(ctx: &ShapeContext<'_>, el: &ElementContent) -> Vec<TextLine> {
@@ -59,30 +92,37 @@ fn label_below(ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect, ops: &mu
 pub(crate) struct ActorShape;
 
 impl ActorShape {
-    /// The figure box: the largest box of the actor aspect ratio centred
-    /// horizontally in the bounds (FR-VIS-153).
-    fn figure(rect: Rect) -> Rect {
-        let w = rect.width().min(rect.height() * ACTOR_ASPECT);
-        let h = w / ACTOR_ASPECT;
-        Rect::new(
-            rect.center().x - w / 2.0,
-            rect.top(),
-            w,
-            h.min(rect.height()),
-        )
+    fn proportions(el: &ElementContent) -> Figure {
+        if el.head { HEAD_ACTOR } else { ACTOR }
+    }
+
+    /// The figure box: the largest box of the figure's aspect ratio centred
+    /// horizontally in the bounds (FR-VIS-153); a lifeline head's figure is
+    /// at most 31 px tall.
+    fn figure(el: &ElementContent, rect: Rect) -> Rect {
+        let p = Self::proportions(el);
+        let max_h = if el.head {
+            rect.height().min(HEAD_ACTOR_HEIGHT)
+        } else {
+            rect.height()
+        };
+        let w = rect.width().min(max_h * p.width);
+        let h = w / p.width;
+        Rect::new(rect.center().x - w / 2.0, rect.top(), w, h.min(max_h))
     }
 }
 
 impl NativeShape for ActorShape {
     fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
         let mut ops = Vec::new();
-        let f = Self::figure(rect);
-        let (w, h) = (f.width(), f.height());
+        let p = Self::proportions(el);
+        let f = Self::figure(el, rect);
+        let h = f.height();
         let cx = f.center().x.round() + 0.5;
-        let head_d = (w * 0.5).round();
+        let head_d = (h * p.head).round();
         let head = Rect::new(cx - head_d / 2.0, f.top() + 0.5, head_d, head_d);
-        let arms_y = (f.top() + h * 0.33).round() + 0.5;
-        let hip_y = (f.top() + h * 0.6).round() + 0.5;
+        let arms_y = (f.top() + h * p.arms).round() + 0.5;
+        let hip_y = (f.top() + h * p.hip).round() + 0.5;
         let mut head_path = Path::new();
         head_path.ellipse(head);
         if let Some(s) = ctx.shadow(&head_path) {
@@ -106,7 +146,9 @@ impl NativeShape for ActorShape {
             stroke: stroke.clone(),
         });
         ops.push(DrawOp::Stroke { path: body, stroke });
-        label_below(ctx, el, rect, &mut ops);
+        // A lifeline head carries its name under the figure.
+        let label_rect = if el.head { f } else { rect };
+        label_below(ctx, el, label_rect, &mut ops);
         ops
     }
 
@@ -114,8 +156,8 @@ impl NativeShape for ActorShape {
         Size::new(10.0, 20.0)
     }
 
-    fn outline(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent, rect: Rect) -> Outline {
-        Outline::Rect(Self::figure(rect))
+    fn outline(&self, _ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Outline {
+        Outline::Rect(Self::figure(el, rect))
     }
 }
 
@@ -123,8 +165,11 @@ impl NativeShape for ActorShape {
 #[derive(Debug)]
 pub(crate) struct UseCaseShape;
 
-/// Fraction of the ellipse width available to the name.
-const USE_CASE_TEXT_WIDTH: f64 = 0.8;
+/// Fraction of the ellipse width available to the name:
+/// `exampleofausecasediagram.png` keeps 115 px of "Browse Book Catalogue" on
+/// one line in a 133 px ellipse and wraps "Locate Book by Title or" (111 px)
+/// before "Author", so at least 0.865 and less than 1.
+const USE_CASE_TEXT_WIDTH: f64 = 0.9;
 
 impl UseCaseShape {
     fn name_lines(ctx: &ShapeContext<'_>, el: &ElementContent, width: f64) -> Vec<TextLine> {

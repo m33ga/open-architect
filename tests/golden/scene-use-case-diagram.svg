@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="604" height="340" viewBox="0 0 604 340">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="20" y1="138.5" x2="43" y2="138.5">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <linearGradient id="lg1" gradientUnits="userSpaceOnUse" x1="148" y1="6" x2="281" y2="6">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <linearGradient id="lg2" gradientUnits="userSpaceOnUse" x1="242" y1="126" x2="375" y2="126">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <linearGradient id="lg3" gradientUnits="userSpaceOnUse" x1="148" y1="244" x2="278" y2="244">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <linearGradient id="lg4" gradientUnits="userSpaceOnUse" x1="402" y1="16" x2="595" y2="16">
+      <stop offset="0" stop-color="#F7F3F6"/>
+      <stop offset="1" stop-color="#E0DCE0"/>
+    </linearGradient>
+    <clipPath id="clip0"><path d="M402 16 L584 16 L595 27 L595 141 L402 141 Z"/></clipPath>
+  </defs>
+  <rect width="604" height="340" fill="#FFFBF0"/>
+  <g id="customer">
+    <path d="M46 153 C46 159.351 40.851 164.5 34.5 164.5 C28.149 164.5 23 159.351 23 153 C23 146.649 28.149 141.5 34.5 141.5 C40.851 141.5 46 146.649 46 153 Z" fill="#C0C0C0"/>
+    <path d="M43 150 C43 156.351 37.851 161.5 31.5 161.5 C25.149 161.5 20 156.351 20 150 C20 143.649 25.149 138.5 31.5 138.5 C37.851 138.5 43 143.649 43 150 Z" fill="url(#lg0)"/>
+    <path d="M43 150 C43 156.351 37.851 161.5 31.5 161.5 C25.149 161.5 20 156.351 20 150 C20 143.649 25.149 138.5 31.5 138.5 C37.851 138.5 43 143.649 43 150 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M31.5 161.5 L31.5 183.5 M15.587 167.5 L46.413 167.5 M15.587 214.5 L31.5 183.5 L46.413 214.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="6" y="227" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">:Customer</text>
+  </g>
+  <g id="browse">
+    <path d="M284 53.5 C284 78.077 254.227 98 217.5 98 C180.773 98 151 78.077 151 53.5 C151 28.923 180.773 9 217.5 9 C254.227 9 284 28.923 284 53.5 Z" fill="#C0C0C0"/>
+    <path d="M281 50.5 C281 75.077 251.227 95 214.5 95 C177.773 95 148 75.077 148 50.5 C148 25.923 177.773 6 214.5 6 C251.227 6 281 25.923 281 50.5 Z" fill="url(#lg1)"/>
+    <text x="156" y="53" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Browse Book Catalogue</text>
+    <path d="M280.5 50.5 C280.5 74.801 250.951 94.5 214.5 94.5 C178.049 94.5 148.5 74.801 148.5 50.5 C148.5 26.199 178.049 6.5 214.5 6.5 C250.951 6.5 280.5 26.199 280.5 50.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="locate">
+    <path d="M378 174 C378 198.853 348.227 219 311.5 219 C274.773 219 245 198.853 245 174 C245 149.147 274.773 129 311.5 129 C348.227 129 378 149.147 378 174 Z" fill="#C0C0C0"/>
+    <path d="M375 171 C375 195.853 345.227 216 308.5 216 C271.773 216 242 195.853 242 171 C242 146.147 271.773 126 308.5 126 C345.227 126 375 146.147 375 171 Z" fill="url(#lg2)"/>
+    <text x="252" y="167" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Locate Book by Title or</text>
+    <text x="292" y="180" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Author</text>
+    <path d="M374.5 171 C374.5 195.577 344.951 215.5 308.5 215.5 C272.049 215.5 242.5 195.577 242.5 171 C242.5 146.423 272.049 126.5 308.5 126.5 C344.951 126.5 374.5 146.423 374.5 171 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="request">
+    <path d="M281 290.5 C281 314.524 251.899 334 216 334 C180.101 334 151 314.524 151 290.5 C151 266.476 180.101 247 216 247 C251.899 247 281 266.476 281 290.5 Z" fill="#C0C0C0"/>
+    <path d="M278 287.5 C278 311.524 248.899 331 213 331 C177.101 331 148 311.524 148 287.5 C148 263.476 177.101 244 213 244 C248.899 244 278 263.476 278 287.5 Z" fill="url(#lg3)"/>
+    <text x="158" y="290" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Request Unlisted Book</text>
+    <path d="M277.5 287.5 C277.5 311.248 248.622 330.5 213 330.5 C177.378 330.5 148.5 311.248 148.5 287.5 C148.5 263.752 177.378 244.5 213 244.5 C248.622 244.5 277.5 263.752 277.5 287.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="note">
+    <path d="M405 19 L587 19 L598 30 L598 144 L405 144 Z" fill="#C0C0C0"/>
+    <path d="M402 16 L584 16 L595 27 L595 141 L402 141 Z" fill="url(#lg4)"/>
+    <g clip-path="url(#clip0)">
+      <text x="408" y="36" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">This diagram illustrates the use</text>
+      <text x="408" y="49" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">cases that support searching for a</text>
+      <text x="408" y="62" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">book and browsing the resultant</text>
+      <text x="408" y="75" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">record set. The customer can enter</text>
+      <text x="408" y="88" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">browse criteria and scroll through</text>
+      <text x="408" y="101" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">the results. The user can select an</text>
+      <text x="408" y="114" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">item for addition to their current</text>
+      <text x="408" y="127" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">shopping cart.</text>
+    </g>
+    <path d="M402.5 16.5 L583.5 16.5 L594.5 27.5 L594.5 140.5 L402.5 140.5 Z M583.5 16.5 L583.5 27.5 L594.5 27.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-0">
+    <path d="M57.5 155.5 L148.5 75.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-1">
+    <path d="M57.5 171.5 L242.5 171.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-2">
+    <path d="M57.5 199.5 L148.5 268.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>

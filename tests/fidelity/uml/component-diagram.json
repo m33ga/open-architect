@@ -1,0 +1,25 @@
+{
+  "name": "HyperlinkExample",
+  "kind": "cmp",
+  "profile": "VP-B",
+  "options": { "frame": true },
+  "elements": [
+    { "id": "link", "kind": "text", "name": "", "notes": "Sample Diagrams :\nClass Diagram", "x": 76, "y": 74.4, "width": 110, "height": 30 },
+    { "id": "product", "kind": "component", "name": "Product", "x": 440.8, "y": 50.4, "width": 100.8, "height": 65.6 },
+    { "id": "customer", "kind": "component", "name": "Customer", "x": 440.8, "y": 169.6, "width": 100.8, "height": 64.8 },
+    { "id": "account", "kind": "component", "name": "Account", "x": 440.8, "y": 293.6, "width": 100.8, "height": 65.6 },
+    { "id": "order", "kind": "component", "name": "Order", "x": 57.6, "y": 180, "width": 100.8, "height": 65.6 },
+    { "id": "itemcode", "kind": "interface", "name": "Item Code", "circle_notation": true, "x": 280.8, "y": 139.2, "width": 16, "height": 16 },
+    { "id": "details", "kind": "interface", "name": "Customer Details", "circle_notation": true, "x": 280.8, "y": 197.6, "width": 16, "height": 16 },
+    { "id": "payment", "kind": "required_interface", "name": "Payment", "owner": "order", "side": "bottom", "x": 87.6, "y": 273, "width": 16, "height": 16 },
+    { "id": "accdetails", "kind": "provided_interface", "name": "Account Details", "owner": "account", "side": "left", "x": 378.4, "y": 326.4, "width": 16, "height": 16 }
+  ],
+  "connectors": [
+    { "kind": "association", "source": "order", "target": "itemcode" },
+    { "kind": "realization", "source": "product", "target": "itemcode" },
+    { "kind": "association", "source": "order", "target": "details" },
+    { "kind": "realization", "source": "customer", "target": "details" },
+    { "kind": "association", "source": "customer", "target": "account", "source_anchor": [-8.4, 0], "target_anchor": [-8.4, 0] },
+    { "kind": "dependency", "source": "accdetails", "target": "payment" }
+  ]
+}

@@ -88,7 +88,7 @@ pub struct Route {
 }
 
 impl Route {
-    fn polyline(points: Vec<Point>) -> Self {
+    pub(crate) fn polyline(points: Vec<Point>) -> Self {
         let mut path = Path::new();
         path.polyline(&points);
         Self::with_path(points, path)

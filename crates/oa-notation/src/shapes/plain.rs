@@ -7,7 +7,9 @@ use super::{
     Align, NativeShape, ShapeContext, TextLine, border_rect, layout_lines, lines_height,
     lines_width, wrapped,
 };
-use crate::{DrawOp, ElementContent, ElementKind};
+use oa_text::TextStyle;
+
+use crate::{Color, DrawOp, ElementContent, ElementKind, RichParagraph};
 
 /// Size of the folded corner of a Note (FR-VIS-189).
 pub(crate) const NOTE_FOLD: f64 = 11.0;
@@ -15,6 +17,109 @@ pub(crate) const NOTE_FOLD: f64 = 11.0;
 const NOTE_PAD: f64 = 6.0;
 /// Top padding of a boundary name.
 const BOUNDARY_TOP: f64 = 4.0;
+/// Indent of each list level of formatted notes [inferred].
+const LIST_INDENT: f64 = 16.0;
+/// Size of superscript and subscript text relative to the font [inferred].
+const SCRIPT_SCALE: f64 = 0.7;
+
+/// One placed run of formatted text.
+struct Run {
+    x: f64,
+    text: String,
+    style: TextStyle,
+    color: Color,
+    /// Baseline shift, negative upwards.
+    rise: f64,
+}
+
+/// Lays out formatted notes (FR-VIS-189): every paragraph starts a line,
+/// list items are indented by level with their bullet or number in the
+/// indent, words wrap at spaces across differently styled runs and are
+/// never broken. Returns the lines of runs.
+fn rich_lines(
+    ctx: &ShapeContext<'_>,
+    paragraphs: &[RichParagraph],
+    base: &TextStyle,
+    color: Color,
+    width: f64,
+) -> Vec<Vec<Run>> {
+    let ascent = ctx.fonts.line_metrics(base).ascent;
+    let mut lines = Vec::new();
+    for p in paragraphs {
+        let indent = f64::from(p.depth) * LIST_INDENT;
+        let mut line: Vec<Run> = Vec::new();
+        if let Some(marker) = &p.marker {
+            line.push(Run {
+                x: indent - LIST_INDENT + 4.0,
+                text: marker.clone(),
+                style: base.clone(),
+                color,
+                rise: 0.0,
+            });
+        }
+        let mut x = indent;
+        let mut empty = true;
+        for span in &p.spans {
+            let mut style = base
+                .clone()
+                .with_bold(base.bold || span.bold)
+                .with_italic(base.italic || span.italic)
+                .with_underline(span.underline);
+            let mut rise = 0.0;
+            if span.shift != 0 {
+                style.size_pt = (style.size_pt * SCRIPT_SCALE).round().max(1.0);
+                rise = if span.shift > 0 {
+                    -(ascent * 0.35).round()
+                } else {
+                    (ascent * 0.15).round()
+                };
+            }
+            let c = span.color.unwrap_or(color);
+            // Words keep the spaces that follow them.
+            for word in span.text.split_inclusive(' ') {
+                let w = ctx.fonts.measure(word, &style);
+                let ink = ctx.fonts.measure(word.trim_end(), &style);
+                if !empty && x + ink > width + 1e-9 {
+                    lines.push(std::mem::take(&mut line));
+                    x = indent;
+                    empty = true;
+                }
+                if empty && word.trim().is_empty() {
+                    continue;
+                }
+                line.push(Run {
+                    x,
+                    text: word.to_owned(),
+                    style: style.clone(),
+                    color: c,
+                    rise,
+                });
+                x += w;
+                empty = false;
+            }
+        }
+        lines.push(line);
+    }
+    lines
+}
+
+/// Draws formatted lines from `top`; returns the operations.
+fn rich_ops(lines: Vec<Vec<Run>>, left: f64, top: f64, pitch: f64, ascent: f64) -> Vec<DrawOp> {
+    let mut ops = Vec::new();
+    for (i, line) in lines.into_iter().enumerate() {
+        #[expect(clippy::cast_precision_loss, reason = "few lines")]
+        let baseline = top + i as f64 * pitch + ascent;
+        for run in line {
+            ops.push(DrawOp::Text {
+                origin: Point::new(left + run.x, baseline + run.rise),
+                text: run.text,
+                style: run.style,
+                color: run.color,
+            });
+        }
+    }
+    ops
+}
 
 fn note_text(el: &ElementContent) -> String {
     let text = if el.notes.is_empty() {
@@ -76,14 +181,32 @@ impl NativeShape for NoteShape {
             c
         }));
         let width = rect.width() - 2.0 * NOTE_PAD;
-        let lines = Self::lines(ctx, el, width);
-        // Text that fits is centred vertically, as in the baseline's notes.
-        let text_h = lines_height(ctx.fonts, &lines);
-        let top = (rect.top() + (rect.height() - text_h) / 2.0)
-            .round()
-            .max(rect.top() + NOTE_PAD);
-        let (text, _) = layout_lines(ctx.fonts, &lines, rect.left() + NOTE_PAD, width, top);
-        ops.extend(text);
+        let base = ctx.style.font.clone().with_italic(ctx.options.italic_notes);
+        let metrics = ctx.fonts.line_metrics(&base);
+        let centred = |text_h: f64| {
+            // Text that fits is centred vertically, as in the baseline's
+            // notes.
+            (rect.top() + (rect.height() - text_h) / 2.0)
+                .round()
+                .max(rect.top() + NOTE_PAD)
+        };
+        if el.notes_rich.is_empty() {
+            let lines = Self::lines(ctx, el, width);
+            let top = centred(lines_height(ctx.fonts, &lines));
+            let (text, _) = layout_lines(ctx.fonts, &lines, rect.left() + NOTE_PAD, width, top);
+            ops.extend(text);
+        } else {
+            let lines = rich_lines(ctx, &el.notes_rich, &base, ctx.style.text, width);
+            #[expect(clippy::cast_precision_loss, reason = "few lines")]
+            let top = centred(lines.len() as f64 * metrics.height);
+            ops.extend(rich_ops(
+                lines,
+                rect.left() + NOTE_PAD,
+                top,
+                metrics.height,
+                metrics.ascent,
+            ));
+        }
         ops.push(DrawOp::PopClip);
         let inner = border_rect(rect, ctx.style.line_width);
         let (l, t, r, b) = (inner.left(), inner.top(), inner.right(), inner.bottom());

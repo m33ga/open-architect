@@ -1,0 +1,124 @@
+//! `t_xref` cross references read as they are stored, and the element
+//! partitions (regions) some of them carry (research section 10).
+//!
+//! The rows themselves are observed in every sample file (stereotype
+//! lists, custom properties, diagram properties). The partition payload is
+//! not: none of the sample files holds a Combined Fragment operand, State
+//! region or Loop/Conditional Node partition. Its reading here is inferred
+//! from the automation interface's `Partition` class (`Name`, `Size`,
+//! `Operator`, `Note`) and the `@TAG;key=value;...@ENDTAG;` block grammar
+//! that the observed stereotype lists use; see `docs/decisions/0007`.
+
+use oa_model::codec::KvList;
+
+/// One `t_xref` row owned by an item.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CrossReference {
+    /// Record kind (`Name`): `Stereotypes`, `CustomProperties`,
+    /// `Partitions` and others.
+    pub name: String,
+    /// Owner kind (`Type`): `element property`, `diagram properties`, ...
+    pub kind: String,
+    /// Payload (`Description`).
+    pub description: String,
+    /// Target GUID or `<none>` (`Supplier`).
+    pub supplier: String,
+    /// `Behavior` column.
+    pub behavior: String,
+}
+
+/// The `Name` of the cross reference that lists an element's partitions
+/// [inferred].
+pub const PARTITIONS: &str = "Partitions";
+
+/// One partition of an element: a Combined Fragment operand, a State
+/// region, a Loop or Conditional Node partition, an Activity region
+/// [inferred encoding].
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct StoredPartition {
+    /// Name: the operand guard or region name.
+    pub name: String,
+    /// Extent across the dividing direction in pixels.
+    pub size: Option<f64>,
+    /// Operator (partition type), usually empty.
+    pub operator: String,
+    /// Free text note.
+    pub note: String,
+}
+
+/// Splits `@TAG;<inner>@ENDTAG;` blocks of any tag into their key lists;
+/// `None` when the text does not follow the grammar.
+fn blocks(text: &str) -> Option<Vec<KvList>> {
+    let mut rest = text.trim();
+    let mut out = Vec::new();
+    while !rest.is_empty() {
+        let after_at = rest.strip_prefix('@')?;
+        let (tag, after_tag) = after_at.split_once(';')?;
+        if tag.is_empty() || tag.starts_with("END") {
+            return None;
+        }
+        let close = format!("@END{tag};");
+        let end = after_tag.find(close.as_str())?;
+        out.push(KvList::parse(&after_tag[..end]));
+        rest = after_tag[end + close.len()..].trim_start();
+    }
+    Some(out)
+}
+
+/// The partitions an element's cross references list, in stored order;
+/// empty when there is no `Partitions` record or it does not parse.
+pub fn partitions(refs: &[CrossReference]) -> Vec<StoredPartition> {
+    refs.iter()
+        .filter(|r| r.name == PARTITIONS)
+        .find_map(|r| blocks(&r.description))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|kv| StoredPartition {
+            name: kv.get("Name").unwrap_or_default().to_owned(),
+            size: kv
+                .get("Size")
+                .and_then(|s| s.trim().parse::<f64>().ok())
+                .filter(|s| s.is_finite() && *s > 0.0),
+            operator: kv.get("Operator").unwrap_or_default().to_owned(),
+            note: kv.get("Note").unwrap_or_default().to_owned(),
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CrossReference, PARTITIONS, partitions};
+
+    fn record(description: &str) -> CrossReference {
+        CrossReference {
+            name: PARTITIONS.to_owned(),
+            kind: "element property".to_owned(),
+            description: description.to_owned(),
+            ..CrossReference::default()
+        }
+    }
+
+    /// FR-UML-209, FR-UML-210: operands with guards and sizes.
+    #[test]
+    fn fr_uml_209_partitions_list_operands_in_order() {
+        let refs = [record(
+            "@PAR;Name=x > 0;Size=60;GUID={A};@ENDPAR;@PAR;Name=else;Size=40;@ENDPAR;",
+        )];
+        let parts = partitions(&refs);
+        assert_eq!(parts.len(), 2);
+        assert_eq!(parts[0].name, "x > 0");
+        assert_eq!(parts[0].size, Some(60.0));
+        assert_eq!(parts[1].name, "else");
+    }
+
+    #[test]
+    fn other_records_and_bad_payloads_give_no_partitions() {
+        let mut stereo = record("@STEREO;Name=x;@ENDSTEREO;");
+        stereo.name = "Stereotypes".to_owned();
+        assert_eq!(partitions(&[stereo]), Vec::new());
+        assert_eq!(partitions(&[record("Name=x;")]), Vec::new());
+        assert_eq!(partitions(&[record("@PAR;Name=x;")]), Vec::new());
+        let parts = partitions(&[record("@PAR;Name=y;Size=abc;@ENDPAR;")]);
+        assert_eq!(parts[0].size, None);
+    }
+}

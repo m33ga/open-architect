@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="212" height="162" viewBox="0 0 212 162">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="89" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="90" y2="6">
       <stop offset="0" stop-color="#FDFAF7"/>
       <stop offset="1" stop-color="#F0EEEB"/>
     </linearGradient>
   </defs>
   <rect width="212" height="162" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M6 6 L89 6 L89 11 L75 25 L6 25 Z" fill="url(#lg0)"/>
-    <path d="M6.5 6.5 L205.5 6.5 L205.5 155.5 L6.5 155.5 Z M88.5 6.5 L88.5 11 L74.5 24.5 L6.5 24.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M6 6 L90 6 L90 11 L75 26 L6 26 Z" fill="url(#lg0)"/>
+    <path d="M6.5 6.5 L205.5 6.5 L205.5 155.5 L6.5 155.5 Z M89.5 6.5 L89.5 11 L74.5 25.5 L6.5 25.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <text x="11" y="19" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">sd Checkout</text>
   </g>
 </svg>

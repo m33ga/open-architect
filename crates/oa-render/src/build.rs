@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::fmt;
 
 use oa_geom::{Affine, Outline, Path, PathEl, Point, Rect, Size};
-use oa_layout::{LabelSlot, LineStyle, RouteRequest, place_label, route};
+use oa_layout::{LabelSlot, LineStyle, RouteRequest, place_label, place_label_clear, route};
 use oa_notation::{
     Color, ConnectorTypeDef, DrawOp, ElementKind, ElementStyle, LinePattern, NotationRegistry,
     Paint, ProfileId, ShapeContext, ShapeOptions, Stroke, VisualProfile, marker_ops,
@@ -80,9 +80,11 @@ pub struct Renderer {
 /// Where a connector label goes: its slot and the offset of a moved
 /// label from the slot's default position.
 #[derive(Clone, Copy)]
-struct Placement {
+struct Placement<'a> {
     slot: LabelSlot,
     offset: Point,
+    /// Element bounds a label in its default position keeps clear of.
+    obstacles: &'a [Rect],
 }
 
 /// Where an element, or the attach point of a Message or connector, was
@@ -92,6 +94,8 @@ pub(crate) struct Placed {
     /// An Interface in circle notation: realizations to it draw no
     /// arrowhead (FR-UML-256).
     pub(crate) ball: bool,
+    /// A Fork/Join bar: lines meet it at right angles (FR-VIS-177).
+    pub(crate) bar: bool,
     /// Centre of the stored bounds, which stored attach points are
     /// relative to (for a lifeline, the whole lifeline, not its head).
     pub(crate) center: Point,
@@ -104,6 +108,7 @@ impl Placed {
         Self {
             outline: Outline::Rect(Rect::new(p.x, p.y, 0.0, 0.0)),
             ball: false,
+            bar: false,
             center: p,
         }
     }
@@ -302,8 +307,18 @@ impl Renderer {
             };
             let bounds = Rect::new(el.x, el.y, size.width, size.height);
             let rect = crate::sequence::head_rect(el, bounds);
-            let outline = self.registry.outline(&ctx, &el.content, rect);
-            let ops = self.registry.draw(&ctx, &el.content, rect);
+            let head;
+            let content = if el.lifeline.is_some() {
+                head = oa_notation::ElementContent {
+                    head: true,
+                    ..el.content.clone()
+                };
+                &head
+            } else {
+                &el.content
+            };
+            let outline = self.registry.outline(&ctx, content, rect);
+            let ops = self.registry.draw(&ctx, content, rect);
             let ball = el.content.kind == ElementKind::Interface && el.content.circle_notation;
             layout.elements.push(ElementBox {
                 id: el.id.clone(),
@@ -317,6 +332,7 @@ impl Renderer {
                     Placed {
                         outline,
                         ball,
+                        bar: el.content.kind == ElementKind::ForkJoin,
                         center: bounds.center(),
                     },
                 )
@@ -342,6 +358,14 @@ impl Renderer {
         // Lines already drawn, which later solid lines jump over
         // (FR-VIS-237).
         let mut drawn: Vec<Vec<Point>> = Vec::new();
+        // Element bounds that default labels keep clear of, in scene order
+        // so that the result does not depend on hash order.
+        let obstacles: Vec<Rect> = scene
+            .elements
+            .iter()
+            .filter_map(|el| placed.get(&el.id))
+            .map(|p| p.outline.bounds())
+            .collect();
         for (index, c) in scene.connectors.iter().enumerate() {
             let name = if c.id.is_empty() {
                 format!("connector-{index}")
@@ -355,22 +379,7 @@ impl Renderer {
                 })
             };
             let (src, tgt) = (lookup(&c.source)?, lookup(&c.target)?);
-            let key = if c.source <= c.target {
-                (c.source.clone(), c.target.clone())
-            } else {
-                (c.target.clone(), c.source.clone())
-            };
-            let anchored = c.source_anchor.is_some() || c.target_anchor.is_some();
-            let offset = if c.style == LineStyle::Direct && c.source != c.target && !anchored {
-                let n = pair_count.entry(key).or_insert(0);
-                let k = *n;
-                *n += 1;
-                #[expect(clippy::cast_precision_loss, reason = "small counts")]
-                let step = k.div_ceil(2) as f64 * PARALLEL_SPACING;
-                if k % 2 == 1 { step } else { -step }
-            } else {
-                0.0
-            };
+            let offset = parallel_offset(c, &mut pair_count);
             let request = RouteRequest {
                 source: &src.outline,
                 target: &tgt.outline,
@@ -378,8 +387,14 @@ impl Renderer {
                 waypoints: &c.waypoints,
                 offset,
                 self_loop: c.source == c.target,
-                source_anchor: c.source_anchor.map(|o| src.center + o),
-                target_anchor: c.target_anchor.map(|o| tgt.center + o),
+                source_anchor: c
+                    .source_anchor
+                    .map(|o| src.center + o)
+                    .or_else(|| bar_anchor(src, c.waypoints.first().copied(), tgt)),
+                target_anchor: c
+                    .target_anchor
+                    .map(|o| tgt.center + o)
+                    .or_else(|| bar_anchor(tgt, c.waypoints.last().copied(), src)),
             };
             let mut routed = route(&request);
             let width = c.appearance.width.unwrap_or(1.0).clamp(1.0, 5.0);
@@ -400,7 +415,16 @@ impl Renderer {
             );
             ops.splice(
                 0..0,
-                self.connector_ops(scene, c, &routed, profile, width, tgt.ball, &mut labels),
+                self.connector_ops(
+                    scene,
+                    c,
+                    &routed,
+                    profile,
+                    width,
+                    tgt.ball,
+                    &obstacles,
+                    &mut labels,
+                ),
             );
             let curved = routed
                 .path
@@ -447,6 +471,7 @@ impl Renderer {
         profile: &VisualProfile,
         width: f64,
         target_is_ball: bool,
+        obstacles: &[Rect],
         labels: &mut Vec<LabelBox>,
     ) -> Vec<DrawOp> {
         let def = ConnectorTypeDef::of(c.kind);
@@ -491,6 +516,7 @@ impl Renderer {
                 let placed = Placement {
                     slot,
                     offset: moved,
+                    obstacles,
                 };
                 let rect = self.label_ops(scene, profile, routed, placed, &text, &style, &mut ops);
                 labels.push(LabelBox { slot, rect });
@@ -505,7 +531,7 @@ impl Renderer {
         scene: &DiagramScene,
         profile: &VisualProfile,
         routed: &oa_layout::Route,
-        placement: Placement,
+        placement: Placement<'_>,
         text: &str,
         style: &TextStyle,
         ops: &mut Vec<DrawOp>,
@@ -516,21 +542,43 @@ impl Renderer {
         let w = widths.iter().copied().fold(0.0, f64::max);
         #[expect(clippy::cast_precision_loss, reason = "few lines")]
         let h = metrics.height * lines.len() as f64;
-        let rect = place_label(routed, placement.slot, Size::new(w, h))
-            .translate(placement.offset.x, placement.offset.y);
+        let size = Size::new(w, h);
+        let line_sizes: Vec<Size> = widths
+            .iter()
+            .map(|&lw| Size::new(lw, metrics.height))
+            .collect();
+        // A moved label keeps its stored offset from the default position
+        // (FR-VIS-259); a label in its default position keeps clear of
+        // elements.
+        let rect = if placement.offset == Point::default() {
+            place_label_clear(routed, placement.slot, &line_sizes, placement.obstacles)
+        } else {
+            place_label(routed, placement.slot, size)
+                .translate(placement.offset.x, placement.offset.y)
+        };
         let (left, top) = (rect.left().round(), rect.top().round());
         if scene.options.opaque_labels {
+            // Each line hides what lies under its own text only
+            // (FR-VIS-262): "Account Limit Reached [HighPriority]" over the
+            // shorter "/SendMessage" leaves the Archived node beside it
+            // visible in `exampleofastatemachineorstatechart.png`.
             let mut p = Path::new();
-            p.rect(Rect::new(left, top, w, h));
+            let mut y = top;
+            for &lw in &widths {
+                p.rect(Rect::new(left, y, lw.ceil(), metrics.height));
+                y += metrics.height;
+            }
             ops.push(DrawOp::Fill {
                 path: p,
                 paint: Paint::Solid(profile.paper),
             });
         }
         let mut y = top;
-        for (line, lw) in lines.iter().zip(widths) {
+        // Lines of a label are left aligned (`exampleofastatemachineorstatechart.png`
+        // "/SendMessage", `d-message.png` "1.2" over "Message()").
+        for line in &lines {
             ops.push(DrawOp::Text {
-                origin: Point::new((left + (w - lw) / 2.0).round(), y + metrics.ascent),
+                origin: Point::new(left, y + metrics.ascent),
                 text: (*line).to_owned(),
                 style: style.clone(),
                 color: profile.label_text,
@@ -641,6 +689,44 @@ impl Renderer {
     }
 }
 
+/// The perpendicular offset that spreads Direct connectors between the
+/// same two elements (FR-VIS-273): 0, then 12 px to either side in turn.
+fn parallel_offset(c: &SceneConnector, pair_count: &mut HashMap<(String, String), usize>) -> f64 {
+    let anchored = c.source_anchor.is_some() || c.target_anchor.is_some();
+    if c.style != LineStyle::Direct || c.source == c.target || anchored {
+        return 0.0;
+    }
+    let key = if c.source <= c.target {
+        (c.source.clone(), c.target.clone())
+    } else {
+        (c.target.clone(), c.source.clone())
+    };
+    let n = pair_count.entry(key).or_insert(0);
+    let k = *n;
+    *n += 1;
+    #[expect(clippy::cast_precision_loss, reason = "small counts")]
+    let step = k.div_ceil(2) as f64 * PARALLEL_SPACING;
+    if k % 2 == 1 { step } else { -step }
+}
+
+/// Where a line without a stored attach point meets a Fork/Join bar: at a
+/// right angle to the bar, level with the point the line comes from (its
+/// nearest waypoint, else the other element's centre), kept on the bar.
+/// `simpleactivitydiagram.png` draws every flow into and out of its join
+/// bar horizontally. `None` for other elements.
+fn bar_anchor(bar: &Placed, waypoint: Option<Point>, other: &Placed) -> Option<Point> {
+    if !bar.bar {
+        return None;
+    }
+    let b = bar.outline.bounds();
+    let from = waypoint.unwrap_or_else(|| other.outline.center());
+    Some(if b.height() >= b.width() {
+        Point::new(b.center().x, from.y.clamp(b.top(), b.bottom()))
+    } else {
+        Point::new(from.x.clamp(b.left(), b.right()), b.center().y)
+    })
+}
+
 /// The default label texts of a connector (FR-VIS-255, Table VIS-T6),
 /// with the scene's overrides applied.
 fn label_texts(
@@ -698,15 +784,38 @@ fn label_texts(
             format!("{{{s}}}")
         }
     };
+    // An end constraint such as `{ordered}` is drawn as a second line of
+    // the multiplicity label when the end has one, nearest the element
+    // when the line leaves it upwards (`exampleofaclassdiagram.png`:
+    // "0..*" over "{ordered}" at the ContactGroup end); otherwise it takes
+    // the extra label slot.
+    let with_constraint = |multiplicity: &str, constraint: &str| {
+        if multiplicity.trim().is_empty() || constraint.trim().is_empty() {
+            (multiplicity.to_owned(), braces(constraint))
+        } else {
+            (
+                format!(
+                    "{multiplicity}
+{}",
+                    braces(constraint)
+                ),
+                String::new(),
+            )
+        }
+    };
+    let (source_multiplicity, source_extra) =
+        with_constraint(&c.source_end.multiplicity, &c.source_end.constraint);
+    let (target_multiplicity, target_extra) =
+        with_constraint(&c.target_end.multiplicity, &c.target_end.constraint);
     let mut texts = vec![
         (LabelSlot::SourceTop, c.source_end.role.clone()),
-        (LabelSlot::SourceBottom, c.source_end.multiplicity.clone()),
+        (LabelSlot::SourceBottom, source_multiplicity),
         (LabelSlot::MiddleTop, middle_top),
         (LabelSlot::MiddleBottom, middle_bottom.join("\n")),
         (LabelSlot::TargetTop, c.target_end.role.clone()),
-        (LabelSlot::TargetBottom, c.target_end.multiplicity.clone()),
-        (LabelSlot::SourceExtra, braces(&c.source_end.constraint)),
-        (LabelSlot::TargetExtra, braces(&c.target_end.constraint)),
+        (LabelSlot::TargetBottom, target_multiplicity),
+        (LabelSlot::SourceExtra, source_extra),
+        (LabelSlot::TargetExtra, target_extra),
     ];
     for (slot, text) in &mut texts {
         if let Some(custom) = c.labels.get(slot) {
@@ -806,7 +915,7 @@ impl Emitter<'_> {
         }
         self.items.push(Item::Glyphs(GlyphRun {
             origin,
-            size: style.size_px(),
+            size: run.em,
             color,
             text: text.to_owned(),
             family: style.family.clone(),

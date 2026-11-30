@@ -1,0 +1,52 @@
+# 0007 Fidelity calibration round
+
+Status: accepted. Extends D-05, D-06 and decisions 0001 and 0006.
+
+This round compares every diagram family the renderer draws with a public baseline screenshot, at the screenshot's own pixel coordinates, by side by side images and pixel overlays, and fixes the causes of the differences. The fidelity scenes in `tests/fidelity/uml/` that mirror a screenshot now use its coordinates. Measurements are in [`docs/research/vis-measurements.md`](../research/vis-measurements.md), the remaining differences with numbers in [`docs/research/vis-calibration-notes.md`](../research/vis-calibration-notes.md), and the changed requirement values in SRS chapter 5 (FR-VIS-017, -029, -138, -173, -179, -182, -241, -256, -257, -258).
+
+## Text metrics
+
+The largest single cause of differences, and of features clipped at stored element sizes, was the text size. The classic class screenshot fixes the rules exactly:
+
+- The em size is the point size at 96 DPI with the fraction cut off: Tahoma 8 pt is drawn at 10 px, not at 10.67 px (decision 0001) or at the 11 px of `CreateFont(-MulDiv(8, 96, 72))`. Every Tahoma name and feature of `exampleofaclassdiagram.png` has exactly the width this gives.
+- Glyphs advance by the font's hinted device widths (the `hdmx` table) where the font has them; otherwise by the design advance rounded. Tahoma has `hdmx`, Calibri and the bundled substitutes do not. Bi-level hinted advances computed with the TrueType interpreter (skrifa) equal the `hdmx` values for Tahoma, but for Calibri they are wider than the screenshots, which match the rounded design advances, so no hinting is run.
+- The line pitch is the Windows ascent plus descent at the em size rounded as a whole, plus 1 px. It fits the three measured pitches (Tahoma 10 px: 13, Calibri 13 px: 17, Calibri 15 px: 19). Calibri 9 pt at 100 percent is therefore 16 px; the 15 px of the earlier FR-VIS-138 was a 125 percent measurement divided by 1.25.
+
+Text is wrapped at spaces only and words are never broken, as GDI word breaking does.
+
+## Connector labels
+
+The middle labels of the baseline stay above (name) or below (guard, stereotype) their anchor whatever the line direction, centred on it, so labels of vertical lines straddle the line; with opaque labels the line is hidden behind them. On routes with an even number of segments the anchor is the centre of the segment that holds the half-way point, and a label that would cross the segment before a bend moves along until it is 5 px clear. Multi-line labels are left aligned.
+
+The baseline does not move default labels away from elements, but its layouts rarely need it. Open Architect keeps a label in its default position whenever its lines overlap no element (elements that contain the label's anchor do not count), and otherwise takes the first clear position from the other side of the line, positions slid along its segment and the other segments. Moved labels keep their stored offsets unchanged (FR-VIS-259), so stored diagrams look as in the baseline.
+
+End labels keep 8 px beside vertical lines and 5 px beside horizontal ones; an end constraint is the second line of the multiplicity label.
+
+## ClearType text
+
+The screenshots show GDI ClearType text. The raster back end can now reproduce it (`TextSmoothing::ClearType`): glyphs are covered at three times the horizontal resolution, the stripe coverage is spread with the 1-2-3-2-1 ClearType filter, and each channel blends by its own coverage with a slight contrast boost. Alternatives considered:
+
+| Option | Verdict |
+|---|---|
+| Keep grey-scale text everywhere | Rejected: every glyph edge differs from the screenshots in colour. |
+| ClearType through the operating system (DirectWrite, GDI) | Rejected: platform dependent output and a text engine outside Rust (D-05, D-06). |
+| Hinted outlines as well as sub-pixel coverage | Deferred: the display list stores glyph outlines once per face in em units, while hinting depends on the pixel size; GDI hints Tahoma's stems onto whole pixels, so our stems still spread over two pixel columns more often than the baseline's. |
+
+`open-architect export` writes PNG files with ClearType text by default (`--text-smoothing grayscale` gives the previous output). `rasterize` and `to_png` keep grey-scale text, which is what the desktop canvas draws: a web canvas fills glyph outlines with grey-scale anti-aliasing and offers no sub-pixel rendering of paths, so the canvas agreement test and the end to end pixel check compare grey-scale images on both sides. MCP rendering is unchanged in this round.
+
+## Sequence diagrams
+
+Heads, self messages and deletes follow `exampleofasequencediagram.png` element by element (FR-VIS-173, -179, -182, -241). The renderer marks elements drawn as lifeline heads (`ElementContent::head`) so that shapes can apply the head rules.
+
+## Stored data read in this round
+
+- `ModelRead::cross_references` returns an item's `t_xref` rows as stored. `oa_repo::partitions` reads a `Partitions` row as `@TAG;Name=..;Size=..;Operator=..;Note=..;@ENDTAG;` blocks, and the projection draws them as Combined Fragment operands (guard and size), State regions and Loop, Conditional and Expansion node partitions. The payload is inferred: no sample file has one; record name and keys follow the automation interface's `Partition` class and the block grammar of the observed stereotype lists. A row that does not parse is ignored.
+- The ObjectStyle `LBL` slot moves (`OX`, `OY`, y down) or hides (`HDN`) the outside label of Ports, Pins, Activity Parameters and icon elements (observed grammar; the samples only hold zero offsets).
+
+- Formatted notes (`<b>`, `<i>`, `<u>`, `<font color>`, `<sup>`, `<sub>`, lists, entities; observed in `ea-idl_nafv4.qea` and `pymdg_sample.qea`) are kept as styled paragraphs and drawn with their styles, bullets and numbers. List indent (16 px per level) and the size and rise of superscripts are inferred.
+
+Still inferred or not read: per object fonts (`fontsz`, `bold`, `italic`, `ul` in ObjectStyle; the font name key and the size unit are unknown), suppressed compartment items, the Interface circle notation flag, sequence notes, duration and time constraints, diagram frame images and legends.
+
+## Fidelity scenes and tools
+
+Scenes that mirror a screenshot use its pixel coordinates, its profile and the stored attach points and anchors visible in it, so that an overlay shows only real rendering differences. The comparison tools (alignment search, side by side and overlay images) live outside the repository with the screenshots, which are third party material (D-12).

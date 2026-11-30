@@ -124,3 +124,34 @@ Profile B text in class compartments of `compartmented-element.png` (profile C):
 - Element Group Style colours for element types not shown in any measured screenshot.
 - Default sizes for most elements other than Class.
 - Exact gradient formula, tint and fill-amount mapping.
+
+## Fidelity round measurements (100 percent unless noted)
+
+Taken while mirroring the screenshots in `tests/fidelity/uml/` (decision 0007). Rows and columns are screenshot pixels.
+
+| Item | Measurement | Source |
+|---|---|---|
+| Text em size and widths | Tahoma regular and bold names and features have exactly the `hdmx` advances of Tahoma at 10 px em: "getPrimaryContactMethod() : String" 163 px (ink 39..199), "getEmailAddress() : String" 118 px, bold "AddressBook" 67 px (ink 65), "ContactGroup" 68, "Account" 40 | exampleofaclassdiagram.png rows 326 to 429 |
+| Calibri widths | "Crumple Zones on front and rear" ink 172 px, bold "Bodywork" ink 54 px: rounded design advances at 13 px em (174, 55); mono hinted advances would be 178 | compartmented-element.png rows 166 to 182 |
+| Calibri widths, 125 percent | "NetAbstract" ink 67, bold "Controller" ink 58, "+ ConnSeg" ink 56: design advances at 14 px em | package-diagram-8220.png |
+| Feature pitch | 13 px (Tahoma 10 px em); 17 px (Calibri 13 px em) | exampleofaclassdiagram.png, compartmented-element.png |
+| Classic name compartment | 27 px high (border to divider), name cap 12 px below the top border | exampleofaclassdiagram.png col 60, 590; associationclassdiagram.png col 20, 330; classemployee.png col 100 |
+| Classic feature compartments | operations 4 px above the first and 4 px below the last line; attributes 4 above and 9 below (one class example) or 4 / 4 (`classemployee.png`) | as above |
+| Classic attribute text | #800000 exact; ClearType core #870008 / #890000 | classemployee.png, exampleofaclassdiagram.png, associationclassdiagram.png |
+| Vertical transition labels | label box 13 px high centred on the line, bottom 1 px above the line's mid-point, line hidden behind the box (opaque labels) | exampleofastatemachineorstatechart.png col 34, 205, 276 |
+| Bent transition labels | "[Send]" 105..137 centred on the horizontal segment 69..172; "Account Limit Reached [HighPriority]" starts at 332, 5 px right of its bend at 327, second line left aligned | same |
+| State divider | 16 px below the top border (top 88, divider 104) | same, col 40 |
+| Sequence actor head | figure 11 x 31 (x 21..31, y 15..45), head 10 px, arms row 30, hip row 35; aliased | exampleofasequencediagram.png |
+| Sequence boundary head | bar at x 113, circle 42 px (117..159 x 15..56), 2 px shadow #C0BFC0 | same |
+| Sequence entity head | circle 43 x 42 with the underline row 57 (512..554) | same |
+| Sequence head names | ":Order Screen", ":Order", ":Payment" bold with underline 2 rows below the baseline; ":Customer", ":Shopping Cart" regular, no underline; rectangle names cap 6 px below the top | same |
+| Self message | bar 611..620, loop from 621 to 662 at y 482, down to 498, back to the nested bar 616..625 x 498..508; "check" label box 624..652 x 469..481 | same |
+| Delete | message at y 298, activation 298..308, cross 428..438 x 334..343, stem ends at the cross | same |
+| Lifeline dash, aliased capture | 6 on, 3 off | same, col 26, 433 |
+| Message label | bottom of the 13 px line box on the message line | same, "getCart" |
+| Communication message arrows | 23 px including a filled head 9 long and 11 wide, 14 to 17 px from the link; colours #921B7D, #810401, #017501 for groups 1 to 3 (lines measured, not text) | exampleofacommunicationdiagram.png col 193, row 136, row 360 |
+| Collaboration dash | 7 on, 4 off along the top of the ellipse | d-collaboration.png row 9 |
+| Activity parameter labels | 5 px above the node; left side label ends 5 px past the node's left end; right side label starts 4 px past the node's middle | simpleactivitydiagram.png |
+| Stand alone actor | figure 31 x 75 (x 11..41, y 8..82), head 22 px, arms row 36, hip row 52 | d-actor.png |
+| Object name | bold and underlined, 90 px wide in a 100 px Object | exampleobjectdiagram.png |
+| Deployment node instance names | bold, every wrapped line underlined; run state values #8B0000 core, 23 px from the node's left | exampleofadeploymentdiagram.png |

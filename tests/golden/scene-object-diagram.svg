@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="344" height="224" viewBox="0 0 344 224">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="125" y1="6" x2="225" y2="6">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip0"><path d="M125 6 L225 6 L225 61 L125 61 Z"/></clipPath>
+    <linearGradient id="lg1" gradientUnits="userSpaceOnUse" x1="6" y1="158" x2="106" y2="158">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip1"><path d="M6 158 L106 158 L106 213 L6 213 Z"/></clipPath>
+    <linearGradient id="lg2" gradientUnits="userSpaceOnUse" x1="235" y1="160" x2="335" y2="160">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.5" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#E5DBCC"/>
+    </linearGradient>
+    <clipPath id="clip2"><path d="M235 160 L335 160 L335 215 L235 215 Z"/></clipPath>
+  </defs>
+  <rect width="344" height="224" fill="#FFFBF0"/>
+  <g id="nw">
+    <path d="M128 9 L228 9 L228 64 L128 64 Z" fill="#C0C0C0"/>
+    <path d="M125 6 L225 6 L225 61 L125 61 Z" fill="url(#lg0)"/>
+    <g clip-path="url(#clip0)">
+      <text x="138" y="24" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">nw :Repository</text>
+      <path d="M138 25 L212 25 L212 26 L138 26 Z" fill="#000000"/>
+    </g>
+    <path d="M125.5 6.5 L224.5 6.5 L224.5 60.5 L125.5 60.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="ws101">
+    <path d="M9 161 L109 161 L109 216 L9 216 Z" fill="#C0C0C0"/>
+    <path d="M6 158 L106 158 L106 213 L6 213 Z" fill="url(#lg1)"/>
+    <g clip-path="url(#clip1)">
+      <text x="13" y="176" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">ws101 :Computer</text>
+      <path d="M13 177 L99 177 L99 178 L13 178 Z" fill="#000000"/>
+    </g>
+    <path d="M6.5 158.5 L105.5 158.5 L105.5 212.5 L6.5 212.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="ws104">
+    <path d="M238 163 L338 163 L338 218 L238 218 Z" fill="#C0C0C0"/>
+    <path d="M235 160 L335 160 L335 215 L235 215 Z" fill="url(#lg2)"/>
+    <g clip-path="url(#clip2)">
+      <text x="242" y="178" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">ws104 :Computer</text>
+      <path d="M242 179 L328 179 L328 180 L242 180 Z" fill="#000000"/>
+    </g>
+    <path d="M235.5 160.5 L334.5 160.5 L334.5 214.5 L235.5 214.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-0">
+    <path d="M142.5 61.5 L57.5 157.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connector-1">
+    <path d="M183.5 61.5 L265.5 159.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>

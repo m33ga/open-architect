@@ -170,8 +170,11 @@ pub struct VisualProfile {
     pub package_tab: Option<FamilyFill>,
     /// Export frame style.
     pub frame: FrameStyle,
-    /// Padding above and below the name compartment text (FR-VIS-139).
+    /// Padding above the name compartment text (FR-VIS-139).
     pub name_padding: f64,
+    /// Padding below the name compartment text of classifiers, down to the
+    /// first compartment divider (FR-VIS-139).
+    pub name_padding_below: f64,
     /// Package tab height beyond one text line (FR-VIS-156).
     pub package_tab_padding: f64,
     /// Package tab width as a fraction of the body width, 0 to size the tab
@@ -262,7 +265,10 @@ impl VisualProfile {
                 }),
                 line: Color::BLACK,
                 text: Color::BLACK,
-                attributes: Color::BLACK,
+                // Attributes are maroon in every classic class screenshot:
+                // exactly #800000 in `classemployee.png` (no ClearType),
+                // core #870008 in `exampleofaclassdiagram.png`.
+                attributes: Color::hex(0x80_0000),
                 methods: Color::BLACK,
                 notes: Color::BLACK,
                 shadow: Some(Shadow {
@@ -289,7 +295,11 @@ impl VisualProfile {
                     tab_fill: None,
                     text: Color::BLACK,
                 },
-                name_padding: 7.0,
+                // `exampleofaclassdiagram.png` and
+                // `associationclassdiagram.png`: every name compartment is
+                // 27 px high, the 13 px name starting 9 px below the top.
+                name_padding: 9.0,
+                name_padding_below: 5.0,
                 package_tab_padding: 2.0,
                 package_tab_fraction: 0.0,
                 bar: Color::hex(0x40_4040),
@@ -336,6 +346,7 @@ impl VisualProfile {
                     text: Color::BLACK,
                 },
                 name_padding: 8.0,
+                name_padding_below: 8.0,
                 package_tab_padding: 6.0,
                 package_tab_fraction: 0.85,
                 bar: Color::hex(0x46_4646),
@@ -379,6 +390,7 @@ impl VisualProfile {
                     text: Color::hex(0x3C_3C3C),
                 },
                 name_padding: 8.0,
+                name_padding_below: 8.0,
                 package_tab_padding: 6.0,
                 package_tab_fraction: 0.85,
                 bar: Color::hex(0x5A_5A5A),
@@ -415,6 +427,7 @@ impl VisualProfile {
                     text: Color::hex(0x3C_3C3C),
                 },
                 name_padding: 8.0,
+                name_padding_below: 8.0,
                 package_tab_padding: 6.0,
                 package_tab_fraction: 0.85,
                 bar: Color::hex(0x5A_5A5A),

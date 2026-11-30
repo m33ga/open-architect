@@ -65,8 +65,9 @@ impl IconFigure {
     fn aspect(self) -> Option<f64> {
         match self {
             Self::Diamond | Self::Bar | Self::Hourglass | Self::Cross | Self::Square => None,
-            // `d-boundary2.png`: 47 x 43 including the shadow.
-            Self::Boundary => Some(1.2),
+            // `exampleofasequencediagram.png`: a 42 px circle and the bar
+            // 5 px to its left, 47 x 42 px without the shadow.
+            Self::Boundary => Some(47.0 / 42.0),
             // `d-control2.png`: the arrowhead rises above the circle.
             Self::Control => Some(1.0 / 1.1),
             _ => Some(1.0),
@@ -157,7 +158,7 @@ pub(crate) fn rotated_text(
     angle: f64,
 ) -> Vec<DrawOp> {
     let run = ctx.fonts.shape(text, style);
-    let size = style.size_px();
+    let size = run.em;
     let place = Affine::rotate(angle).then(Affine::translate(origin.x, origin.y));
     let mut path = Path::new();
     for g in &run.glyphs {
@@ -436,9 +437,12 @@ impl NativeShape for IconShape {
                     l
                 })
                 .collect();
-            ops.extend(layout_lines(ctx.fonts, &lines, left, w, top).0);
+            ops.extend(super::stored_label(
+                el,
+                layout_lines(ctx.fonts, &lines, left, w, top).0,
+            ));
         } else {
-            ops.extend(label_under(ctx, &lines, b));
+            ops.extend(super::stored_label(el, label_under(ctx, &lines, b)));
         }
         ops
     }

@@ -643,6 +643,24 @@ impl<T: HasConn> ModelRead for T {
         })
     }
 
+    fn cross_references(&self, client: &Guid) -> Result<Vec<crate::CrossReference>> {
+        all(
+            self.conn(),
+            "SELECT Name, Type, Description, Supplier, Behavior FROM t_xref WHERE Client = ?1 \
+             ORDER BY rowid",
+            [client.as_str()],
+            |r| {
+                Ok(crate::CrossReference {
+                    name: text(r, "Name")?,
+                    kind: text(r, "Type")?,
+                    description: text(r, "Description")?,
+                    supplier: text(r, "Supplier")?,
+                    behavior: text(r, "Behavior")?,
+                })
+            },
+        )
+    }
+
     fn constraints(&self, owner: ConstraintOwner) -> Result<Vec<Constraint>> {
         let conn = self.conn();
         let simple = |sql: &str, id: i64| {

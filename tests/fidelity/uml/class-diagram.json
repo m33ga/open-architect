@@ -1,0 +1,85 @@
+{
+  "name": "Address Book",
+  "kind": "class",
+  "profile": "VP-A",
+  "elements": [
+    { "id": "account", "kind": "class", "name": "Account", "x": 19, "y": 13, "width": 169, "height": 151 },
+    {
+      "id": "book", "kind": "class", "name": "AddressBook", "x": 438, "y": 25, "width": 157, "height": 127,
+      "compartments": [
+        { "kind": "attributes", "items": [ { "visibility": "protected", "text": "name: String" } ] },
+        { "kind": "operations", "items": [
+          { "visibility": "public", "text": "getContact() : Contact" },
+          { "visibility": "public", "text": "getContacts() : Contact[]" },
+          { "visibility": "public", "text": "getName() : String" },
+          { "visibility": "public", "text": "insertContact(contact) : void" },
+          { "visibility": "public", "text": "setName(String) : void" }
+        ] }
+      ]
+    },
+    {
+      "id": "contact", "kind": "class", "name": "Contact", "x": 17, "y": 230, "width": 211, "height": 205,
+      "compartments": [
+        { "kind": "attributes", "items": [
+          { "visibility": "protected", "text": "emailAddress: String" },
+          { "visibility": "protected", "text": "faxNumber: String" },
+          { "visibility": "protected", "text": "name: String" },
+          { "visibility": "protected", "text": "primaryContactMethod: String" }
+        ] },
+        { "kind": "operations", "items": [
+          { "visibility": "public", "text": "getEmailAddress() : String" },
+          { "visibility": "public", "text": "getFaxNumber() : String" },
+          { "visibility": "public", "text": "getName() : String" },
+          { "visibility": "public", "text": "getPrimaryContactMethod() : String" },
+          { "visibility": "public", "text": "setEmailAddress(String) : void" },
+          { "visibility": "public", "text": "setFaxNumber(String) : void" },
+          { "visibility": "public", "text": "setName(String) : void" },
+          { "visibility": "public", "text": "setPrimaryContactMethod(String) : void" }
+        ] }
+      ]
+    },
+    {
+      "id": "group", "kind": "class", "name": "ContactGroup", "x": 443, "y": 277, "width": 131, "height": 88,
+      "compartments": [
+        { "kind": "attributes", "items": [ { "visibility": "protected", "text": "name: String" } ] },
+        { "kind": "operations", "items": [
+          { "visibility": "public", "text": "getName() : String" },
+          { "visibility": "public", "text": "setName(String) : void" }
+        ] }
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "kind": "aggregation", "source": "book", "target": "account",
+      "source_anchor": [0, -0.5], "target_anchor": [0, 0],
+      "source_end": { "role": "#Uses", "multiplicity": "0..*" },
+      "target_end": { "role": "+IsAccessedBy", "multiplicity": "1" }
+    },
+    {
+      "kind": "composition", "source": "contact", "target": "book", "style": "custom_line",
+      "source_anchor": [0, -77.5], "target_anchor": [0, 37.5],
+      "waypoints": [[333, 255], [333, 126]],
+      "source_end": { "role": "-Contains", "multiplicity": "0..*" },
+      "target_end": { "role": "+IsContainedIn" }
+    },
+    {
+      "kind": "composition", "source": "group", "target": "book",
+      "source_anchor": [-0.5, 0], "target_anchor": [-8.5, 0],
+      "source_end": { "role": "+Contains", "multiplicity": "0..*", "constraint": "ordered" },
+      "target_end": { "role": "-IsContainedIn", "multiplicity": "1" }
+    },
+    {
+      "kind": "aggregation", "source": "group", "target": "group",
+      "source_end": { "role": "+Child", "multiplicity": "0..*" },
+      "target_end": { "role": "#Parent", "multiplicity": "1" }
+    },
+    {
+      "kind": "aggregation", "source": "contact", "target": "group", "style": "custom_line",
+      "source_anchor": [0, 82.5], "target_anchor": [1.5, 0],
+      "waypoints": [[510, 415]],
+      "source_end": { "role": "#Contains", "multiplicity": "0..*" },
+      "target_end": { "role": "+GroupedBy", "multiplicity": "0..*" }
+    }
+  ]
+}

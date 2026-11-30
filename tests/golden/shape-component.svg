@@ -11,7 +11,7 @@
     <path d="M9 9 L99 9 L99 69 L9 69 Z" fill="#D1D1D1"/>
     <path d="M6 6 L96 6 L96 66 L6 66 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
-      <text x="36" y="40" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Billing</text>
+      <text x="36" y="39" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Billing</text>
       <path d="M81 11 L91 11 L91 26 L81 26 Z" fill="#F9EAEA"/>
       <path d="M81.5 11.5 L90.5 11.5 L90.5 25.5 L81.5 25.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
       <path d="M78 14 L85 14 L85 17 L78 17 Z" fill="#F9EAEA"/>

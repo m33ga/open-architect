@@ -8,7 +8,7 @@ use super::{
     Align, NativeShape, ShapeContext, TextLine, border_rect, display_name, layout_lines,
     lines_height, lines_width, stereotype_text, wrapped,
 };
-use crate::{Compartment, CompartmentKind, DrawOp, ElementContent, Paint, Stroke};
+use crate::{Compartment, CompartmentKind, DrawOp, ElementContent, ElementKind, Paint, Stroke};
 
 /// Padding above the first and below the last line of a feature
 /// compartment (FR-VIS-138).
@@ -21,8 +21,11 @@ pub(crate) const SYMBOL_X: f64 = 7.0;
 pub(crate) const FEATURE_X: f64 = 22.0;
 /// Left offset of compartment lines without a visibility column.
 pub(crate) const PLAIN_X: f64 = 6.0;
-/// Horizontal padding of the name compartment text.
-pub(crate) const NAME_HPAD: f64 = 6.0;
+/// Space above the name of a Lifeline head.
+const LIFELINE_NAME_TOP: f64 = 3.0;
+/// Horizontal padding of the name compartment text: `exampleobjectdiagram.png`
+/// keeps the 90 px bold "ws101 :Computer" on one line in a 100 px Object.
+pub(crate) const NAME_HPAD: f64 = 4.0;
 /// Depth of the Node 3D effect (FR-VIS-160, provisional).
 pub(crate) const NODE_DEPTH: f64 = 8.0;
 /// Inset of corner icons (Table VIS-T4).
@@ -119,6 +122,7 @@ pub(crate) struct ClassifierShape {
 
 /// Lines of a laid out compartment.
 struct CompartmentLayout {
+    kind: CompartmentKind,
     heading: Option<TextLine>,
     items: Vec<ItemLine>,
     height: f64,
@@ -212,7 +216,11 @@ impl ClassifierShape {
     ) -> CompartmentLayout {
         let regular = ctx.style.font.clone();
         let color = match c.kind {
-            CompartmentKind::Attributes | CompartmentKind::Literals => ctx.style.attributes,
+            // Run state values are attribute values and share their colour
+            // (`exampleofadeploymentdiagram.png`: dark red).
+            CompartmentKind::Attributes | CompartmentKind::Literals | CompartmentKind::RunState => {
+                ctx.style.attributes
+            }
             CompartmentKind::Operations => ctx.style.methods,
             CompartmentKind::Notes => ctx.style.notes,
             _ => ctx.style.label_text,
@@ -270,6 +278,7 @@ impl ClassifierShape {
             EMPTY_COMPARTMENT
         };
         CompartmentLayout {
+            kind: c.kind,
             heading,
             items,
             height,
@@ -277,7 +286,9 @@ impl ClassifierShape {
     }
 
     fn item_x(c: &CompartmentLayout) -> f64 {
-        if c.items.iter().any(|i| i.symbol.is_some()) {
+        // Run state values keep the feature column free
+        // (`exampleofadeploymentdiagram.png`: 23 px in).
+        if c.kind == CompartmentKind::RunState || c.items.iter().any(|i| i.symbol.is_some()) {
             FEATURE_X
         } else {
             PLAIN_X
@@ -353,7 +364,13 @@ impl NativeShape for ClassifierShape {
             .map(|c| Self::layout_compartment(ctx, c, body.width()))
             .collect();
         let name_h = lines_height(ctx.fonts, &name_lines);
-        let pad = ctx.profile.name_padding;
+        // A Lifeline head keeps its name 3 px below the top
+        // (`exampleofasequencediagram.png`, `d-lifeline.png`).
+        let pad = if el.kind == ElementKind::Lifeline {
+            LIFELINE_NAME_TOP
+        } else {
+            ctx.profile.name_padding
+        };
         let name_top = if compartments.is_empty() && !self.name_top && !self.node {
             // Without compartments the name is centred in the body.
             (body.top() + (body.height() - name_h) / 2.0)
@@ -371,7 +388,7 @@ impl NativeShape for ClassifierShape {
         );
         ops.extend(text_ops);
         // Feature compartments.
-        let mut y = body.top() + pad + name_h + pad;
+        let mut y = body.top() + pad + name_h + ctx.profile.name_padding_below;
         let divider = Stroke::solid(ctx.style.divider, lw);
         for c in &compartments {
             let line_y = y + lw / 2.0;
@@ -439,7 +456,8 @@ impl NativeShape for ClassifierShape {
         };
         let mut width = lines_width(ctx.fonts, &name_lines) + 2.0 * NAME_HPAD + icon_room;
         let pad = ctx.profile.name_padding;
-        let mut height = lines_height(ctx.fonts, &name_lines) + 2.0 * pad;
+        let mut height =
+            lines_height(ctx.fonts, &name_lines) + pad + ctx.profile.name_padding_below;
         for c in &self.visible_compartments(ctx, el) {
             let layout = Self::layout_compartment(ctx, c, f64::INFINITY);
             let x = Self::item_x(&layout);

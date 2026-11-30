@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="59" height="90" viewBox="0 0 59 90">
+<svg xmlns="http://www.w3.org/2000/svg" width="59" height="91" viewBox="0 0 59 91">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="22" y1="6.5" x2="37" y2="6.5">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="20.5" y1="6.5" x2="38.5" y2="6.5">
       <stop offset="0" stop-color="#FDFAF7"/>
       <stop offset="1" stop-color="#F6EADE"/>
     </linearGradient>
   </defs>
-  <rect width="59" height="90" fill="#FFFFFF"/>
+  <rect width="59" height="91" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M40 17 C40 21.142 36.642 24.5 32.5 24.5 C28.358 24.5 25 21.142 25 17 C25 12.858 28.358 9.5 32.5 9.5 C36.642 9.5 40 12.858 40 17 Z" fill="#D1D1D1"/>
-    <path d="M37 14 C37 18.142 33.642 21.5 29.5 21.5 C25.358 21.5 22 18.142 22 14 C22 9.858 25.358 6.5 29.5 6.5 C33.642 6.5 37 9.858 37 14 Z" fill="url(#lg0)"/>
-    <path d="M37 14 C37 18.142 33.642 21.5 29.5 21.5 C25.358 21.5 22 18.142 22 14 C22 9.858 25.358 6.5 29.5 6.5 C33.642 6.5 37 9.858 37 14 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M29.5 21.5 L29.5 42.5 M14.5 26.5 L43.5 26.5 M14.5 65.5 L29.5 42.5 L43.5 65.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M41.5 18.5 C41.5 23.471 37.471 27.5 32.5 27.5 C27.529 27.5 23.5 23.471 23.5 18.5 C23.5 13.529 27.529 9.5 32.5 9.5 C37.471 9.5 41.5 13.529 41.5 18.5 Z" fill="#D1D1D1"/>
+    <path d="M38.5 15.5 C38.5 20.471 34.471 24.5 29.5 24.5 C24.529 24.5 20.5 20.471 20.5 15.5 C20.5 10.529 24.529 6.5 29.5 6.5 C34.471 6.5 38.5 10.529 38.5 15.5 Z" fill="url(#lg0)"/>
+    <path d="M38.5 15.5 C38.5 20.471 34.471 24.5 29.5 24.5 C24.529 24.5 20.5 20.471 20.5 15.5 C20.5 10.529 24.529 6.5 29.5 6.5 C34.471 6.5 38.5 10.529 38.5 15.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M29.5 24.5 L29.5 41.5 M17.1 28.5 L40.9 28.5 M17.1 65.5 L29.5 41.5 L40.9 65.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <text x="6" y="80" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Customer</text>
   </g>
 </svg>
