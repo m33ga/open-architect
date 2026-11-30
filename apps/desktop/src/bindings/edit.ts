@@ -445,6 +445,14 @@ element: string,
 /**
  * Changes.
  */
+fields: ElementFields, } | { "op": "updateElements",
+/**
+ * Element GUIDs.
+ */
+elements: Array<string>,
+/**
+ * Changes.
+ */
 fields: ElementFields, } | { "op": "updatePackage",
 /**
  * Package GUID.

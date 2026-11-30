@@ -38,6 +38,7 @@ fn main() {
             "find_in_diagram",
             "quick_links",
             "toolbox_pages",
+            "open_window",
         ]),
     ))
     .expect("the Tauri build step succeeds");

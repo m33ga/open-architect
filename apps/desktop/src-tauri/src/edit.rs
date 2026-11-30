@@ -400,6 +400,14 @@ pub enum EditOp {
         /// Changes.
         fields: ElementFields,
     },
+    /// Changes the same properties of several elements in one step
+    /// (the Inspector of a multiple selection).
+    UpdateElements {
+        /// Element GUIDs.
+        elements: Vec<String>,
+        /// Changes.
+        fields: ElementFields,
+    },
     /// Changes package properties.
     UpdatePackage {
         /// Package GUID.
@@ -1036,6 +1044,25 @@ fn stored_slot(
     oa_app::stored_label_slot(slot.into(), drawn_reversed(views, diagram, connector))
 }
 
+fn element_patch(fields: &ElementFields) -> ElementPatch {
+    ElementPatch {
+        name: fields.name.clone(),
+        alias: fields.alias.clone(),
+        notes: fields.notes.clone(),
+        status: fields.status.clone(),
+        version: fields.version.clone(),
+        phase: fields.phase.clone(),
+        author: fields.author.clone(),
+        scope: fields.scope.clone(),
+        keywords: fields.keywords.clone(),
+        is_abstract: fields.is_abstract,
+        is_leaf: fields.is_leaf,
+        is_root: fields.is_root,
+        is_active: fields.is_active,
+        ..ElementPatch::default()
+    }
+}
+
 fn appearance_of(session: &Session, diagram: &str, element: &str) -> BridgeResult<Appearance> {
     let e = Resolver::new(session.model(), None).element(&guid(element))?;
     session
@@ -1182,23 +1209,18 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
             "Edit element properties".to_owned(),
             vec![Command::UpdateElement {
                 element: guid(element),
-                patch: ElementPatch {
-                    name: fields.name.clone(),
-                    alias: fields.alias.clone(),
-                    notes: fields.notes.clone(),
-                    status: fields.status.clone(),
-                    version: fields.version.clone(),
-                    phase: fields.phase.clone(),
-                    author: fields.author.clone(),
-                    scope: fields.scope.clone(),
-                    keywords: fields.keywords.clone(),
-                    is_abstract: fields.is_abstract,
-                    is_leaf: fields.is_leaf,
-                    is_root: fields.is_root,
-                    is_active: fields.is_active,
-                    ..ElementPatch::default()
-                },
+                patch: element_patch(fields),
             }],
+        ),
+        EditOp::UpdateElements { elements, fields } => (
+            format!("Edit {} elements", elements.len()),
+            elements
+                .iter()
+                .map(|element| Command::UpdateElement {
+                    element: guid(element),
+                    patch: element_patch(fields),
+                })
+                .collect(),
         ),
         EditOp::UpdatePackage {
             package,

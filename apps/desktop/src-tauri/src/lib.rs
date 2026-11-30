@@ -675,6 +675,46 @@ fn check_connection(
     })?
 }
 
+/// Opens another application window with its own project session
+/// (FR-UI-007); windows are labelled `window-<n>`.
+#[tauri::command(async)]
+#[expect(clippy::needless_pass_by_value, reason = "Tauri command arguments")]
+fn open_window(app: tauri::AppHandle) -> BridgeResult<()> {
+    let n = (2..)
+        .find(|n| app.get_webview_window(&format!("window-{n}")).is_none())
+        .unwrap_or(2);
+    let window = tauri::WebviewWindowBuilder::new(
+        &app,
+        format!("window-{n}"),
+        tauri::WebviewUrl::App("index.html".into()),
+    )
+    .title("Open Architect")
+    .inner_size(1200.0, 720.0)
+    .min_inner_size(800.0, 560.0)
+    .build()
+    .map_err(|e| {
+        BridgeError::new(
+            BridgeErrorKind::Internal,
+            format!("A new window cannot be opened: {e}."),
+        )
+    })?;
+    forward_file_drops(&window);
+    Ok(())
+}
+
+/// Sends the path of a file dropped on a window to that window.
+fn forward_file_drops(window: &tauri::WebviewWindow) {
+    let target = window.clone();
+    window.on_window_event(move |event| {
+        if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event
+            && let Some(path) = paths.first()
+        {
+            // A closed window cannot receive the event.
+            let _ = target.emit_to(target.label(), FILE_DROPPED, path.display().to_string());
+        }
+    });
+}
+
 /// The project file named on the command line, if any.
 fn startup_path() -> Option<PathBuf> {
     std::env::args_os().skip(1).map(PathBuf::from).find(|p| {
@@ -695,21 +735,7 @@ pub fn run() {
         .manage(Hosts::with_startup(startup_path()))
         .setup(|app| {
             for window in app.webview_windows().values() {
-                let target = window.clone();
-                window.on_window_event(move |event| {
-                    if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop {
-                        paths, ..
-                    }) = event
-                        && let Some(path) = paths.first()
-                    {
-                        // A closed window cannot receive the event.
-                        let _ = target.emit_to(
-                            target.label(),
-                            FILE_DROPPED,
-                            path.display().to_string(),
-                        );
-                    }
-                });
+                forward_file_drops(window);
             }
             Ok(())
         })
@@ -741,6 +767,7 @@ pub fn run() {
             toolbox,
             quick_links,
             toolbox_pages,
+            open_window,
             diagram_types,
             check_connection,
         ])
