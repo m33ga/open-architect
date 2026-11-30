@@ -14,7 +14,7 @@
 //! (`--scene`). `diagrams` lists the diagrams of a project.
 //!
 //! `open-architect mcp PROJECT` runs the MCP server over stdio (milestone
-//! M3, FR-MCP-002), and `open-architect connect-claude PROJECT` prints or
+//! M3, FR-MCP-002), and `open-architect connect CLIENT [PROJECT]` prints or
 //! installs the configuration for Claude Desktop and Claude Code
 //! (FR-MCP-014).
 //!
@@ -130,10 +130,10 @@ pub enum Command {
     /// Run the MCP server over stdio for a project file (Claude Desktop and
     /// Claude Code start this). Standard output carries only MCP messages.
     Mcp(McpArgs),
-    /// Print the configuration that connects Claude Desktop or Claude Code
-    /// to a project, or merge it into the configuration file with
-    /// `--install`.
-    ConnectClaude(ConnectArgs),
+    /// Print how to connect an MCP client (Claude Code, Claude Desktop,
+    /// Cursor, VS Code, Codex CLI, Gemini CLI) to Open Architect, or write
+    /// the entry into its configuration with `--install` (FR-MCP-014).
+    Connect(ConnectArgs),
     /// Export diagrams as SVG, PNG or display list: one diagram of a project
     /// (`PROJECT --diagram X -o FILE`), all of them (`PROJECT --all
     /// --out-dir DIR`) or a scene file (`--scene FILE -o FILE`).
@@ -151,7 +151,7 @@ impl Command {
             Self::Check { .. } => "check",
             Self::Diagrams { .. } => "diagrams",
             Self::Mcp(_) => "mcp",
-            Self::ConnectClaude(_) => "connect-claude",
+            Self::Connect(_) => "connect",
             Self::Export(_) => "export",
         }
     }
@@ -443,7 +443,7 @@ pub fn run(cli: &Cli, out: &mut dyn Write) -> Result<Status, Error> {
             output,
         } => return check(file, *recover, output.json, out),
         Command::Mcp(args) => run_mcp(args).map_err(Error::Mcp)?,
-        Command::ConnectClaude(args) => run_connect(args, out).map_err(Error::Mcp)?,
+        Command::Connect(args) => run_connect(args, out).map_err(Error::Mcp)?,
         Command::Diagrams { file, output } => {
             let session = Session::open(file, OpenMode::ReadOnly)?;
             let diagrams = session.query().diagrams()?;

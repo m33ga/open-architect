@@ -1,6 +1,6 @@
 //! `open-architect mcp` as Claude Desktop starts it: a child process
 //! speaking JSON-RPC over stdio (FR-MCP-002, FR-MCP-005), and
-//! `open-architect connect-claude` (FR-MCP-014).
+//! `open-architect connect` (FR-MCP-014).
 
 #![allow(
     clippy::unwrap_used,
@@ -104,83 +104,166 @@ fn mcp_fails_clearly_for_a_missing_project() {
     assert!(message.contains("missing.qea"), "{message}");
 }
 
-/// FR-MCP-014: the configuration is printed with absolute, quoted paths;
-/// `--install` merges into a copy of the file and keeps a backup.
+/// A `connect` command whose home and configuration directories are a
+/// temporary directory, so no test ever reads or writes the real client
+/// configuration files.
+fn connect(home: &std::path::Path) -> Command {
+    let mut command = Command::new(EXE);
+    command
+        .arg("connect")
+        .env("HOME", home)
+        .env("USERPROFILE", home)
+        .env("APPDATA", home.join("AppData"))
+        .env_remove("CODEX_HOME")
+        .env_remove("CLAUDE_CONFIG_DIR");
+    command
+}
+
+fn read_json(path: &std::path::Path) -> Value {
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+/// FR-MCP-014: every client's instructions are printed with absolute,
+/// quoted paths, and nothing is written without `--install`.
 #[test]
-fn fr_mcp_014_connect_claude_prints_and_installs() {
-    let dir = tempfile::tempdir().unwrap();
-    let project = dir.path().join("my models").join("shop.qea");
-    let printed = Command::new(EXE)
-        .arg("connect-claude")
+fn fr_mcp_014_connect_prints_every_client() {
+    let home = tempfile::tempdir().unwrap();
+    let project = home.path().join("my models").join("shop.qea");
+    let printed = connect(home.path())
+        .arg("all")
         .arg(&project)
         .output()
         .unwrap();
     assert!(printed.status.success());
     let text = String::from_utf8_lossy(&printed.stdout);
-    assert!(text.contains("\"mcpServers\""), "{text}");
+    for label in [
+        "Claude Code",
+        "Claude Desktop",
+        "Cursor",
+        "VS Code",
+        "Codex CLI",
+        "Gemini CLI",
+    ] {
+        assert!(text.contains(&format!("== {label}")), "{label}: {text}");
+    }
     assert!(
         text.contains("claude mcp add --scope user open-architect -- "),
         "{text}"
     );
+    assert!(text.contains("codex mcp add open-architect -- "), "{text}");
+    assert!(text.contains("\"mcpServers\""), "{text}");
     if cfg!(windows) {
         assert!(
             text.contains(&format!("\"{}\"", project.display())),
             "quoted: {text}"
         );
-        assert!(!text.contains(r"\\?\"), "no verbatim prefix: {text}");
+        assert!(!text.contains(r"\?\"), "no verbatim prefix: {text}");
     }
-    let config = dir.path().join("claude_desktop_config.json");
+    let entries: Vec<_> = walk(home.path());
+    assert!(entries.is_empty(), "nothing written: {entries:?}");
+    let app = connect(home.path()).arg("cursor").output().unwrap();
+    assert!(String::from_utf8_lossy(&app.stdout).contains("\"--app\""));
+}
+
+fn walk(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap().flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            files.extend(walk(&path));
+        } else {
+            files.push(path);
+        }
+    }
+    files
+}
+
+/// FR-MCP-014: `--install` writes each client's own file format into its
+/// own (temporary) location, keeps the other entries and a backup.
+#[test]
+fn fr_mcp_014_connect_installs_every_client_format() {
+    let home = tempfile::tempdir().unwrap();
+    let project = home.path().join("shop.qea");
+    let install = |client: &str, scope: &str| {
+        let output = connect(home.path())
+            .arg(client)
+            .arg(&project)
+            .args(["--scope", scope, "--install", "--dir"])
+            .arg(home.path().join("repo"))
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{client}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8_lossy(&output.stdout).into_owned()
+    };
+    // Claude Desktop, with an existing configuration to keep.
+    let desktop = home.path().join("AppData/Claude/claude_desktop_config.json");
+    let desktop = if cfg!(windows) {
+        desktop
+    } else if cfg!(target_os = "macos") {
+        home.path()
+            .join("Library/Application Support/Claude/claude_desktop_config.json")
+    } else {
+        home.path().join(".config/Claude/claude_desktop_config.json")
+    };
+    std::fs::create_dir_all(desktop.parent().unwrap()).unwrap();
     std::fs::write(
-        &config,
+        &desktop,
         r#"{"mcpServers": {"filesystem": {"command": "npx", "args": ["fs"]}}, "other": 1}"#,
     )
     .unwrap();
-    let refused = Command::new(EXE)
-        .args(["connect-claude", "x.qea", "--install"])
-        .output()
-        .unwrap();
-    assert!(!refused.status.success(), "--install needs a client");
-    let installed = Command::new(EXE)
-        .arg("connect-claude")
-        .arg(&project)
-        .args([
-            "--client",
-            "desktop",
-            "--install",
-            "--read-only",
-            "--config",
-        ])
-        .arg(&config)
-        .output()
-        .unwrap();
-    assert!(
-        installed.status.success(),
-        "{}",
-        String::from_utf8_lossy(&installed.stderr)
-    );
-    let merged: Value = serde_json::from_str(&std::fs::read_to_string(&config).unwrap()).unwrap();
+    let said = install("claude-desktop", "user");
+    assert!(said.contains("previous file kept as"), "{said}");
+    let merged = read_json(&desktop);
     assert_eq!(merged["other"], 1);
     assert_eq!(merged["mcpServers"]["filesystem"]["command"], "npx");
     let entry = &merged["mcpServers"]["open-architect"];
     assert_eq!(entry["args"][0], "mcp");
     assert_eq!(entry["args"][1], project.display().to_string());
-    assert_eq!(entry["args"][2], "--read-only");
     assert!(std::path::Path::new(entry["command"].as_str().unwrap()).is_absolute());
-    let backup = dir.path().join("claude_desktop_config.json.bak");
-    assert!(
-        std::fs::read_to_string(backup)
-            .unwrap()
-            .contains("filesystem")
-    );
-    let code = dir.path().join(".mcp.json");
-    let installed = Command::new(EXE)
-        .arg("connect-claude")
-        .arg(&project)
-        .args(["--client", "code", "--install", "--config"])
-        .arg(&code)
+    // Project files in the repository directory.
+    install("claude-code", "project");
+    let code = read_json(&home.path().join("repo/.mcp.json"));
+    assert_eq!(code["mcpServers"]["open-architect"]["type"], "stdio");
+    install("vscode", "project");
+    let vscode = read_json(&home.path().join("repo/.vscode/mcp.json"));
+    assert_eq!(vscode["servers"]["open-architect"]["type"], "stdio");
+    install("cursor", "user");
+    let cursor = read_json(&home.path().join(".cursor/mcp.json"));
+    assert_eq!(cursor["mcpServers"]["open-architect"]["args"][0], "mcp");
+    install("gemini", "user");
+    let gemini = read_json(&home.path().join(".gemini/settings.json"));
+    assert_eq!(gemini["mcpServers"]["open-architect"]["args"][0], "mcp");
+    let codex_file = home.path().join(".codex/config.toml");
+    std::fs::create_dir_all(codex_file.parent().unwrap()).unwrap();
+    std::fs::write(&codex_file, "# mine\nmodel = \"x\"\n").unwrap();
+    install("codex", "user");
+    let codex = std::fs::read_to_string(&codex_file).unwrap();
+    assert!(codex.starts_with("# mine\nmodel = \"x\""), "{codex}");
+    assert!(codex.contains("[mcp_servers.open-architect]"), "{codex}");
+    // Installing again changes nothing.
+    let again = install("codex", "user");
+    assert!(again.contains("nothing changed"), "{again}");
+    // --install needs one client; a read only entry carries the flag.
+    let refused = connect(home.path())
+        .args(["all", "--install"])
         .output()
         .unwrap();
-    assert!(installed.status.success());
-    let file: Value = serde_json::from_str(&std::fs::read_to_string(&code).unwrap()).unwrap();
-    assert_eq!(file["mcpServers"]["open-architect"]["type"], "stdio");
+    assert!(!refused.status.success(), "--install needs a client");
+    let config = home.path().join("custom.json");
+    let read_only = connect(home.path())
+        .arg("cursor")
+        .arg(&project)
+        .args(["--read-only", "--install", "--config"])
+        .arg(&config)
+        .output()
+        .unwrap();
+    assert!(read_only.status.success());
+    assert_eq!(
+        read_json(&config)["mcpServers"]["open-architect"]["args"][2],
+        "--read-only"
+    );
 }
