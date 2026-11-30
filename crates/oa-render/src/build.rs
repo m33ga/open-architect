@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::fmt;
 
 use oa_geom::{Affine, Outline, Path, PathEl, Point, Rect, Size};
-use oa_layout::{LabelSlot, LineStyle, RouteRequest, place_label, route};
+use oa_layout::{LabelSlot, LineStyle, RouteRequest, place_label, place_label_clear, route};
 use oa_notation::{
     Color, ConnectorTypeDef, DrawOp, ElementKind, ElementStyle, LinePattern, NotationRegistry,
     Paint, ProfileId, ShapeContext, ShapeOptions, Stroke, VisualProfile, marker_ops,
@@ -80,9 +80,11 @@ pub struct Renderer {
 /// Where a connector label goes: its slot and the offset of a moved
 /// label from the slot's default position.
 #[derive(Clone, Copy)]
-struct Placement {
+struct Placement<'a> {
     slot: LabelSlot,
     offset: Point,
+    /// Element bounds a label in its default position keeps clear of.
+    obstacles: &'a [Rect],
 }
 
 /// Where an element, or the attach point of a Message or connector, was
@@ -342,6 +344,14 @@ impl Renderer {
         // Lines already drawn, which later solid lines jump over
         // (FR-VIS-237).
         let mut drawn: Vec<Vec<Point>> = Vec::new();
+        // Element bounds that default labels keep clear of, in scene order
+        // so that the result does not depend on hash order.
+        let obstacles: Vec<Rect> = scene
+            .elements
+            .iter()
+            .filter_map(|el| placed.get(&el.id))
+            .map(|p| p.outline.bounds())
+            .collect();
         for (index, c) in scene.connectors.iter().enumerate() {
             let name = if c.id.is_empty() {
                 format!("connector-{index}")
@@ -400,7 +410,16 @@ impl Renderer {
             );
             ops.splice(
                 0..0,
-                self.connector_ops(scene, c, &routed, profile, width, tgt.ball, &mut labels),
+                self.connector_ops(
+                    scene,
+                    c,
+                    &routed,
+                    profile,
+                    width,
+                    tgt.ball,
+                    &obstacles,
+                    &mut labels,
+                ),
             );
             let curved = routed
                 .path
@@ -447,6 +466,7 @@ impl Renderer {
         profile: &VisualProfile,
         width: f64,
         target_is_ball: bool,
+        obstacles: &[Rect],
         labels: &mut Vec<LabelBox>,
     ) -> Vec<DrawOp> {
         let def = ConnectorTypeDef::of(c.kind);
@@ -491,6 +511,7 @@ impl Renderer {
                 let placed = Placement {
                     slot,
                     offset: moved,
+                    obstacles,
                 };
                 let rect = self.label_ops(scene, profile, routed, placed, &text, &style, &mut ops);
                 labels.push(LabelBox { slot, rect });
@@ -505,7 +526,7 @@ impl Renderer {
         scene: &DiagramScene,
         profile: &VisualProfile,
         routed: &oa_layout::Route,
-        placement: Placement,
+        placement: Placement<'_>,
         text: &str,
         style: &TextStyle,
         ops: &mut Vec<DrawOp>,
@@ -516,8 +537,17 @@ impl Renderer {
         let w = widths.iter().copied().fold(0.0, f64::max);
         #[expect(clippy::cast_precision_loss, reason = "few lines")]
         let h = metrics.height * lines.len() as f64;
-        let rect = place_label(routed, placement.slot, Size::new(w, h))
-            .translate(placement.offset.x, placement.offset.y);
+        let size = Size::new(w, h);
+        let line_sizes: Vec<Size> = widths.iter().map(|&lw| Size::new(lw, metrics.height)).collect();
+        // A moved label keeps its stored offset from the default position
+        // (FR-VIS-259); a label in its default position keeps clear of
+        // elements.
+        let rect = if placement.offset == Point::default() {
+            place_label_clear(routed, placement.slot, &line_sizes, placement.obstacles)
+        } else {
+            place_label(routed, placement.slot, size)
+                .translate(placement.offset.x, placement.offset.y)
+        };
         let (left, top) = (rect.left().round(), rect.top().round());
         if scene.options.opaque_labels {
             let mut p = Path::new();
@@ -528,9 +558,11 @@ impl Renderer {
             });
         }
         let mut y = top;
-        for (line, lw) in lines.iter().zip(widths) {
+        // Lines of a label are left aligned (`exampleofastatemachineorstatechart.png`
+        // "/SendMessage", `d-message.png` "1.2" over "Message()").
+        for line in &lines {
             ops.push(DrawOp::Text {
-                origin: Point::new((left + (w - lw) / 2.0).round(), y + metrics.ascent),
+                origin: Point::new(left, y + metrics.ascent),
                 text: (*line).to_owned(),
                 style: style.clone(),
                 color: profile.label_text,
@@ -698,15 +730,32 @@ fn label_texts(
             format!("{{{s}}}")
         }
     };
+    // An end constraint such as `{ordered}` is drawn as a second line of
+    // the multiplicity label when the end has one, nearest the element
+    // when the line leaves it upwards (`exampleofaclassdiagram.png`:
+    // "0..*" over "{ordered}" at the ContactGroup end); otherwise it takes
+    // the extra label slot.
+    let with_constraint = |multiplicity: &str, constraint: &str| {
+        if multiplicity.trim().is_empty() || constraint.trim().is_empty() {
+            (multiplicity.to_owned(), braces(constraint))
+        } else {
+            (format!("{multiplicity}
+{}", braces(constraint)), String::new())
+        }
+    };
+    let (source_multiplicity, source_extra) =
+        with_constraint(&c.source_end.multiplicity, &c.source_end.constraint);
+    let (target_multiplicity, target_extra) =
+        with_constraint(&c.target_end.multiplicity, &c.target_end.constraint);
     let mut texts = vec![
         (LabelSlot::SourceTop, c.source_end.role.clone()),
-        (LabelSlot::SourceBottom, c.source_end.multiplicity.clone()),
+        (LabelSlot::SourceBottom, source_multiplicity),
         (LabelSlot::MiddleTop, middle_top),
         (LabelSlot::MiddleBottom, middle_bottom.join("\n")),
         (LabelSlot::TargetTop, c.target_end.role.clone()),
-        (LabelSlot::TargetBottom, c.target_end.multiplicity.clone()),
-        (LabelSlot::SourceExtra, braces(&c.source_end.constraint)),
-        (LabelSlot::TargetExtra, braces(&c.target_end.constraint)),
+        (LabelSlot::TargetBottom, target_multiplicity),
+        (LabelSlot::SourceExtra, source_extra),
+        (LabelSlot::TargetExtra, target_extra),
     ];
     for (slot, text) in &mut texts {
         if let Some(custom) = c.labels.get(slot) {

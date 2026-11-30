@@ -17,6 +17,12 @@ pub const MIDDLE_GAP: f64 = 4.0;
 pub const END_ALONG: f64 = 3.0;
 /// Perpendicular gap between an end label and the line (FR-VIS-258).
 pub const END_GAP: f64 = 5.0;
+/// Perpendicular gap between an end label and a vertical line, wide enough
+/// to clear a diamond or arrowhead at the end: `exampleofaclassdiagram.png`
+/// keeps role and multiplicity 7 to 9 px beside vertical lines
+/// (`-IsContainedIn`, `1`, `+Contains`, `+GroupedBy`), while labels
+/// above and below horizontal lines keep about 5 px.
+pub const END_GAP_VERTICAL: f64 = 8.0;
 
 /// A connector label position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -124,18 +130,221 @@ fn place_self_loop(route: &Route, slot: LabelSlot, size: Size) -> Rect {
     }
 }
 
+/// The segment of a polyline route that carries the middle labels, by the
+/// index of its first vertex: the middle segment for an odd number of
+/// segments; for an even number, the one of the two segments meeting at
+/// the middle vertex that holds the half-way point of the drawn length
+/// (`exampleofastatemachineorstatechart.png`, `activity-decision-6260.png`:
+/// both bent labels sit on the segment after the bend, which is the longer
+/// one and holds the half-way point). `None` for curves and single points.
+fn label_segment(route: &Route) -> Option<usize> {
+    let pts = &route.points;
+    let curved = route
+        .path
+        .elements()
+        .iter()
+        .any(|el| matches!(el, oa_geom::PathEl::CubicTo(..) | oa_geom::PathEl::QuadTo(..)));
+    if pts.len() < 2 || curved {
+        return None;
+    }
+    let segments = pts.len() - 1;
+    if segments % 2 == 1 {
+        return Some(segments / 2);
+    }
+    let lengths: Vec<f64> = pts.windows(2).map(|w| w[0].distance_to(w[1])).collect();
+    let half = lengths.iter().sum::<f64>() / 2.0;
+    let before: f64 = lengths[..segments / 2].iter().sum();
+    Some(if before >= half {
+        segments / 2 - 1
+    } else {
+        segments / 2
+    })
+}
+
+/// A thin box around the segment from `a` to `b`, for overlap tests.
+fn segment_box(a: Point, b: Point) -> Rect {
+    Rect::from_points(
+        Point::new(a.x.min(b.x) - 0.5, a.y.min(b.y) - 0.5),
+        Point::new(a.x.max(b.x) + 0.5, a.y.max(b.y) + 0.5),
+    )
+}
+
+/// The default box of a middle label (FR-VIS-256, FR-VIS-257).
+///
+/// The baseline keeps a middle label above (name) or below (stereotype,
+/// guard) its anchor whatever the direction of the line, centred
+/// horizontally on it: on a vertical line the label is centred on the
+/// line, which the line runs through unless labels are opaque
+/// (`exampleofastatemachineorstatechart.png`: `[Cancel]`, `[Delete]`,
+/// `[Restore]` and `[Purge]` all straddle their lines, with the label's
+/// bottom at the line's mid-point). The anchor is the middle of the label
+/// segment ([`label_segment`]); a label that would reach across the
+/// neighbouring segment at a bend is moved along its segment until it
+/// clears that segment by [`END_GAP`] (the `Account Limit Reached` label
+/// starts 5 px right of its bend; `[Send]` sits centred on its segment).
+fn place_middle(route: &Route, slot: LabelSlot, size: Size) -> Rect {
+    let segment = label_segment(route);
+    let anchor = match segment {
+        Some(i) => route.points[i].midpoint(route.points[i + 1]),
+        None => route.middle().0,
+    };
+    let x = anchor.x - size.width / 2.0;
+    let y = if slot == LabelSlot::MiddleTop {
+        anchor.y - MIDDLE_GAP - size.height
+    } else {
+        anchor.y + MIDDLE_GAP
+    };
+    let mut rect = Rect::new(x, y, size.width, size.height);
+    let Some(i) = segment else {
+        return rect;
+    };
+    let pts = &route.points;
+    let dir = (pts[i + 1] - pts[i]).normalize();
+    let horizontal = dir.x.abs() >= dir.y.abs();
+    // Neighbouring segments at the start and at the end of the label
+    // segment; the label moves away from the bend it overlaps.
+    for (neighbour, away) in [
+        (i.checked_sub(1).map(|k| (pts[k], pts[k + 1])), dir),
+        (pts.get(i + 2).map(|&p| (pts[i + 1], p)), -dir),
+    ] {
+        let Some((a, b)) = neighbour else { continue };
+        let block = segment_box(a, b);
+        if !rect.intersects(&block) {
+            continue;
+        }
+        rect = if horizontal {
+            if away.x >= 0.0 {
+                rect.translate(block.right() + END_GAP - 0.5 - rect.left(), 0.0)
+            } else {
+                rect.translate(block.left() - END_GAP + 0.5 - rect.right(), 0.0)
+            }
+        } else if away.y >= 0.0 {
+            rect.translate(0.0, block.bottom() + END_GAP - 0.5 - rect.top())
+        } else {
+            rect.translate(0.0, block.top() - END_GAP + 0.5 - rect.bottom())
+        };
+    }
+    rect
+}
+
+/// Distance between the alternative positions [`place_label_clear`] tries
+/// along a segment.
+const CLEAR_STEP: f64 = 8.0;
+
+/// The box of a label in `slot` along `route`, kept clear of the
+/// `obstacles` (element bounds) where the default box would overlap one.
+/// The label is given as the sizes of its lines, stacked and left aligned
+/// as the baseline draws them; only the lines, not the empty corners of
+/// their bounding box, have to stay clear.
+///
+/// The default box of [`place_label`] is kept whenever it overlaps no
+/// obstacle; obstacles that contain the label's anchor (a Boundary,
+/// Partition or composite element the connector runs inside) are ignored.
+/// Otherwise the first clear box is taken from, in order: the other side of
+/// the line, positions slid along the label's segment away from the anchor
+/// in both directions, and the middles of the other segments on either
+/// side. When no box is clear the default stays, so the result never
+/// depends on more than the route, the size and the obstacles.
+pub fn place_label_clear(
+    route: &Route,
+    slot: LabelSlot,
+    lines: &[Size],
+    obstacles: &[Rect],
+) -> Rect {
+    let size = Size::new(
+        lines.iter().map(|l| l.width).fold(0.0, f64::max),
+        lines.iter().map(|l| l.height).sum(),
+    );
+    let default = place_label(route, slot, size);
+    if route.self_loop || matches!(slot, LabelSlot::SourceExtra | LabelSlot::TargetExtra) {
+        return default;
+    }
+    let anchor = match slot {
+        LabelSlot::MiddleTop | LabelSlot::MiddleBottom => label_segment(route)
+            .map_or_else(|| route.middle().0, |i| {
+                route.points[i].midpoint(route.points[i + 1])
+            }),
+        LabelSlot::SourceTop | LabelSlot::SourceBottom => route.start(),
+        _ => route.end(),
+    };
+    let blocking: Vec<&Rect> = obstacles
+        .iter()
+        .filter(|o| o.width() > 0.0 && o.height() > 0.0 && !o.contains(anchor))
+        .collect();
+    let clear = |r: &Rect| {
+        let mut y = r.top();
+        lines.iter().all(|l| {
+            let line = Rect::new(r.left(), y, l.width, l.height);
+            y += l.height;
+            !blocking.iter().any(|o| o.intersects(&line))
+        })
+    };
+    if clear(&default) {
+        return default;
+    }
+    let mut candidates = Vec::new();
+    let opposite = match slot {
+        LabelSlot::MiddleTop => LabelSlot::MiddleBottom,
+        LabelSlot::MiddleBottom => LabelSlot::MiddleTop,
+        LabelSlot::SourceTop => LabelSlot::SourceBottom,
+        LabelSlot::SourceBottom => LabelSlot::SourceTop,
+        LabelSlot::TargetTop => LabelSlot::TargetBottom,
+        _ => LabelSlot::TargetTop,
+    };
+    let flipped = place_label(route, opposite, size);
+    candidates.push(flipped);
+    let pts = &route.points;
+    match slot {
+        LabelSlot::MiddleTop | LabelSlot::MiddleBottom => {
+            if let Some(i) = label_segment(route) {
+                let dir = (pts[i + 1] - pts[i]).normalize();
+                let half = pts[i].distance_to(pts[i + 1]) / 2.0;
+                let mut step = CLEAR_STEP;
+                while step <= half {
+                    for base in [default, flipped] {
+                        for sign in [1.0, -1.0] {
+                            let d = dir * (sign * step);
+                            candidates.push(base.translate(d.x, d.y));
+                        }
+                    }
+                    step += CLEAR_STEP;
+                }
+                for (k, w) in pts.windows(2).enumerate() {
+                    if k == i {
+                        continue;
+                    }
+                    let mid = w[0].midpoint(w[1]);
+                    let x = mid.x - size.width / 2.0;
+                    candidates.push(Rect::new(x, mid.y - MIDDLE_GAP - size.height, size.width, size.height));
+                    candidates.push(Rect::new(x, mid.y + MIDDLE_GAP, size.width, size.height));
+                }
+            }
+        }
+        _ => {
+            // End labels move further out along the line.
+            let inward = if matches!(slot, LabelSlot::SourceTop | LabelSlot::SourceBottom) {
+                route.source_direction
+            } else {
+                route.target_direction
+            };
+            let away = -inward;
+            for k in 1..=6u8 {
+                let d = away * (CLEAR_STEP * f64::from(k));
+                candidates.push(default.translate(d.x, d.y));
+                candidates.push(flipped.translate(d.x, d.y));
+            }
+        }
+    }
+    candidates.into_iter().find(clear).unwrap_or(default)
+}
+
 /// The default box of a label of `size` in `slot` along `route`.
 pub fn place_label(route: &Route, slot: LabelSlot, size: Size) -> Rect {
     if route.self_loop {
         return place_self_loop(route, slot, size);
     }
     match slot {
-        LabelSlot::MiddleTop | LabelSlot::MiddleBottom => {
-            let (anchor, dir) = route.middle();
-            let n = top_normal(dir);
-            let n = if slot == LabelSlot::MiddleTop { n } else { -n };
-            place(anchor, size, n, MIDDLE_GAP, None)
-        }
+        LabelSlot::MiddleTop | LabelSlot::MiddleBottom => place_middle(route, slot, size),
         _ => {
             let at_source = matches!(
                 slot,
@@ -156,10 +365,15 @@ pub fn place_label(route: &Route, slot: LabelSlot, size: Size) -> Rect {
             let n = top_normal(away);
             let top = matches!(slot, LabelSlot::SourceTop | LabelSlot::TargetTop);
             let n = if top { n } else { -n };
-            let mut rect = place(anchor, size, n, END_GAP, Some(away));
+            let gap = if is_vertical(away) {
+                END_GAP_VERTICAL
+            } else {
+                END_GAP
+            };
+            let mut rect = place(anchor, size, n, gap, Some(away));
             if matches!(slot, LabelSlot::SourceExtra | LabelSlot::TargetExtra) {
                 // Extra labels sit below the multiplicity, further from the end.
-                rect = place(anchor, size, -top_normal(away), END_GAP, Some(away));
+                rect = place(anchor, size, -top_normal(away), gap, Some(away));
                 if !is_vertical(away) {
                     rect = rect.translate(0.0, size.height);
                 }
@@ -173,7 +387,7 @@ pub fn place_label(route: &Route, slot: LabelSlot, size: Size) -> Rect {
 mod tests {
     use oa_geom::{Outline, Point, Rect, Size};
 
-    use super::{LabelSlot, place_label};
+    use super::{LabelSlot, MIDDLE_GAP, place_label, place_label_clear};
     use crate::{LineStyle, RouteRequest, route};
 
     fn horizontal_route() -> crate::Route {
@@ -224,15 +438,68 @@ mod tests {
     }
 
     #[test]
-    fn vertical_line_puts_top_labels_on_the_left() {
+    fn fr_vis_256_vertical_line_centres_middle_labels_on_the_line() {
         let a = Outline::Rect(Rect::new(0.0, 0.0, 90.0, 70.0));
         let b = Outline::Rect(Rect::new(0.0, 300.0, 90.0, 70.0));
         let r = route(&RouteRequest::new(&a, &b, LineStyle::Direct));
         let size = Size::new(30.0, 15.0);
+        // `[Cancel]` in `exampleofastatemachineorstatechart.png`: centred on
+        // the line, its bottom just above the mid-point.
         let top = place_label(&r, LabelSlot::MiddleTop, size);
-        assert!(top.right() < 45.0);
+        assert!((top.center().x - 45.0).abs() < 1e-9, "{top:?}");
+        assert!((top.bottom() - (185.0 - MIDDLE_GAP)).abs() < 1e-9, "{top:?}");
+        let bottom = place_label(&r, LabelSlot::MiddleBottom, size);
+        assert!((bottom.top() - (185.0 + MIDDLE_GAP)).abs() < 1e-9);
+        // End labels still take the sides of a vertical line.
         let role = place_label(&r, LabelSlot::SourceTop, size);
         assert!(role.right() < 45.0 && role.top() >= 70.0);
         assert_eq!(r.start(), Point::new(45.0, 70.0));
+    }
+
+    fn bent(points: &[(f64, f64)]) -> crate::Route {
+        let pts: Vec<Point> = points.iter().map(|&(x, y)| Point::new(x, y)).collect();
+        crate::Route::polyline(pts)
+    }
+
+    /// FR-VIS-256: on a two segment route the label sits on the segment
+    /// holding the half-way point, centred on it (`[Send]`).
+    #[test]
+    fn fr_vis_256_two_segments_centre_on_the_longer_segment() {
+        let r = bent(&[(69.5, 148.0), (69.5, 226.5), (172.0, 226.5)]);
+        let rect = place_label(&r, LabelSlot::MiddleTop, Size::new(32.0, 13.0));
+        assert!((rect.center().x - 120.75).abs() < 1e-9, "{rect:?}");
+        assert!(rect.bottom() <= 226.5 - MIDDLE_GAP + 1e-9);
+    }
+
+    /// FR-VIS-256: a label wider than its segment does not reach across
+    /// the segment before the bend; it starts 5 px after it (`Account
+    /// Limit Reached [HighPriority]`).
+    #[test]
+    fn fr_vis_256_label_moves_clear_of_the_bend() {
+        let r = bent(&[(327.5, 267.0), (327.5, 383.5), (449.0, 383.5)]);
+        let rect = place_label(&r, LabelSlot::MiddleTop, Size::new(175.0, 26.0));
+        assert!((rect.left() - 332.5).abs() < 1e-9, "{rect:?}");
+    }
+
+    /// The default box is kept when it is clear, and another position is
+    /// taken when it overlaps an element.
+    #[test]
+    fn labels_keep_clear_of_elements() {
+        let r = horizontal_route();
+        let lines = [Size::new(40.0, 15.0)];
+        let default = place_label(&r, LabelSlot::MiddleTop, lines[0]);
+        assert_eq!(
+            place_label_clear(&r, LabelSlot::MiddleTop, &lines, &[]),
+            default
+        );
+        let blocker = Rect::new(150.0, 0.0, 90.0, 30.0);
+        let moved = place_label_clear(&r, LabelSlot::MiddleTop, &lines, &[blocker]);
+        assert!(!moved.intersects(&blocker), "{moved:?}");
+        // An element the label's anchor lies in (a container) is ignored.
+        let container = Rect::new(-50.0, -50.0, 500.0, 200.0);
+        assert_eq!(
+            place_label_clear(&r, LabelSlot::MiddleTop, &lines, &[container]),
+            default
+        );
     }
 }

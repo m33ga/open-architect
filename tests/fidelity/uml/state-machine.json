@@ -3,7 +3,8 @@
   "kind": "stm",
   "profile": "VP-A",
   "options": {
-    "state_compartment": true
+    "state_compartment": true,
+    "opaque_labels": true
   },
   "elements": [
     {
@@ -192,13 +193,7 @@
           326,
           382
         ]
-      ],
-      "label_offsets": {
-        "middle_top": [
-          150,
-          0
-        ]
-      }
+      ]
     }
   ]
 }

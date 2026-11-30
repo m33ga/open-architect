@@ -22,7 +22,7 @@ mod sequence;
 mod style;
 
 pub use decor::{JUMP_RADIUS, interrupt_zigzag, jump_path};
-pub use labels::{END_ALONG, END_GAP, LabelSlot, MIDDLE_GAP, place_label};
+pub use labels::{END_ALONG, END_GAP, END_GAP_VERTICAL, LabelSlot, MIDDLE_GAP, place_label, place_label_clear};
 pub use layered::{
     CycleRemoval, EdgeRank, LayeredOptions, Layering, LayoutDirection, LayoutEdge, LayoutNode,
     LayoutResult, layered,
