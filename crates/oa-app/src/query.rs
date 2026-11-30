@@ -421,20 +421,43 @@ pub enum Details {
 
 /// Queries over one model.
 pub struct Queries<'a> {
-    repo: &'a dyn Repository,
+    model: &'a dyn ModelRead,
+    repo: Option<&'a dyn Repository>,
     notation: &'a NotationRegistry,
 }
 
 impl<'a> Queries<'a> {
     pub(crate) fn new(repo: &'a dyn Repository, notation: &'a NotationRegistry) -> Self {
-        Self { repo, notation }
+        Self {
+            model: repo,
+            repo: Some(repo),
+            notation,
+        }
     }
 
-    pub(crate) fn model(&self) -> &'a dyn ModelRead {
-        self.repo
+    /// Queries over a model that is not a whole repository, such as the
+    /// state inside an open [`crate::Transaction`]. [`Self::project_info`]
+    /// needs the repository and fails there.
+    pub fn over(model: &'a dyn ModelRead, notation: &'a NotationRegistry) -> Self {
+        Self {
+            model,
+            repo: None,
+            notation,
+        }
     }
 
-    pub(crate) fn resolver(&self) -> Resolver<'a> {
+    /// The model the queries read.
+    pub fn model(&self) -> &'a dyn ModelRead {
+        self.model
+    }
+
+    /// The notation the queries describe the model with.
+    pub fn notation(&self) -> &'a NotationRegistry {
+        self.notation
+    }
+
+    /// A resolver of references over the model.
+    pub fn resolver(&self) -> Resolver<'a> {
         Resolver::new(self.model(), None)
     }
 
@@ -522,21 +545,24 @@ impl<'a> Queries<'a> {
     ///
     /// Fails when the repository cannot be read.
     pub fn project_info(&self) -> AppResult<ProjectInfo> {
+        let repo = self.repo.ok_or_else(|| {
+            AppError::Invalid("project information is not available inside a transaction".into())
+        })?;
         let roots = self.model().root_packages()?;
-        let path = self.repo.location().to_path_buf();
+        let path = repo.location().to_path_buf();
         Ok(ProjectInfo {
             format: path
                 .extension()
                 .map_or_else(String::new, |e| e.to_string_lossy().to_ascii_lowercase()),
             path,
-            read_only: self.repo.is_read_only(),
+            read_only: repo.is_read_only(),
             name: roots.first().map_or_else(String::new, |r| r.name.clone()),
             roots: roots
                 .iter()
                 .map(|p| self.package_summary(p))
                 .collect::<AppResult<_>>()?,
             stats: self.model().stats()?,
-            backup: self.repo.backup_path().map(std::path::Path::to_path_buf),
+            backup: repo.backup_path().map(std::path::Path::to_path_buf),
         })
     }
 

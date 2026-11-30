@@ -57,6 +57,50 @@ pub struct Outcome {
     pub backup: Option<PathBuf>,
 }
 
+/// An open transaction of [`Session::transaction`]: commands run one by
+/// one and queries see their effect. A command that fails marks the whole
+/// transaction as failed, because it may have written part of its change;
+/// later commands are refused and nothing is committed.
+pub struct Transaction<'t> {
+    exec: Exec<'t>,
+    failed: Option<String>,
+}
+
+impl Transaction<'_> {
+    /// Runs commands in order and returns the items they created. Aliases
+    /// given in earlier commands of the same transaction resolve.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a command fails, and for every call after a failure.
+    pub fn execute(&mut self, commands: &[Command]) -> AppResult<Vec<CreatedItem>> {
+        if let Some(first) = &self.failed {
+            return Err(AppError::invalid(format!(
+                "an earlier operation failed ({first}); nothing more runs and nothing will be \
+                 saved"
+            )));
+        }
+        let before = self.exec.created.len();
+        for command in commands {
+            if let Err(error) = self.exec.run(command) {
+                self.failed = Some(error.to_string());
+                return Err(error);
+            }
+        }
+        Ok(self.exec.created[before..].to_vec())
+    }
+
+    /// Queries over the current state of the transaction.
+    pub fn query(&self) -> Queries<'_> {
+        Queries::over(self.exec.model(), self.exec.notation)
+    }
+
+    /// Items created so far.
+    pub fn created(&self) -> &[CreatedItem] {
+        self.exec.created
+    }
+}
+
 /// A session over one repository.
 pub struct Session {
     repo: Box<dyn Repository>,
@@ -280,6 +324,93 @@ impl Session {
             })
         }));
         self.finish(name, result, failure, Vec::new())
+    }
+
+    /// Runs `work` inside one open transaction that becomes one undo step
+    /// named `name`. Unlike [`Session::execute_batch`], `work` decides what
+    /// to run next from what it reads: every command it executes through
+    /// [`Transaction::execute`] is visible to the queries that follow. This
+    /// is how a script of many operations becomes one atomic step (decision
+    /// 0009).
+    ///
+    /// With `commit` false the transaction is rolled back even when `work`
+    /// succeeds (a dry run); the outcome then lists the items that would
+    /// have been created and no changes.
+    ///
+    /// # Errors
+    ///
+    /// Fails, changing nothing, when `work` fails, when a command executed
+    /// in it failed (even if `work` recovered from that), or on a panic.
+    pub fn transaction<T>(
+        &mut self,
+        name: &str,
+        commit: bool,
+        work: impl FnOnce(&mut Transaction<'_>) -> AppResult<T>,
+    ) -> AppResult<(T, Outcome)> {
+        let Self {
+            repo,
+            notation,
+            options,
+            renderer,
+            ..
+        } = self;
+        let renderer = renderer.as_deref();
+        let mut aliases: HashMap<String, Guid> = HashMap::new();
+        let mut created = Vec::new();
+        let mut work = Some(work);
+        let mut value = None;
+        let mut failure = None;
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            repo.transact(&mut |w| {
+                let Some(work) = work.take() else {
+                    return Err(oa_repo::Error::Invalid("transaction retried".to_owned()));
+                };
+                let mut tx = Transaction {
+                    exec: Exec {
+                        w,
+                        notation,
+                        options,
+                        renderer,
+                        aliases: &mut aliases,
+                        created: &mut created,
+                    },
+                    failed: None,
+                };
+                let abort = || Err(oa_repo::Error::Invalid("transaction aborted".to_owned()));
+                match work(&mut tx) {
+                    Ok(_) if tx.failed.is_some() => {
+                        failure = tx.failed.take().map(AppError::Invalid);
+                        abort()
+                    }
+                    Ok(v) => {
+                        value = Some(v);
+                        if commit { Ok(()) } else { abort() }
+                    }
+                    Err(e) => {
+                        failure = Some(e);
+                        abort()
+                    }
+                }
+            })
+        }));
+        if let Err(payload) = &result {
+            return Err(AppError::Panic(panic_message(&**payload)));
+        }
+        if !commit
+            && failure.is_none()
+            && let Some(v) = value.take()
+        {
+            let outcome = Outcome {
+                step: name.to_owned(),
+                created,
+                changes: Vec::new(),
+                backup: None,
+            };
+            return Ok((v, outcome));
+        }
+        let outcome = self.finish(name, result, failure, created)?;
+        let value = value.ok_or_else(|| AppError::invalid("the transaction produced no result"))?;
+        Ok((value, outcome))
     }
 
     fn finish(

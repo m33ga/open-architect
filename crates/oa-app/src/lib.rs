@@ -60,7 +60,7 @@ pub use query::{
 };
 pub use refs::{Item, Owner, Ref, Resolver};
 pub use scene::{DiagramProjection, stored_label_slot};
-pub use session::{Outcome, Session, SessionOptions};
+pub use session::{Outcome, Session, SessionOptions, Transaction};
 pub use view::{BrowserMatch, BrowserNode, DiagramIndex, IndexedLink, IndexedObject, NodeKind};
 
 /// Product name shown to users.
