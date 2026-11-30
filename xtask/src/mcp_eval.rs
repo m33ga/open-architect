@@ -68,17 +68,12 @@ pub(crate) fn run(only: Option<&str>, model: Option<&str>, max_turns: u32) -> Re
     let target = target_dir(&root)?;
     let tasks = tasks(&root, only)?;
     step(
-        "build the server and the scorer",
-        cargo(&root).args([
-            "build",
-            "--locked",
-            "-p",
-            "oa-cli",
-            "-p",
-            "oa-mcp",
-            "--example",
-            "mcp_eval",
-        ]),
+        "build the server",
+        cargo(&root).args(["build", "--locked", "-p", "oa-cli"]),
+    )?;
+    step(
+        "build the scorer",
+        cargo(&root).args(["build", "--locked", "-p", "oa-mcp", "--example", "mcp_eval"]),
     )?;
     let cli = target.join("debug").join(if cfg!(windows) {
         "open-architect.exe"

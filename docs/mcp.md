@@ -227,7 +227,13 @@ Prompts: `model_from_description`, `class_diagram_from_code`, `review_diagram`, 
 
 ### Conformance
 
-<!-- conformance results are maintained by hand from the last run of cargo xtask mcp-conformance -->
+The last run (2026-12-01, `@modelcontextprotocol/conformance` 0.2.0-alpha.12, Inspector 2.17.0):
+
+- **2026-07-28 requirements:** 105 checks passed. Every protocol scenario that does not depend on the suite's own fixtures passes: `tools-list`, `server-sse-multiple-streams`, `resources-list`, `sep-2164-resource-not-found`, `prompts-list`, `dns-rebinding-protection`, `caching`, `http-header-validation` and the input-required checks that need no fixture.
+- **2025-11-25 requirements:** 45 checks passed, including `server-initialize`, `ping`, `server-session-lifecycle`, `tools-list`, `resources-list`, `prompts-list` and `dns-rebinding-protection`.
+- The remaining failures are listed with their reason in [`xtask/mcp-conformance-baseline.yml`](../xtask/mcp-conformance-baseline.yml): scenarios that call the suite's fixture tools, resources and prompts (`test_simple_text`, `test://static-text`, ...), which a production server does not have, and optional features the server does not declare (completions, logging, resource subscriptions, the Tasks extension). The run fails on any other failure and on a baseline entry that starts passing.
+- The Inspector lists the tools with `--strict` without errors, and lists resources, templates and prompts and calls `project_info` and `code_run` over stdio. Its remaining warnings concern nullable fields in output schemas.
+- Fixed on the way: an unknown tool is now a JSON-RPC error (-32602) instead of a tool result, a missing resource carries its `uri` in the error data, input schemas no longer advertise `null` for optional arguments, and the non-standard numeric `format`s of the schema generator are dropped.
 
 ## Tool reference
 

@@ -108,12 +108,14 @@ pub(crate) fn run() -> Result<()> {
     let root = workspace_root();
     let target = target_dir(&root)?;
     step(
-        "build the server and the conformance host",
+        "build the server",
+        cargo(&root).args(["build", "--locked", "-p", "oa-cli"]),
+    )?;
+    step(
+        "build the conformance host",
         cargo(&root).args([
             "build",
             "--locked",
-            "-p",
-            "oa-cli",
             "-p",
             "oa-mcp",
             "--example",
