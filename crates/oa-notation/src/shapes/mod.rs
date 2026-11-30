@@ -309,6 +309,44 @@ impl ShapeContext<'_> {
     }
 }
 
+/// Applies a stored label position to the drawing of an element's outside
+/// label: moved by the element's label offset, or dropped when the label
+/// is hidden (FR-VIS-203).
+pub(crate) fn stored_label(el: &ElementContent, ops: Vec<DrawOp>) -> Vec<DrawOp> {
+    if el.label_hidden {
+        return Vec::new();
+    }
+    let Some(o) = el.label_offset else {
+        return ops;
+    };
+    let t = oa_geom::Affine::translate(o.x, o.y);
+    ops.into_iter()
+        .map(|op| match op {
+            DrawOp::Text {
+                origin,
+                text,
+                style,
+                color,
+            } => DrawOp::Text {
+                origin: Point::new(origin.x + o.x, origin.y + o.y),
+                text,
+                style,
+                color,
+            },
+            DrawOp::Fill { path, paint } => DrawOp::Fill {
+                path: path.transform(t),
+                paint,
+            },
+            DrawOp::Stroke { path, stroke } => DrawOp::Stroke {
+                path: path.transform(t),
+                stroke,
+            },
+            DrawOp::PushClip(path) => DrawOp::PushClip(path.transform(t)),
+            DrawOp::PopClip => DrawOp::PopClip,
+        })
+        .collect()
+}
+
 /// Horizontal alignment of a text line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Align {

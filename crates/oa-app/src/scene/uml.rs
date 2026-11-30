@@ -253,6 +253,20 @@ impl Projector<'_> {
     ) -> AppResult<()> {
         let kind = el.content.kind;
         let content = &mut el.content;
+        // A moved or hidden label of an embedded element or icon: the
+        // ObjectStyle `LBL` slot (research section 14.2), offsets read y
+        // down like connector labels (decision 0006).
+        if let Some(lbl) = me.object.style.0.get("LBL") {
+            let slot = oa_model::codec::KvList::parse_with(lbl, ':');
+            content.label_hidden = slot.get_bool("HDN").unwrap_or(false);
+            let (ox, oy) = (
+                slot.get_int("OX").unwrap_or(0),
+                slot.get_int("OY").unwrap_or(0),
+            );
+            if ox != 0 || oy != 0 {
+                content.label_offset = Some(oa_geom::Point::new(px(ox), LABEL_OFFSET_Y * px(oy)));
+            }
+        }
         // Combined Fragment operands, State regions and Loop, Conditional
         // and Expansion region partitions are stored as `t_xref` partitions
         // [inferred encoding, see oa_repo::xref] (FR-UML-118, FR-UML-121,

@@ -84,7 +84,7 @@ pub(crate) fn outside_label(
     } else {
         rect.bottom() + LABEL_GAP
     };
-    layout_lines(ctx.fonts, &lines, left, w, top).0
+    super::stored_label(el, layout_lines(ctx.fonts, &lines, left, w, top).0)
 }
 
 /// Port, Action Pin and Activity Parameter: a small filled square on the

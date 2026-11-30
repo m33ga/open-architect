@@ -437,9 +437,12 @@ impl NativeShape for IconShape {
                     l
                 })
                 .collect();
-            ops.extend(layout_lines(ctx.fonts, &lines, left, w, top).0);
+            ops.extend(super::stored_label(
+                el,
+                layout_lines(ctx.fonts, &lines, left, w, top).0,
+            ));
         } else {
-            ops.extend(label_under(ctx, &lines, b));
+            ops.extend(super::stored_label(el, label_under(ctx, &lines, b)));
         }
         ops
     }
