@@ -366,3 +366,57 @@ fn fr_uml_181_stored_messages_project_to_scene_messages() {
         .render(scene, None)
         .unwrap();
 }
+
+/// FR-UML-209, FR-UML-210: a Combined Fragment's stored partitions become
+/// its operands with their guards and sizes.
+#[test]
+fn fr_uml_209_stored_operands_project_to_regions() {
+    use oa_model::codec::DiagramRect;
+    use oa_model::{Diagram, DiagramObject, Element};
+    use oa_repo::{ModelRead, ModelWrite, Repository, SqliteRepository};
+
+    let mut repo = SqliteRepository::create_in_memory().unwrap();
+    let model = repo.root_packages().unwrap()[0].id;
+    let mut fragment = None;
+    repo.transact(&mut |w: &mut dyn ModelWrite| {
+        let d = w.insert_diagram(&Diagram::new(DiagramType::Sequence, "Flow", model))?;
+        let f = w.insert_element(&Element::new(
+            ElementType::parse("InteractionFragment"),
+            "check",
+            model,
+        ))?;
+        w.insert_diagram_object(&DiagramObject::new(
+            d,
+            f,
+            DiagramRect::from_xywh(20, 20, 300, 120),
+        ))?;
+        fragment = Some(f);
+        Ok(())
+    })
+    .unwrap();
+    let guid = repo.element(fragment.unwrap()).unwrap().guid;
+    repo.connection()
+        .execute(
+            "INSERT INTO t_xref (XrefID, Name, Type, Visibility, Partition, Description, Client, \
+             Supplier) VALUES ('{22222222-2222-2222-2222-222222222222}', 'Partitions', \
+             'element property', 'Public', '0', \
+             '@PAR;Name=ok;Size=70;@ENDPAR;@PAR;Name=else;Size=50;@ENDPAR;', ?1, '<none>')",
+            [guid.as_str()],
+        )
+        .unwrap();
+    let s = Session::new(Box::new(repo));
+    let p = s.query().diagram_scene(&Ref::parse("Model/Flow")).unwrap();
+    let el = p
+        .scene
+        .elements
+        .iter()
+        .find(|e| e.content.kind == ElementKind::CombinedFragment)
+        .unwrap();
+    let regions: Vec<(&str, Option<f64>)> = el
+        .content
+        .regions
+        .iter()
+        .map(|r| (r.label.as_str(), r.size))
+        .collect();
+    assert_eq!(regions, [("ok", Some(70.0)), ("else", Some(50.0))]);
+}

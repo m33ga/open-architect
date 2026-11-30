@@ -253,6 +253,25 @@ impl Projector<'_> {
     ) -> AppResult<()> {
         let kind = el.content.kind;
         let content = &mut el.content;
+        // Combined Fragment operands, State regions and Loop, Conditional
+        // and Expansion region partitions are stored as `t_xref` partitions
+        // [inferred encoding, see oa_repo::xref] (FR-UML-118, FR-UML-121,
+        // FR-UML-140, FR-UML-209, FR-UML-210).
+        if matches!(
+            kind,
+            ElementKind::CombinedFragment | ElementKind::State | ElementKind::ActivityRegion
+        ) {
+            let stored = oa_repo::partitions(&self.model.cross_references(&e.guid)?);
+            if !stored.is_empty() {
+                content.regions = stored
+                    .into_iter()
+                    .map(|p| oa_notation::Region {
+                        label: p.name,
+                        size: p.size,
+                    })
+                    .collect();
+            }
+        }
         match kind {
             ElementKind::CombinedFragment => {
                 content.keyword = usize::try_from(e.subtype)
