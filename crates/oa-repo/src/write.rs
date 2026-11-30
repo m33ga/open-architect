@@ -10,6 +10,7 @@
 //! journal that becomes the transaction's change set.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 
 use rusqlite::types::Value;
 use rusqlite::{Connection, ToSql, params};
@@ -35,6 +36,10 @@ pub(crate) struct Writer<'c> {
     conn: &'c Connection,
     now: String,
     journal: RefCell<Vec<RowChange>>,
+    /// The next free position per position query and owner, so a batch
+    /// that creates many items in one owner reads the largest position
+    /// once instead of once per item (a package of 50,000 elements).
+    positions: RefCell<HashMap<(&'static str, i64, i64), i64>>,
 }
 
 impl HasConn for Writer<'_> {
@@ -83,6 +88,7 @@ impl<'c> Writer<'c> {
             conn,
             now: now(conn)?,
             journal: RefCell::new(Vec::new()),
+            positions: RefCell::new(HashMap::new()),
         })
     }
 
@@ -203,11 +209,24 @@ impl<'c> Writer<'c> {
         Ok(true)
     }
 
-    fn next_position(&self, sql: &str, values: &[&dyn ToSql]) -> Result<i64> {
-        Ok(self
-            .conn
-            .query_row(sql, values, |r| r.get::<_, Option<i64>>(0))?
-            .map_or(0, |max| max + 1))
+    /// The position after the largest one sql finds for the owner
+    /// (a, b); sql takes ?1 and, when it names it, ?2.
+    fn next_position(&self, sql: &'static str, a: i64, b: i64) -> Result<i64> {
+        let key = (sql, a, b);
+        if let Some(next) = self.positions.borrow_mut().get_mut(&key) {
+            *next += 1;
+            return Ok(*next - 1);
+        }
+        let largest = if sql.contains("?2") {
+            self.conn
+                .query_row(sql, params![a, b], |r| r.get::<_, Option<i64>>(0))?
+        } else {
+            self.conn
+                .query_row(sql, params![a], |r| r.get::<_, Option<i64>>(0))?
+        };
+        let next = largest.map_or(0, |max| max + 1);
+        self.positions.borrow_mut().insert(key, next + 1);
+        Ok(next)
     }
 
     fn delete_xrefs(&self, guid: &Guid) -> Result<()> {
@@ -406,7 +425,8 @@ impl ModelWrite for Writer<'_> {
         if stored.position.is_none() {
             stored.position = Some(self.next_position(
                 "SELECT MAX(TPos) FROM t_package WHERE IFNULL(Parent_ID, 0) = ?1",
-                params![parent_id],
+                parent_id,
+                0,
             )?);
         }
         let mut columns = rows::package_columns(&stored);
@@ -507,7 +527,8 @@ impl ModelWrite for Writer<'_> {
         if stored.position.is_none() {
             stored.position = Some(self.next_position(
                 "SELECT MAX(TPos) FROM t_object WHERE Package_ID = ?1 AND IFNULL(ParentID, 0) = ?2",
-                params![element.package.0, element.parent.map_or(0, |p| p.0)],
+                element.package.0,
+                element.parent.map_or(0, |p| p.0),
             )?);
         }
         self.insert_element_row(&stored)
@@ -849,7 +870,8 @@ impl ModelWrite for Writer<'_> {
         if stored.position.is_none() {
             stored.position = Some(self.next_position(
                 "SELECT MAX(TPos) FROM t_diagram WHERE Package_ID = ?1",
-                params![diagram.package.0],
+                diagram.package.0,
+                0,
             )?);
         }
         let mut columns = rows::diagram_columns(&stored);

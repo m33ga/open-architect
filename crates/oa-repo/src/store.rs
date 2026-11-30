@@ -64,6 +64,16 @@ fn is_shared(path: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("qeax"))
 }
 
+/// Connection settings that do not change the file: a page cache of
+/// 64 MB, so that large models (a package of 50,000 elements and its
+/// fifteen indexes) are read and written from memory instead of the disk,
+/// and room for every statement the projection of a diagram prepares.
+fn tune(conn: &Connection) -> Result<()> {
+    conn.pragma_update(None, "cache_size", -65_536)?;
+    conn.set_prepared_statement_cache_capacity(256);
+    Ok(())
+}
+
 /// Builds the schema and seed rows of a new project on `conn`.
 fn initialise(conn: &Connection) -> Result<()> {
     conn.execute_batch(
@@ -117,6 +127,7 @@ impl SqliteRepository {
         }
         {
             let conn = Connection::open(path)?;
+            tune(&conn)?;
             initialise(&conn)?;
         }
         Self::open(path, OpenMode::ReadWrite)
@@ -184,6 +195,9 @@ impl SqliteRepository {
         if core != 2 {
             return Err(Error::NotARepository(path.to_owned()));
         }
+        // After the lock: a file in use reports `Locked`, not a failed
+        // setting.
+        tune(&conn)?;
         let created_by_oa = conn
             .query_row(
                 "SELECT COUNT(*) FROM usys_system WHERE Property = ?1",
