@@ -43,7 +43,9 @@ Heads, self messages and deletes follow `exampleofasequencediagram.png` element 
 - `ModelRead::cross_references` returns an item's `t_xref` rows as stored. `oa_repo::partitions` reads a `Partitions` row as `@TAG;Name=..;Size=..;Operator=..;Note=..;@ENDTAG;` blocks, and the projection draws them as Combined Fragment operands (guard and size), State regions and Loop, Conditional and Expansion node partitions. The payload is inferred: no sample file has one; record name and keys follow the automation interface's `Partition` class and the block grammar of the observed stereotype lists. A row that does not parse is ignored.
 - The ObjectStyle `LBL` slot moves (`OX`, `OY`, y down) or hides (`HDN`) the outside label of Ports, Pins, Activity Parameters and icon elements (observed grammar; the samples only hold zero offsets).
 
-Still inferred or not read: per object fonts (`fontsz`, `bold`, `italic`, `ul` in ObjectStyle; the font name key and the size unit are unknown), rich text formatting of notes (tags are removed), suppressed compartment items, the Interface circle notation flag, sequence notes, duration and time constraints, diagram frame images and legends.
+- Formatted notes (`<b>`, `<i>`, `<u>`, `<font color>`, `<sup>`, `<sub>`, lists, entities; observed in `ea-idl_nafv4.qea` and `pymdg_sample.qea`) are kept as styled paragraphs and drawn with their styles, bullets and numbers. List indent (16 px per level) and the size and rise of superscripts are inferred.
+
+Still inferred or not read: per object fonts (`fontsz`, `bold`, `italic`, `ul` in ObjectStyle; the font name key and the size unit are unknown), suppressed compartment items, the Interface circle notation flag, sequence notes, duration and time constraints, diagram frame images and legends.
 
 ## Fidelity scenes and tools
 
