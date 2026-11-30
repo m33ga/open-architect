@@ -558,8 +558,16 @@ impl Renderer {
         };
         let (left, top) = (rect.left().round(), rect.top().round());
         if scene.options.opaque_labels {
+            // Each line hides what lies under its own text only
+            // (FR-VIS-262): "Account Limit Reached [HighPriority]" over the
+            // shorter "/SendMessage" leaves the Archived node beside it
+            // visible in `exampleofastatemachineorstatechart.png`.
             let mut p = Path::new();
-            p.rect(Rect::new(left, top, w, h));
+            let mut y = top;
+            for &lw in &widths {
+                p.rect(Rect::new(left, y, lw.ceil(), metrics.height));
+                y += metrics.height;
+            }
             ops.push(DrawOp::Fill {
                 path: p,
                 paint: Paint::Solid(profile.paper),

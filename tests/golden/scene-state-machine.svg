@@ -153,7 +153,7 @@
   <g id="connector-8">
     <path d="M324.5 266.5 L324.5 380.5 L448.5 380.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     <path d="M433.5 385.5 L448.5 380.5 L433.5 375.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M330 351 L506 351 L506 377 L330 377 Z" fill="#FFFBF0"/>
+    <path d="M330 351 L506 351 L506 364 L330 364 Z M330 364 L399 364 L399 377 L330 377 Z" fill="#FFFBF0"/>
     <text x="330" y="360" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Account Limit Reached [HighPriority]</text>
     <text x="330" y="373" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">/SendMessage</text>
   </g>
