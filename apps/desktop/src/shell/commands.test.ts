@@ -67,6 +67,7 @@ function context(
     openShortcuts: vi.fn(),
     focusRegion: vi.fn(),
     openFindInModel: vi.fn(),
+    newWindow: vi.fn(),
     ...over,
   };
 }

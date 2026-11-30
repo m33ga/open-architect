@@ -74,9 +74,10 @@ function TabStrip({
 
   // The active tab is always scrolled into view.
   useEffect(() => {
-    strip.current
-      ?.querySelector(`[data-tab="${CSS.escape(workspace.active ?? "")}"]`)
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const tab = [...(strip.current?.querySelectorAll<HTMLElement>("[data-tab]") ?? [])].find(
+      (t) => t.dataset["tab"] === workspace.active,
+    );
+    tab?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [workspace.active]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

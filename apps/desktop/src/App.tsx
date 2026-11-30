@@ -8,6 +8,7 @@ import {
   diagramErrorMessage,
   errorMessage,
   listDiagrams,
+  openWindow,
   projectApi,
   setWindowTitle,
 } from "./bridge";
@@ -304,12 +305,17 @@ export function App() {
         return;
       }
       setSelections((all) => ({ ...all, [activeProject.key]: next }));
-      // The Inspector follows the diagram selection (FR-UI-1415).
+      // The Inspector follows the diagram selection (FR-UI-1415); several
+      // elements show their shared properties.
       const one =
         next.elements.length + next.connectors.length === 1
           ? (next.elements[0] ?? next.connectors[0] ?? null)
           : null;
-      setInspect({ item: one ?? activeProject.diagram.id, diagram: activeProject.diagram.id });
+      setInspect({
+        item: one ?? activeProject.diagram.id,
+        diagram: activeProject.diagram.id,
+        ...(next.elements.length > 1 ? { elements: next.elements } : {}),
+      });
     },
     [activeProject],
   );
@@ -610,6 +616,9 @@ export function App() {
       openPalette: () => setPalette({ query: "" }),
       openShortcuts: () => setShortcuts(true),
       openFindInModel: () => setFindInModel(true),
+      newWindow: () => {
+        openWindow().catch((e: unknown) => fail(errorMessage(e)));
+      },
       focusRegion,
     }),
     [
@@ -624,6 +633,7 @@ export function App() {
       edit,
       openNewDiagram,
       focusRegion,
+      fail,
     ],
   );
   const contextRef = useRef(context);

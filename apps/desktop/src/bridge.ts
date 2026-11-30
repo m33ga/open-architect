@@ -152,6 +152,11 @@ export function onFileDropped(handler: (path: string) => void): Promise<Unlisten
   return listen<string>("file-dropped", (event) => handler(event.payload));
 }
 
+/** Opens another application window with its own project (FR-UI-007). */
+export function openWindow(): Promise<void> {
+  return invoke<void>("open_window");
+}
+
 /** Sets the operating system title of this window. */
 export async function setWindowTitle(title: string): Promise<void> {
   const { getCurrentWindow } = await import("@tauri-apps/api/window");

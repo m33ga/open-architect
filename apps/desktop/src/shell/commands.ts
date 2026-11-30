@@ -110,6 +110,8 @@ export interface ShellContext {
   openShortcuts(): void;
   /** Opens the Find in Model dialog. */
   openFindInModel(): void;
+  /** Opens another window. */
+  newWindow(): void;
   focusRegion(direction: 1 | -1): void;
 }
 
@@ -628,6 +630,14 @@ export function shellCommands(): ShellCommand[] {
       keywords: ["Command Palette", "Find Command"],
       menu: { menu: "View", group: 0 },
       run: (c) => c.openPalette(),
+    },
+    {
+      id: "workbench.newWindow",
+      title: "New Window",
+      category: "View",
+      keywords: ["Open Window", "Second Project"],
+      menu: { menu: "File", group: 2 },
+      run: (c) => c.newWindow(),
     },
     {
       id: "workbench.showBrowser",
