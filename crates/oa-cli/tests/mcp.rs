@@ -200,14 +200,17 @@ fn fr_mcp_014_connect_installs_every_client_format() {
         String::from_utf8_lossy(&output.stdout).into_owned()
     };
     // Claude Desktop, with an existing configuration to keep.
-    let desktop = home.path().join("AppData/Claude/claude_desktop_config.json");
+    let desktop = home
+        .path()
+        .join("AppData/Claude/claude_desktop_config.json");
     let desktop = if cfg!(windows) {
         desktop
     } else if cfg!(target_os = "macos") {
         home.path()
             .join("Library/Application Support/Claude/claude_desktop_config.json")
     } else {
-        home.path().join(".config/Claude/claude_desktop_config.json")
+        home.path()
+            .join(".config/Claude/claude_desktop_config.json")
     };
     std::fs::create_dir_all(desktop.parent().unwrap()).unwrap();
     std::fs::write(
