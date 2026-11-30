@@ -6,9 +6,12 @@ impl FontDb {
     /// Breaks `text` into lines no wider than `max_width` pixels.
     ///
     /// Explicit line breaks (`\n`, `\r\n`) always break. Within a paragraph,
-    /// lines break at spaces; a single word is broken between characters only
-    /// when it is wider than `max_width` on its own. Spaces at a break are
-    /// dropped. An empty paragraph gives an empty line.
+    /// lines break at spaces only, like GDI `DrawText` with `DT_WORDBREAK`:
+    /// a word is never broken, and a word wider than `max_width` stands on a
+    /// line of its own, wider than `max_width`, for the caller to clip
+    /// (`exampleofacommunicationdiagram.png` keeps "OrderSystem" whole in a
+    /// box too narrow for it). Spaces at a break are dropped. An empty
+    /// paragraph gives an empty line.
     pub fn wrap(&self, text: &str, style: &TextStyle, max_width: f64) -> Vec<String> {
         let mut lines = Vec::new();
         for paragraph in text.split('\n') {
@@ -38,21 +41,7 @@ impl FontDb {
             if !line.is_empty() {
                 out.push(std::mem::take(&mut line));
             }
-            if self.measure(word, style) <= max_width + 1e-9 {
-                word.clone_into(&mut line);
-            } else {
-                // Break the long word between characters.
-                for ch in word.chars() {
-                    let mut next = line.clone();
-                    next.push(ch);
-                    if !line.is_empty() && self.measure(&next, style) > max_width + 1e-9 {
-                        out.push(std::mem::take(&mut line));
-                        line.push(ch);
-                    } else {
-                        line = next;
-                    }
-                }
-            }
+            word.clone_into(&mut line);
         }
         if !line.is_empty() {
             out.push(line);
@@ -84,12 +73,13 @@ mod tests {
     }
 
     #[test]
-    fn long_word_is_broken_between_characters() {
+    fn fr_vis_029_long_words_are_never_broken() {
         let db = FontDb::bundled();
         let style = TextStyle::default();
         let lines = db.wrap("Supercalifragilistic", &style, 30.0);
-        assert!(lines.len() > 1);
-        assert_eq!(lines.concat(), "Supercalifragilistic");
+        assert_eq!(lines, vec!["Supercalifragilistic"]);
+        let lines = db.wrap("a Supercalifragilistic b", &style, 30.0);
+        assert_eq!(lines, vec!["a", "Supercalifragilistic", "b"]);
     }
 
     proptest! {
@@ -103,11 +93,13 @@ mod tests {
             let text = words.join(" ");
             let lines = db.wrap(&text, &style, width);
             for line in &lines {
-                prop_assert!(db.measure(line, &style) <= width + 1e-6);
+                // Only a line holding a single word may be too wide.
+                prop_assert!(db.measure(line, &style) <= width + 1e-6 || !line.contains(' '));
             }
-            let rejoined: String = lines.join(" ").split(' ').filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ");
-            // Words may be split between lines but no characters are lost.
-            prop_assert_eq!(rejoined.replace(' ', ""), text.replace(' ', ""));
+            // Words are kept whole and in order.
+            let rejoined: Vec<&str> = lines.iter().flat_map(|l| l.split(' ')).filter(|w| !w.is_empty()).collect();
+            let original: Vec<&str> = text.split(' ').filter(|w| !w.is_empty()).collect();
+            prop_assert_eq!(rejoined, original);
         }
     }
 }
