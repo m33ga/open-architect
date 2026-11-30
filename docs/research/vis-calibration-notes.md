@@ -45,3 +45,81 @@ Observations made while rendering `tests/fidelity/uml/` (`cargo xtask showcase`)
 | Combined Fragment tab (FR-VIS-183) | chamfered tab | `d-fragment.png`: tab about one line plus 4 px high with a 5 px vertical part before the chamfer; text bold. | as observed |
 | Word wrapping | not stated | `exampleofacommunicationdiagram.png` and the sample `p6` heads: names wider than their box are clipped by EA rather than broken inside a word ("OrderSystem" stays whole); our wrapper breaks long words ("OrderSyste/m", "«ResourceRole/»"), most visible with the wider DejaVu substitute for Tahoma. | unchanged (oa-text wrapping; follow-up) |
 | Line jump (FR-VIS-238) | radius about 4 px [unverified] | `expansion-region-6262.png` shows one hop of about 8 px across, bulging up on a near horizontal line. | 4 px radius |
+
+## Fidelity round (decision 0007)
+
+Every diagram family is now mirrored by a scene in `tests/fidelity/uml/` at its screenshot's own pixel coordinates and compared by side by side images and pixel overlays (tools and images outside the repository). The rows of the M5a table above on lifeline head names, transition labels, labels on two segment routes and word wrapping are superseded by the rules below and SRS chapter 5.
+
+### Corrected values
+
+| Topic | Before | Measured | Value used now |
+|-------|--------|----------|----------------|
+| Em size (FR-VIS-017) | 10.67 px for Tahoma 8 pt, design advances rounded | Tahoma names and features of `exampleofaclassdiagram.png` have exactly the `hdmx` widths at 10 px | floor(pt x 96 / 72); `hdmx` widths where present |
+| Line pitch (FR-VIS-138) | ceil(ascent + descent): 13 / 15 px | 13 px (Tahoma 10 px), 17 px (Calibri 13 px, `compartmented-element.png`), 19 px (Calibri 15 px) | round(ascent + descent) + 1: Tahoma 8 pt 13 px, Calibri 9 pt 16 px |
+| Classic name compartment | 7 + 13 + 7 px | 27 px in `exampleofaclassdiagram.png` and `associationclassdiagram.png`, name 9 px down | 9 above, 5 below |
+| Classic attribute colour | black | #800000 (`classemployee.png`), core #870008 with ClearType | #800000 |
+| Classifier name padding | 6 px each side | the bold 90 px "ws101 :Computer" fits a 100 px Object (`exampleobjectdiagram.png`) | 4 px |
+| State divider | name + 7 px padding | 16 px below the top | right under the name |
+| Middle labels on vertical lines | left of the line | centred on the line, bottom at the mid-point | centred, 4 px gap |
+| Two segment labels | centred on the shared vertex | centred on the segment holding the half-way point, 5 px clear of the bend | as measured |
+| Multi-line labels | centred lines | left aligned | left aligned |
+| Opaque labels | whole bounding box | each line hides only its own text | per line |
+| End labels beside vertical lines | 5 px | 7 to 9 px | 8 px |
+| Sequence heads | rectangle heads regular, icons bold | icons bold and underlined, actor regular, actor figure 11 x 31 px, rectangle names 3 px down | as measured |
+| Self message | 20 px reach from the nested bar | 40 px from the bar edge, label 3 px right of the bar | as measured |
+| Delete | cross at the message | 10 px activation, 11 x 10 px cross 30 px below | as measured |
+| Join bars | lines to the bar centre | lines meet the bar at right angles | right angles |
+| Activity parameter labels | 2 px above, 6 px past the left end, from the middle on the right | 5 px above, 5 px past the left end, 4 px past the middle | as measured |
+| Communication messages | 20 px arrows, 8 x 7 heads, 10 px off the link, across bends | 23 px, 9 x 11 heads, 14 to 17 px off, parallel to a segment, group colours #921B7D, #810401, #017501 | 23 px, 9 x 11, 15 px, label segment, `message_colors` |
+| Use Case name width | 0.8 of the ellipse | at least 0.865 | 0.9 |
+| Collaboration dash | 5 on, 3 off | 7 on, 4 off | 7 / 4 |
+| Boundary icon | 1.2 aspect | 47 x 42 px | 47 / 42 |
+| Actor (stand alone) | 0.5 aspect, head 0.5 width | 31 x 75 px, head 22, arms 28, hip 44 (`d-actor.png`) | as measured |
+| Interaction Use | tab filled only | body filled with the gradient | body filled |
+| Run state values | black, 6 px in | attribute colour, 23 px in | attribute colour, feature column |
+
+### Remaining differences
+
+Numbers at 100 percent. "EA" is the screenshot, "ours" the mirrored scene rendered at scale 1.
+
+| Family (screenshot) | Difference | EA | Ours |
+|---------------------|------------|----|------|
+| all | Glyph stems: GDI hints Tahoma stems onto whole pixel columns; our outlines are unhinted | 1 px stems with fringes | stems often spread over 2 columns |
+| all, ClearType | Text smoothing gamma and filter are inferred | GDI ClearType | 1-2-3-2-1 filter, contrast 0.8 |
+| class (`exampleofaclassdiagram.png`) | Attribute compartment of a one-attribute class | 26 px (4 above, 9 below) | 21 px (4 / 4); `classemployee.png` shows 21 px, so not changed |
+| class | Self association labels | "#Parent 1" above the loop, "+Child 0..*" below, role and multiplicity on one line | four separate labels around the loop |
+| class | End labels at the AddressBook / ContactGroup composition | 20 px along the line from the end | 3 px (the rule of the other ends) |
+| sequence (`exampleofasequencediagram.png`) | Lifeline dash | 6 on, 3 off (aliased capture) | 6 on, 4 off; `d-lifeline.png` shows 7 / 4 |
+| sequence | Note text | starts 14 px below the top | centred (as `d-note.png` and `exampleofausecasediagram.png`) |
+| sequence | Self message return | 16 px lower for "check" | 15 px |
+| state machine (`exampleofastatemachineorstatechart.png`) | Pseudostate label distance | 15, 6 and 11 px below the node (user placed) | 3 px |
+| state machine | Short vertical [Send] label | 2.5 px above the mid-point | 4 px |
+| state machine | Two line transition label | 2 to 3 px higher | |
+| activity (`activity-decision-6260.png`) | Bent [Order Rejected] guard | 7 px right of the segment centre (125 percent capture) | segment centre |
+| use case (`exampleofausecasediagram.png`) | Actor in a use case diagram | 40 x 77 figure stretched to its box, head 27 px, arms 33 px down, hip 54 px, no head shadow | 31 / 75 proportions of `d-actor.png`, head shadow |
+| use case | Shadows | 2 px soft (#C0BFBE, #EFE7DE) | 3 px #C0C0C0 |
+| use case | Note | gradient flat to the middle, fold 12 px with a #D0D4CD triangle, text 24 px down | full width gradient, fold 11 px, text centred |
+| object (`exampleobjectdiagram.png`) | Rectangle corners | solid black | anti-aliased #3F3D39 |
+| deployment (`exampleofadeploymentdiagram.png`) | Node front face | vertical gradient, darkest at the top over 20 px; no shadow; top face unfilled; no divider under the name | horizontal gradient, shadow, top face filled, divider |
+| deployment | Name breaks | after the colon ("216.239.46.96 :" / "Ethernet Adaptor") | before it |
+| deployment | Stereotype icons (server, padlock, monitor) | drawn | not drawn |
+| deployment | Frame | covers the canvas; title regular, 5 px in | fits the content; title bold, 7 px in |
+| communication (`exampleofacommunicationdiagram.png`) | Object names | bold, not underlined | bold, underlined (Objects are underlined in `exampleobjectdiagram.png`; these elements are probably not Objects) |
+| communication | Segment a message sits on | first or second segment, no rule found | the label segment |
+| communication | Messages on the Actor link | 9 px dashes without heads, message 1 on top, 25 to 27 px apart, link line hidden | arrows 14 px apart, message 1 nearest the link |
+| interaction overview (`exampleofaninteractionoverviewdiagram.png`) | `ref` tab | 33 x 19 px | 37 x 16 px |
+| interaction overview | `ref` name | 10 px right of centre, 7 px above | centred |
+| interaction overview | Flow names | beside the line near an end (user placed) | straddling the line at its middle |
+| package (`package-diagram-8220.png`, 125 percent) | Content row pitch | 18 px | 19.2 px |
+| package | Content icons | 12 x 15 class icon with coloured bands, folder icon for packages | 11 x 12 box, class icon for every item |
+| package, component | Shadow | #C6C2C2 then #D1D1D1 twice | #D1D1D1 |
+| package, component | Export frame | follows the diagram extent | fits the content |
+| package, component | Lines at 125 percent | crisp | routes snap to half pixels at 100 percent and blur at 125 percent |
+| component (`hyperlinkexample-9026.png`) | UML 1.x component notation | two 25 x 12 px rectangles on the left edge | corner icon |
+| component | Ball interfaces | connector coloured border (#69738C), fill #FAF1EC, no shadow | element border and shadow |
+| composite structure (`collaborationarrangement.png`) | Collaboration name with parts inside | at the top, 19 px down | centred |
+| sample projects | Element sizes stored by other tools or EA versions (lutaml, ea-idl) | not verifiable: no baseline image of the samples | features clip where the stored size is smaller than our layout |
+
+### Not modelled
+
+Timing diagrams remain placeholders. Measured on `exampleofatimingdiagram.png`: lifeline bands 160, 90 and 90 px, a 19 px time ruler with ticks every 23.9 px (2.389 px per unit), bold lifeline names rotated and 8 px inside the frame, state labels 40 px in, 1 px state lines, value lifelines drawn as two lines 21 px apart with 10 px crossings, duration constraints with 12 px end bars and short open arrows.
