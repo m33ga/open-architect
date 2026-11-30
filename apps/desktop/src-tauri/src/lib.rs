@@ -680,7 +680,7 @@ fn check_connection(
 #[tauri::command(async)]
 #[expect(clippy::needless_pass_by_value, reason = "Tauri command arguments")]
 fn open_window(app: tauri::AppHandle) -> BridgeResult<()> {
-    let n = (2..)
+    let n = (2..u32::MAX)
         .find(|n| app.get_webview_window(&format!("window-{n}")).is_none())
         .unwrap_or(2);
     let window = tauri::WebviewWindowBuilder::new(
