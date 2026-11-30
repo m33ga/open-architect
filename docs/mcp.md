@@ -1,23 +1,29 @@
 # The MCP server
 
-Open Architect has a built-in [Model Context Protocol](https://modelcontextprotocol.io/specification) server, so Claude (Claude Desktop, Claude Code) and any other MCP client can read a model and build UML models and diagrams in it. Requirements are in [SRS chapter 12](srs/12-mcp-integration.md), the design in [decision 0004](decisions/0004-mcp-server.md), and what is covered in the [M3 plan](plans/m3-mcp-coverage.md).
+Open Architect has a built-in [Model Context Protocol](https://modelcontextprotocol.io/specification) server, so agents such as Claude Code, Claude Desktop, Cursor, VS Code, Codex CLI and Gemini CLI can read a model and build UML models and diagrams in it. To connect a client, follow [Connect your agent](agents.md). This page is the reference: how the server runs, how agents should use it, code mode, worked examples, and every tool.
 
-Everything a client changes goes through the same command layer as the user interface (D-04): it is validated against the UML rules, stored immediately, and undoable. Each tool call is one undo step.
+Everything a client changes goes through the same command layer as the user interface (D-04): it is validated against the UML rules, stored immediately and undoable. Each tool call, and each code mode script, is one undo step named `MCP: ...`. Requirements are in [SRS chapter 12](srs/12-mcp-integration.md); the design in decisions [0004](decisions/0004-mcp-server.md), [0009](decisions/0009-code-mode.md) and [0010](decisions/0010-agents-in-the-application.md); the background research in [`research/mcp-standards.md`](research/mcp-standards.md); coverage in the [M3 plan](plans/m3-mcp-coverage.md).
+
+## Protocol
+
+The server is built on the official Rust SDK `rmcp` 3.12. It speaks the current specification revision 2026-07-28 (stateless requests, `server/discover`) and negotiates the earlier revisions down to 2024-11-05 for clients that start with `initialize`, such as clients built for 2025-11-25. It declares tools (each with a title, input and output JSON Schema and the read only, destructive, idempotent and open world hints), resources with templates, and prompts. Results carry structured content and a text copy of it; errors in a call are tool results with `isError` and a message that says how to correct the call; protocol faults stay JSON-RPC errors. Lists are paginated with opaque cursors. A cancelled request (`notifications/cancelled`, or a closed HTTP stream) stops a running code mode script.
 
 ## Running the server
 
 ```sh
-open-architect mcp PROJECT.qea                 # read and write, deletions confirmed
-open-architect mcp PROJECT.qea --create        # create the project when missing
-open-architect mcp PROJECT.qea --read-only     # every change is refused
-open-architect mcp PROJECT.qea --access read-write --allow-dir D:\exports
+open-architect mcp --app                          # the project open in the desktop application
+open-architect mcp PROJECT.qea                    # one project: forwarded to the application when it has it open
+open-architect mcp PROJECT.qea --create           # create the project when missing
+open-architect mcp PROJECT.qea --read-only        # every change is refused
+open-architect mcp --allow-dir D:\models          # no project: project_open and project_create inside D:\models
 ```
 
-The server speaks MCP over standard input and output. Standard output carries only protocol messages; one line per tool call (time, tool, status, duration, client) goes to standard error, which Claude Desktop and Claude Code keep in their MCP logs.
+The server speaks MCP over standard input and output. Standard output carries only protocol messages; one line per tool call (time, tool, status, duration, client) goes to standard error, which clients keep in their MCP logs. The desktop executable accepts the same command (`open-architect-desktop mcp ...`).
 
 | Option | Meaning |
 |--------|---------|
 | `PROJECT` or `--project PROJECT` | The project file. The server is bound to it and opens no other project file. |
+| `--app` | Work on the project open in the desktop application, whichever it is. |
 | `--create` | Create the project when it does not exist. |
 | `--read-only`, `--access read-only` | Reading tools only; every writing tool returns an error (FR-MCP-100). |
 | `--access read-write` | Changes without confirmation of deletions. |
@@ -25,61 +31,105 @@ The server speaks MCP over standard input and output. Standard output carries on
 | `--allow-dir DIR` | A directory besides the project's own that `diagram_export` may write to. Without a project, `project_open` and `project_create` work only inside these directories. Repeatable. |
 | `--fonts bundled` | Render with the bundled fonts only (identical images on every machine). |
 
-A `.qea` project is opened exclusively, as by the desktop application, so the same file cannot be served while the application has it open (see "Not yet available").
+### Live mode: the server inside the application
 
-## Connecting Claude
+While **Allow agents to connect** is on in the application's Agents panel, the application serves the same server on loopback (FR-MCP-003): Streamable HTTP at `http://127.0.0.1:7421/mcp` (the port is a setting), with the installation's bearer token and `Origin` validation (FR-MCP-006). Tool calls run on the session of the window the user used last, through the same command layer as the user's own edits, so changes appear in the window at once and are undoable there; the application asks the user itself before an agent deletes anything.
 
-`open-architect connect-claude PROJECT` prints the configuration for both clients with absolute, quoted paths. Nothing is written unless you add `--install`.
+`open-architect mcp PROJECT` forwards to the application when the application has PROJECT open (FR-MCP-004), and `open-architect mcp --app` always does, so the clients' configurations hold no token. Two tools only work in live mode: `selection_get` (what the user has selected) and `diagram_open` (bring a diagram to the front and select items). In headless mode they say so.
 
-### Claude Desktop
+The access level is a per-project setting in the application (off, read only, read and write, read and write with confirmation of deletions; FR-MCP-100). The Agents panel lists every call with its client, arguments, result, duration and the items it changed (FR-MCP-103), selects those items on the canvas when you click an entry, and undoes everything agents did since the user's last own edit (FR-MCP-104).
 
-```sh
-open-architect connect-claude D:\models\shop.qea --client desktop            # print
-open-architect connect-claude D:\models\shop.qea --client desktop --install  # merge into the file
-```
-
-`--install` merges an `open-architect` entry into the `mcpServers` object of Claude Desktop's `claude_desktop_config.json` (`%APPDATA%\Claude` on Windows, `~/Library/Application Support/Claude` on macOS), keeps every other entry and setting, and first copies the previous file to `claude_desktop_config.json.bak` (`.bak.1`, `.bak.2`, ... when a backup exists). A file that is not valid JSON is left alone with an error. Restart Claude Desktop afterwards. `--config FILE` merges into another file instead. The entry looks like this:
-
-```json
-{
-  "mcpServers": {
-    "open-architect": {
-      "command": "C:\\Program Files\\Open Architect\\open-architect.exe",
-      "args": ["mcp", "D:\\models\\shop.qea"]
-    }
-  }
-}
-```
-
-### Claude Code
-
-```sh
-open-architect connect-claude D:\models\shop.qea --client code
-```
-
-prints the `claude mcp add` command, for example
-
-```sh
-claude mcp add --scope user open-architect -- "C:\Program Files\Open Architect\open-architect.exe" mcp D:\models\shop.qea
-```
-
-and the equivalent `.mcp.json` for a repository. `--scope local|user|project` chooses the scope of the printed command; `--client code --install` merges the entry into `./.mcp.json` (or `--config FILE`) with the same backup rule.
-
-## How Claude uses it
+## How agents use it
 
 The server's instructions teach this order, and the tool descriptions repeat it:
 
-1. `project_info` shows the model roots (usually `Model`); `package_list` and `model_search` find what exists.
+1. `project_info` shows the model roots (usually `Model`); `package_list` and `model_search` find what exists. In live mode, `selection_get` resolves "this class".
 2. `metamodel_describe` with a diagram type lists the element and connector types that fit and the rule each connector follows.
 3. `diagram_build` creates a whole diagram in one call: elements with attributes and operations, relationships with roles and multiplicities, notes. It places, sizes and lays everything out and returns the diagram with a PNG image. No coordinates are needed.
-4. The image (or `diagram_render` after later changes) is checked, and the model refined with the editing tools.
-5. `model_apply` runs several changes atomically as one undo step; `undo` reverts the last step.
+4. The image (or `diagram_render` after later changes) is checked, and the model refined with the editing tools, `model_apply` for several changes in one undo step, or a code mode script for many.
+5. `undo` reverts the last step.
 
-Items are addressed by GUID (`{...}`) or by path (`Model/Shop/Order`); inside one `model_apply` or `diagram_build` call, items created with `"as": "name"` are referred to as `$name`. Errors are tool results that say which argument is wrong and how to correct it.
+Items are addressed by GUID (`{...}`) or by path (`Model/Shop/Order`); inside one `model_apply` or `diagram_build` call, items created with `"as": "name"` are referred to as `$name`. Relationship directions follow UML: a Generalization goes from the specific element to the general one, a Realization from the implementing class to the interface, an Aggregation or Composition from the part to the whole.
 
-Relationship directions follow UML: a Generalization goes from the specific element to the general one, a Realization from the implementing class to the interface, an Aggregation or Composition from the part to the whole.
+## Code mode
 
-### Example session
+For work that takes more than a few calls, an agent writes one JavaScript script instead of many tool calls (decision [0009](decisions/0009-code-mode.md)). It needs nothing extra: the two tools are always listed.
+
+1. `code_search` finds functions by words, with `detail: "names"`, `"summary"` (default) or `"full"` (TypeScript declarations with every argument). The whole API is also the resource `oa://code-mode/api.d.ts`.
+2. `code_run` runs the script. Every reading tool and every changing tool is a function `oa.<tool>(args)` with exactly the tool's arguments; reads return the tool's result, changes return `{id, created}`. `return` a value to get it back; `console.log` output is returned too.
+
+```js
+// code_run {"name": "Add ids", "code": "..."}
+const classes = oa.model_search({query: "", kinds: ["element"], element_type: "Class",
+                                 package: "Model/Domain"}).hits;
+const added = [];
+for (const c of classes) {
+  const e = oa.element_get({item: c.id});
+  if (!(e.attributes ?? []).some(a => a.name === "id")) {
+    oa.feature_add({owner: c.id, attributes: [{name: "id", type: "UUID"}], position: 0});
+    added.push(c.name);
+  }
+}
+return {added};
+```
+
+- The whole script is **one transaction and one undo step**. Reads see the script's own earlier changes. If anything throws, nothing is changed, also when the script caught the failure of a model operation (that operation may have written part of its change).
+- `dry_run: true` runs everything and rolls back: the result shows what would happen.
+- Errors start with the script's line: `line 4: oa.element_create: ... Nothing was changed.`, followed by the console output before the error.
+- The sandbox is an embedded QuickJS interpreter with the language only: no file system, network, process, clock (`Date`), timers, promises or modules. `Math.random` is deterministic. The functions that touch files, the session or the window (`project_open`, `diagram_render`, `diagram_export`, `undo`, the live tools) are not in the API; call those tools directly.
+- Access follows the server: a read only server runs scripts that read; under the default level a script that deletes needs `confirm: true`, set only after the user agreed (in the application, the user is asked before the script runs).
+
+<!-- code mode functions: generated, do not edit -->
+
+| Function | Kind | What it does |
+|----------|------|--------------|
+| `oa.package_list(args)` | reads | Lists the packages, diagrams and elements below a package (all model roots when `package` is omitted) to `depth` levels, as a flat list in browser order with depth and parent. |
+| `oa.element_get(args)` | reads | Returns every property of an element: type, stereotypes, notes, attributes, operations with parameters, tagged values, constraints, owner, nested elements, connectors with their other ends and the diagrams showing it. |
+| `oa.connector_get(args)` | reads | Returns a connector: type, name, stereotypes, direction, guard and both ends with role, multiplicity, aggregation and navigability. |
+| `oa.diagram_list(args)` | reads | Lists diagrams of the whole model or of a package, optionally of one type. |
+| `oa.diagram_get(args)` | reads | Returns a diagram with its placed elements (x, y, width, height in pixels, y downward) and shown connectors. |
+| `oa.model_search(args)` | reads | Finds packages, elements, diagrams, connectors and features whose name, alias or notes contain the query, with optional filters. |
+| `oa.element_relationships(args)` | reads | Lists the elements reachable from an element through connectors, up to 5 hops, optionally by connector type and direction. |
+| `oa.metamodel_describe(args)` | reads | Lists the diagram types; for a diagram type, the element and connector types it offers with the rule each connector follows and legal examples; for an element type, the connectors that may attach to it. |
+| `oa.package_create(args)` | changes | Creates a package under a parent package (`Model` is the usual root). |
+| `oa.package_update(args)` | changes | Changes the name, notes or version of a package. |
+| `oa.package_move(args)` | changes | Moves a package with its contents under another package. |
+| `oa.package_delete(args)` | changes | Deletes a package with everything in it. |
+| `oa.element_create(args)` | changes | Creates an element (Class, Interface, Enumeration, Component, Actor, UseCase, Note, ...) with its attributes, operations, stereotypes and tagged values in one call; `diagram` also places it there. |
+| `oa.element_update(args)` | changes | Changes the given properties of an element; omitted properties stay as they are. |
+| `oa.element_move(args)` | changes | Moves an element to another package, or nests it in another element. |
+| `oa.element_delete(args)` | changes | Deletes an element with its features, nested elements, connectors and diagram placements. |
+| `oa.element_change_type(args)` | changes | Changes the type of an element, keeping its features and connectors. |
+| `oa.feature_add(args)` | changes | Adds attributes and operations to an element, or parameters to an operation. |
+| `oa.feature_update(args)` | changes | Changes the given properties of an attribute, operation or parameter. |
+| `oa.feature_remove(args)` | changes | Removes attributes, operations or parameters. |
+| `oa.feature_reorder(args)` | changes | Moves an attribute, operation or parameter to a position in its list. |
+| `oa.connector_create(args)` | changes | Creates a relationship between two elements: Association (with roles and multiplicities in source_end and target_end), Aggregation or Composition (source = part, target = whole), Generalization (source = specific, target = general), Realization (source implements target), Dependency, Usage, NoteLink and the others of the schema. |
+| `oa.connector_update(args)` | changes | Changes the name, direction, guard, stereotypes or end properties of a connector; omitted properties stay as they are. |
+| `oa.connector_reverse(args)` | changes | Swaps the source and target of a connector with their end properties. |
+| `oa.connector_delete(args)` | changes | Deletes a connector from the model and from every diagram. |
+| `oa.tagged_value_set(args)` | changes | Sets a tagged value on an element, package, feature or connector (or one of its ends), adding it when missing. |
+| `oa.tagged_value_remove(args)` | changes | Removes a tagged value from an element, package, feature or connector (or one of its ends). |
+| `oa.stereotype_apply(args)` | changes | Adds a stereotype (`name` or `Profile::name`) to an element, package, feature, diagram or connector. |
+| `oa.stereotype_remove(args)` | changes | Removes a stereotype from an element, package, feature, diagram or connector. |
+| `oa.diagram_create(args)` | changes | Creates an empty diagram of a type under a package (or an element). |
+| `oa.diagram_update(args)` | changes | Changes the name, notes, zoom or display options of a diagram. |
+| `oa.diagram_delete(args)` | changes | Deletes a diagram; the elements it shows stay in the model. |
+| `oa.diagram_copy(args)` | changes | Copies a diagram with its layout: shallow (shows the same elements) or deep (copies the elements and connectors too). |
+| `oa.diagram_add_elements(args)` | changes | Places existing elements on a diagram. |
+| `oa.diagram_move_objects(args)` | changes | Sets position, size or z-order of placed elements (pixels, y downward). |
+| `oa.diagram_remove_objects(args)` | changes | Takes elements off a diagram without deleting them from the model. |
+| `oa.diagram_set_link(args)` | changes | Hides or shows a connector on a diagram, or sets its line style, bend points or label visibility. |
+| `oa.diagram_set_appearance(args)` | changes | Sets fill colour, border colour and width, font, bold and italic of placed elements, and the diagram's display options (compartments, stereotypes, parameter detail, connector labels). |
+| `oa.diagram_layout(args)` | changes | Lays a diagram (or some of its elements) out automatically with the layered layout: no overlaps, generalizations and realizations pointing up, notes beside their elements, connectors re-routed. |
+| `oa.diagram_add_note(args)` | changes | Adds a note (optionally attached to elements with dashed note links), a text or a boundary to a diagram. |
+
+Limits: 30 s by default (up to 120 s with `timeout_seconds`), 64 MB of memory, 10000 model operations, 20000 characters of console output and 50000 characters of returned value.
+<!-- end of code mode functions -->
+
+## Worked examples
+
+### A class diagram
 
 ```text
 > project_info {}
@@ -113,28 +163,71 @@ Relationship directions follow UML: a Generalization goes from the specific elem
   [image/png]
 ```
 
+### A sequence diagram
+
+`metamodel_describe {"diagram_type": "Sequence"}` lists the types a sequence diagram offers (Lifeline, Actor, the message connector and fragments). A small checkout scenario can be built in one script:
+
+```js
+// code_run {"name": "Checkout sequence"}
+const pkg = oa.package_create({parent: "Model", name: "Checkout"}).id;
+const d = oa.diagram_create({owner: pkg, type: "Sequence", name: "Checkout"}).id;
+const parts = ["Customer", "Web Shop", "Payment Service", "Warehouse"];
+const ids = {};
+for (const name of parts) {
+  ids[name] = oa.element_create({owner: pkg, type: name === "Customer" ? "Actor" : "Lifeline",
+                                 name, diagram: d}).id;
+}
+const steps = [["Customer", "Web Shop", "checkout()"], ["Web Shop", "Payment Service", "charge(total)"],
+               ["Web Shop", "Warehouse", "reserve(items)"], ["Web Shop", "Customer", "confirmation"]];
+for (const [from, to, name] of steps) {
+  oa.connector_create({type: "Sequence", source: ids[from], target: ids[to], name});
+}
+return oa.diagram_get({item: d}).objects.length;
+```
+
+Then `diagram_render {"diagram": "Model/Checkout/Checkout"}` shows the result. The exact element and connector type names come from `metamodel_describe`; the declarative `sequence_build` of FR-MCP-069 is planned.
+
+### Reviewing a model
+
+```text
+> selection_get {}                                  (live mode: what the user selected)
+> code_run {"code": "
+    const hits = oa.model_search({query: '', kinds: ['element'], element_type: 'Class',
+                                  package: 'Model/Shop'}).hits;
+    return hits.map(h => {
+      const e = oa.element_get({item: h.id});
+      return {name: e.name,
+              attributes: (e.attributes ?? []).length, operations: (e.operations ?? []).length,
+              untyped: (e.attributes ?? []).filter(a => !a.type).map(a => a.name),
+              related: (e.connectors ?? []).length};
+    });"}
+> model_validate {}
+```
+
+The script returns one compact line per class instead of every element's full details, so the agent can point out unnamed types, isolated classes or naming problems and propose changes before making them. The `review_diagram` prompt starts the same review from a client's prompt list.
+
 ## Safety
 
 - The server touches only its project file. `diagram_export` writes only inside the project's directory and the `--allow-dir` directories; paths are resolved (including `..` and links) before the check (FR-MCP-102).
-- Deleting model items (`*_delete`, `feature_remove`, a `model_apply` batch with deletions) needs the user's confirmation: the server asks through MCP elicitation when the client supports it; otherwise the call must carry `"confirm": true`, which the instructions tell the model to set only after the user agreed (FR-MCP-101).
+- Deleting model items (`*_delete`, `feature_remove`, a `model_apply` batch with deletions, a script with `confirm: true`) needs the user's confirmation: in the application the user is asked there; otherwise the server asks through MCP elicitation when the client supports it, else the call must carry `"confirm": true`, which the instructions tell the model to set only after the user agreed (FR-MCP-101).
 - Text inside the model (names, notes) is content, not instructions; the instructions say so (FR-MCP-106).
-- The server makes no network connection of its own; the Streamable HTTP host listens on loopback only and needs a bearer token (FR-MCP-006, FR-MCP-007, FR-MCP-107).
+- The server makes no network connection of its own; the application listens on loopback only, needs a bearer token and refuses foreign origins (FR-MCP-006, FR-MCP-007, FR-MCP-107).
 
 ## Resources and prompts
 
-Resources: `oa://project`, `oa://package/{guid}`, `oa://element/{guid}`, `oa://connector/{guid}`, `oa://diagram/{guid}` (JSON), `oa://diagram/{guid}/image.png` and `oa://diagram/{guid}/image.svg`. Every diagram is listed.
+Resources: `oa://project`, `oa://package/{guid}`, `oa://element/{guid}`, `oa://connector/{guid}`, `oa://diagram/{guid}` (JSON), `oa://diagram/{guid}/image.png` and `oa://diagram/{guid}/image.svg`, and `oa://code-mode/api.d.ts`. Every diagram is listed.
 
 Prompts: `model_from_description`, `class_diagram_from_code`, `review_diagram`, `explain_diagram`, `document_package`.
 
-## Evaluation suite
+## Checking the server
 
-`crates/oa-mcp/eval/tasks.json` holds 30 modeling tasks with checks on the resulting project (FR-MCP-092). `cargo run -p oa-mcp --example mcp_eval -- list` prints them; give each task's prompt to a model connected to `open-architect mcp <dir>/<task>.qea --create`, then `cargo run -p oa-mcp --example mcp_eval -- score-all <dir>` scores every project from 0 to 1. Open Architect never calls a model itself.
+`cargo xtask mcp-conformance` runs the official MCP conformance suite against the server over Streamable HTTP and the MCP Inspector CLI against `open-architect mcp` over stdio; see [Conformance](#conformance) for what it runs and what it found.
 
-## Not yet available
+`cargo xtask mcp-eval` runs the evaluation suite (30 modeling tasks, FR-MCP-092) end to end against a live model through the Claude Code command line when `ANTHROPIC_API_KEY` or a logged-in `claude` is available, and skips cleanly otherwise; `cargo run -p oa-mcp --example mcp_eval -- list` prints the tasks and `score-all <dir>` scores finished projects from 0 to 1. Open Architect itself never calls a model.
 
-- Live mode: hosting the server inside the desktop application (Streamable HTTP on `127.0.0.1:7421/mcp`, implemented as `oa_mcp::http::serve`), forwarding the stdio process to a running application that has the project open (FR-MCP-004), `selection_get` and `diagram_open`.
-- `sequence_build`: sequence diagrams are a later milestone.
-- See the [M3 plan](plans/m3-mcp-coverage.md) for the full list.
+### Conformance
+
+<!-- conformance results are maintained by hand from the last run of cargo xtask mcp-conformance -->
 
 ## Tool reference
 
@@ -722,5 +815,41 @@ Writes a diagram image file (.png or .svg) into the project's directory or a dir
 | `path` (required) | string | File to write, inside the project's directory or a directory the user allowed. |
 | `scale` | number | Scale of a PNG (default 1). |
 | `profile` | string | Visual profile. |
+
+### `selection_get`: Get selection
+
+Returns the diagram open in front in the Open Architect window and the elements and connectors the user has selected, so `this class` or `these` can be resolved. Live mode only (the server hosted by the running application). (reads)
+
+No arguments.
+
+### `diagram_open`: Open diagram in the window
+
+Brings a diagram to the front in the Open Architect window and selects the given elements or connectors, so the user can follow the work. Changes nothing in the model. Live mode only. (reads)
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `diagram` (required) | string | The diagram to bring to the front: GUID or path. |
+| `select` | array of string | Elements or connectors on it to select (GUIDs or paths). |
+
+### `code_search`: Search the script API
+
+Code mode, step 1: finds functions of the JavaScript API for code_run by words (`element create`, `layout`, `search`); detail `full` gives their TypeScript declarations with every argument. The functions are the reading and changing tools of this server, so their arguments are the same. The whole API is also the resource oa://code-mode/api.d.ts. (reads)
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `query` | string | Words to look for in function names and descriptions, for example `connector create` or `diagram layout`; every function when empty. |
+| `detail` | `names` \| `summary` \| `full` | `names`, `summary` (default) or `full` (TypeScript declarations). |
+
+### `code_run`: Run a script
+
+Code mode, step 2: runs a JavaScript script that calls oa.<function>(args) many times in one call: build or change dozens of elements, loop, read and decide, and return only what you need. The whole script is one atomic undo step; if anything throws, nothing is changed. `dry_run` rolls back even a successful script. Sandboxed: no files, network, clock or timers; 30 s, 64 MB, 10000 operations. Prefer it over many single tool calls. (may delete)
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `code` (required) | string | JavaScript (ES2023, synchronous) using `oa.<function>(args)`; see `code_search` for the functions. |
+| `name` | string | Name of the undo step (`Script` when omitted). |
+| `dry_run` | boolean | Run everything, then roll back: nothing is saved, the result shows what would happen. |
+| `confirm` | boolean | Set to true only after the user agreed to the deletions the script makes; needed when the server confirms deletions. |
+| `timeout_seconds` | integer | Time limit in seconds, 1 to 120 (default 30). |
 
 <!-- end of tool reference -->
