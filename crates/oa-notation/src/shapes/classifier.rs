@@ -371,7 +371,7 @@ impl NativeShape for ClassifierShape {
         );
         ops.extend(text_ops);
         // Feature compartments.
-        let mut y = body.top() + pad + name_h + pad;
+        let mut y = body.top() + pad + name_h + ctx.profile.name_padding_below;
         let divider = Stroke::solid(ctx.style.divider, lw);
         for c in &compartments {
             let line_y = y + lw / 2.0;
@@ -439,7 +439,7 @@ impl NativeShape for ClassifierShape {
         };
         let mut width = lines_width(ctx.fonts, &name_lines) + 2.0 * NAME_HPAD + icon_room;
         let pad = ctx.profile.name_padding;
-        let mut height = lines_height(ctx.fonts, &name_lines) + 2.0 * pad;
+        let mut height = lines_height(ctx.fonts, &name_lines) + pad + ctx.profile.name_padding_below;
         for c in &self.visible_compartments(ctx, el) {
             let layout = Self::layout_compartment(ctx, c, f64::INFINITY);
             let x = Self::item_x(&layout);
