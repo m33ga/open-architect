@@ -162,6 +162,19 @@ fn label_segment(route: &Route) -> Option<usize> {
     })
 }
 
+/// The anchor of a route's middle labels and the unit direction of the
+/// line there: the middle of the label segment (see [`place_label`],
+/// FR-VIS-256); the curve mid-point on curves.
+pub fn middle_anchor(route: &Route) -> (Point, Point) {
+    match label_segment(route) {
+        Some(i) => {
+            let (a, b) = (route.points[i], route.points[i + 1]);
+            (a.midpoint(b), (b - a).normalize())
+        }
+        None => route.middle(),
+    }
+}
+
 /// A thin box around the segment from `a` to `b`, for overlap tests.
 fn segment_box(a: Point, b: Point) -> Rect {
     Rect::from_points(

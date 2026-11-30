@@ -25,14 +25,17 @@ const ASSEMBLY_BALL: f64 = 6.0;
 const ASSEMBLY_SOCKET: f64 = 9.0;
 /// Padding of qualifier text in its box.
 const QUALIFIER_PAD: f64 = 4.0;
-/// Distance of a Communication Message arrow from its link.
-const MESSAGE_OFFSET: f64 = 10.0;
+/// Distance of a Communication Message arrow from its link
+/// (`exampleofacommunicationdiagram.png`: 14 to 17 px).
+const MESSAGE_OFFSET: f64 = 15.0;
 /// Spacing of further Communication Messages on the same link.
 const MESSAGE_SPACING: f64 = 14.0;
-/// Length of a Communication Message arrow.
-const MESSAGE_LENGTH: f64 = 20.0;
-/// Gap between a Communication Message arrow and its label.
-const MESSAGE_LABEL_GAP: f64 = 6.0;
+/// Length of a Communication Message arrow, head included (21 to 24 px).
+const MESSAGE_LENGTH: f64 = 23.0;
+/// Gap between a Communication Message arrow and its label (6 to 10 px).
+const MESSAGE_LABEL_GAP: f64 = 8.0;
+/// Length and half width of a Communication Message arrowhead (9 x 11 px).
+const MESSAGE_HEAD: (f64, f64) = (9.0, 5.5);
 
 /// The vertices of a route, flattened when it is curved.
 pub(crate) fn polyline_of(route: &Route) -> Vec<Point> {
@@ -208,18 +211,28 @@ impl Renderer {
         color: oa_notation::Color,
     ) -> Vec<DrawOp> {
         let mut ops = Vec::new();
-        let (mid, dir) = routed.middle();
+        // Messages run parallel to the segment that carries the link's
+        // middle labels, never across a bend.
+        let (mid, dir) = oa_layout::middle_anchor(routed);
         // Messages sit above horizontal links and right of vertical ones.
-        let n = if dir.y.abs() > dir.x.abs() {
-            Point::new(1.0, 0.0)
+        let horizontal = dir.y.abs() <= dir.x.abs();
+        let n = if horizontal {
+            // Below the line when the link's name takes the top side
+            // ("3.1" under "web page" in `exampleofacommunicationdiagram.png`).
+            if c.name.trim().is_empty() {
+                top_normal(dir)
+            } else {
+                -top_normal(dir)
+            }
         } else {
-            top_normal(dir)
+            Point::new(1.0, 0.0)
         };
         let style = TextStyle::new(profile.font_family, profile.font_size_pt);
         let metrics = self.fonts().line_metrics(&style);
         for (k, m) in c.messages.iter().enumerate() {
             #[expect(clippy::cast_precision_loss, reason = "few messages")]
             let off = MESSAGE_OFFSET + MESSAGE_SPACING * k as f64;
+            let color = message_color(scene, &m.label).unwrap_or(color);
             let d = if m.reverse { -dir } else { dir };
             let labelled = !m.label.is_empty() && !scene.options.suppress_connector_labels;
             let w = if labelled {
@@ -228,7 +241,7 @@ impl Renderer {
                 0.0
             };
             // On horizontal links label and arrow are centred together.
-            let shift = if n.y < 0.0 && labelled {
+            let shift = if horizontal && labelled {
                 f64::midpoint(w, MESSAGE_LABEL_GAP)
             } else {
                 0.0
@@ -250,8 +263,7 @@ impl Renderer {
                 EndMarker::OpenArrow
             };
             let mut small = profile.clone();
-            small.arrow_length = 8.0;
-            small.arrow_half_width = 3.5;
+            (small.arrow_length, small.arrow_half_width) = MESSAGE_HEAD;
             ops.extend(marker_ops(marker, b, d, color, 1.0, &small));
             if !labelled {
                 continue;
@@ -260,7 +272,7 @@ impl Renderer {
             // beside the arrow on vertical ones
             // (`exampleofacommunicationdiagram.png`).
             let top = centre.y - metrics.height / 2.0;
-            let left = if n.y < 0.0 {
+            let left = if horizontal {
                 if d.x >= 0.0 {
                     a.x.min(b.x) - MESSAGE_LABEL_GAP - w
                 } else {
@@ -273,11 +285,21 @@ impl Renderer {
                 origin: Point::new(left.round(), top.round() + metrics.ascent),
                 text: m.label.clone(),
                 style: style.clone(),
-                color: profile.label_text,
+                color: message_color(scene, &m.label).unwrap_or(profile.label_text),
             });
         }
         ops
     }
+}
+
+/// The group colour of a Communication Message whose label starts with its
+/// number, when message colouring is on (`exampleofacommunicationdiagram.png`:
+/// groups 1, 2 and 3 purple, dark red and green, arrow and label alike).
+fn message_color(scene: &DiagramScene, label: &str) -> Option<oa_notation::Color> {
+    let colors = &scene.options.message_colors;
+    let digits: String = label.chars().take_while(char::is_ascii_digit).collect();
+    let group: usize = digits.parse().ok().filter(|g| *g > 0)?;
+    colors.get((group - 1) % colors.len().max(1)).copied()
 }
 
 /// Stems joining exposed interfaces to their owners (FR-VIS-162): a

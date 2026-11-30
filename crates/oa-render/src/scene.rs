@@ -105,6 +105,12 @@ pub struct DiagramOptions {
     /// Hop over crossed connectors ("Enable Connector line jumps", on by
     /// default, FR-VIS-237).
     pub line_jumps: bool,
+    /// Colours of Communication Message groups 1, 2, 3, ... when "Use
+    /// Communication Message Coloring" is on; empty when it is off. A
+    /// message takes the colour of the group its number starts with, the
+    /// list repeating.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub message_colors: Vec<Color>,
 }
 
 impl Default for DiagramOptions {
@@ -120,6 +126,7 @@ impl Default for DiagramOptions {
             background: None,
             sequence: SequenceDiagramOptions::default(),
             line_jumps: true,
+            message_colors: Vec::new(),
         }
     }
 }
