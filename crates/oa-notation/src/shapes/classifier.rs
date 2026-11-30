@@ -23,8 +23,9 @@ pub(crate) const FEATURE_X: f64 = 22.0;
 pub(crate) const PLAIN_X: f64 = 6.0;
 /// Space above the name of a Lifeline head.
 const LIFELINE_NAME_TOP: f64 = 3.0;
-/// Horizontal padding of the name compartment text.
-pub(crate) const NAME_HPAD: f64 = 6.0;
+/// Horizontal padding of the name compartment text: `exampleobjectdiagram.png`
+/// keeps the 90 px bold "ws101 :Computer" on one line in a 100 px Object.
+pub(crate) const NAME_HPAD: f64 = 4.0;
 /// Depth of the Node 3D effect (FR-VIS-160, provisional).
 pub(crate) const NODE_DEPTH: f64 = 8.0;
 /// Inset of corner icons (Table VIS-T4).

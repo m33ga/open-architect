@@ -23,8 +23,9 @@ const SIDE_LABEL_INSET: f64 = 5.0;
 const SIDE_LABEL_START: f64 = 4.0;
 /// Gap between a side label and the top of its element.
 const SIDE_LABEL_GAP: f64 = 5.0;
-/// Dash pattern of Collaboration ellipses (`d-collaboration.png`).
-const COLLABORATION_DASH: [f64; 2] = [5.0, 3.0];
+/// Dash pattern of Collaboration ellipses: 7 px dashes and 4 px gaps along
+/// the top of `d-collaboration.png` and `collaborationarrangement.png`.
+const COLLABORATION_DASH: [f64; 2] = [7.0, 4.0];
 
 /// The label lines of an embedded element: stereotype and `name : Type`,
 /// regular weight.

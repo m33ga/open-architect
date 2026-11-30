@@ -267,6 +267,13 @@ impl ShapeContext<'_> {
         // `exampleofasequencediagram.png`, `d-message.png`): Lifeline
         // rectangles and Actors are regular and not underlined; instances
         // drawn as analysis icons keep the bold name and are underlined.
+        // Node instances are underlined like Objects, every wrapped line
+        // (`exampleofadeploymentdiagram.png` "Web Server :Dell PowerEdge").
+        let node_instance = el.classifier.is_some()
+            && matches!(
+                el.kind,
+                ElementKind::Node | ElementKind::Device | ElementKind::ExecutionEnvironment
+            );
         let regular = self.classic()
             && (el.kind == ElementKind::Lifeline || (el.head && el.kind == ElementKind::Actor));
         let instance_icon = el.head
@@ -281,7 +288,7 @@ impl ShapeContext<'_> {
             .clone()
             .with_bold(self.options.bold_names && !regular)
             .with_italic(el.is_abstract)
-            .with_underline(el.kind == ElementKind::Object || instance_icon)
+            .with_underline(el.kind == ElementKind::Object || instance_icon || node_instance)
     }
 
     /// Line pitch of the regular element font.

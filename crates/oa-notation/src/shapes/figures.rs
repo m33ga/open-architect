@@ -165,8 +165,11 @@ impl NativeShape for ActorShape {
 #[derive(Debug)]
 pub(crate) struct UseCaseShape;
 
-/// Fraction of the ellipse width available to the name.
-const USE_CASE_TEXT_WIDTH: f64 = 0.8;
+/// Fraction of the ellipse width available to the name:
+/// `exampleofausecasediagram.png` keeps 115 px of "Browse Book Catalogue" on
+/// one line in a 133 px ellipse and wraps "Locate Book by Title or" (111 px)
+/// before "Author", so at least 0.865 and less than 1.
+const USE_CASE_TEXT_WIDTH: f64 = 0.9;
 
 impl UseCaseShape {
     fn name_lines(ctx: &ShapeContext<'_>, el: &ElementContent, width: f64) -> Vec<TextLine> {

@@ -76,11 +76,24 @@ impl NativeShape for FrameShape {
         let mut tab_path = Path::new();
         tab_path.polygon(&points);
         let tab_rect = Rect::new(rect.left(), rect.top(), tab.width, tab.height);
-        // FR-VIS-184: the body stays transparent, only the tab is filled.
-        ops.push(DrawOp::Fill {
-            path: tab_path,
-            paint: ctx.style.fill_paint(tab_rect),
-        });
+        if self.centred_name {
+            // An Interaction Use is filled like other elements
+            // (`exampleofaninteractionoverviewdiagram.png`: the `ref` frames
+            // carry the classic gradient across the whole body).
+            let mut body = Path::new();
+            body.rect(rect);
+            ops.push(DrawOp::Fill {
+                path: body,
+                paint: ctx.style.fill_paint(rect),
+            });
+        } else {
+            // FR-VIS-184: a fragment's body stays transparent, only the tab
+            // is filled.
+            ops.push(DrawOp::Fill {
+                path: tab_path,
+                paint: ctx.style.fill_paint(tab_rect),
+            });
+        }
         let i = border_rect(rect, lw);
         let off = lw / 2.0;
         let mut p = Path::new();
