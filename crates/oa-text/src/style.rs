@@ -51,8 +51,8 @@ impl TextStyle {
     /// whole pixels (8 pt is 10 px, 9 pt 12 px). Glyphs, advances and line
     /// metrics all use this size. Measured: Tahoma names and features in
     /// `exampleofaclassdiagram.png` have exactly the hinted advances of
-    /// Tahoma at 10 px ("getPrimaryContactMethod() : String" 163 px, bold
-    /// "AddressBook" 67 px), not at 11 px (172, 74) or 10.67 px.
+    /// Tahoma at 10 px (`getPrimaryContactMethod() : String` 163 px, bold
+    /// `AddressBook` 67 px), not at 11 px (172, 74) or 10.67 px.
     pub fn em_px(&self) -> f64 {
         (self.size_px() + 1e-9).floor().max(1.0)
     }

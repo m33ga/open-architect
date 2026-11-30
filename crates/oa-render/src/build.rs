@@ -379,22 +379,7 @@ impl Renderer {
                 })
             };
             let (src, tgt) = (lookup(&c.source)?, lookup(&c.target)?);
-            let key = if c.source <= c.target {
-                (c.source.clone(), c.target.clone())
-            } else {
-                (c.target.clone(), c.source.clone())
-            };
-            let anchored = c.source_anchor.is_some() || c.target_anchor.is_some();
-            let offset = if c.style == LineStyle::Direct && c.source != c.target && !anchored {
-                let n = pair_count.entry(key).or_insert(0);
-                let k = *n;
-                *n += 1;
-                #[expect(clippy::cast_precision_loss, reason = "small counts")]
-                let step = k.div_ceil(2) as f64 * PARALLEL_SPACING;
-                if k % 2 == 1 { step } else { -step }
-            } else {
-                0.0
-            };
+            let offset = parallel_offset(c, &mut pair_count);
             let request = RouteRequest {
                 source: &src.outline,
                 target: &tgt.outline,
@@ -694,6 +679,26 @@ impl Renderer {
             DrawOp::PushClip(_) | DrawOp::PopClip => None,
         }
     }
+}
+
+/// The perpendicular offset that spreads Direct connectors between the
+/// same two elements (FR-VIS-273): 0, then 12 px to either side in turn.
+fn parallel_offset(c: &SceneConnector, pair_count: &mut HashMap<(String, String), usize>) -> f64 {
+    let anchored = c.source_anchor.is_some() || c.target_anchor.is_some();
+    if c.style != LineStyle::Direct || c.source == c.target || anchored {
+        return 0.0;
+    }
+    let key = if c.source <= c.target {
+        (c.source.clone(), c.target.clone())
+    } else {
+        (c.target.clone(), c.source.clone())
+    };
+    let n = pair_count.entry(key).or_insert(0);
+    let k = *n;
+    *n += 1;
+    #[expect(clippy::cast_precision_loss, reason = "small counts")]
+    let step = k.div_ceil(2) as f64 * PARALLEL_SPACING;
+    if k % 2 == 1 { step } else { -step }
 }
 
 /// Where a line without a stored attach point meets a Fork/Join bar: at a

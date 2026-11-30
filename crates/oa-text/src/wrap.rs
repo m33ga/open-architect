@@ -9,7 +9,7 @@ impl FontDb {
     /// lines break at spaces only, like GDI `DrawText` with `DT_WORDBREAK`:
     /// a word is never broken, and a word wider than `max_width` stands on a
     /// line of its own, wider than `max_width`, for the caller to clip
-    /// (`exampleofacommunicationdiagram.png` keeps "OrderSystem" whole in a
+    /// (`exampleofacommunicationdiagram.png` keeps `OrderSystem` whole in a
     /// box too narrow for it). Spaces at a break are dropped. An empty
     /// paragraph gives an empty line.
     pub fn wrap(&self, text: &str, style: &TextStyle, max_width: f64) -> Vec<String> {

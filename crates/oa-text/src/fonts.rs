@@ -128,16 +128,15 @@ impl Font {
                         f64::from(post.underline_thickness().to_i16()),
                     )
                 });
-        let device_widths = face
-            .hdmx()
-            .map(|hdmx| {
-                hdmx.records()
-                    .iter()
-                    .filter_map(Result::ok)
-                    .map(|r| (r.pixel_size(), r.widths().to_vec()))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let device_widths = match face.hdmx() {
+            Ok(hdmx) => hdmx
+                .records()
+                .iter()
+                .filter_map(Result::ok)
+                .map(|r| (r.pixel_size(), r.widths().to_vec()))
+                .collect(),
+            Err(_) => Vec::new(),
+        };
         let blob: harfrust::font::Blob = match &data {
             FontData::Static(b) => (*b).into(),
             FontData::Owned(b) => {
@@ -231,7 +230,7 @@ impl Font {
     /// The device advance width of `glyph` at the whole pixel em size
     /// `ppem` from the font's `hdmx` table, when the font has one for that
     /// size. GDI lays text out with these hinted widths, also under
-    /// ClearType ("compatible widths").
+    /// `ClearType` ("compatible widths").
     pub fn device_advance(&self, glyph: u16, ppem: f64) -> Option<f64> {
         let (_, widths) = self
             .device_widths

@@ -189,13 +189,12 @@ fn place_middle(route: &Route, slot: LabelSlot, size: Size) -> Rect {
         Some(i) => route.points[i].midpoint(route.points[i + 1]),
         None => route.middle().0,
     };
-    let x = anchor.x - size.width / 2.0;
-    let y = if slot == LabelSlot::MiddleTop {
+    let top = if slot == LabelSlot::MiddleTop {
         anchor.y - MIDDLE_GAP - size.height
     } else {
         anchor.y + MIDDLE_GAP
     };
-    let mut rect = Rect::new(x, y, size.width, size.height);
+    let mut rect = Rect::new(anchor.x - size.width / 2.0, top, size.width, size.height);
     let Some(i) = segment else {
         return rect;
     };
