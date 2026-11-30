@@ -7,6 +7,7 @@ import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { Tool, ToolPage } from "../bindings/canvas";
 import { canvasApi } from "../bridge";
 import type { ArmedTool } from "../canvas/editor";
+import { ContextMenu, type MenuEntry } from "./ContextMenu";
 import { CloseIcon, SearchIcon, ToolsIcon } from "./icons";
 import { ModelIcon } from "./modelIcons";
 
@@ -18,6 +19,10 @@ interface Props {
   onArm: (armed: ArmedTool | null) => void;
   /** Drops a tool at a window position; `false` when no diagram is there. */
   onDrop: (tool: Tool, clientX: number, clientY: number) => boolean;
+  /** Pages pinned in the Toolbox (FR-DGM-227), shown for every diagram type. */
+  pinned: readonly string[];
+  /** Pins or unpins a page. */
+  onPin: (page: string, pinned: boolean) => void;
 }
 
 interface Drag {
@@ -29,8 +34,14 @@ interface Drag {
   y: number;
 }
 
-export function Toolbox({ diagramType, editable, armed, onArm, onDrop }: Props) {
-  const [pages, setPages] = useState<ToolPage[]>([]);
+export function Toolbox({ diagramType, editable, armed, onArm, onDrop, pinned, onPin }: Props) {
+  const [own, setOwn] = useState<ToolPage[]>([]);
+  /** Pinned pages of other diagram types, shown collapsed beneath. */
+  const [extra, setExtra] = useState<ToolPage[]>([]);
+  /** The common pages, always pinned (FR-DGM-228). */
+  const [common, setCommon] = useState<ReadonlySet<string>>(new Set());
+  const [opened, setOpened] = useState<Set<string>>(new Set());
+  const [menu, setMenu] = useState<{ x: number; y: number; entries: MenuEntry[] } | null>(null);
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -38,15 +49,41 @@ export function Toolbox({ diagramType, editable, armed, onArm, onDrop }: Props) 
 
   useEffect(() => {
     if (diagramType === null) {
-      setPages([]);
+      setOwn([]);
       return;
     }
     let live = true;
-    canvasApi.toolbox(diagramType).then((p) => live && setPages(p));
+    canvasApi.toolbox(diagramType).then((p) => live && setOwn(p));
     return () => {
       live = false;
     };
   }, [diagramType]);
+
+  useEffect(() => {
+    canvasApi
+      .toolbox("")
+      .then((p) => setCommon(new Set(p.map((page) => page.id))))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const missing = pinned.filter((id) => !own.some((p) => p.id === id));
+    if (missing.length === 0) {
+      setExtra([]);
+      return;
+    }
+    let live = true;
+    canvasApi
+      .toolboxPages(missing)
+      .then((p) => live && setExtra(p))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [pinned, own]);
+
+  const pages = useMemo(() => [...own, ...extra], [own, extra]);
+  const extraIds = useMemo(() => new Set(extra.map((p) => p.id)), [extra]);
 
   // FR-DGM-220: the search keeps the tools whose names contain the text.
   const shown = useMemo(() => {
@@ -160,24 +197,42 @@ export function Toolbox({ diagramType, editable, armed, onArm, onDrop }: Props) 
       ) : null}
       <div className="toolbox__pages">
         {shown.map((page) => {
-          const open = query !== "" || !collapsed.has(page.id);
+          const open =
+            query !== "" || (extraIds.has(page.id) ? opened.has(page.id) : !collapsed.has(page.id));
+          const toggle = (set: Set<string>) => {
+            const next = new Set(set);
+            if (next.has(page.id)) {
+              next.delete(page.id);
+            } else {
+              next.add(page.id);
+            }
+            return next;
+          };
           return (
             <section key={page.id} className="toolbox__page" aria-label={page.name}>
               <button
                 type="button"
                 className="toolbox__header"
                 aria-expanded={open}
-                onClick={() =>
-                  setCollapsed((set) => {
-                    const next = new Set(set);
-                    if (next.has(page.id)) {
-                      next.delete(page.id);
-                    } else {
-                      next.add(page.id);
-                    }
-                    return next;
-                  })
-                }
+                onClick={() => (extraIds.has(page.id) ? setOpened(toggle) : setCollapsed(toggle))}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  const always = common.has(page.id);
+                  const isPinned = always || pinned.includes(page.id);
+                  setMenu({
+                    x: event.clientX,
+                    y: event.clientY,
+                    entries: [
+                      {
+                        kind: "item",
+                        label: isPinned ? "Unpin from Toolbox" : "Pin in Toolbox",
+                        keys: [],
+                        enabled: always ? "Common pages are always shown." : true,
+                        run: () => onPin(page.id, !isPinned),
+                      },
+                    ],
+                  });
+                }}
               >
                 <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" data-open={open}>
                   <path
@@ -188,6 +243,11 @@ export function Toolbox({ diagramType, editable, armed, onArm, onDrop }: Props) 
                   />
                 </svg>
                 {page.name}
+                {pinned.includes(page.id) ? (
+                  <span className="toolbox__pinned" title="Pinned in the Toolbox">
+                    pinned
+                  </span>
+                ) : null}
               </button>
               {open ? (
                 <ul className="toolbox__tools">
@@ -227,6 +287,15 @@ export function Toolbox({ diagramType, editable, armed, onArm, onDrop }: Props) 
           <p className="panel__note">No tool is named like "{query}".</p>
         ) : null}
       </div>
+      {menu !== null ? (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          entries={menu.entries}
+          label="Toolbox page"
+          onClose={() => setMenu(null)}
+        />
+      ) : null}
       {drag?.active ? (
         <div className="drag-ghost" style={{ left: drag.x + 12, top: drag.y + 8 }}>
           <ModelIcon type={drag.tool.icon} />

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DisplayList } from "../bindings/diagram";
 import { type CanvasDiagram, MITER_LIMIT, paintDiagram } from "./paint";
 import {
+  applyPatch,
   GlyphCache,
   type PathBackend,
   pathBounds,
@@ -382,5 +383,104 @@ describe("paintDiagram", () => {
     paintDiagram(ctx, diagram, { scale: 1, x: 0, y: 0 });
     expect(calls.some((c) => /^(fillText|strokeText|measureText|font=)/.test(c))).toBe(false);
     expect(calls).toContain('fillStyle="#000000"');
+  });
+});
+
+describe("display list patches", () => {
+  const fill = (path: string) =>
+    ({ op: "fill", path, paint: { kind: "solid", color: "#000000" } }) as const;
+  const group = (id: string, path: string): DisplayList["items"] => [
+    { op: "beginGroup", id },
+    fill(path),
+    { op: "endGroup" },
+  ];
+
+  it("keeps the prepared operations of unchanged groups and prepares the rest", async () => {
+    const backend = fakeBackend();
+    const glyphs = new GlyphCache(backend);
+    const before = await prepareDiagram(
+      list([fill("M0 0L1 1"), ...group("a", "M1 1L2 2"), ...group("b", "M3 3L4 4")]),
+      backend,
+      glyphs,
+      loadImage,
+    );
+    expect(before.segments.map((s) => s.key)).toEqual(["", "a#1", "b#1"]);
+    expect(before.groups.get("b")).toEqual({ start: 2, end: 3 });
+    backend.parsed.length = 0;
+    const after = await applyPatch(
+      before,
+      list([]),
+      {
+        base: 1,
+        segments: [
+          { kind: "kept", key: "" },
+          { kind: "drawn", key: "b#1", items: group("b", "M5 5L6 6") },
+          { kind: "kept", key: "a#1" },
+        ],
+      },
+      backend,
+      glyphs,
+      loadImage,
+    );
+    expect(backend.parsed).toEqual(["M5 5L6 6"]);
+    expect(after.ops[0]).toBe(before.ops[0]);
+    expect(after.ops[2]).toBe(before.ops[1]);
+    expect(after.groups.get("b")).toEqual({ start: 1, end: 2 });
+    expect(after.groups.get("a")).toEqual({ start: 2, end: 3 });
+  });
+
+  it("refuses a patch that keeps a segment the canvas does not have", async () => {
+    const backend = fakeBackend();
+    const before = await prepareDiagram(
+      list(group("a", "M0 0")),
+      backend,
+      new GlyphCache(backend),
+      loadImage,
+    );
+    await expect(
+      applyPatch(
+        before,
+        list([]),
+        { base: 1, segments: [{ kind: "kept", key: "z#1" }] },
+        backend,
+        new GlyphCache(backend),
+        loadImage,
+      ),
+    ).rejects.toBeInstanceOf(UnsupportedDisplayList);
+  });
+});
+
+describe("thin lines when zoomed out (FR-VIS-046)", () => {
+  it("keeps 1 pixel lines 1 pixel wide on screen below 100 percent", async () => {
+    const { diagram } = await prepared(
+      list([
+        {
+          op: "stroke",
+          path: "M0 0L10 0",
+          color: "#000000",
+          width: 1,
+          dash: [],
+          cap: "butt",
+          join: "miter",
+        },
+        {
+          op: "stroke",
+          path: "M0 5L10 5",
+          color: "#000000",
+          width: 3,
+          dash: [],
+          cap: "butt",
+          join: "miter",
+        },
+      ]),
+    );
+    const at = (zoom: number) => {
+      const { ctx, calls } = recordingContext();
+      paintDiagram(ctx, diagram, { scale: zoom, x: 0, y: 0, zoom });
+      return calls.filter((c) => c.startsWith("lineWidth="));
+    };
+    expect(at(0.5)).toEqual(["lineWidth=2", "lineWidth=3"]);
+    expect(at(1)).toEqual(["lineWidth=1", "lineWidth=3"]);
+    expect(at(2)).toEqual(["lineWidth=1", "lineWidth=3"]);
   });
 });

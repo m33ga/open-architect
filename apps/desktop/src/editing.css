@@ -1045,3 +1045,203 @@
 .start__note {
   color: var(--color-text-muted);
 }
+
+/* Paste Element(s) as New (FR-DGM-391) */
+
+.paste-table {
+  display: block;
+  max-height: 260px;
+  overflow: auto;
+  border-collapse: collapse;
+}
+
+.paste-table th {
+  padding: 0 8px 4px 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.paste-table td {
+  padding: 2px 8px 2px 0;
+}
+
+.paste-table__type {
+  color: var(--color-text-muted);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbox__pinned {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* Find in Model and Find in Diagram */
+
+.dialog--find {
+  width: min(520px, 100%);
+}
+
+.find-results {
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.find-results__item {
+  display: flex;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius-small);
+  cursor: default;
+}
+
+.find-results__item.is-active {
+  background: var(--color-selected);
+}
+
+.find-results__name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.find-results__type {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.find-bar {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-raised);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+}
+
+.find-bar .input {
+  width: 200px;
+}
+
+.find-bar__count {
+  min-width: 64px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+/* Scrollbars and the Pan & Zoom window of the diagram view (FR-DGM-158, FR-DGM-169) */
+
+.scrollbar {
+  position: absolute;
+  z-index: 2;
+  opacity: 0.55;
+  transition: opacity 120ms;
+}
+
+.scrollbar:hover {
+  opacity: 1;
+}
+
+.scrollbar.is-hidden {
+  display: none;
+}
+
+.scrollbar--h {
+  right: 12px;
+  bottom: 0;
+  left: 0;
+  height: 10px;
+}
+
+.scrollbar--v {
+  top: 0;
+  right: 0;
+  bottom: 12px;
+  width: 10px;
+}
+
+.scrollbar__thumb {
+  position: absolute;
+  border-radius: 5px;
+  background: var(--color-border-strong);
+}
+
+.scrollbar--h .scrollbar__thumb {
+  top: 2px;
+  bottom: 2px;
+  left: var(--start, 0);
+  width: var(--size, 100%);
+  min-width: 24px;
+}
+
+.scrollbar--v .scrollbar__thumb {
+  right: 2px;
+  left: 2px;
+  top: var(--start, 0);
+  height: var(--size, 100%);
+  min-height: 24px;
+}
+
+.panzoom {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-raised);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+}
+
+.panzoom__bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 12px;
+}
+
+.panzoom__title {
+  flex: none;
+  margin-right: 4px;
+  color: var(--color-text-muted);
+}
+
+.panzoom__slider {
+  flex: 1;
+  min-width: 40px;
+}
+
+.panzoom__view {
+  width: 100%;
+  height: 170px;
+  cursor: move;
+}

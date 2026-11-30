@@ -699,14 +699,36 @@ kbd {
   background: var(--color-bg);
 }
 
-.tabs {
+.tabs-bar {
   display: flex;
   flex: none;
+  align-items: stretch;
+  height: var(--size-tabs);
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tabs-bar__all {
+  flex: none;
+  align-self: center;
+  margin: 0 4px;
+}
+
+.tab__pin {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  margin: 0 5px 0 2px;
+  color: var(--color-text-muted);
+}
+
+.tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
   height: var(--size-tabs);
   overflow-x: auto;
   overflow-y: hidden;
-  background: var(--color-bg);
-  border-bottom: 1px solid var(--color-border);
   scrollbar-width: none;
 }
 

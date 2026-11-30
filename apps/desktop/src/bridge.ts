@@ -8,8 +8,11 @@ import type { AppInfo } from "./bindings/AppInfo";
 import type {
   Box2,
   CanvasHit,
+  EditPreview,
   ElementGeometry,
   Items,
+  PreviewRequest,
+  QuickLinks,
   SelectionGeometry,
   ToolPage,
 } from "./bindings/canvas";
@@ -82,8 +85,9 @@ export function listDiagrams(): Promise<DiagramSummary[]> {
 export function renderDiagram(
   diagram: DiagramRef,
   options: RenderOptions,
+  since: number | null = null,
 ): Promise<RenderedDiagram> {
-  return invoke<RenderedDiagram>("render_diagram", { diagram, options });
+  return invoke<RenderedDiagram>("render_diagram", { diagram, options, since });
 }
 
 /** The project commands of the window. */
@@ -119,7 +123,23 @@ export const canvasApi = {
   within: (diagram: string, rect: Box2 | null) => invoke<Items>("items_within", { diagram, rect }),
   selection: (diagram: string, selected: string[], zoom: number) =>
     invoke<SelectionGeometry>("selection_geometry", { diagram, selected, zoom }),
+  /** Elements and connectors whose name contains a text (Find in Diagram). */
+  find: (diagram: string, text: string) => invoke<Items>("find_in_diagram", { diagram, text }),
+  /** The element beside `from` in a direction, or the next connector. */
+  neighbour: (diagram: string, from: string, dx: number, dy: number) =>
+    invoke<string | null>("neighbour", { diagram, from, dx, dy }),
+  /**
+   * Renders what a drag would commit: elements with new bounds and lines
+   * with new bend points; `include` are group ids to render as well.
+   */
+  preview: (diagram: string, request: PreviewRequest) =>
+    invoke<EditPreview>("preview_edit", { diagram, request }),
   toolbox: (diagramType: string) => invoke<ToolPage[]>("toolbox", { diagramType }),
+  /** Toolbox pages by identifier, for pinned pages. */
+  toolboxPages: (ids: string[]) => invoke<ToolPage[]>("toolbox_pages", { ids }),
+  /** The Quick Linker menus for a source type, and a target type when known. */
+  quickLinks: (diagramType: string, source: string, target: string | null) =>
+    invoke<QuickLinks>("quick_links", { diagramType, source, target }),
 };
 
 /** Calls `handler` after every change of the open project. */

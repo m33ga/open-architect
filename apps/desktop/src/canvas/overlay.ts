@@ -31,6 +31,8 @@ export interface OverlayState {
   refused: boolean;
   /** Hide the handles while a drag previews another position. */
   dragging: boolean;
+  /** Show the Quick Linker arrow of a single selected element. */
+  linker: boolean;
 }
 
 export const EMPTY_OVERLAY: OverlayState = {
@@ -42,6 +44,7 @@ export const EMPTY_OVERLAY: OverlayState = {
   target: null,
   refused: false,
   dragging: false,
+  linker: false,
 };
 
 /** Overlay colours, read from the theme. */
@@ -84,17 +87,28 @@ function hatchPattern(
   return ctx.createPattern(tile, "repeat");
 }
 
-/** Paints the overlay. `ctx` covers the view at device resolution. */
+/**
+ * Paints the overlay. `ctx` covers the view at device resolution;
+ * `underlay` paints below the editing marks.
+ */
 export function paintOverlay(
   ctx: CanvasRenderingContext2D,
   view: Viewport,
   ratio: number,
   state: OverlayState,
   colors: OverlayColors,
+  underlay?: (ctx: CanvasRenderingContext2D) => void,
 ): void {
   const { width, height } = ctx.canvas;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width, height);
+  if (underlay !== undefined) {
+    // A drag preview: the rendering of what the drag would commit.
+    ctx.save();
+    underlay(ctx);
+    ctx.restore();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
   // Device pixel position of a diagram coordinate, on the pixel grid.
   const dx = (x: number) => Math.round((view.x + x * view.zoom) * ratio);
   const dy = (y: number) => Math.round((view.y + y * view.zoom) * ratio);
@@ -131,6 +145,30 @@ export function paintOverlay(
         ctx.lineWidth = HANDLE_LINE_WIDTH * line;
         ctx.strokeRect(h.x + half, h.y + half, h.w - line, h.h - line);
       }
+    }
+    const only = selection.elements[0];
+    if (state.linker && only !== undefined && selection.elements.length === 1 && !multiple) {
+      // The Quick Linker arrow (FR-DGM-303): a square with an arrow
+      // pointing up and to the right.
+      const r = rectOf(only.linker);
+      ctx.fillStyle = colors.handleFill;
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = colors.handleLine;
+      ctx.lineWidth = line;
+      ctx.strokeRect(r.x + half, r.y + half, r.w - line, r.h - line);
+      const inset = Math.round(r.w * 0.25);
+      const x0 = r.x + inset;
+      const y0 = r.y + r.h - inset;
+      const x1 = r.x + r.w - inset;
+      const y1 = r.y + inset;
+      const head = Math.max(2, Math.round(r.w * 0.28));
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.moveTo(x1 - head, y1);
+      ctx.lineTo(x1, y1);
+      ctx.lineTo(x1, y1 + head);
+      ctx.stroke();
     }
     for (const c of selection.connectors) {
       const size = Math.round(8 * ratio);

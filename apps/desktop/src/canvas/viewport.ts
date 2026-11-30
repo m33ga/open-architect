@@ -141,6 +141,7 @@ export function deviceTransform(view: Viewport, pixelRatio: number): DeviceTrans
     scale: view.zoom * pixelRatio,
     x: Math.round(view.x * pixelRatio),
     y: Math.round(view.y * pixelRatio),
+    zoom: view.zoom,
   };
 }
 

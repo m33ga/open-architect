@@ -4,8 +4,9 @@
 
 import type { DiagramRef, RenderedDiagram, VisualProfile } from "../bindings/diagram";
 import { renderDiagram } from "../bridge";
-import { prepareForCanvas } from "./browser";
+import { patchForCanvas, prepareForCanvas } from "./browser";
 import type { CanvasDiagram } from "./paint";
+import { commandStage, measured } from "./perf";
 
 /** A rendered diagram, ready to paint. */
 export interface LoadedDiagram {
@@ -17,6 +18,11 @@ export interface LoadedDiagram {
 /** Diagrams kept in memory; older ones are rendered again when needed. */
 const CAPACITY = 16;
 const cache = new Map<string, Promise<LoadedDiagram>>();
+/**
+ * The newest rendering of each project diagram and profile, which the next
+ * one is asked for as a change from (a display list patch).
+ */
+const latest = new Map<string, LoadedDiagram>();
 
 /** The cache key of a rendering. */
 export function renderKey(
@@ -41,10 +47,42 @@ export function loadDiagram(
     cache.set(key, hit);
     return hit;
   }
-  const loading = renderDiagram(diagram, { profile }).then(async (view) => ({
-    view,
-    canvas: await prepareForCanvas(view.list),
-  }));
+  const started = performance.now();
+  commandStage("render requested");
+  const base = renderKey(diagram, profile, 0);
+  const previous = diagram.source === "project" ? latest.get(base) : undefined;
+  const loading = renderDiagram(
+    diagram,
+    { profile },
+    previous === undefined ? null : previous.view.revision,
+  ).then(async (answer) => {
+    let view = answer;
+    const rendered = performance.now();
+    measured("render", rendered - started);
+    commandStage("render received");
+    let canvas: CanvasDiagram | null = null;
+    if (view.patch !== null) {
+      const patch = view.patch;
+      if (previous !== undefined && patch.base === previous.view.revision) {
+        canvas = await patchForCanvas(previous.canvas, view.list, patch).catch(() => null);
+      }
+      if (canvas === null) {
+        // The patch does not fit what this window has: the whole list.
+        view = await renderDiagram(diagram, { profile }, null);
+      }
+    }
+    canvas ??= await prepareForCanvas(view.list);
+    measured("prepare", performance.now() - rendered);
+    commandStage("prepared");
+    const loaded = { view, canvas };
+    if (diagram.source === "project") {
+      const known = latest.get(base);
+      if (known === undefined || known.view.revision <= view.revision) {
+        latest.set(base, loaded);
+      }
+    }
+    return loaded;
+  });
   cache.set(key, loading);
   // A failed rendering is not remembered, so opening the diagram again retries.
   loading.catch(() => {
@@ -68,4 +106,5 @@ export function forgetProjectDiagrams(): void {
       cache.delete(key);
     }
   }
+  latest.clear();
 }

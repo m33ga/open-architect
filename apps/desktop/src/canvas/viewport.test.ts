@@ -95,11 +95,17 @@ describe("viewport", () => {
   });
 
   it("snaps the diagram origin to whole device pixels so 100 percent stays crisp", () => {
-    expect(deviceTransform({ zoom: 1, x: 10.4, y: -3.6 }, 1)).toEqual({ scale: 1, x: 10, y: -4 });
+    expect(deviceTransform({ zoom: 1, x: 10.4, y: -3.6 }, 1)).toEqual({
+      scale: 1,
+      x: 10,
+      y: -4,
+      zoom: 1,
+    });
     expect(deviceTransform({ zoom: 1, x: 10.4, y: 2 }, 1.25)).toEqual({
       scale: 1.25,
       x: 13,
       y: 3,
+      zoom: 1,
     });
   });
 });

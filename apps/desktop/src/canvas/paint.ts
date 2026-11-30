@@ -3,7 +3,7 @@
 // device pixels and issues one canvas call per primitive.
 
 import type { Paint } from "../bindings/diagram";
-import { type Bounds, intersects, type PreparedDiagram } from "./prepare";
+import { type Bounds, intersects, type OpRange, type PreparedDiagram } from "./prepare";
 
 /** A prepared diagram for the browser canvas. */
 export type CanvasDiagram = PreparedDiagram<Path2D, CanvasImageSource>;
@@ -15,6 +15,12 @@ export interface DeviceTransform {
   /** Device position of the diagram origin. */
   x: number;
   y: number;
+  /**
+   * The view's zoom, when the transform shows a view. Below 100 percent,
+   * lines of 1 pixel and less keep their width on screen (FR-VIS-046)
+   * instead of thinning to a faint fraction of a pixel.
+   */
+  zoom?: number;
 }
 
 /**
@@ -35,6 +41,29 @@ function fillStyle(ctx: CanvasRenderingContext2D, paint: Paint): string | Canvas
   return gradient;
 }
 
+/** Options of `paintDiagram`. */
+export interface PaintOptions {
+  /** Groups (elements, connectors) to leave out, for example while an edit preview shows them elsewhere. */
+  hidden?: ReadonlySet<string>;
+  /** Fill the canvas with the paper colour first (default `true`). */
+  paper?: boolean;
+}
+
+/** The sorted operation ranges of the hidden groups. */
+function skipped(diagram: CanvasDiagram, hidden: ReadonlySet<string> | undefined): OpRange[] {
+  if (hidden === undefined || hidden.size === 0) {
+    return [];
+  }
+  const ranges: OpRange[] = [];
+  for (const id of hidden) {
+    const range = diagram.groups.get(id);
+    if (range !== undefined) {
+      ranges.push(range);
+    }
+  }
+  return ranges.sort((a, b) => a.start - b.start);
+}
+
 /**
  * Paints the whole canvas: the paper colour everywhere, as on an endless
  * sheet, then every primitive of the diagram in order. With `visible`, the
@@ -46,18 +75,35 @@ export function paintDiagram(
   diagram: CanvasDiagram,
   transform: DeviceTransform,
   visible?: Bounds,
+  options: PaintOptions = {},
 ): void {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = diagram.background;
-  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  if (options.paper !== false) {
+    ctx.fillStyle = diagram.background;
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  }
   ctx.setTransform(transform.scale, 0, 0, transform.scale, transform.x, transform.y);
   ctx.miterLimit = MITER_LIMIT;
   ctx.lineDashOffset = 0;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   let clips = 0;
-  for (const op of diagram.ops) {
+  const zoom = transform.zoom ?? 1;
+  const skip = skipped(diagram, options.hidden);
+  let next = 0;
+  const ops = diagram.ops;
+  for (let i = 0; i < ops.length; i += 1) {
+    const range = skip[next];
+    if (range !== undefined && i >= range.start) {
+      i = Math.max(i, range.end) - 1;
+      next += 1;
+      continue;
+    }
+    const op = ops[i];
+    if (op === undefined) {
+      continue;
+    }
     if (
       visible !== undefined &&
       "bounds" in op &&
@@ -73,7 +119,7 @@ export function paintDiagram(
         break;
       case "stroke":
         ctx.strokeStyle = op.color;
-        ctx.lineWidth = op.width;
+        ctx.lineWidth = op.width <= 1 && zoom < 1 ? op.width / zoom : op.width;
         ctx.lineCap = op.cap;
         ctx.lineJoin = op.join;
         ctx.setLineDash(op.dash);

@@ -6,9 +6,10 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { EditOp, EditResult } from "../bindings/edit";
-import type { History, ProjectInfo } from "../bindings/project";
+import type { BrowserChange, History, ProjectInfo } from "../bindings/project";
 import { errorMessage, onFileDropped, onProjectChanged, projectApi } from "../bridge";
 import { forgetProjectDiagrams } from "../canvas/diagramCache";
+import { commandSent, commandStage } from "../canvas/perf";
 import { loadRecent, recentReducer, saveRecent } from "../shell/recent";
 import type { KeyValueStore } from "../shell/storage";
 
@@ -21,6 +22,11 @@ export interface ProjectState {
   revision: number;
   /** Increases whenever packages, elements, features or diagrams changed. */
   structure: number;
+  /**
+   * The Browser items the last structural change touched, with the nodes
+   * they are listed under; `null` when every loaded level must be read.
+   */
+  browser: BrowserChange[] | null;
   /** A project is being opened or created. */
   busy: boolean;
 }
@@ -36,6 +42,7 @@ export function useProject(
     history: EMPTY_HISTORY,
     revision: 0,
     structure: 0,
+    browser: null,
     busy: false,
   });
   const [recent, recentDo] = useReducer(recentReducer, store, loadRecent);
@@ -45,14 +52,16 @@ export function useProject(
   useEffect(() => {
     let unlisten: (() => void) | null = null;
     let live = true;
-    onProjectChanged((event) =>
+    onProjectChanged((event) => {
+      commandStage("changed");
       setState((s) => ({
         ...s,
         history: event.history,
         revision: Math.max(s.revision, event.revision),
         structure: event.structure ? s.structure + 1 : s.structure,
-      })),
-    ).then((u) => {
+        browser: event.structure ? event.browser : s.browser,
+      }));
+    }).then((u) => {
       if (live) {
         unlisten = u;
       } else {
@@ -73,6 +82,7 @@ export function useProject(
         history: EMPTY_HISTORY,
         revision: s.revision + 1,
         structure: s.structure + 1,
+        browser: null,
         busy: false,
       }));
       recentDo({ type: "opened", path: info.path, name: info.name, at: new Date().toISOString() });
@@ -140,6 +150,7 @@ export function useProject(
 
   const run = useCallback(
     async (op: EditOp): Promise<EditResult | null> => {
+      commandSent(op.op);
       try {
         return await projectApi.edit(op);
       } catch (e) {
@@ -152,6 +163,7 @@ export function useProject(
 
   const undoRedo = useCallback(
     async (redo: boolean) => {
+      commandSent(redo ? "redo" : "undo");
       try {
         const step = redo ? await projectApi.redo() : await projectApi.undo();
         say(
@@ -183,6 +195,7 @@ export function useProject(
             info: current,
             revision: s.revision + 1,
             structure: s.structure + 1,
+            browser: null,
           }));
           const history = await projectApi.history();
           setState((s) => ({ ...s, history }));

@@ -15,7 +15,7 @@ import {
   useState,
 } from "react";
 import type { EditOp, EditResult } from "../bindings/edit";
-import type { TreeItem } from "../bindings/project";
+import type { BrowserChange, TreeItem } from "../bindings/project";
 import { errorMessage, projectApi } from "../bridge";
 import { ContextMenu, type MenuEntry } from "../components/ContextMenu";
 import { SearchIcon } from "../components/icons";
@@ -27,6 +27,7 @@ import {
   flatten,
   hasChildren,
   keyTarget,
+  levelsShowing,
   ROOT,
   type Row,
   range,
@@ -66,6 +67,8 @@ interface Props {
   project: string;
   /** Increases whenever the model's structure changed. */
   structure: number;
+  /** What the last structural change touched; `null` reads every level. */
+  changed: BrowserChange[] | null;
   readOnly: boolean;
   /** Tab key of the active diagram, to mark it. */
   activeDiagram: string | null;
@@ -75,8 +78,11 @@ interface Props {
   onSelect: (item: TreeItem | null) => void;
   onDelete: (items: TreeItem[]) => void;
   onNewDiagram: (owner: string) => void;
-  /** Drops nodes on the diagram view at a window position; `false` when no diagram is there. */
-  onDropOnDiagram: (items: TreeItem[], clientX: number, clientY: number) => boolean;
+  /**
+   * Drops nodes on the diagram view at a window position, asking how to
+   * place them when `ask` (Ctrl held); `false` when no diagram is there.
+   */
+  onDropOnDiagram: (items: TreeItem[], clientX: number, clientY: number, ask: boolean) => boolean;
   run: (op: EditOp) => Promise<EditResult | null>;
   say: (message: string) => void;
 }
@@ -132,12 +138,22 @@ export function Browser(props: Props) {
     );
   }, []);
 
-  // The roots, and every loaded level again after a structural change.
+  // The roots, and after a structural change the loaded levels that show
+  // a changed item now or showed it before; every loaded level when items
+  // were deleted.
   const loaded = useRef(children);
   loaded.current = children;
+  const changed = useRef(props.changed);
+  changed.current = props.changed;
   // biome-ignore lint/correctness/useExhaustiveDependencies: structure is the refresh signal.
   useEffect(() => {
-    const parents = loaded.current.size === 0 ? [ROOT] : [...loaded.current.keys()];
+    const levels = loaded.current;
+    const parents =
+      levels.size === 0
+        ? [ROOT]
+        : changed.current === null
+          ? [...levels.keys()]
+          : levelsShowing(levels, changed.current);
     for (const parent of parents) {
       load(parent);
     }
@@ -617,7 +633,10 @@ export function Browser(props: Props) {
     }
     if (d.over === null) {
       const placeable = d.items.filter((i) => i.kind === "element" || i.kind === "package");
-      if (placeable.length > 0 && props.onDropOnDiagram(placeable, event.clientX, event.clientY)) {
+      if (
+        placeable.length > 0 &&
+        props.onDropOnDiagram(placeable, event.clientX, event.clientY, event.ctrlKey)
+      ) {
         return;
       }
       return;
@@ -636,7 +655,12 @@ export function Browser(props: Props) {
       }
       const destination = dropDestination(rows, item, target, d.over.place, ancestors);
       if (destination === null) {
-        props.say(`"${item.name}" cannot be moved there.`);
+        props.say(`"${item.name}" cannot be ${event.ctrlKey ? "copied" : "moved"} there.`);
+        continue;
+      }
+      if (event.ctrlKey && item.kind === "element") {
+        // Ctrl while dropping copies the element with its features.
+        await props.run({ op: "copyInBrowser", item: item.guid, parent: destination.parent });
         continue;
       }
       await props.run({

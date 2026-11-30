@@ -3,7 +3,7 @@
 // filtered view that keeps the ancestors of every match visible
 // (FR-UI-1377 to FR-UI-1382). Pure functions, unit tested without React.
 
-import type { TreeItem } from "../bindings/project";
+import type { BrowserChange, TreeItem } from "../bindings/project";
 
 /** The key of the model roots in the child map. */
 export const ROOT = "";
@@ -20,6 +20,31 @@ export interface Row {
   expanded: boolean;
   /** The children are being loaded. */
   loading: boolean;
+}
+
+/**
+ * The loaded levels a structural change makes stale: the level an item is
+ * listed under now, the level that listed it before (a move), and the
+ * level listing its parent, whose child count may have changed. Levels
+ * that are not loaded are read when they are opened.
+ */
+export function levelsShowing(children: Children, changes: readonly BrowserChange[]): string[] {
+  const out = new Set<string>();
+  const holding = (guid: string) => {
+    for (const [parent, items] of children) {
+      if (items.some((i) => i.guid === guid)) {
+        out.add(parent);
+      }
+    }
+  };
+  for (const change of changes) {
+    if (children.has(change.parent)) {
+      out.add(change.parent);
+    }
+    holding(change.item);
+    holding(change.parent);
+  }
+  return [...out];
 }
 
 /** Whether a node can be expanded. */

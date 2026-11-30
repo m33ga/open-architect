@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { TreeItem } from "../bindings/project";
-import { dropDestination, dropPlace, flatten, keyTarget, ROOT, range, typeAhead } from "./tree";
+import {
+  dropDestination,
+  dropPlace,
+  flatten,
+  keyTarget,
+  levelsShowing,
+  ROOT,
+  range,
+  typeAhead,
+} from "./tree";
 
 const item = (guid: string, kind: string, childCount = 0, name = guid): TreeItem => ({
   kind,
@@ -79,5 +88,17 @@ describe("browser tree", () => {
     // Never into itself or a descendant.
     expect(dropDestination(rows, shop.item, account, "into", ["m", "p"])).toBeNull();
     expect(dropDestination(rows, shop.item, shop, "into", ["m"])).toBeNull();
+  });
+});
+
+describe("levelsShowing", () => {
+  it("reads only the levels a change touches", () => {
+    // A new attribute of Account: Account's level, and Shop's for the count.
+    expect(levelsShowing(model, [{ item: "y", parent: "a" }]).sort()).toEqual(["a", "p"]);
+    // Account moved to Other, which is not loaded: Shop, which listed it,
+    // and Model, which lists Other.
+    expect(levelsShowing(model, [{ item: "a", parent: "q" }]).sort()).toEqual(["m", "p"]);
+    // A renamed root.
+    expect(levelsShowing(model, [{ item: "m", parent: ROOT }])).toEqual([ROOT]);
   });
 });

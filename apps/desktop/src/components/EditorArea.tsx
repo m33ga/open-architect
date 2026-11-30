@@ -1,16 +1,26 @@
 // The editor area (FR-UI-1398 to FR-UI-1400): a tab per open diagram, the
 // diagram view of the active tab, and the start page when nothing is open.
 
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useCallback, useEffect } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { DiagramSummary } from "../bindings/diagram";
 import { DiagramCanvas } from "../canvas/DiagramCanvas";
 import { DiagramPreview } from "../canvas/DiagramPreview";
 import type { CanvasEditor } from "../canvas/editor";
+import { openRequested } from "../canvas/perf";
 import { useLoadedDiagram } from "../canvas/useLoadedDiagram";
 import type { Viewport } from "../canvas/viewport";
 import type { DiagramControls } from "../shell/commands";
 import { kindLabel } from "../shell/labels";
 import { type EditorTab, tabKey, type WorkspaceState } from "../shell/workspace";
+import { ContextMenu, type MenuEntry } from "./ContextMenu";
 import { CloseIcon, DiagramIcon } from "./icons";
 import { Keys } from "./Keys";
 import { LogoMark } from "./LogoMark";
@@ -30,6 +40,12 @@ interface Props {
   projectStart: ReactNode;
   onActivate: (key: string) => void;
   onClose: (key: string) => void;
+  /** Moves a tab to a position. */
+  onMove: (key: string, to: number) => void;
+  /** Pins or unpins a tab. */
+  onPin: (key: string, pinned: boolean) => void;
+  /** Closes every unpinned tab but `key` (all of them when `null`). */
+  onCloseOthers: (key: string | null) => void;
   onOpen: (diagram: DiagramSummary) => void;
   onViewChange: (key: string, view: Viewport) => void;
   onControls: (controls: DiagramControls | null) => void;
@@ -45,9 +61,36 @@ function TabStrip({
   projectName,
   onActivate,
   onClose,
-}: Pick<Props, "workspace" | "projectName" | "onActivate" | "onClose">) {
+  onMove,
+  onPin,
+  onCloseOthers,
+}: Pick<
+  Props,
+  "workspace" | "projectName" | "onActivate" | "onClose" | "onMove" | "onPin" | "onCloseOthers"
+>) {
+  const strip = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; entries: MenuEntry[] } | null>(null);
+  const drag = useRef<{ key: string; x: number; moved: boolean } | null>(null);
+
+  // The active tab is always scrolled into view.
+  useEffect(() => {
+    strip.current
+      ?.querySelector(`[data-tab="${CSS.escape(workspace.active ?? "")}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [workspace.active]);
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = workspace.tabs.findIndex((t) => t.key === workspace.active);
+    const active = workspace.tabs[index];
+    if (active !== undefined && event.ctrlKey && event.shiftKey) {
+      // Ctrl+Shift+Left and Right move the active tab.
+      const to = { ArrowRight: index + 1, ArrowLeft: index - 1 }[event.key];
+      if (to !== undefined) {
+        event.preventDefault();
+        onMove(active.key, to);
+        return;
+      }
+    }
     const target = {
       ArrowRight: index + 1,
       ArrowLeft: index - 1,
@@ -64,55 +107,179 @@ function TabStrip({
       event.currentTarget.querySelector<HTMLElement>(`[data-tab="${tab.key}"]`)?.focus();
     }
   };
+
+  /** The tab position under a client x, for dropping a dragged tab. */
+  const slotAt = (clientX: number): number => {
+    const tabs = [...(strip.current?.querySelectorAll<HTMLElement>(".tab") ?? [])];
+    const index = tabs.findIndex((t) => {
+      const r = t.getBoundingClientRect();
+      return clientX < r.left + r.width / 2;
+    });
+    return index < 0 ? tabs.length - 1 : index;
+  };
+
+  const tabMenu = (key: string, pinned: boolean, x: number, y: number) =>
+    setMenu({
+      x,
+      y,
+      entries: [
+        {
+          kind: "item",
+          label: pinned ? "Unpin Tab" : "Pin Tab",
+          keys: [],
+          run: () => onPin(key, !pinned),
+        },
+        { kind: "divider" },
+        { kind: "item", label: "Close", keys: [], run: () => onClose(key) },
+        { kind: "item", label: "Close Other Tabs", keys: [], run: () => onCloseOthers(key) },
+        { kind: "item", label: "Close All Tabs", keys: [], run: () => onCloseOthers(null) },
+      ],
+    });
+
   return (
-    <div className="tabs" role="tablist" aria-label="Open diagrams" onKeyDown={onKeyDown}>
-      {workspace.tabs.map((tab) => {
-        const active = tab.key === workspace.active;
-        const onAuxClick = (event: MouseEvent) => {
-          if (event.button === 1) {
-            event.preventDefault();
-            onClose(tab.key);
-          }
-        };
-        const where = tab.diagram.source === "sample" ? "Samples" : (projectName ?? "Project");
-        return (
-          <div
-            key={tab.key}
-            className={`tab${active ? " tab--active" : ""}`}
-            onAuxClick={onAuxClick}
-          >
-            <button
-              type="button"
-              role="tab"
-              id={`tab-${tab.key}`}
-              data-tab={tab.key}
-              aria-selected={active}
-              aria-controls="editor-panel"
-              tabIndex={active ? 0 : -1}
-              className="tab__label"
-              title={`${where} / ${tab.title}`}
-              onClick={() => onActivate(tab.key)}
+    <div className="tabs-bar">
+      <div
+        ref={strip}
+        className="tabs"
+        role="tablist"
+        aria-label="Open diagrams"
+        onKeyDown={onKeyDown}
+      >
+        {workspace.tabs.map((tab) => {
+          const active = tab.key === workspace.active;
+          const onAuxClick = (event: MouseEvent) => {
+            if (event.button === 1 && !tab.pinned) {
+              event.preventDefault();
+              onClose(tab.key);
+            }
+          };
+          const where = tab.diagram.source === "sample" ? "Samples" : (projectName ?? "Project");
+          return (
+            <div
+              key={tab.key}
+              className={`tab${active ? " tab--active" : ""}${tab.pinned ? " tab--pinned" : ""}`}
+              onAuxClick={onAuxClick}
             >
-              <DiagramIcon />
-              <span className="tab__title">{tab.title}</span>
-            </button>
-            <button
-              type="button"
-              className="tab__close"
-              aria-label={`Close ${tab.title}`}
-              title="Close"
-              tabIndex={-1}
-              onClick={() => onClose(tab.key)}
-            >
-              <CloseIcon />
-            </button>
-          </div>
-        );
-      })}
+              <button
+                type="button"
+                role="tab"
+                id={`tab-${tab.key}`}
+                data-tab={tab.key}
+                aria-selected={active}
+                aria-controls="editor-panel"
+                tabIndex={active ? 0 : -1}
+                className="tab__label"
+                title={`${where} / ${tab.title}${tab.pinned ? " (pinned)" : ""}`}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  tabMenu(tab.key, tab.pinned, event.clientX, event.clientY);
+                }}
+                onClick={() => {
+                  if (drag.current?.moved !== true) {
+                    onActivate(tab.key);
+                  }
+                }}
+                onPointerDown={(event) => {
+                  if (event.button === 0) {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    drag.current = { key: tab.key, x: event.clientX, moved: false };
+                  }
+                }}
+                onPointerMove={(event) => {
+                  const d = drag.current;
+                  if (d === null || d.key !== tab.key) {
+                    return;
+                  }
+                  if (!d.moved && Math.abs(event.clientX - d.x) < 6) {
+                    return;
+                  }
+                  d.moved = true;
+                  onMove(tab.key, slotAt(event.clientX));
+                }}
+                onPointerUp={() => {
+                  window.setTimeout(() => {
+                    drag.current = null;
+                  });
+                }}
+              >
+                <DiagramIcon />
+                <span className="tab__title">{tab.title}</span>
+              </button>
+              {tab.pinned ? (
+                <span className="tab__pin" role="img" aria-label="Pinned">
+                  <PinIcon />
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="tab__close"
+                  aria-label={`Close ${tab.title}`}
+                  title="Close"
+                  tabIndex={-1}
+                  onClick={() => onClose(tab.key)}
+                >
+                  <CloseIcon />
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        className="tabs-bar__all icon-button"
+        aria-label="All open diagrams"
+        title="All open diagrams"
+        onClick={(event) => {
+          const r = event.currentTarget.getBoundingClientRect();
+          setMenu({
+            x: r.left,
+            y: r.bottom,
+            entries: workspace.tabs.map((t) => ({
+              kind: "item",
+              label: `${t.pinned ? "Pinned: " : ""}${t.title}`,
+              keys: [],
+              run: () => onActivate(t.key),
+            })),
+          });
+        }}
+      >
+        <ChevronDownIcon />
+      </button>
+      {menu !== null ? (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          entries={menu.entries}
+          label="Tab"
+          onClose={() => setMenu(null)}
+        />
+      ) : null}
     </div>
   );
 }
 
+function PinIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path
+        d="M6 2h4l-.6 4 2.6 2.4V10H8.6L8 14l-.6-4H4V8.4L6.6 6 6 2z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ChevronDownIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
 function DiagramEditor({
   tab,
   revision,
@@ -131,6 +298,8 @@ function DiagramEditor({
   onClose: (key: string) => void;
 }) {
   const project = tab.diagram.source === "project";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a tab that shows another diagram starts an open.
+  useEffect(() => openRequested(), [tab.key]);
   const { result, retry } = useLoadedDiagram(tab, project ? revision : 0);
   const key = tab.key;
   const onView = useCallback((view: Viewport) => onViewChange(key, view), [key, onViewChange]);
@@ -257,6 +426,9 @@ export function EditorArea(props: Props) {
             projectName={props.projectName}
             onActivate={props.onActivate}
             onClose={props.onClose}
+            onMove={props.onMove}
+            onPin={props.onPin}
+            onCloseOthers={props.onCloseOthers}
           />
           <div
             id="editor-panel"

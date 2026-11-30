@@ -36,8 +36,14 @@ function controls(): DiagramControls {
     fit: vi.fn(),
     dropTool: vi.fn(),
     dropElements: vi.fn(),
+    dropAs: vi.fn(),
     rename: vi.fn(),
     nudge: vi.fn(),
+    pointer: () => null,
+    find: vi.fn(),
+    togglePanZoom: vi.fn(),
+    panZoomShown: () => false,
+    reveal: vi.fn(),
   };
 }
 
@@ -60,6 +66,7 @@ function context(
     openPalette: vi.fn(),
     openShortcuts: vi.fn(),
     focusRegion: vi.fn(),
+    openFindInModel: vi.fn(),
     ...over,
   };
 }
@@ -171,6 +178,10 @@ describe("project and editing commands", () => {
       confirmDelete: vi.fn(),
       locate: vi.fn(),
       selectAll: vi.fn(),
+      copy: vi.fn(),
+      paste: vi.fn(),
+      duplicate: vi.fn(),
+      canPaste: false,
       ...over,
     };
   }

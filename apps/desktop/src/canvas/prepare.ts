@@ -3,7 +3,7 @@
 // and text measurement never happen in the web view (D-05): glyph runs are
 // filled from the outlines the Rust renderer placed.
 
-import type { DisplayList, LineCap, LineJoin, Paint } from "../bindings/diagram";
+import type { DisplayList, DisplayPatch, LineCap, LineJoin, Paint } from "../bindings/diagram";
 
 /** The display list format version this painter understands. */
 export const SUPPORTED_VERSION = 1;
@@ -100,12 +100,65 @@ export type PreparedOp<P, I> =
   | { kind: "pushClip"; path: P }
   | { kind: "popClip" };
 
+/** The operations `start` (inclusive) to `end` (exclusive) of a group. */
+export interface OpRange {
+  start: number;
+  end: number;
+}
+
+/**
+ * The operations of one segment of a display list: those before the first
+ * group (key `""`), or one group (key `id#n`, its n-th occurrence). A
+ * display list patch names segments by these keys.
+ */
+export interface PreparedSegment<P, I> {
+  key: string;
+  ops: PreparedOp<P, I>[];
+}
+
 /** A display list ready to paint any number of times. */
 export interface PreparedDiagram<P, I> {
   width: number;
   height: number;
   background: string;
   ops: PreparedOp<P, I>[];
+  /** The operations of each named group (an element or a connector). */
+  groups: ReadonlyMap<string, OpRange>;
+  /** The same operations by segment, for applying a patch. */
+  segments: PreparedSegment<P, I>[];
+}
+
+/** The group id of a segment key, `null` for the items outside groups. */
+function groupOf(key: string): string | null {
+  const at = key.lastIndexOf("#");
+  return at <= 0 ? null : key.slice(0, at);
+}
+
+/** A prepared diagram from its segments. */
+export function assemble<P, I>(
+  frame: { width: number; height: number; background: string },
+  segments: PreparedSegment<P, I>[],
+): PreparedDiagram<P, I> {
+  const ops: PreparedOp<P, I>[] = [];
+  const groups = new Map<string, OpRange>();
+  for (const segment of segments) {
+    const start = ops.length;
+    for (const op of segment.ops) {
+      ops.push(op);
+    }
+    const id = groupOf(segment.key);
+    if (id !== null && !groups.has(id)) {
+      groups.set(id, { start, end: ops.length });
+    }
+  }
+  return {
+    width: frame.width,
+    height: frame.height,
+    background: frame.background,
+    ops,
+    groups,
+    segments,
+  };
 }
 
 /** Raised for a display list this painter cannot replay. */
@@ -180,7 +233,18 @@ export async function prepareDiagram<P, I>(
     }
     return glyphs.get(data);
   };
-  const ops: PreparedOp<P, I>[] = [];
+  const segments: PreparedSegment<P, I>[] = [];
+  let ops: PreparedOp<P, I>[] = [];
+  let key = "";
+  let depth = 0;
+  const seen = new Map<string, number>();
+  const close = () => {
+    if (ops.length > 0 || key !== "") {
+      segments.push({ key, ops });
+    }
+    ops = [];
+    key = "";
+  };
   for (const item of list.items) {
     switch (item.op) {
       case "fill":
@@ -243,9 +307,59 @@ export async function prepareDiagram<P, I>(
         ops.push({ kind: "popClip" });
         break;
       case "beginGroup":
+        if (depth === 0) {
+          close();
+          const n = (seen.get(item.id) ?? 0) + 1;
+          seen.set(item.id, n);
+          key = `${item.id}#${n}`;
+        }
+        depth += 1;
+        break;
       case "endGroup":
+        depth = Math.max(0, depth - 1);
+        if (depth === 0) {
+          close();
+        }
         break;
     }
   }
-  return { width: list.width, height: list.height, background: list.background, ops };
+  close();
+  return assemble(list, segments);
+}
+
+/**
+ * Applies a display list patch to the prepared diagram it was made from:
+ * kept segments reuse their prepared operations, drawn ones are prepared.
+ * `list` carries the new size, paper and glyph table.
+ */
+export async function applyPatch<P, I>(
+  previous: PreparedDiagram<P, I>,
+  list: DisplayList,
+  patch: DisplayPatch,
+  backend: PathBackend<P>,
+  glyphs: GlyphCache<P>,
+  loadImage: ImageLoader<I>,
+): Promise<PreparedDiagram<P, I>> {
+  const old = new Map(previous.segments.map((s) => [s.key, s.ops]));
+  const segments: PreparedSegment<P, I>[] = [];
+  for (const segment of patch.segments) {
+    if (segment.kind === "kept") {
+      const ops = old.get(segment.key);
+      if (ops === undefined) {
+        throw new UnsupportedDisplayList(
+          `The change to the diagram refers to a part the canvas does not have (${segment.key}). Render the diagram again.`,
+        );
+      }
+      segments.push({ key: segment.key, ops });
+    } else {
+      const drawn = await prepareDiagram(
+        { ...list, items: segment.items },
+        backend,
+        glyphs,
+        loadImage,
+      );
+      segments.push({ key: segment.key, ops: drawn.ops });
+    }
+  }
+  return assemble(list, segments);
 }
