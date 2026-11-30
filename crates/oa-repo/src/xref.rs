@@ -115,9 +115,9 @@ mod tests {
     fn other_records_and_bad_payloads_give_no_partitions() {
         let mut stereo = record("@STEREO;Name=x;@ENDSTEREO;");
         stereo.name = "Stereotypes".to_owned();
-        assert!(partitions(&[stereo]).is_empty());
-        assert!(partitions(&[record("Name=x;")]).is_empty());
-        assert!(partitions(&[record("@PAR;Name=x;")]).is_empty());
+        assert_eq!(partitions(&[stereo]), Vec::new());
+        assert_eq!(partitions(&[record("Name=x;")]), Vec::new());
+        assert_eq!(partitions(&[record("@PAR;Name=x;")]), Vec::new());
         let parts = partitions(&[record("@PAR;Name=y;Size=abc;@ENDPAR;")]);
         assert_eq!(parts[0].size, None);
     }
