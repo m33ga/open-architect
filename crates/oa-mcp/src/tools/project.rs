@@ -65,7 +65,7 @@ pub(super) struct ProjectView {
     pub undo_steps: usize,
 }
 
-fn info(host: &mut Host, _: NoArgs) -> ToolResult<(ProjectView, Vec<ContentBlock>)> {
+fn info(host: &mut Host<'_>, _: NoArgs) -> ToolResult<(ProjectView, Vec<ContentBlock>)> {
     let access = host.config().access.name().to_owned();
     let session = host.session()?;
     let info = session.query().project_info()?;
@@ -102,12 +102,12 @@ pub(super) struct PathArgs {
     pub path: PathBuf,
 }
 
-fn open(host: &mut Host, args: PathArgs) -> ToolResult<(ProjectView, Vec<ContentBlock>)> {
+fn open(host: &mut Host<'_>, args: PathArgs) -> ToolResult<(ProjectView, Vec<ContentBlock>)> {
     host.open(&args.path, false)?;
     info(host, NoArgs {})
 }
 
-fn create(host: &mut Host, args: PathArgs) -> ToolResult<(ProjectView, Vec<ContentBlock>)> {
+fn create(host: &mut Host<'_>, args: PathArgs) -> ToolResult<(ProjectView, Vec<ContentBlock>)> {
     host.open(&args.path, true)?;
     info(host, NoArgs {})
 }
@@ -121,7 +121,7 @@ pub(super) struct SavedView {
     pub saved: bool,
 }
 
-fn save(host: &mut Host, _: NoArgs) -> ToolResult<(SavedView, Vec<ContentBlock>)> {
+fn save(host: &mut Host<'_>, _: NoArgs) -> ToolResult<(SavedView, Vec<ContentBlock>)> {
     let path = host
         .session()?
         .repository()

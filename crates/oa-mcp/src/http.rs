@@ -22,6 +22,7 @@ use tokio::net::TcpListener;
 use tokio::sync::watch;
 use tower_service::Service;
 
+use crate::bridge::Bridge;
 use crate::server::OaServer;
 
 /// Default port of the desktop host (FR-MCP-003).
@@ -88,27 +89,87 @@ fn authorized(request: &Request<Incoming>, token: &str) -> bool {
         .is_some_and(|given| same(given.trim().as_bytes(), token.as_bytes()))
 }
 
+/// The MCP service of `/mcp`: Streamable HTTP with `Origin` validation
+/// against loopback (403 otherwise) and the `Host` check of `rmcp`, serving
+/// the 2026-07-28 revision statelessly and earlier revisions in sessions.
+/// [`serve`] puts the bearer token in front of it.
+pub fn service(server: OaServer) -> StreamableHttpService<OaServer, LocalSessionManager> {
+    let config = StreamableHttpServerConfig::default()
+        .with_allowed_origins(["http://127.0.0.1:*", "http://localhost:*", "http://[::1]:*"])
+        .enforce_origin_validation();
+    StreamableHttpService::new(
+        move || Ok(server.clone()),
+        Arc::new(LocalSessionManager::default()),
+        config,
+    )
+}
+
+/// The prefix of the application's private forwarding protocol
+/// ([`crate::bridge`]).
+pub const PRIVATE: &str = "/oa/v1/";
+
+/// Largest private request body.
+const MAX_BODY: usize = 16 * 1024 * 1024;
+
+/// Answers a request of the private protocol: never from a browser (no
+/// `Origin`), only to a loopback `Host`, `POST` with a bounded body.
+async fn private_request(
+    bridge: &dyn Bridge,
+    route: &str,
+    request: Request<Incoming>,
+) -> Response<Body> {
+    if request.headers().contains_key(header::ORIGIN) {
+        return plain(StatusCode::FORBIDDEN, "browsers may not use this endpoint");
+    }
+    let loopback_host = request
+        .headers()
+        .get(header::HOST)
+        .and_then(|h| h.to_str().ok())
+        .is_some_and(|h| {
+            let host = h.rsplit_once(':').map_or(h, |(name, _)| name);
+            matches!(host, "127.0.0.1" | "localhost" | "[::1]")
+        });
+    if !loopback_host {
+        return plain(StatusCode::FORBIDDEN, "the Host must be a loopback address");
+    }
+    if request.method() != http::Method::POST {
+        return plain(StatusCode::METHOD_NOT_ALLOWED, "use POST");
+    }
+    let body = match http_body_util::Limited::new(request.into_body(), MAX_BODY)
+        .collect()
+        .await
+    {
+        Ok(collected) => collected.to_bytes(),
+        Err(_) => return plain(StatusCode::PAYLOAD_TOO_LARGE, "the request is too large"),
+    };
+    let (status, text) = crate::bridge::answer(bridge, route, &body).await;
+    let mut response = plain(status, &text);
+    if status == StatusCode::OK {
+        response.headers_mut().insert(
+            header::CONTENT_TYPE,
+            header::HeaderValue::from_static("application/json"),
+        );
+    }
+    response
+}
+
 /// Serves `server` on `listener` until `shutdown` turns true. Every request
 /// needs `Authorization: Bearer <token>` (401 otherwise); requests from a
-/// browser `Origin` other than the loopback host are refused (403).
+/// browser `Origin` other than the loopback host are refused (403). With a
+/// `bridge` (the desktop application), the private forwarding protocol of
+/// `open-architect mcp` is served under `/oa/v1/` too.
 ///
 /// # Errors
 ///
 /// Fails when accepting connections fails.
 pub async fn serve(
     server: OaServer,
+    bridge: Option<Arc<dyn Bridge>>,
     listener: TcpListener,
     token: String,
     mut shutdown: watch::Receiver<bool>,
 ) -> std::io::Result<()> {
-    let config = StreamableHttpServerConfig::default()
-        .with_allowed_origins(["http://127.0.0.1:*", "http://localhost:*", "http://[::1]:*"])
-        .enforce_origin_validation();
-    let mcp = StreamableHttpService::new(
-        move || Ok(server.clone()),
-        Arc::new(LocalSessionManager::default()),
-        config,
-    );
+    let mcp = service(server);
     let token = Arc::new(token);
     loop {
         let (stream, _) = tokio::select! {
@@ -117,11 +178,15 @@ pub async fn serve(
         };
         let mcp = mcp.clone();
         let token = token.clone();
+        let bridge = bridge.clone();
         let service = hyper::service::service_fn(move |request: Request<Incoming>| {
             let mut mcp = mcp.clone();
             let token = token.clone();
+            let bridge = bridge.clone();
             async move {
-                if request.uri().path() != PATH {
+                let path = request.uri().path().to_owned();
+                let private = path.strip_prefix(PRIVATE).map(str::to_owned);
+                if path != PATH && private.is_none() {
                     return Ok::<_, Infallible>(plain(
                         StatusCode::NOT_FOUND,
                         "the MCP endpoint is /mcp",
@@ -133,7 +198,13 @@ pub async fn serve(
                         "missing or wrong bearer token",
                     ));
                 }
-                mcp.call(request).await
+                match (private, bridge) {
+                    (None, _) => mcp.call(request).await,
+                    (Some(_), None) => Ok(plain(StatusCode::NOT_FOUND, "not the application")),
+                    (Some(route), Some(bridge)) => {
+                        Ok(private_request(&*bridge, &route, request).await)
+                    }
+                }
             }
         });
         tokio::spawn(async move {

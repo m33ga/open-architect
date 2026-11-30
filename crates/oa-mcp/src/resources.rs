@@ -16,6 +16,17 @@ use crate::views::{ConnectorView, DiagramView, ElementView};
 /// The project resource.
 pub(crate) const PROJECT_URI: &str = "oa://project";
 
+/// The code mode API as TypeScript declarations (decision 0009).
+pub(crate) const API_URI: &str = "oa://code-mode/api.d.ts";
+
+fn api() -> Resource {
+    Resource::new(API_URI, "code mode API")
+        .with_description(
+            "The JavaScript API of code_run as TypeScript declarations, generated from the \n             tool table.",
+        )
+        .with_mime_type("text/plain")
+}
+
 /// The resource templates.
 pub(crate) fn templates() -> Vec<ResourceTemplate> {
     [
@@ -69,18 +80,19 @@ pub(crate) fn templates() -> Vec<ResourceTemplate> {
 ///
 /// # Errors
 ///
-/// Fails without an open project or for a bad cursor.
+/// Fails for a bad cursor.
 pub(crate) fn list(
-    host: &Host,
+    host: &Host<'_>,
     cursor: Option<&str>,
 ) -> ToolResult<(Vec<Resource>, Option<String>)> {
     let page = Page::of(cursor, None)?;
-    let session = host.session()?;
-    let mut all = vec![
-        Resource::new(PROJECT_URI, "project")
-            .with_description("Project information")
-            .with_mime_type("application/json"),
-    ];
+    let mut all = vec![api()];
+    let Ok(session) = host.session() else {
+        return Ok(page.apply(all));
+    };
+    all.extend([Resource::new(PROJECT_URI, "project")
+        .with_description("Project information")
+        .with_mime_type("application/json")]);
     for d in session.query().diagrams()? {
         all.push(
             Resource::new(format!("oa://diagram/{}", d.guid), d.path.clone())
@@ -108,7 +120,12 @@ fn guid(uri: &str, text: &str) -> ToolResult<Ref> {
 /// # Errors
 ///
 /// Fails for unknown URIs and missing items.
-pub(crate) fn read(host: &Host, uri: &str) -> ToolResult<ResourceContents> {
+pub(crate) fn read(host: &Host<'_>, uri: &str) -> ToolResult<ResourceContents> {
+    if uri == API_URI {
+        return Ok(
+            ResourceContents::text(crate::code::declarations(), uri).with_mime_type("text/plain")
+        );
+    }
     let session = host.session()?;
     let q = session.query();
     if uri == PROJECT_URI {

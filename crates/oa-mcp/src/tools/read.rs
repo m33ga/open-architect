@@ -17,7 +17,7 @@ use oa_notation::{ElementCategory, EndRule, Metamodel, NotationRegistry};
 
 use super::args::{ConnectorKindName, DiagramTypeName, ElementTypeName};
 use super::project::NoArgs;
-use super::{Effect, ToolDef, call};
+use super::{Ctx, Effect, ToolDef, call, query};
 use crate::error::{ToolError, ToolResult};
 use crate::host::Host;
 use crate::paging::Page;
@@ -112,17 +112,14 @@ fn flatten(node: &TreeNode, depth: usize, parent: Option<&str>, out: &mut Vec<Tr
     }
 }
 
-fn package_list(host: &mut Host, args: PackageListArgs) -> Reply<TreeView> {
+fn package_list(cx: &Ctx<'_>, args: PackageListArgs) -> Reply<TreeView> {
     let page = Page::of(args.cursor.as_deref(), args.limit)?;
     let depth = args.depth.unwrap_or(1);
     if depth > 20 {
         return Err(ToolError::new("depth must be at most 20"));
     }
     let start = args.package.as_deref().map(Ref::parse);
-    let tree = host
-        .session()?
-        .query()
-        .package_tree(start.as_ref(), depth)?;
+    let tree = cx.q()?.package_tree(start.as_ref(), depth)?;
     let mut items = Vec::new();
     for node in &tree {
         flatten(node, 0, None, &mut items);
@@ -131,18 +128,18 @@ fn package_list(host: &mut Host, args: PackageListArgs) -> Reply<TreeView> {
     reply(TreeView { items, next_cursor })
 }
 
-fn element_get(host: &mut Host, args: ItemArgs) -> Reply<ElementView> {
-    let details = host.session()?.query().element(&Ref::parse(&args.item))?;
+fn element_get(cx: &Ctx<'_>, args: ItemArgs) -> Reply<ElementView> {
+    let details = cx.q()?.element(&Ref::parse(&args.item))?;
     reply(ElementView::from(&details))
 }
 
-fn connector_get(host: &mut Host, args: ItemArgs) -> Reply<ConnectorView> {
-    let details = host.session()?.query().connector(&Ref::parse(&args.item))?;
+fn connector_get(cx: &Ctx<'_>, args: ItemArgs) -> Reply<ConnectorView> {
+    let details = cx.q()?.connector(&Ref::parse(&args.item))?;
     reply(ConnectorView::from(&details))
 }
 
-fn diagram_get(host: &mut Host, args: ItemArgs) -> Reply<DiagramView> {
-    let details = host.session()?.query().diagram(&Ref::parse(&args.item))?;
+fn diagram_get(cx: &Ctx<'_>, args: ItemArgs) -> Reply<DiagramView> {
+    let details = cx.q()?.diagram(&Ref::parse(&args.item))?;
     reply(DiagramView::from(&details))
 }
 
@@ -175,9 +172,9 @@ pub(super) struct DiagramListView {
     pub next_cursor: Option<String>,
 }
 
-fn diagram_list(host: &mut Host, args: DiagramListArgs) -> Reply<DiagramListView> {
+fn diagram_list(cx: &Ctx<'_>, args: DiagramListArgs) -> Reply<DiagramListView> {
     let page = Page::of(args.cursor.as_deref(), args.limit)?;
-    let session = host.session()?;
+    let session = cx.q()?;
     let wanted = args
         .diagram_type
         .as_ref()
@@ -192,7 +189,6 @@ fn diagram_list(host: &mut Host, args: DiagramListArgs) -> Reply<DiagramListView
         None => None,
     };
     let all: Vec<ItemView> = session
-        .query()
         .diagrams()?
         .iter()
         .filter(|d| wanted.as_ref().is_none_or(|t| d.item_type == t.as_str()))
@@ -307,9 +303,9 @@ pub(super) struct SearchView {
     pub next_cursor: Option<String>,
 }
 
-fn model_search(host: &mut Host, args: SearchArgs) -> Reply<SearchView> {
+fn model_search(cx: &Ctx<'_>, args: SearchArgs) -> Reply<SearchView> {
     let page = Page::of(args.cursor.as_deref(), args.limit)?;
-    let session = host.session()?;
+    let session = cx.q()?;
     let resolver = Resolver::new(session.model(), None);
     let package = args
         .package
@@ -331,7 +327,7 @@ fn model_search(host: &mut Host, args: SearchArgs) -> Reply<SearchView> {
         limit: page.offset + page.limit + 1,
     };
     let mut hits = Vec::new();
-    for h in session.query().search(&query)? {
+    for h in session.search(&query)? {
         let kind = serde_json::to_value(h.kind)
             .ok()
             .and_then(|v| v.as_str().map(str::to_owned))
@@ -414,7 +410,7 @@ pub(super) struct RelationshipsView {
     pub next_cursor: Option<String>,
 }
 
-fn element_relationships(host: &mut Host, args: RelationshipArgs) -> Reply<RelationshipsView> {
+fn element_relationships(cx: &Ctx<'_>, args: RelationshipArgs) -> Reply<RelationshipsView> {
     let page = Page::of(args.cursor.as_deref(), args.limit)?;
     let types: Vec<ConnectorType> = args
         .connector_types
@@ -426,7 +422,7 @@ fn element_relationships(host: &mut Host, args: RelationshipArgs) -> Reply<Relat
         TraverseArg::Incoming => Traverse::Incoming,
         TraverseArg::Both => Traverse::Both,
     };
-    let related = host.session()?.query().relationships(
+    let related = cx.q()?.relationships(
         &Ref::parse(&args.element),
         args.hops.unwrap_or(1),
         &types,
@@ -566,14 +562,8 @@ fn kind_name(entry: &str) -> (String, String, String) {
     (name, stored.to_owned(), stereotype.to_owned())
 }
 
-fn metamodel_describe(host: &mut Host, args: MetamodelArgs) -> Reply<MetamodelView> {
-    let builtin;
-    let registry: &NotationRegistry = if let Ok(s) = host.session() {
-        s.notation()
-    } else {
-        builtin = NotationRegistry::builtin();
-        &builtin
-    };
+fn metamodel_describe(cx: &Ctx<'_>, args: MetamodelArgs) -> Reply<MetamodelView> {
+    let registry: &NotationRegistry = cx.notation();
     let m = registry.metamodel();
     let mut view = MetamodelView {
         diagram_types: m
@@ -685,7 +675,7 @@ pub(super) struct ValidationView {
     pub findings: Vec<FindingView>,
 }
 
-fn model_validate(host: &mut Host, _: NoArgs) -> Reply<ValidationView> {
+fn model_validate(host: &mut Host<'_>, _: NoArgs) -> Reply<ValidationView> {
     let report = host.session()?.check_integrity()?;
     let findings: Vec<FindingView> = report
         .findings
@@ -712,7 +702,7 @@ pub(super) struct HistoryView {
     pub redo: Vec<String>,
 }
 
-fn changes_list(host: &mut Host, _: NoArgs) -> Reply<HistoryView> {
+fn changes_list(host: &mut Host<'_>, _: NoArgs) -> Reply<HistoryView> {
     let s = host.session()?;
     reply(HistoryView {
         undo: s.undo_names(),
@@ -722,7 +712,7 @@ fn changes_list(host: &mut Host, _: NoArgs) -> Reply<HistoryView> {
 
 pub(super) fn tools() -> Vec<ToolDef> {
     vec![
-        call(
+        query(
             "package_list",
             "List package contents",
             Effect::Read,
@@ -732,7 +722,7 @@ pub(super) fn tools() -> Vec<ToolDef> {
              depth and parent. Paginated.",
             package_list,
         ),
-        call(
+        query(
             "element_get",
             "Get element",
             Effect::Read,
@@ -742,7 +732,7 @@ pub(super) fn tools() -> Vec<ToolDef> {
              connectors with their other ends and the diagrams showing it.",
             element_get,
         ),
-        call(
+        query(
             "connector_get",
             "Get connector",
             Effect::Read,
@@ -751,7 +741,7 @@ pub(super) fn tools() -> Vec<ToolDef> {
              with role, multiplicity, aggregation and navigability.",
             connector_get,
         ),
-        call(
+        query(
             "diagram_list",
             "List diagrams",
             Effect::Read,
@@ -760,7 +750,7 @@ pub(super) fn tools() -> Vec<ToolDef> {
              Paginated.",
             diagram_list,
         ),
-        call(
+        query(
             "diagram_get",
             "Get diagram",
             Effect::Read,
@@ -769,7 +759,7 @@ pub(super) fn tools() -> Vec<ToolDef> {
              downward) and shown connectors. Use diagram_render to see it.",
             diagram_get,
         ),
-        call(
+        query(
             "model_search",
             "Search model",
             Effect::Read,
@@ -778,7 +768,7 @@ pub(super) fn tools() -> Vec<ToolDef> {
              notes contain the query, with optional filters. Paginated.",
             model_search,
         ),
-        call(
+        query(
             "element_relationships",
             "Related elements",
             Effect::Read,
@@ -787,7 +777,7 @@ pub(super) fn tools() -> Vec<ToolDef> {
              optionally by connector type and direction. Paginated.",
             element_relationships,
         ),
-        call(
+        query(
             "metamodel_describe",
             "Describe metamodel",
             Effect::Read,

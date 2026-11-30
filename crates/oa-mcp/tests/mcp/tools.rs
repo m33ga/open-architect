@@ -344,6 +344,24 @@ async fn every_tool_runs_through_the_client() {
         .await;
     assert_eq!(f.ok("model_validate", json!({})).await["clean"], true);
 
+    // Live mode tools explain that they need the application.
+    let live = f.err("selection_get", json!({})).await;
+    assert!(live.contains("live mode"), "{live}");
+    let live = f
+        .err("diagram_open", json!({"diagram": "Model/Shop/Domain"}))
+        .await;
+    assert!(live.contains("live mode"), "{live}");
+    // Code mode: search the API, run a script (decision 0009).
+    let api = f.ok("code_search", json!({"query": "element"})).await;
+    assert_ne!(api["functions"].as_array().unwrap().len(), 0);
+    let script = f
+        .ok(
+            "code_run",
+            json!({"code": "return oa.package_list({}).items.length;"}),
+        )
+        .await;
+    assert!(script["result"].as_u64().unwrap() > 0);
+
     // project_create needs an unbound server; it is covered below.
     let called = f.called.lock().unwrap().clone();
     let missing: Vec<&str> = oa_mcp::tools::registry()
@@ -422,7 +440,13 @@ async fn fr_mcp_100_read_only_refuses_every_write() {
         if t.effect == oa_mcp::tools::Effect::Read {
             continue;
         }
-        let message = f.err(t.name, json!({})).await;
+        // A script may still read; its writes are refused inside.
+        let args = if t.name == "code_run" {
+            json!({"code": "oa.package_create({parent: 'Model', name: 'X'});"})
+        } else {
+            json!({})
+        };
+        let message = f.err(t.name, args).await;
         assert!(message.contains("read only"), "{}: {message}", t.name);
     }
     assert_eq!(f.counts().await, before);

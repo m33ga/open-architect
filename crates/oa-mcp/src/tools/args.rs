@@ -55,6 +55,10 @@ impl ElementTypeName {
         }
         // Case-insensitive match, and the friendly "Use Case" spelling.
         let wanted = self.0.trim().replace(' ', "");
+        // The UML name of the element the baseline stores as `Sequence`.
+        if wanted.eq_ignore_ascii_case("Lifeline") {
+            return Ok(ElementType::Sequence);
+        }
         if let Some(found) = ElementType::KNOWN
             .iter()
             .find(|k| k.as_str().eq_ignore_ascii_case(&wanted))

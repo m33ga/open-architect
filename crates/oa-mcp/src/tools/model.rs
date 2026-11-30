@@ -15,7 +15,7 @@ use serde_json::Value;
 
 use oa_app::{
     AttributePatch, Command, ConnectorPatch, ElementPatch, ElementSpec, End, Item, OperationPatch,
-    PackagePatch, ParameterPatch, Ref, Resolver,
+    PackagePatch, ParameterPatch, Ref,
 };
 
 use super::args::{
@@ -23,7 +23,7 @@ use super::args::{
     ParameterArg, ParameterDirection, Scope, TagArg,
 };
 use super::project::NoArgs;
-use super::{Effect, Plan, ToolDef, call, write};
+use super::{Ctx, Effect, Plan, ToolDef, call, write};
 use crate::error::{ToolError, ToolResult};
 use crate::host::Host;
 use crate::views::ChangeView;
@@ -62,7 +62,7 @@ pub(super) struct PackageCreateArgs {
     pub alias: Option<String>,
 }
 
-fn package_create(_: &Host, a: PackageCreateArgs) -> ToolResult<Plan> {
+fn package_create(_: &Ctx<'_>, a: PackageCreateArgs) -> ToolResult<Plan> {
     plan(
         format!("Create package {}", a.name),
         vec![Command::CreatePackage {
@@ -91,7 +91,7 @@ pub(super) struct PackageUpdateArgs {
     pub version: Option<String>,
 }
 
-fn package_update(_: &Host, a: PackageUpdateArgs) -> ToolResult<Plan> {
+fn package_update(_: &Ctx<'_>, a: PackageUpdateArgs) -> ToolResult<Plan> {
     plan(
         "Update package",
         vec![Command::UpdatePackage {
@@ -115,7 +115,7 @@ pub(super) struct PackageMoveArgs {
     pub parent: String,
 }
 
-fn package_move(_: &Host, a: PackageMoveArgs) -> ToolResult<Plan> {
+fn package_move(_: &Ctx<'_>, a: PackageMoveArgs) -> ToolResult<Plan> {
     plan(
         "Move package",
         vec![Command::MovePackage {
@@ -138,7 +138,7 @@ pub(super) struct DeleteArgs {
     pub confirm: Option<bool>,
 }
 
-fn package_delete(_: &Host, a: DeleteArgs) -> ToolResult<Plan> {
+fn package_delete(_: &Ctx<'_>, a: DeleteArgs) -> ToolResult<Plan> {
     plan(
         "Delete package",
         vec![Command::DeletePackage {
@@ -209,7 +209,7 @@ pub(crate) fn element_spec(a: &ElementCreateArgs) -> ToolResult<ElementSpec> {
     Ok(spec)
 }
 
-fn element_create(_: &Host, a: ElementCreateArgs) -> ToolResult<Plan> {
+fn element_create(_: &Ctx<'_>, a: ElementCreateArgs) -> ToolResult<Plan> {
     let spec = element_spec(&a)?;
     let step = format!("Create {} {}", spec.element_type, spec.name);
     let local = match (&a.local, &a.diagram) {
@@ -293,7 +293,7 @@ pub(super) struct ElementUpdateArgs {
     pub classifier: Option<String>,
 }
 
-fn element_update(_: &Host, a: ElementUpdateArgs) -> ToolResult<Plan> {
+fn element_update(_: &Ctx<'_>, a: ElementUpdateArgs) -> ToolResult<Plan> {
     let element = r(&a.element);
     let mut commands = vec![Command::UpdateElement {
         element: element.clone(),
@@ -337,7 +337,7 @@ pub(super) struct ElementMoveArgs {
     pub owner: String,
 }
 
-fn element_move(_: &Host, a: ElementMoveArgs) -> ToolResult<Plan> {
+fn element_move(_: &Ctx<'_>, a: ElementMoveArgs) -> ToolResult<Plan> {
     plan(
         "Move element",
         vec![Command::MoveElement {
@@ -347,7 +347,7 @@ fn element_move(_: &Host, a: ElementMoveArgs) -> ToolResult<Plan> {
     )
 }
 
-fn element_delete(_: &Host, a: DeleteArgs) -> ToolResult<Plan> {
+fn element_delete(_: &Ctx<'_>, a: DeleteArgs) -> ToolResult<Plan> {
     plan(
         "Delete element",
         vec![Command::DeleteElement {
@@ -367,7 +367,7 @@ pub(super) struct ChangeTypeArgs {
     pub element_type: ElementTypeName,
 }
 
-fn element_change_type(_: &Host, a: ChangeTypeArgs) -> ToolResult<Plan> {
+fn element_change_type(_: &Ctx<'_>, a: ChangeTypeArgs) -> ToolResult<Plan> {
     let element_type = a.element_type.resolve()?;
     plan(
         format!("Change element type to {element_type}"),
@@ -400,7 +400,7 @@ pub(super) struct FeatureAddArgs {
     pub position: Option<i64>,
 }
 
-fn feature_add(_: &Host, a: FeatureAddArgs) -> ToolResult<Plan> {
+fn feature_add(_: &Ctx<'_>, a: FeatureAddArgs) -> ToolResult<Plan> {
     if a.attributes.is_empty() && a.operations.is_empty() && a.parameters.is_empty() {
         return Err(ToolError::new(
             "nothing to add: pass attributes, operations or parameters",
@@ -494,9 +494,9 @@ fn refuse(field: &str, kind: &str) -> ToolError {
 }
 
 #[expect(clippy::too_many_lines, reason = "one arm per feature kind")]
-fn feature_update(host: &Host, a: FeatureUpdateArgs) -> ToolResult<Plan> {
+fn feature_update(cx: &Ctx<'_>, a: FeatureUpdateArgs) -> ToolResult<Plan> {
     let feature = r(&a.feature);
-    let item = Resolver::new(host.session()?.model(), None).item(&feature)?;
+    let item = cx.q()?.resolver().item(&feature)?;
     let scope = a.scope.map(|s| s.stored().to_owned());
     let mut commands = Vec::new();
     match item {
@@ -616,7 +616,7 @@ pub(super) struct FeatureRemoveArgs {
     pub confirm: Option<bool>,
 }
 
-fn feature_remove(_: &Host, a: FeatureRemoveArgs) -> ToolResult<Plan> {
+fn feature_remove(_: &Ctx<'_>, a: FeatureRemoveArgs) -> ToolResult<Plan> {
     plan(
         "Remove features",
         a.features
@@ -636,7 +636,7 @@ pub(super) struct FeatureReorderArgs {
     pub position: i64,
 }
 
-fn feature_reorder(_: &Host, a: FeatureReorderArgs) -> ToolResult<Plan> {
+fn feature_reorder(_: &Ctx<'_>, a: FeatureReorderArgs) -> ToolResult<Plan> {
     plan(
         "Reorder feature",
         vec![Command::ReorderFeature {
@@ -713,7 +713,7 @@ pub(crate) fn connector_command(a: &ConnectorCreateArgs) -> ToolResult<Command> 
     })
 }
 
-fn connector_create(_: &Host, a: ConnectorCreateArgs) -> ToolResult<Plan> {
+fn connector_create(_: &Ctx<'_>, a: ConnectorCreateArgs) -> ToolResult<Plan> {
     let command = connector_command(&a)?;
     plan(command.label(), vec![command])
 }
@@ -747,7 +747,7 @@ pub(super) struct ConnectorUpdateArgs {
     pub stereotypes: Option<Vec<String>>,
 }
 
-fn connector_update(_: &Host, a: ConnectorUpdateArgs) -> ToolResult<Plan> {
+fn connector_update(_: &Ctx<'_>, a: ConnectorUpdateArgs) -> ToolResult<Plan> {
     let connector = r(&a.connector);
     let mut commands = vec![Command::UpdateConnector {
         connector: connector.clone(),
@@ -778,7 +778,7 @@ pub(super) struct ConnectorArgs {
     pub connector: String,
 }
 
-fn connector_reverse(_: &Host, a: ConnectorArgs) -> ToolResult<Plan> {
+fn connector_reverse(_: &Ctx<'_>, a: ConnectorArgs) -> ToolResult<Plan> {
     plan(
         "Reverse connector",
         vec![Command::ReverseConnector {
@@ -787,7 +787,7 @@ fn connector_reverse(_: &Host, a: ConnectorArgs) -> ToolResult<Plan> {
     )
 }
 
-fn connector_delete(_: &Host, a: DeleteArgs) -> ToolResult<Plan> {
+fn connector_delete(_: &Ctx<'_>, a: DeleteArgs) -> ToolResult<Plan> {
     plan(
         "Delete connector",
         vec![Command::DeleteConnector {
@@ -829,7 +829,7 @@ pub(super) struct TagSetArgs {
     pub value: String,
 }
 
-fn tagged_value_set(_: &Host, a: TagSetArgs) -> ToolResult<Plan> {
+fn tagged_value_set(_: &Ctx<'_>, a: TagSetArgs) -> ToolResult<Plan> {
     plan(
         format!("Set tagged value {}", a.name),
         vec![Command::SetTaggedValue {
@@ -854,7 +854,7 @@ pub(super) struct TagRemoveArgs {
     pub name: String,
 }
 
-fn tagged_value_remove(_: &Host, a: TagRemoveArgs) -> ToolResult<Plan> {
+fn tagged_value_remove(_: &Ctx<'_>, a: TagRemoveArgs) -> ToolResult<Plan> {
     plan(
         format!("Remove tagged value {}", a.name),
         vec![Command::RemoveTaggedValue {
@@ -878,7 +878,7 @@ pub(super) struct StereotypeArgs {
     pub stereotype: String,
 }
 
-fn stereotype_apply(_: &Host, a: StereotypeArgs) -> ToolResult<Plan> {
+fn stereotype_apply(_: &Ctx<'_>, a: StereotypeArgs) -> ToolResult<Plan> {
     plan(
         format!("Apply stereotype {}", a.stereotype),
         vec![Command::ApplyStereotype {
@@ -889,7 +889,7 @@ fn stereotype_apply(_: &Host, a: StereotypeArgs) -> ToolResult<Plan> {
     )
 }
 
-fn stereotype_remove(_: &Host, a: StereotypeArgs) -> ToolResult<Plan> {
+fn stereotype_remove(_: &Ctx<'_>, a: StereotypeArgs) -> ToolResult<Plan> {
     plan(
         format!("Remove stereotype {}", a.stereotype),
         vec![Command::RemoveStereotype {
@@ -983,12 +983,13 @@ pub(super) struct ApplyArgs {
     pub confirm: Option<bool>,
 }
 
-fn model_apply(host: &mut Host, a: ApplyArgs) -> ToolResult<(ChangeView, Vec<ContentBlock>)> {
+fn model_apply(host: &mut Host<'_>, a: ApplyArgs) -> ToolResult<(ChangeView, Vec<ContentBlock>)> {
     if a.operations.is_empty() {
         return Err(ToolError::new("operations is empty; pass at least one"));
     }
     let registry = super::registry();
     let mut commands = Vec::new();
+    let cx = Ctx::of(host);
     for (i, op) in a.operations.into_iter().enumerate() {
         if !BATCH_TOOLS.contains(&op.tool.0.as_str()) {
             return Err(ToolError::new(format!(
@@ -997,10 +998,11 @@ fn model_apply(host: &mut Host, a: ApplyArgs) -> ToolResult<(ChangeView, Vec<Con
             )));
         }
         let plan = registry
-            .plan(host, &op.tool.0, Value::Object(op.args))
+            .plan(&cx, &op.tool.0, Value::Object(op.args))
             .map_err(|e| e.context(format!("operation {i} ({})", op.tool.0)))?;
         commands.extend(plan.commands);
     }
+
     let step = a.name.unwrap_or_else(|| "Batch".to_owned());
     let outcome = host.execute(&step, &commands)?;
     Ok((ChangeView::from(&outcome), Vec::new()))
@@ -1018,7 +1020,7 @@ pub(super) struct UndoView {
     pub redo: Vec<String>,
 }
 
-fn undo(host: &mut Host, _: NoArgs) -> ToolResult<(UndoView, Vec<ContentBlock>)> {
+fn undo(host: &mut Host<'_>, _: NoArgs) -> ToolResult<(UndoView, Vec<ContentBlock>)> {
     let s = host.session_mut()?;
     let step = s.undo()?;
     Ok((
@@ -1031,7 +1033,7 @@ fn undo(host: &mut Host, _: NoArgs) -> ToolResult<(UndoView, Vec<ContentBlock>)>
     ))
 }
 
-fn redo(host: &mut Host, _: NoArgs) -> ToolResult<(UndoView, Vec<ContentBlock>)> {
+fn redo(host: &mut Host<'_>, _: NoArgs) -> ToolResult<(UndoView, Vec<ContentBlock>)> {
     let s = host.session_mut()?;
     let step = s.redo()?;
     Ok((

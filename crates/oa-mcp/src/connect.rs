@@ -42,7 +42,7 @@ pub enum Client {
     Cursor,
     /// Visual Studio Code (GitHub Copilot agent mode).
     VsCode,
-    /// OpenAI Codex CLI.
+    /// Codex CLI (by `OpenAI`).
     Codex,
     /// Google Gemini CLI.
     Gemini,
@@ -270,17 +270,18 @@ impl Launch {
     /// A configuration file with only this server, in the client's format.
     pub fn file_text(&self, client: Client, name: &str) -> String {
         merge(client.format(), "", name, &self.entry(client))
-            .map(|m| m.text)
-            .unwrap_or_default()
+            .map_or_else(|_| String::new(), |m| m.text)
     }
 
     /// The client's own command line that adds this server, quoted for
     /// the shell of this platform; `None` for a client without one.
     pub fn command_line(&self, client: Client, name: &str, scope: Scope) -> Option<String> {
         let mut words: Vec<String> = match (client, scope) {
-            (Client::ClaudeCode, _) => ["claude", "mcp", "add", "--scope", scope.name(), name, "--"]
-                .map(str::to_owned)
-                .to_vec(),
+            (Client::ClaudeCode, _) => {
+                ["claude", "mcp", "add", "--scope", scope.name(), name, "--"]
+                    .map(str::to_owned)
+                    .to_vec()
+            }
             (Client::Codex, Scope::User) => ["codex", "mcp", "add", name, "--"]
                 .map(str::to_owned)
                 .to_vec(),
@@ -435,6 +436,81 @@ pub struct Installed {
     pub replaced: bool,
     /// `false` when the file already had this exact entry.
     pub changed: bool,
+}
+
+/// Where each client keeps its configuration, in words for the
+/// documentation.
+const fn locations(client: Client) -> (&'static str, Option<&'static str>) {
+    match client {
+        Client::ClaudeCode => (
+            "`~/.claude.json`, written by `claude mcp add --scope user`",
+            Some("`.mcp.json` in the repository root"),
+        ),
+        Client::ClaudeDesktop => (
+            "`%APPDATA%\\Claude\\claude_desktop_config.json` (Windows), \
+             `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS), \
+             `~/.config/Claude/claude_desktop_config.json` (Linux)",
+            None,
+        ),
+        Client::Cursor => ("`~/.cursor/mcp.json`", Some("`.cursor/mcp.json`")),
+        Client::VsCode => (
+            "`mcp.json` in the VS Code user profile (`%APPDATA%\\Code\\User`, \
+             `~/Library/Application Support/Code/User`, `~/.config/Code/User`)",
+            Some("`.vscode/mcp.json`"),
+        ),
+        Client::Codex => (
+            "`~/.codex/config.toml` (or `$CODEX_HOME/config.toml`)",
+            Some("`.codex/config.toml` (trusted projects)"),
+        ),
+        Client::Gemini => ("`~/.gemini/settings.json`", Some("`.gemini/settings.json`")),
+    }
+}
+
+/// The per-client configuration reference of `docs/agents.md`, generated
+/// from the same code that writes the files, for `launch`.
+pub fn reference_markdown(launch: &Launch) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::new();
+    for client in Client::ALL {
+        let (user, project) = locations(client);
+        let _ = writeln!(out, "### {}\n", client.label());
+        let _ = writeln!(out, "Your configuration: {user}.");
+        match project {
+            Some(p) => {
+                let _ = writeln!(out, "Project configuration, to check in: {p}.\n");
+            }
+            None => out.push('\n'),
+        }
+        // VS Code's command quotes JSON differently in each shell; the
+        // reference shows its file only, so it reads the same everywhere.
+        if client != Client::VsCode
+            && let Some(command) = launch.command_line(client, SERVER_NAME, Scope::User)
+        {
+            let _ = writeln!(out, "```sh\n{command}\n```\n");
+        }
+        let language = if client.format() == Format::Toml {
+            "toml"
+        } else {
+            "json"
+        };
+        let _ = writeln!(
+            out,
+            "```{language}\n{}```\n",
+            launch.file_text(client, SERVER_NAME)
+        );
+        let _ = writeln!(
+            out,
+            "Or: `open-architect connect {} --install`{}. {}\n",
+            client.id(),
+            if project.is_some() {
+                " (add `--scope project` for the project file)"
+            } else {
+                ""
+            },
+            client.reload_hint()
+        );
+    }
+    out
 }
 
 /// The change [`install`] would make, without writing anything: the
