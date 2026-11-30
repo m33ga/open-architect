@@ -79,7 +79,11 @@ pub(crate) fn auto_sizes(
     Ok(Some(sizes))
 }
 
-fn object_of(x: &Exec<'_>, diagram: DiagramId, element: ElementId) -> AppResult<DiagramObject> {
+pub(super) fn object_of(
+    x: &Exec<'_>,
+    diagram: DiagramId,
+    element: ElementId,
+) -> AppResult<DiagramObject> {
     x.model()
         .diagram_objects(diagram)?
         .into_iter()
@@ -483,7 +487,7 @@ fn display_options(d: &mut Diagram, patch: &DiagramPatch) -> AppResult<()> {
 }
 
 /// Copies the stereotypes and tagged values of one owner onto another.
-fn copy_decorations(
+pub(super) fn copy_decorations(
     x: &mut Exec<'_>,
     from: (StereotypeOwner, &TagOwner),
     to: (StereotypeOwner, &TagOwner),
@@ -500,7 +504,7 @@ fn copy_decorations(
 
 /// Copies an element with its features, tagged values, stereotypes and
 /// constraints into `package`; returns the copy's id.
-fn copy_element(
+pub(super) fn copy_element(
     x: &mut Exec<'_>,
     id: ElementId,
     package: PackageId,
@@ -512,6 +516,9 @@ fn copy_element(
     e.parent = None;
     e.position = None;
     e.diagram = None;
+    // A copy is a new element: it is created now (FR-DGM-394).
+    e.created = String::new();
+    e.modified = String::new();
     let new_id = x.w.insert_element(&e)?;
     copy_decorations(
         x,

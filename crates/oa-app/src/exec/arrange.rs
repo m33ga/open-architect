@@ -92,6 +92,106 @@ pub(crate) fn arranged(rect: DiagramRect, context: DiagramRect, how: Arrangement
     }
 }
 
+/// Rectangles spaced evenly between the outermost two (FR-DGM-369): in the
+/// order of their left (or top) edges, the first and last stay, and the
+/// ones between move so that every gap between neighbours is the same.
+/// Sizes never change; a remainder of the division goes to the first gaps.
+pub(crate) fn spaced(rects: &[DiagramRect], horizontal: bool) -> Vec<DiagramRect> {
+    let start = |r: &DiagramRect| if horizontal { r.left } else { r.top };
+    let extent = |r: &DiagramRect| if horizontal { r.width() } else { r.height() };
+    let mut order: Vec<usize> = (0..rects.len()).collect();
+    order.sort_by_key(|&i| (start(&rects[i]), i));
+    let mut out = rects.to_vec();
+    let (Some(&first), Some(&last)) = (order.first(), order.last()) else {
+        return out;
+    };
+    if order.len() < 3 {
+        return out;
+    }
+    let span = start(&rects[last]) + extent(&rects[last]) - start(&rects[first]);
+    let total: i64 = order.iter().map(|&i| extent(&rects[i])).sum();
+    let gaps = i64::try_from(order.len() - 1).unwrap_or(1);
+    let free = span - total;
+    let (gap, mut extra) = (free.div_euclid(gaps), free.rem_euclid(gaps));
+    let mut at = start(&rects[first]);
+    for &i in &order {
+        let r = rects[i];
+        out[i] = if horizontal {
+            DiagramRect::from_xywh(at, r.top, r.width(), r.height())
+        } else {
+            DiagramRect::from_xywh(r.left, at, r.width(), r.height())
+        };
+        at += extent(&r) + gap;
+        if extra > 0 {
+            at += 1;
+            extra -= 1;
+        }
+    }
+    out
+}
+
+/// FR-DGM-369: spaces three or more placed elements evenly.
+pub(super) fn space_evenly(
+    x: &mut Exec<'_>,
+    diagram: &Ref,
+    elements: &[Ref],
+    horizontal: bool,
+) -> AppResult<()> {
+    let d = x.resolver().diagram(diagram)?;
+    let objects = x.model().diagram_objects(d.id)?;
+    let chosen = objects_of(&objects, x, elements, &d.name)?;
+    if chosen.len() < 3 {
+        return Err(AppError::invalid(
+            "select three or more elements to space them evenly",
+        ));
+    }
+    let mut picked: Vec<DiagramObject> = objects
+        .into_iter()
+        .filter(|o| chosen.contains(&o.element))
+        .collect();
+    let rects: Vec<DiagramRect> = picked.iter().map(|o| o.rect).collect();
+    for (o, rect) in picked.iter_mut().zip(spaced(&rects, horizontal)) {
+        if o.rect != rect {
+            o.rect = rect;
+            x.w.update_diagram_object(o)?;
+        }
+    }
+    Ok(())
+}
+
+/// FR-DGM-361: sizes placed elements to fit their content, keeping their
+/// top left corner; without a renderer, the type's default size.
+pub(super) fn autosize(x: &mut Exec<'_>, diagram: &Ref, elements: &[Ref]) -> AppResult<()> {
+    let d = x.resolver().diagram(diagram)?;
+    let objects = x.model().diagram_objects(d.id)?;
+    let chosen = objects_of(&objects, x, elements, &d.name)?;
+    let mut picked: Vec<DiagramObject> = objects
+        .into_iter()
+        .filter(|o| chosen.contains(&o.element))
+        .collect();
+    let sizes = if let Some(sizes) = super::diagrams::auto_sizes(x, &d, &picked)? {
+        sizes
+    } else {
+        let mut sizes = Vec::new();
+        for o in &picked {
+            let size = x
+                .notation
+                .type_default_size(x.model().element(o.element)?.element_type.as_str());
+            #[expect(clippy::cast_possible_truncation, reason = "whole pixel sizes")]
+            sizes.push((size.width.round() as i64, size.height.round() as i64));
+        }
+        sizes
+    };
+    for (o, (w, h)) in picked.iter_mut().zip(sizes) {
+        let rect = DiagramRect::from_xywh(o.rect.left, o.rect.top, w.max(1), h.max(1));
+        if o.rect != rect {
+            o.rect = rect;
+            x.w.update_diagram_object(o)?;
+        }
+    }
+    Ok(())
+}
+
 fn set_flag(list: &mut oa_model::codec::KvList, key: &str, value: Option<bool>) {
     if let Some(v) = value {
         list.set(key, if v { "1" } else { "0" });
@@ -273,8 +373,34 @@ mod tests {
     use oa_model::ElementId;
     use oa_model::codec::DiagramRect;
 
-    use super::{arranged, reorder};
+    use super::{arranged, reorder, spaced};
     use crate::edit::{Arrangement, ZOrder};
+
+    /// FR-DGM-369: equal gaps between the outermost two, sizes kept.
+    #[test]
+    fn spacing_evens_the_gaps() {
+        let rects = [
+            DiagramRect::from_xywh(0, 0, 10, 10),
+            DiagramRect::from_xywh(100, 5, 30, 10),
+            DiagramRect::from_xywh(15, 9, 20, 10),
+        ];
+        let out = spaced(&rects, true);
+        // Span 0..130, sizes 60, so two gaps of 35.
+        assert_eq!(out[0], rects[0]);
+        assert_eq!(out[1], rects[1]);
+        assert_eq!(out[2], DiagramRect::from_xywh(45, 9, 20, 10));
+        let column = [
+            DiagramRect::from_xywh(0, 0, 10, 10),
+            DiagramRect::from_xywh(0, 11, 10, 20),
+            DiagramRect::from_xywh(0, 91, 10, 10),
+        ];
+        // Span 0..101, sizes 40, so gaps of 31 and 30.
+        assert_eq!(
+            spaced(&column, false)[1],
+            DiagramRect::from_xywh(0, 41, 10, 20)
+        );
+        assert_eq!(spaced(&rects[..2], true), rects[..2].to_vec());
+    }
 
     fn ids(list: &[i64]) -> Vec<ElementId> {
         list.iter().map(|i| ElementId(*i)).collect()

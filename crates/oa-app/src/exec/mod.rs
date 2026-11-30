@@ -6,7 +6,9 @@
 
 mod arrange;
 mod diagrams;
+mod labels;
 mod layout;
+mod paste;
 mod relations;
 mod structure;
 
@@ -194,6 +196,39 @@ impl Exec<'_> {
             | C::SetDiagramOptions { .. }
             | C::SetLinkAppearance { .. }
             | C::ReorderPackage { .. } => arrange::run(self, command),
+            C::SpaceEvenly {
+                diagram,
+                elements,
+                horizontal,
+            } => arrange::space_evenly(self, diagram, elements, *horizontal),
+            C::Autosize { diagram, elements } => arrange::autosize(self, diagram, elements),
+            C::SetLinkLabel {
+                diagram,
+                connector,
+                slot,
+                moved_by,
+                reset,
+                hidden,
+            } => labels::run(self, diagram, connector, *slot, *moved_by, *reset, *hidden),
+            C::DuplicateElement {
+                element,
+                owner,
+                local,
+            } => paste::duplicate(self, element, owner, local.as_ref()),
+            C::PasteElements {
+                diagram,
+                source,
+                elements,
+                as_new,
+                include_connectors,
+            } => paste::run(
+                self,
+                diagram,
+                source.as_ref(),
+                elements,
+                *as_new,
+                *include_connectors,
+            ),
         }
     }
 }
