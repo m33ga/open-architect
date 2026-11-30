@@ -1,8 +1,9 @@
 //! The local quality gate (decision D-11, NFR-142, NFR-143, NFR-145).
 
+use std::cell::RefCell;
 use std::path::Path;
 use std::process::Command;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 
@@ -43,11 +44,41 @@ pub(crate) fn run(skip_deny: bool) -> Result<()> {
         cargo(&root).args(["test", "--workspace", "--locked"]),
     )?;
     agreement::check(&root)?;
-    e2e::run(true)?;
+    let started_e2e = Instant::now();
+    e2e::run(e2e::Build::AppOnly)?;
+    record(
+        "desktop end to end test (build included above)",
+        started_e2e.elapsed(),
+    );
     deny(&root, skip_deny)?;
 
     println!("\nquality gate passed in {:.0?}", started.elapsed());
+    print_timings();
     Ok(())
+}
+
+thread_local! {
+    /// How long each step of this run took, in order.
+    static TIMINGS: RefCell<Vec<(String, Duration)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Remembers how long a step took.
+fn record(name: &str, took: Duration) {
+    TIMINGS.with(|t| t.borrow_mut().push((name.to_owned(), took)));
+}
+
+/// Prints how long each step took, slowest marked, so a slow gate shows
+/// where its time goes.
+fn print_timings() {
+    TIMINGS.with(|t| {
+        let t = t.borrow();
+        let slowest = t.iter().map(|(_, d)| *d).max().unwrap_or_default();
+        println!("\nstep timings:");
+        for (name, took) in t.iter() {
+            let mark = if *took == slowest { "  <- slowest" } else { "" };
+            println!("  {took:>8.1?}  {name}{mark}");
+        }
+    });
 }
 
 fn deny(root: &Path, skip_deny: bool) -> Result<()> {
@@ -82,9 +113,13 @@ pub(crate) fn ensure_node_modules(desktop: &Path) -> Result<()> {
 
 pub(crate) fn step(name: &str, command: &mut Command) -> Result<()> {
     println!("\n==> {name}");
+    let started = Instant::now();
     let status = command
         .status()
         .with_context(|| format!("starting `{name}`; is the tool installed and on PATH?"))?;
+    let took = started.elapsed();
+    record(name, took);
+    println!("--- {name}: {took:.1?}");
     if !status.success() {
         bail!("`{name}` failed ({status})");
     }

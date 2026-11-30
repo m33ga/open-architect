@@ -9,12 +9,17 @@
 //!   agree on the fidelity scenes.
 //! - `e2e` drives the built desktop application end to end; `check` runs
 //!   it after the agreement test.
+//! - `perf` measures the release build of the desktop application.
+//! - `fuzz` edits at random in the debug desktop application and checks
+//!   the project's integrity and the picture.
 
 mod agreement;
 mod check;
 mod commit_msg;
 mod e2e;
+mod fuzz;
 mod layering;
+mod perf;
 mod setup;
 mod showcase;
 
@@ -73,6 +78,30 @@ enum Task {
         #[arg(long)]
         no_build: bool,
     },
+    /// Drive the debug application through a long, seeded random sequence
+    /// of edits, undos and redos, then check the integrity of the project
+    /// and that the diagram on screen equals its export.
+    Fuzz {
+        /// Use the existing debug build instead of building it first.
+        #[arg(long)]
+        no_build: bool,
+        /// Number of random actions.
+        #[arg(long, default_value_t = 200)]
+        steps: u32,
+        /// Seed of the random sequence, to replay a failure.
+        #[arg(long, default_value_t = 1)]
+        seed: u32,
+    },
+    /// Measure input to paint latency, command round trips and open times
+    /// of the release build on small, large and 50,000 element projects.
+    Perf {
+        /// Use the existing release build instead of building it first.
+        #[arg(long)]
+        no_build: bool,
+        /// Comma separated fixtures to measure: small, large, model50k.
+        #[arg(long)]
+        only: Option<String>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -87,7 +116,25 @@ fn main() -> ExitCode {
             bundled_fonts,
         } => showcase::run(scale, bundled_fonts),
         Task::Agreement => agreement::run(),
-        Task::E2e { no_build } => e2e::run(!no_build),
+        Task::E2e { no_build } => e2e::run(if no_build {
+            e2e::Build::No
+        } else {
+            e2e::Build::Full
+        }),
+        Task::Perf { no_build, only } => perf::run(!no_build, only.as_deref()),
+        Task::Fuzz {
+            no_build,
+            steps,
+            seed,
+        } => fuzz::run(
+            if no_build {
+                e2e::Build::No
+            } else {
+                e2e::Build::Full
+            },
+            steps,
+            seed,
+        ),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

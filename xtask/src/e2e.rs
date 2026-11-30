@@ -10,6 +10,10 @@
 //!    them, renames one in place, adds an attribute in the Inspector, moves
 //!    a class, undoes and redoes the move, closes and reopens the project,
 //!    and captures the diagram's canvas pixels at 100 percent.
+//!    Then `apps/desktop/e2e/features.e2e.mjs` drives the live drag
+//!    preview, the Quick Linker, copy and paste, label dragging, autosize
+//!    and arrow key selection on a second project, undoes all of it, and
+//!    the integrity check must find that project clean.
 //! 4. Stops the application and checks the stored model with
 //!    `open-architect show --json`, and the captured pixels against
 //!    `open-architect export` of the same diagram at 100 percent.
@@ -34,7 +38,18 @@ const OUTLIERS: f64 = 0.002;
 const MEAN_LIMIT: f64 = 1.5;
 
 /// Kills the application when the check ends, whatever happens.
-struct App(Child);
+pub(crate) struct App(Child);
+
+impl App {
+    /// Starts the application.
+    pub(crate) fn start(command: &mut Command) -> Result<Self> {
+        Ok(Self(
+            command
+                .spawn()
+                .context("starting the desktop application")?,
+        ))
+    }
+}
 
 impl Drop for App {
     fn drop(&mut self) {
@@ -43,12 +58,12 @@ impl Drop for App {
     }
 }
 
-fn free_port() -> Result<u16> {
+pub(crate) fn free_port() -> Result<u16> {
     let listener = TcpListener::bind("127.0.0.1:0").context("finding a free local port")?;
     Ok(listener.local_addr()?.port())
 }
 
-fn executable(target: &Path) -> PathBuf {
+pub(crate) fn executable(target: &Path) -> PathBuf {
     let name = if cfg!(windows) {
         "open-architect-desktop.exe"
     } else {
@@ -58,7 +73,7 @@ fn executable(target: &Path) -> PathBuf {
 }
 
 /// Runs the command line front end and returns its standard output.
-fn cli(root: &Path, args: &[&str]) -> Result<String> {
+pub(crate) fn cli(root: &Path, args: &[&str]) -> Result<String> {
     let output = cargo(root)
         .args(["run", "--quiet", "--locked", "-p", "oa-cli", "--"])
         .args(args)
@@ -141,9 +156,18 @@ fn check_model(root: &Path, project: &Path, result: &Value) -> Result<()> {
     Ok(())
 }
 
-/// Compares the captured canvas pixels with the exported image at the
-/// display's scale.
-fn check_pixels(root: &Path, project: &Path, out: &Path, result: &Value) -> Result<()> {
+/// Compares the captured canvas pixels with the exported image of
+/// `diagram` (a Browser path) at the display's scale. With `cropped`, the
+/// capture may be smaller than the export (a diagram larger than the
+/// view); the pixels both have are compared.
+pub(crate) fn check_pixels(
+    root: &Path,
+    project: &Path,
+    diagram: &str,
+    out: &Path,
+    result: &Value,
+    cropped: bool,
+) -> Result<()> {
     let png = out.join("export.png");
     let ratio = result["ratio"].as_f64().unwrap_or(1.0);
     cli(
@@ -152,7 +176,7 @@ fn check_pixels(root: &Path, project: &Path, out: &Path, result: &Value) -> Resu
             "export",
             &project.to_string_lossy(),
             "--diagram",
-            "Model/Shop/Orders",
+            diagram,
             "--scale",
             &ratio.to_string(),
             // The canvas draws grey-scale text (decision 0007).
@@ -178,7 +202,8 @@ fn check_pixels(root: &Path, project: &Path, out: &Path, result: &Value) -> Resu
     // The export rounds its size up, the canvas capture down; compare the
     // pixels both have.
     ensure!(
-        width.abs_diff(cw) <= 1 && height.abs_diff(ch) <= 1,
+        (cropped && cw <= width + 1 && ch <= height + 1)
+            || (width.abs_diff(cw) <= 1 && height.abs_diff(ch) <= 1),
         "the canvas showed {cw} x {ch} pixels, the export has {width} x {height}"
     );
     let (stride, width, height) = (width, width.min(cw), height.min(ch));
@@ -216,18 +241,48 @@ fn check_pixels(root: &Path, project: &Path, out: &Path, result: &Value) -> Resu
     Ok(())
 }
 
+/// How the application is built before the test.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Build {
+    /// Use the last build.
+    No,
+    /// Build the front end and the application.
+    Full,
+    /// Build the application only: the gate built the front end already.
+    AppOnly,
+}
+
+/// Builds the debug application as `build` asks.
+pub(crate) fn build_app(root: &Path, build: Build) -> Result<()> {
+    let desktop = root.join("apps").join("desktop");
+    let tauri = ["run", "tauri", "build", "--", "--debug", "--no-bundle"];
+    match build {
+        Build::No => {}
+        Build::Full => step(
+            "desktop: npm run tauri build -- --debug --no-bundle",
+            npm(&desktop).args(tauri),
+        )?,
+        Build::AppOnly => {
+            // A configuration file rather than inline JSON: npm runs through
+            // cmd.exe on Windows, which mangles quotes.
+            let config = target_dir(root)?.join("tauri-no-frontend-build.json");
+            std::fs::write(&config, r#"{"build":{"beforeBuildCommand":""}}"#)?;
+            step(
+                "desktop: debug build of the application (front end built above)",
+                npm(&desktop).args(tauri).arg("--config").arg(&config),
+            )?;
+        }
+    }
+    Ok(())
+}
+
 /// Builds and starts the application, runs the browser script and checks
 /// the results.
-pub(crate) fn run(build: bool) -> Result<()> {
+pub(crate) fn run(build: Build) -> Result<()> {
     let root = workspace_root();
     let desktop = root.join("apps").join("desktop");
     ensure_node_modules(&desktop)?;
-    if build {
-        step(
-            "desktop: npm run tauri build -- --debug --no-bundle",
-            npm(&desktop).args(["run", "tauri", "build", "--", "--debug", "--no-bundle"]),
-        )?;
-    }
+    build_app(&root, build)?;
     let target = target_dir(&root)?;
     let exe = executable(&target);
     ensure!(
@@ -263,7 +318,6 @@ pub(crate) fn run(build: bool) -> Result<()> {
         .stderr(Stdio::inherit())
         .output()
         .context("running node; is Node.js installed?")?;
-    drop(app);
     if !output.status.success() {
         bail!(
             "the end to end script failed ({}); screenshots are in {}",
@@ -271,6 +325,26 @@ pub(crate) fn run(build: bool) -> Result<()> {
             out.display()
         );
     }
+    // The direct manipulation of decision 0008, on a project of its own.
+    let features = out.join("Features.qea");
+    let second = Command::new("node")
+        .arg(desktop.join("e2e").join("features.e2e.mjs"))
+        .current_dir(&desktop)
+        .env("OA_E2E_PORT", port.to_string())
+        .env("OA_E2E_PROJECT", &features)
+        .env("OA_E2E_OUT", &out)
+        .stderr(Stdio::inherit())
+        .status()
+        .context("running node; is Node.js installed?")?;
+    drop(app);
+    if !second.success() {
+        bail!(
+            "the features script failed ({second}); screenshots are in {}",
+            out.display()
+        );
+    }
+    // Every edit and its undo left a consistent repository.
+    cli(&root, &["check", &features.to_string_lossy()])?;
     let stdout = String::from_utf8_lossy(&output.stdout);
     let line = stdout
         .lines()
@@ -279,7 +353,7 @@ pub(crate) fn run(build: bool) -> Result<()> {
         .context("the end to end script printed no result")?;
     let result: Value = serde_json::from_str(line).context("reading the script result")?;
     check_model(&root, &project, &result)?;
-    check_pixels(&root, &project, &out, &result)?;
+    check_pixels(&root, &project, "Model/Shop/Orders", &out, &result, false)?;
     println!(
         "desktop end to end test passed; screenshots in {}",
         out.display()
