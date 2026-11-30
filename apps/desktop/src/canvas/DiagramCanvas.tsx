@@ -923,24 +923,28 @@ export function DiagramCanvas({
     Promise.all([
       canvasApi.selection(e.diagram, [target], view.current.zoom),
       projectApi.inspect(target, e.diagram),
-    ]).then(([geo, info]) => {
-      const el = geo.elements[0];
-      const line = geo.connectors[0];
-      let box: Box2 | null = null;
-      if (el) {
-        // The name sits at the top of the shape.
-        box = { x: el.rect.x, y: el.rect.y, w: Math.max(el.rect.w, 80), h: 22 };
-      } else if (line) {
-        const a = line.points[0];
-        const b = line.points.at(-1);
-        box =
-          line.labels[0] ??
-          (a && b ? { x: (a[0] + b[0]) / 2 - 60, y: (a[1] + b[1]) / 2 - 22, w: 120, h: 20 } : null);
-      }
-      if (box !== null) {
-        setRenaming({ id: target, box, value: info.name });
-      }
-    });
+    ])
+      .then(([geo, info]) => {
+        const el = geo.elements[0];
+        const line = geo.connectors[0];
+        let box: Box2 | null = null;
+        if (el) {
+          // The name sits at the top of the shape.
+          box = { x: el.rect.x, y: el.rect.y, w: Math.max(el.rect.w, 80), h: 22 };
+        } else if (line) {
+          const a = line.points[0];
+          const b = line.points.at(-1);
+          box =
+            line.labels[0] ??
+            (a && b
+              ? { x: (a[0] + b[0]) / 2 - 60, y: (a[1] + b[1]) / 2 - 22, w: 120, h: 20 }
+              : null);
+        }
+        if (box !== null) {
+          setRenaming({ id: target, box, value: info.name });
+        }
+      })
+      .catch(() => {});
   };
 
   const commitRename = (value: string | null) => {
@@ -1275,20 +1279,23 @@ export function DiagramCanvas({
           current: g.at,
         };
         gesture.current = next;
-        canvasApi.selection(e.diagram, ids, view.current.zoom).then((geo) => {
-          if (gesture.current !== next) {
-            return;
-          }
-          next.boxes = ids.map(
-            (id) =>
-              geo.elements.find((el) => el.element === id)?.rect ?? { x: 0, y: 0, w: 0, h: 0 },
-          );
-          next.anchor =
-            geo.elements.find((el) => el.element === hit.element)?.rect ??
-            geo.elements[0]?.rect ??
-            null;
-          previewMove(next);
-        });
+        canvasApi
+          .selection(e.diagram, ids, view.current.zoom)
+          .then((geo) => {
+            if (gesture.current !== next) {
+              return;
+            }
+            next.boxes = ids.map(
+              (id) =>
+                geo.elements.find((el) => el.element === id)?.rect ?? { x: 0, y: 0, w: 0, h: 0 },
+            );
+            next.anchor =
+              geo.elements.find((el) => el.element === hit.element)?.rect ??
+              geo.elements[0]?.rect ??
+              null;
+            previewMove(next);
+          })
+          .catch(() => {});
         return;
       }
       case "handle": {
@@ -1507,74 +1514,91 @@ export function DiagramCanvas({
         released: false,
       };
       gesture.current = pending;
-      canvasApi.elementAt(e.diagram, at[0], at[1], []).then((source) => {
-        if (gesture.current !== pending) {
-          return;
-        }
-        if (source === null || pending.released) {
-          gesture.current = null;
-        }
-        if (source === null) {
-          gesture.current = null;
-          say(`Press on an element and drag to another one to draw the ${tool.label} connector.`);
-          return;
-        }
-        if (pending.released) {
-          return;
-        }
-        gesture.current = { ...press, kind: "connect", tool, source, current: at, bends: [] };
-        setOverlay({ line: [center(source.rect), at], dragging: true });
-      });
+      canvasApi
+        .elementAt(e.diagram, at[0], at[1], [])
+        .then((source) => {
+          if (gesture.current !== pending) {
+            return;
+          }
+          if (source === null || pending.released) {
+            gesture.current = null;
+          }
+          if (source === null) {
+            gesture.current = null;
+            say(`Press on an element and drag to another one to draw the ${tool.label} connector.`);
+            return;
+          }
+          if (pending.released) {
+            return;
+          }
+          gesture.current = { ...press, kind: "connect", tool, source, current: at, bends: [] };
+          setOverlay({ line: [center(source.rect), at], dragging: true });
+        })
+        .catch(() => {
+          // The diagram changed under the press: it does nothing.
+          if (gesture.current === pending) {
+            gesture.current = null;
+          }
+        });
       return;
     }
     const pending: Gesture & { kind: "pressing" } = { ...press, kind: "pressing", released: false };
     gesture.current = pending;
     const before = selectedIds(e.selection);
-    canvasApi.hit(e.diagram, at[0], at[1], view.current.zoom, before).then((hit) => {
-      if (gesture.current !== pending) {
-        return;
-      }
-      const resolved: Gesture & { kind: "pressed" } = { ...press, kind: "pressed", hit, before };
-      gesture.current = resolved;
-      // The selection changes on press, so a drag moves what was pressed.
-      if (hit?.kind === "element") {
-        e.setSelection(
-          clickSelect(e.selection, { kind: "element", id: hit.element }, press.toggle),
-        );
-        if (press.toggle && !before.includes(hit.element)) {
-          // A Ctrl click that adds an element does not start a drag.
+    canvasApi
+      .hit(e.diagram, at[0], at[1], view.current.zoom, before)
+      .then((hit) => {
+        if (gesture.current !== pending) {
+          return;
+        }
+        const resolved: Gesture & { kind: "pressed" } = { ...press, kind: "pressed", hit, before };
+        gesture.current = resolved;
+        // The selection changes on press, so a drag moves what was pressed.
+        if (hit?.kind === "element") {
+          e.setSelection(
+            clickSelect(e.selection, { kind: "element", id: hit.element }, press.toggle),
+          );
+          if (press.toggle && !before.includes(hit.element)) {
+            // A Ctrl click that adds an element does not start a drag.
+            gesture.current = null;
+            return;
+          }
+        } else if (hit?.kind === "connector" || hit?.kind === "label") {
+          const addsBend =
+            hit.kind === "connector" && press.toggle && before.includes(hit.connector);
+          if (!addsBend && !(before.includes(hit.connector) && !press.toggle)) {
+            e.setSelection(
+              clickSelect(e.selection, { kind: "connector", id: hit.connector }, press.toggle),
+            );
+          }
+        } else if (hit?.kind === "bendPoint" && press.toggle) {
+          // FR-DGM-512: Ctrl click on a line point removes it.
+          const c = geometry.current?.connectors.find((x) => x.connector === hit.connector);
+          if (c && e.editable) {
+            const points = c.waypoints.filter((_, i) => i !== hit.index).map((p) => whole(p));
+            e.run({ op: "setWaypoints", diagram: e.diagram, connector: c.connector, points });
+          }
           gesture.current = null;
           return;
         }
-      } else if (hit?.kind === "connector" || hit?.kind === "label") {
-        const addsBend = hit.kind === "connector" && press.toggle && before.includes(hit.connector);
-        if (!addsBend && !(before.includes(hit.connector) && !press.toggle)) {
-          e.setSelection(
-            clickSelect(e.selection, { kind: "connector", id: hit.connector }, press.toggle),
-          );
+        // A click released before the hit test answered takes effect now.
+        if (pending.released) {
+          gesture.current = null;
+          click(e, resolved);
+          return;
         }
-      } else if (hit?.kind === "bendPoint" && press.toggle) {
-        // FR-DGM-512: Ctrl click on a line point removes it.
-        const c = geometry.current?.connectors.find((x) => x.connector === hit.connector);
-        if (c && e.editable) {
-          const points = c.waypoints.filter((_, i) => i !== hit.index).map((p) => whole(p));
-          e.run({ op: "setWaypoints", diagram: e.diagram, connector: c.connector, points });
+        // A drag that started while the hit test ran takes effect now.
+        const latest = lastMove.current;
+        if (latest !== null) {
+          continueGesture(latest[0], latest[1], press.constrain);
         }
-        gesture.current = null;
-        return;
-      }
-      // A click released before the hit test answered takes effect now.
-      if (pending.released) {
-        gesture.current = null;
-        click(e, resolved);
-        return;
-      }
-      // A drag that started while the hit test ran takes effect now.
-      const latest = lastMove.current;
-      if (latest !== null) {
-        continueGesture(latest[0], latest[1], press.constrain);
-      }
-    });
+      })
+      .catch(() => {
+        // The diagram changed under the press: it does nothing.
+        if (gesture.current === pending) {
+          gesture.current = null;
+        }
+      });
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -1655,7 +1679,8 @@ export function DiagramCanvas({
         setOverlay({ band: null });
         canvasApi
           .within(e.diagram, band(g.at, g.current))
-          .then((items) => e.setSelection(bandSelect(e.selection, items, g.toggle)));
+          .then((items) => e.setSelection(bandSelect(e.selection, items, g.toggle)))
+          .catch(() => {});
         return;
       case "move": {
         if (g.boxes === null || g.anchor === null) {
@@ -2277,7 +2302,8 @@ export function DiagramCanvas({
         }
         e.setSelection(s);
         setMenu({ x: clientX, y: clientY, entries: menuEntries(e, s, hit) });
-      });
+      })
+      .catch(() => {});
   };
 
   const panCursor = dragging ? "is-panning" : spaceHeld ? "is-pan-ready" : cursor;
