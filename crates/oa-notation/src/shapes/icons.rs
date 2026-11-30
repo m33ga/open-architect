@@ -157,7 +157,7 @@ pub(crate) fn rotated_text(
     angle: f64,
 ) -> Vec<DrawOp> {
     let run = ctx.fonts.shape(text, style);
-    let size = style.size_px();
+    let size = run.em;
     let place = Affine::rotate(angle).then(Affine::translate(origin.x, origin.y));
     let mut path = Path::new();
     for g in &run.glyphs {

@@ -806,7 +806,7 @@ impl Emitter<'_> {
         }
         self.items.push(Item::Glyphs(GlyphRun {
             origin,
-            size: style.size_px(),
+            size: run.em,
             color,
             text: text.to_owned(),
             family: style.family.clone(),

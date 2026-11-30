@@ -59,6 +59,9 @@ pub struct Font {
     win_descent: f64,
     underline_position: f64,
     underline_thickness: f64,
+    /// Device advance widths of the `hdmx` table by pixel size: the hinted
+    /// whole-pixel advances GDI lays text out with.
+    device_widths: Vec<(u8, Vec<u8>)>,
     outlines: Mutex<HashMap<u16, Path>>,
     model: ModelFont,
     scaler: skrifa::ScalerFont,
@@ -125,6 +128,16 @@ impl Font {
                         f64::from(post.underline_thickness().to_i16()),
                     )
                 });
+        let device_widths = face
+            .hdmx()
+            .map(|hdmx| {
+                hdmx.records()
+                    .iter()
+                    .filter_map(Result::ok)
+                    .map(|r| (r.pixel_size(), r.widths().to_vec()))
+                    .collect()
+            })
+            .unwrap_or_default();
         let blob: harfrust::font::Blob = match &data {
             FontData::Static(b) => (*b).into(),
             FontData::Owned(b) => {
@@ -149,6 +162,7 @@ impl Font {
             win_descent,
             underline_position,
             underline_thickness,
+            device_widths,
             outlines: Mutex::new(HashMap::new()),
         })
     }
@@ -214,18 +228,34 @@ impl Font {
         &self.model.0
     }
 
+    /// The device advance width of `glyph` at the whole pixel em size
+    /// `ppem` from the font's `hdmx` table, when the font has one for that
+    /// size. GDI lays text out with these hinted widths, also under
+    /// ClearType ("compatible widths").
+    pub fn device_advance(&self, glyph: u16, ppem: f64) -> Option<f64> {
+        let (_, widths) = self
+            .device_widths
+            .iter()
+            .find(|(size, _)| (f64::from(*size) - ppem).abs() < 1e-9)?;
+        widths.get(usize::from(glyph)).map(|&w| f64::from(w))
+    }
+
     /// The glyph mapped to a character, if any.
     pub fn glyph_for(&self, c: char) -> Option<u16> {
         let gid = self.model().charmap().map_unicode(u32::from(c))?;
         u16::try_from(gid.to_u32()).ok()
     }
 
-    /// Line metrics at the em size `size_px`, rounded like GDI: the line
-    /// height is the Windows ascent plus descent rounded up to whole pixels.
+    /// Line metrics at the em size `size_px`, rounded like GDI
+    /// (`tmAscent` and `tmDescent` are the Windows ascent and descent
+    /// rounded each), plus one pixel of line spacing below: Tahoma at 10 px
+    /// gives 10 + 2 + 1 = 13 px (`exampleofaclassdiagram.png` feature
+    /// pitch), Calibri at 12 px 11 + 3 + 1 = 15 px and at 15 px (125
+    /// percent) 14 + 4 + 1 = 19 px (FR-VIS-138).
     pub fn line_metrics(&self, size_px: f64) -> LineMetrics {
         let scale = size_px / self.units_per_em;
-        let height = ((self.win_ascent + self.win_descent) * scale - 1e-6).ceil();
         let ascent = (self.win_ascent * scale).round();
+        let height = ascent + (self.win_descent * scale).round() + 1.0;
         LineMetrics {
             ascent,
             descent: height - ascent,
@@ -357,7 +387,7 @@ impl FontDb {
 
     /// Line metrics for a style.
     pub fn line_metrics(&self, style: &TextStyle) -> LineMetrics {
-        self.font(style).line_metrics(style.size_px())
+        self.font(style).line_metrics(style.em_px())
     }
 
     fn installed_font(&self, style: &TextStyle) -> Option<Font> {
