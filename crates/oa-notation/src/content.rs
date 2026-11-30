@@ -215,6 +215,11 @@ pub struct ElementContent {
     /// Use Case in rectangle notation (FR-UML-064, `UCRect=1`).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub rectangle_notation: bool,
+    /// Drawn as the head of a sequence lifeline (FR-VIS-178, FR-VIS-182),
+    /// which changes the name style and the Actor figure. Set by the
+    /// renderer for scene elements with a lifeline.
+    #[serde(skip)]
+    pub head: bool,
 }
 
 /// One subdivision of an element (see [`ElementContent::regions`]).
@@ -296,6 +301,7 @@ impl ElementContent {
             side: None,
             template_parameters: Vec::new(),
             rectangle_notation: false,
+            head: false,
         }
     }
 }

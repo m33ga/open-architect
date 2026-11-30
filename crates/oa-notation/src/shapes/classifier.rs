@@ -8,7 +8,7 @@ use super::{
     Align, NativeShape, ShapeContext, TextLine, border_rect, display_name, layout_lines,
     lines_height, lines_width, stereotype_text, wrapped,
 };
-use crate::{Compartment, CompartmentKind, DrawOp, ElementContent, Paint, Stroke};
+use crate::{Compartment, CompartmentKind, DrawOp, ElementContent, ElementKind, Paint, Stroke};
 
 /// Padding above the first and below the last line of a feature
 /// compartment (FR-VIS-138).
@@ -21,6 +21,8 @@ pub(crate) const SYMBOL_X: f64 = 7.0;
 pub(crate) const FEATURE_X: f64 = 22.0;
 /// Left offset of compartment lines without a visibility column.
 pub(crate) const PLAIN_X: f64 = 6.0;
+/// Space above the name of a Lifeline head.
+const LIFELINE_NAME_TOP: f64 = 3.0;
 /// Horizontal padding of the name compartment text.
 pub(crate) const NAME_HPAD: f64 = 6.0;
 /// Depth of the Node 3D effect (FR-VIS-160, provisional).
@@ -353,7 +355,13 @@ impl NativeShape for ClassifierShape {
             .map(|c| Self::layout_compartment(ctx, c, body.width()))
             .collect();
         let name_h = lines_height(ctx.fonts, &name_lines);
-        let pad = ctx.profile.name_padding;
+        // A Lifeline head keeps its name 3 px below the top
+        // (`exampleofasequencediagram.png`, `d-lifeline.png`).
+        let pad = if el.kind == ElementKind::Lifeline {
+            LIFELINE_NAME_TOP
+        } else {
+            ctx.profile.name_padding
+        };
         let name_top = if compartments.is_empty() && !self.name_top && !self.node {
             // Without compartments the name is centred in the body.
             (body.top() + (body.height() - name_h) / 2.0)

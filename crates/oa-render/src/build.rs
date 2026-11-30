@@ -304,8 +304,18 @@ impl Renderer {
             };
             let bounds = Rect::new(el.x, el.y, size.width, size.height);
             let rect = crate::sequence::head_rect(el, bounds);
-            let outline = self.registry.outline(&ctx, &el.content, rect);
-            let ops = self.registry.draw(&ctx, &el.content, rect);
+            let head;
+            let content = if el.lifeline.is_some() {
+                head = oa_notation::ElementContent {
+                    head: true,
+                    ..el.content.clone()
+                };
+                &head
+            } else {
+                &el.content
+            };
+            let outline = self.registry.outline(&ctx, content, rect);
+            let ops = self.registry.draw(&ctx, content, rect);
             let ball = el.content.kind == ElementKind::Interface && el.content.circle_notation;
             layout.elements.push(ElementBox {
                 id: el.id.clone(),

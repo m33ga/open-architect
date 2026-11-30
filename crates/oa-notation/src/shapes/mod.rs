@@ -263,15 +263,25 @@ pub struct ShapeContext<'a> {
 impl ShapeContext<'_> {
     /// The text style of element names.
     pub fn name_style(&self, el: &ElementContent) -> TextStyle {
-        // Sequence heads are not bold in the classic profile (FR-VIS-182,
-        // `d-message.png`).
-        let regular = el.kind == ElementKind::Lifeline && self.classic();
+        // Sequence heads in the classic profile (FR-VIS-182,
+        // `exampleofasequencediagram.png`, `d-message.png`): Lifeline
+        // rectangles and Actors are regular and not underlined; instances
+        // drawn as analysis icons keep the bold name and are underlined.
+        let regular = self.classic()
+            && (el.kind == ElementKind::Lifeline || (el.head && el.kind == ElementKind::Actor));
+        let instance_icon = el.head
+            && matches!(
+                el.kind,
+                ElementKind::AnalysisBoundary
+                    | ElementKind::AnalysisControl
+                    | ElementKind::AnalysisEntity
+            );
         self.style
             .font
             .clone()
             .with_bold(self.options.bold_names && !regular)
             .with_italic(el.is_abstract)
-            .with_underline(el.kind == ElementKind::Object)
+            .with_underline(el.kind == ElementKind::Object || instance_icon)
     }
 
     /// Line pitch of the regular element font.

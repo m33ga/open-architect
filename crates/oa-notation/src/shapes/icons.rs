@@ -65,8 +65,9 @@ impl IconFigure {
     fn aspect(self) -> Option<f64> {
         match self {
             Self::Diamond | Self::Bar | Self::Hourglass | Self::Cross | Self::Square => None,
-            // `d-boundary2.png`: 47 x 43 including the shadow.
-            Self::Boundary => Some(1.2),
+            // `exampleofasequencediagram.png`: a 42 px circle and the bar
+            // 5 px to its left, 47 x 42 px without the shadow.
+            Self::Boundary => Some(47.0 / 42.0),
             // `d-control2.png`: the arrowhead rises above the circle.
             Self::Control => Some(1.0 / 1.1),
             _ => Some(1.0),
