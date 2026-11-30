@@ -218,10 +218,70 @@ fn schema<T: JsonSchema>(deserialize: bool) -> JsonObject {
         settings.for_serialize()
     };
     let schema = settings.into_generator().into_root_schema_for::<T>();
-    let mut object = schema.as_object().cloned().unwrap_or_default();
+    let mut value = schema.to_value();
+    strip_number_formats(&mut value);
+    if deserialize {
+        drop_null_types(&mut value);
+    }
+    let mut object = value.as_object().cloned().unwrap_or_default();
     object.remove("$schema");
     object.remove("title");
     object
+}
+
+/// Arguments are optional by leaving them out, so input schemas need not
+/// admit `null`: `["string", "null"]` becomes `"string"`. A single `type`
+/// is what clients with a narrower schema dialect (Gemini's function
+/// declarations) accept; the server still reads `null` as absent.
+fn drop_null_types(value: &mut Value) {
+    match value {
+        Value::Object(map) => {
+            if let Some(Value::Array(types)) = map.get("type") {
+                let kept: Vec<Value> = types.iter().filter(|t| *t != "null").cloned().collect();
+                if kept.len() == 1 && kept.len() < types.len() {
+                    map.insert("type".to_owned(), kept[0].clone());
+                }
+            }
+            map.values_mut().for_each(drop_null_types);
+        }
+        Value::Array(items) => items.iter_mut().for_each(drop_null_types),
+        _ => {}
+    }
+}
+
+/// Removes the Rust integer and float `format`s schemars writes (`uint`,
+/// `int64`, `double`, ...): they are not JSON Schema formats, and validators
+/// such as the MCP Inspector's warn about every one of them.
+fn strip_number_formats(value: &mut Value) {
+    match value {
+        Value::Object(map) => {
+            let numeric = map.get("format").and_then(Value::as_str).is_some_and(|f| {
+                matches!(
+                    f,
+                    "uint"
+                        | "uint8"
+                        | "uint16"
+                        | "uint32"
+                        | "uint64"
+                        | "uint128"
+                        | "int"
+                        | "int8"
+                        | "int16"
+                        | "int32"
+                        | "int64"
+                        | "int128"
+                        | "float"
+                        | "double"
+                )
+            });
+            if numeric {
+                map.remove("format");
+            }
+            map.values_mut().for_each(strip_number_formats);
+        }
+        Value::Array(items) => items.iter_mut().for_each(strip_number_formats),
+        _ => {}
+    }
 }
 
 /// Reads tool arguments into `A`, naming the bad argument on failure.

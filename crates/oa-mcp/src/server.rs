@@ -432,6 +432,13 @@ impl ServerHandler for OaServer {
     ) -> Result<CallToolResponse, McpError> {
         let started = (SystemTime::now(), Instant::now());
         let name = request.name.to_string();
+        // An unknown tool is a protocol error (-32602), not a tool result.
+        if self.registry.get(&name).is_none() {
+            return Err(McpError::invalid_params(
+                format!("there is no tool named {name}; list the tools to see the available ones"),
+                Some(serde_json::json!({ "tool": name })),
+            ));
+        }
         let args = request.arguments.map_or(Value::Null, Value::Object);
         let client = client_name(&context);
         let outcome = async {
@@ -489,10 +496,10 @@ impl ServerHandler for OaServer {
         request: ReadResourceRequestParams,
         _context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, McpError> {
-        let contents = self
-            .resource(request.uri)
-            .await
-            .map_err(|e| McpError::resource_not_found(e.to_string(), None))?;
+        let uri = request.uri;
+        let contents = self.resource(uri.clone()).await.map_err(|e| {
+            McpError::resource_not_found(e.to_string(), Some(serde_json::json!({ "uri": uri })))
+        })?;
         Ok(ReadResourceResult::new(vec![contents]).into())
     }
 
