@@ -447,7 +447,8 @@ impl NativeShape for ClassifierShape {
         };
         let mut width = lines_width(ctx.fonts, &name_lines) + 2.0 * NAME_HPAD + icon_room;
         let pad = ctx.profile.name_padding;
-        let mut height = lines_height(ctx.fonts, &name_lines) + pad + ctx.profile.name_padding_below;
+        let mut height =
+            lines_height(ctx.fonts, &name_lines) + pad + ctx.profile.name_padding_below;
         for c in &self.visible_compartments(ctx, el) {
             let layout = Self::layout_compartment(ctx, c, f64::INFINITY);
             let x = Self::item_x(&layout);

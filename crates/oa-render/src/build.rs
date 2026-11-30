@@ -94,6 +94,8 @@ pub(crate) struct Placed {
     /// An Interface in circle notation: realizations to it draw no
     /// arrowhead (FR-UML-256).
     pub(crate) ball: bool,
+    /// A Fork/Join bar: lines meet it at right angles (FR-VIS-177).
+    pub(crate) bar: bool,
     /// Centre of the stored bounds, which stored attach points are
     /// relative to (for a lifeline, the whole lifeline, not its head).
     pub(crate) center: Point,
@@ -106,6 +108,7 @@ impl Placed {
         Self {
             outline: Outline::Rect(Rect::new(p.x, p.y, 0.0, 0.0)),
             ball: false,
+            bar: false,
             center: p,
         }
     }
@@ -329,6 +332,7 @@ impl Renderer {
                     Placed {
                         outline,
                         ball,
+                        bar: el.content.kind == ElementKind::ForkJoin,
                         center: bounds.center(),
                     },
                 )
@@ -398,8 +402,14 @@ impl Renderer {
                 waypoints: &c.waypoints,
                 offset,
                 self_loop: c.source == c.target,
-                source_anchor: c.source_anchor.map(|o| src.center + o),
-                target_anchor: c.target_anchor.map(|o| tgt.center + o),
+                source_anchor: c
+                    .source_anchor
+                    .map(|o| src.center + o)
+                    .or_else(|| bar_anchor(src, c.waypoints.first().copied(), tgt)),
+                target_anchor: c
+                    .target_anchor
+                    .map(|o| tgt.center + o)
+                    .or_else(|| bar_anchor(tgt, c.waypoints.last().copied(), src)),
             };
             let mut routed = route(&request);
             let width = c.appearance.width.unwrap_or(1.0).clamp(1.0, 5.0);
@@ -548,7 +558,10 @@ impl Renderer {
         #[expect(clippy::cast_precision_loss, reason = "few lines")]
         let h = metrics.height * lines.len() as f64;
         let size = Size::new(w, h);
-        let line_sizes: Vec<Size> = widths.iter().map(|&lw| Size::new(lw, metrics.height)).collect();
+        let line_sizes: Vec<Size> = widths
+            .iter()
+            .map(|&lw| Size::new(lw, metrics.height))
+            .collect();
         // A moved label keeps its stored offset from the default position
         // (FR-VIS-259); a label in its default position keeps clear of
         // elements.
@@ -683,6 +696,24 @@ impl Renderer {
     }
 }
 
+/// Where a line without a stored attach point meets a Fork/Join bar: at a
+/// right angle to the bar, level with the point the line comes from (its
+/// nearest waypoint, else the other element's centre), kept on the bar.
+/// `simpleactivitydiagram.png` draws every flow into and out of its join
+/// bar horizontally. `None` for other elements.
+fn bar_anchor(bar: &Placed, waypoint: Option<Point>, other: &Placed) -> Option<Point> {
+    if !bar.bar {
+        return None;
+    }
+    let b = bar.outline.bounds();
+    let from = waypoint.unwrap_or_else(|| other.outline.center());
+    Some(if b.height() >= b.width() {
+        Point::new(b.center().x, from.y.clamp(b.top(), b.bottom()))
+    } else {
+        Point::new(from.x.clamp(b.left(), b.right()), b.center().y)
+    })
+}
+
 /// The default label texts of a connector (FR-VIS-255, Table VIS-T6),
 /// with the scene's overrides applied.
 fn label_texts(
@@ -749,8 +780,14 @@ fn label_texts(
         if multiplicity.trim().is_empty() || constraint.trim().is_empty() {
             (multiplicity.to_owned(), braces(constraint))
         } else {
-            (format!("{multiplicity}
-{}", braces(constraint)), String::new())
+            (
+                format!(
+                    "{multiplicity}
+{}",
+                    braces(constraint)
+                ),
+                String::new(),
+            )
         }
     };
     let (source_multiplicity, source_extra) =

@@ -139,11 +139,12 @@ fn place_self_loop(route: &Route, slot: LabelSlot, size: Size) -> Rect {
 /// one and holds the half-way point). `None` for curves and single points.
 fn label_segment(route: &Route) -> Option<usize> {
     let pts = &route.points;
-    let curved = route
-        .path
-        .elements()
-        .iter()
-        .any(|el| matches!(el, oa_geom::PathEl::CubicTo(..) | oa_geom::PathEl::QuadTo(..)));
+    let curved = route.path.elements().iter().any(|el| {
+        matches!(
+            el,
+            oa_geom::PathEl::CubicTo(..) | oa_geom::PathEl::QuadTo(..)
+        )
+    });
     if pts.len() < 2 || curved {
         return None;
     }
@@ -260,10 +261,10 @@ pub fn place_label_clear(
         return default;
     }
     let anchor = match slot {
-        LabelSlot::MiddleTop | LabelSlot::MiddleBottom => label_segment(route)
-            .map_or_else(|| route.middle().0, |i| {
-                route.points[i].midpoint(route.points[i + 1])
-            }),
+        LabelSlot::MiddleTop | LabelSlot::MiddleBottom => label_segment(route).map_or_else(
+            || route.middle().0,
+            |i| route.points[i].midpoint(route.points[i + 1]),
+        ),
         LabelSlot::SourceTop | LabelSlot::SourceBottom => route.start(),
         _ => route.end(),
     };
@@ -315,7 +316,12 @@ pub fn place_label_clear(
                     }
                     let mid = w[0].midpoint(w[1]);
                     let x = mid.x - size.width / 2.0;
-                    candidates.push(Rect::new(x, mid.y - MIDDLE_GAP - size.height, size.width, size.height));
+                    candidates.push(Rect::new(
+                        x,
+                        mid.y - MIDDLE_GAP - size.height,
+                        size.width,
+                        size.height,
+                    ));
                     candidates.push(Rect::new(x, mid.y + MIDDLE_GAP, size.width, size.height));
                 }
             }
@@ -447,7 +453,10 @@ mod tests {
         // the line, its bottom just above the mid-point.
         let top = place_label(&r, LabelSlot::MiddleTop, size);
         assert!((top.center().x - 45.0).abs() < 1e-9, "{top:?}");
-        assert!((top.bottom() - (185.0 - MIDDLE_GAP)).abs() < 1e-9, "{top:?}");
+        assert!(
+            (top.bottom() - (185.0 - MIDDLE_GAP)).abs() < 1e-9,
+            "{top:?}"
+        );
         let bottom = place_label(&r, LabelSlot::MiddleBottom, size);
         assert!((bottom.top() - (185.0 + MIDDLE_GAP)).abs() < 1e-9);
         // End labels still take the sides of a vertical line.

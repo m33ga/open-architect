@@ -18,7 +18,11 @@ use crate::{DrawOp, ElementContent, Side, Stroke};
 /// Gap between an embedded element and its label (FR-VIS-203).
 const LABEL_GAP: f64 = 2.0;
 /// How far a left side label reaches past the element's left end.
-const SIDE_LABEL_INSET: f64 = 6.0;
+const SIDE_LABEL_INSET: f64 = 5.0;
+/// How far a right side label starts past the element's middle.
+const SIDE_LABEL_START: f64 = 4.0;
+/// Gap between a side label and the top of its element.
+const SIDE_LABEL_GAP: f64 = 5.0;
 /// Dash pattern of Collaboration ellipses (`d-collaboration.png`).
 const COLLABORATION_DASH: [f64; 2] = [5.0, 3.0];
 
@@ -70,12 +74,13 @@ pub(crate) fn outside_label(
     let h = lines_height(ctx.fonts, &lines);
     let left = match align {
         Align::Right => rect.left() + SIDE_LABEL_INSET - w,
-        Align::Left => rect.center().x,
+        Align::Left => rect.center().x + SIDE_LABEL_START,
         Align::Center => rect.center().x - w / 2.0,
     };
     let above = matches!(el.side, Some(Side::Top | Side::Left | Side::Right));
+    let side = matches!(el.side, Some(Side::Left | Side::Right));
     let top = if above {
-        rect.top() - LABEL_GAP - h
+        rect.top() - if side { SIDE_LABEL_GAP } else { LABEL_GAP } - h
     } else {
         rect.bottom() + LABEL_GAP
     };

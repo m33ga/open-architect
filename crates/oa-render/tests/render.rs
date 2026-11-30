@@ -322,3 +322,38 @@ fn layout_matches_the_drawn_scene() {
         })
     );
 }
+
+/// FR-VIS-177: flows meet a Fork/Join bar at a right angle, level with
+/// the element they come from (`simpleactivitydiagram.png`).
+#[test]
+fn fr_vis_177_flows_meet_join_bars_at_right_angles() {
+    let mut scene = DiagramScene::default();
+    scene.elements.push(
+        SceneElement::new(
+            "a",
+            0.0,
+            100.0,
+            ElementContent::new(ElementKind::Action, "A"),
+        )
+        .sized(70.0, 34.0),
+    );
+    scene.elements.push(
+        SceneElement::new(
+            "j",
+            200.0,
+            60.0,
+            ElementContent::new(ElementKind::ForkJoin, ""),
+        )
+        .sized(6.0, 120.0),
+    );
+    scene
+        .connectors
+        .push(SceneConnector::new(ConnectorKind::Flow, "a", "j"));
+    let (_, layout) = Renderer::new(FontDb::bundled())
+        .render_with_layout(&scene, None)
+        .unwrap();
+    let points = &layout.connectors[0].points;
+    let (first, last) = (points[0], points[points.len() - 1]);
+    assert!((first.y - last.y).abs() < 1e-9, "{points:?}");
+    assert!((last.x - 200.5).abs() <= 1.0, "{points:?}");
+}
