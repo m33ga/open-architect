@@ -14,6 +14,32 @@ use crate::display_list::{DisplayList, Item, base64_decode};
 /// limit). Larger images are scaled down to fit.
 pub const IMAGE_MEMORY_LIMIT: f64 = 48.0 * 1024.0 * 1024.0;
 
+/// How the raster back end smooths text (FR-VIS-008).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TextSmoothing {
+    /// Sub-pixel smoothing like GDI ClearType on an RGB panel, as in the
+    /// baseline's screenshots. The default for exported images.
+    #[default]
+    ClearType,
+    /// Grey-scale anti-aliasing, as the desktop canvas draws text.
+    Grayscale,
+}
+
+/// Options of the raster back end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RasterOptions {
+    /// Text smoothing. Ignored when the display list is drawn without
+    /// anti-aliasing (Basic mode, FR-VIS-002).
+    pub text: TextSmoothing,
+}
+
+impl RasterOptions {
+    /// Grey-scale text, matching the desktop canvas painter.
+    pub const GRAYSCALE: Self = Self {
+        text: TextSmoothing::Grayscale,
+    };
+}
+
 /// A rendered RGB image.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RgbImage {
@@ -148,8 +174,19 @@ fn sk_stroke(s: &Stroke, scale: f64) -> tiny_skia::Stroke {
     out
 }
 
-/// Rasterizes a display list at `scale` (1.0 is 100 percent). Images that
-/// would exceed [`IMAGE_MEMORY_LIMIT`] are scaled down (FR-VIS-306).
+/// Rasterizes a display list at `scale` (1.0 is 100 percent) with
+/// grey-scale text, the way the desktop canvas paints it. Images that would
+/// exceed [`IMAGE_MEMORY_LIMIT`] are scaled down (FR-VIS-306).
+///
+/// # Errors
+///
+/// Fails when the image would be empty.
+pub fn rasterize(list: &DisplayList, scale: f64) -> Result<RgbImage, RenderError> {
+    rasterize_with(list, scale, &RasterOptions::GRAYSCALE)
+}
+
+/// Rasterizes a display list at `scale` with the given options; see
+/// [`rasterize`].
 ///
 /// # Errors
 ///
@@ -158,7 +195,11 @@ fn sk_stroke(s: &Stroke, scale: f64) -> tiny_skia::Stroke {
     clippy::too_many_lines,
     reason = "one dispatch over the primitive kinds"
 )]
-pub fn rasterize(list: &DisplayList, scale: f64) -> Result<RgbImage, RenderError> {
+pub fn rasterize_with(
+    list: &DisplayList,
+    scale: f64,
+    options: &RasterOptions,
+) -> Result<RgbImage, RenderError> {
     let mut scale = if scale.is_finite() && scale > 0.0 {
         scale
     } else {
@@ -212,16 +253,23 @@ pub fn rasterize(list: &DisplayList, scale: f64) -> Result<RgbImage, RenderError
                 }
             }
             Item::Glyphs(run) => {
-                let paint = sk_paint(&Paint::Solid(run.color), t, aa);
-                for g in &run.glyphs {
-                    let Some(def) = list.glyphs.get(g.glyph as usize) else {
-                        continue;
-                    };
-                    let gt = Affine::scale(run.size, run.size)
-                        .then(Affine::translate(run.origin.x + g.x, run.origin.y + g.y))
-                        .then(t);
-                    if let Some(p) = sk_path(&def.outline, gt) {
-                        pixmap.fill_path(&p, &paint, tiny_skia::FillRule::Winding, id, mask);
+                let paths: Vec<tiny_skia::Path> = run
+                    .glyphs
+                    .iter()
+                    .filter_map(|g| {
+                        let def = list.glyphs.get(g.glyph as usize)?;
+                        let gt = Affine::scale(run.size, run.size)
+                            .then(Affine::translate(run.origin.x + g.x, run.origin.y + g.y))
+                            .then(t);
+                        sk_path(&def.outline, gt)
+                    })
+                    .collect();
+                if aa && options.text == TextSmoothing::ClearType {
+                    crate::lcd::fill_text(&mut pixmap, &paths, run.color, mask);
+                } else {
+                    let paint = sk_paint(&Paint::Solid(run.color), t, aa);
+                    for p in &paths {
+                        pixmap.fill_path(p, &paint, tiny_skia::FillRule::Winding, id, mask);
                     }
                 }
             }
@@ -281,13 +329,27 @@ pub fn rasterize(list: &DisplayList, scale: f64) -> Result<RgbImage, RenderError
     })
 }
 
-/// Renders a display list to PNG bytes.
+/// Renders a display list to PNG bytes with grey-scale text; see
+/// [`rasterize`].
 ///
 /// # Errors
 ///
 /// Fails when the image would be empty or encoding fails.
 pub fn to_png(list: &DisplayList, scale: f64) -> Result<Vec<u8>, RenderError> {
     rasterize(list, scale)?.to_png()
+}
+
+/// Renders a display list to PNG bytes with the given options.
+///
+/// # Errors
+///
+/// Fails when the image would be empty or encoding fails.
+pub fn to_png_with(
+    list: &DisplayList,
+    scale: f64,
+    options: &RasterOptions,
+) -> Result<Vec<u8>, RenderError> {
+    rasterize_with(list, scale, options)?.to_png()
 }
 
 fn decode_png(data: &str) -> Option<tiny_skia::Pixmap> {

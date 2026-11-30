@@ -4,8 +4,9 @@
 use oa_geom::Rect;
 use oa_notation::{Color, ConnectorKind, ElementContent, ElementKind, ProfileId};
 use oa_render::{
-    DiagramScene, DisplayList, Item, RenderError, RenderMode, Renderer, SceneConnector,
-    SceneElement, SvgOptions, base64_encode, rasterize, to_png, to_svg,
+    DiagramScene, DisplayList, Item, RasterOptions, RenderError, RenderMode, Renderer,
+    SceneConnector, SceneElement, SvgOptions, base64_encode, rasterize, rasterize_with, to_png,
+    to_svg,
 };
 use oa_text::FontDb;
 
@@ -356,4 +357,35 @@ fn fr_vis_177_flows_meet_join_bars_at_right_angles() {
     let (first, last) = (points[0], points[points.len() - 1]);
     assert!((first.y - last.y).abs() < 1e-9, "{points:?}");
     assert!((last.x - 200.5).abs() <= 1.0, "{points:?}");
+}
+
+/// FR-VIS-008: ClearType smoothing gives black text coloured fringes, while
+/// grey-scale smoothing keeps every text pixel neutral; shapes are drawn
+/// the same way in both.
+#[test]
+fn fr_vis_008_cleartype_text_has_coloured_fringes() {
+    let mut scene = DiagramScene::default();
+    scene.options.background = Some(Color::WHITE);
+    scene.elements.push(
+        SceneElement::new("n", 0.0, 0.0, ElementContent::new(ElementKind::Text, ""))
+            .sized(200.0, 40.0),
+    );
+    scene.elements[0].content.notes = "Illuminated limits".into();
+    let list = Renderer::new(FontDb::bundled())
+        .render(&scene, Some(ProfileId::Classic))
+        .unwrap();
+    let gray = rasterize_with(&list, 1.0, &RasterOptions::GRAYSCALE).unwrap();
+    let clear = rasterize_with(&list, 1.0, &RasterOptions::default()).unwrap();
+    let pixels = |img: &oa_render::RgbImage| {
+        (0..img.height)
+            .flat_map(|y| (0..img.width).map(move |x| (x, y)))
+            .map(|(x, y)| img.pixel(x, y))
+            .collect::<Vec<_>>()
+    };
+    let neutral = |c: &Color| c.r == c.g && c.g == c.b;
+    assert!(pixels(&gray).iter().all(neutral));
+    let coloured = pixels(&clear).iter().filter(|c| !neutral(c)).count();
+    assert!(coloured > 20, "{coloured}");
+    assert_eq!(gray.width, clear.width);
+    assert_eq!(rasterize(&list, 1.0).unwrap(), gray);
 }
