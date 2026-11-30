@@ -41,7 +41,7 @@
       <stop offset="0" stop-color="#FDFAF7"/>
       <stop offset="1" stop-color="#F0EEEB"/>
     </linearGradient>
-    <linearGradient id="lg10" gradientUnits="userSpaceOnUse" x1="86" y1="329" x2="125" y2="329">
+    <linearGradient id="lg10" gradientUnits="userSpaceOnUse" x1="86" y1="329" x2="386" y2="329">
       <stop offset="0" stop-color="#FDFAF7"/>
       <stop offset="1" stop-color="#F0EEEB"/>
     </linearGradient>
@@ -116,7 +116,7 @@
     <path d="M86 254.5 L516 254.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
   </g>
   <g id="ref">
-    <path d="M86 329 L125 329 L125 334 L110 349 L86 349 Z" fill="url(#lg10)"/>
+    <path d="M86 329 L386 329 L386 369 L86 369 Z" fill="url(#lg10)"/>
     <path d="M86.5 329.5 L385.5 329.5 L385.5 368.5 L86.5 368.5 Z M124.5 329.5 L124.5 334 L109.5 348.5 L86.5 348.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <text x="91" y="342" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">ref</text>
     <text x="183" y="360" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Authenticate Shopper</text>

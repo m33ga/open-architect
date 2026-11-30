@@ -1,0 +1,398 @@
+{
+  "name": "HO Servers",
+  "kind": "deployment",
+  "profile": "VP-A",
+  "options": {
+    "frame": true
+  },
+  "elements": [
+    {
+      "id": "dmz",
+      "kind": "boundary",
+      "name": "DMZ",
+      "x": 221,
+      "y": 35,
+      "width": 353,
+      "height": 350,
+      "z": -1
+    },
+    {
+      "id": "lan",
+      "kind": "boundary",
+      "name": "LAN",
+      "x": 227,
+      "y": 417,
+      "width": 342,
+      "height": 326,
+      "z": -1
+    },
+    {
+      "id": "frr01",
+      "kind": "node",
+      "name": "FRR01",
+      "classifier": "Intel 19510 Frame Relay Router",
+      "x": 25,
+      "y": 186,
+      "width": 109,
+      "height": 56
+    },
+    {
+      "id": "hofw",
+      "kind": "node",
+      "name": "HOFW",
+      "classifier": "WatchGuard III Firewall",
+      "x": 25,
+      "y": 301,
+      "width": 100,
+      "height": 82
+    },
+    {
+      "id": "eth96",
+      "kind": "node",
+      "name": "216.239.46.96",
+      "classifier": "Ethernet Adaptor",
+      "x": 244,
+      "y": 100,
+      "width": 109,
+      "height": 56
+    },
+    {
+      "id": "hoes01",
+      "kind": "node",
+      "name": "HOES01",
+      "classifier": "Ethernet Switched Hub",
+      "x": 244,
+      "y": 202,
+      "width": 109,
+      "height": 56
+    },
+    {
+      "id": "eth95",
+      "kind": "node",
+      "name": "216.239.46.95",
+      "classifier": "Ethernet Adaptor",
+      "x": 244,
+      "y": 291,
+      "width": 109,
+      "height": 56
+    },
+    {
+      "id": "eth02",
+      "kind": "node",
+      "name": "192.168.02",
+      "classifier": "Ethernet Adaptor",
+      "x": 244,
+      "y": 460,
+      "width": 109,
+      "height": 56
+    },
+    {
+      "id": "hoes02",
+      "kind": "node",
+      "name": "HOES02",
+      "classifier": "Ethernet Switched Hub",
+      "x": 244,
+      "y": 546,
+      "width": 109,
+      "height": 57
+    },
+    {
+      "id": "eth03",
+      "kind": "node",
+      "name": "192.168.0.3",
+      "classifier": "Ethernet Adaptor",
+      "x": 244,
+      "y": 639,
+      "width": 109,
+      "height": 56
+    },
+    {
+      "id": "web",
+      "kind": "node",
+      "name": "Web Server",
+      "classifier": "Dell PowerEdge 2650",
+      "x": 396,
+      "y": 63,
+      "width": 158,
+      "height": 132,
+      "compartments": [
+        {
+          "kind": "run_state",
+          "items": [
+            {
+              "text": "Disk Controller = RAID 5"
+            },
+            {
+              "text": "Disks = 4 x 80 GB"
+            },
+            {
+              "text": "Processor = 2 x 2.8 GHZ"
+            },
+            {
+              "text": "RAM = 2 x 1024 MB"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "webdata",
+      "kind": "node",
+      "name": "WebDataServer",
+      "classifier": "Dell PowerEdge 6650",
+      "x": 396,
+      "y": 237,
+      "width": 151,
+      "height": 132,
+      "compartments": [
+        {
+          "kind": "run_state",
+          "items": [
+            {
+              "text": "Disk Controller = RAID 5"
+            },
+            {
+              "text": "Disks = 3 x 120 GB"
+            },
+            {
+              "text": "Processor = 3.0 GHz"
+            },
+            {
+              "text": "RAM = 1024 Mb"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mail",
+      "kind": "node",
+      "name": "Mail Server",
+      "classifier": "HP ProLiant DL380",
+      "x": 396,
+      "y": 440,
+      "width": 148,
+      "height": 119,
+      "compartments": [
+        {
+          "kind": "run_state",
+          "items": [
+            {
+              "text": "Disk Controller = RAID 5"
+            },
+            {
+              "text": "Disks = 4"
+            },
+            {
+              "text": "Processor = 3.0 Ghz"
+            },
+            {
+              "text": "RAM = 2048 Mb"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "client",
+      "kind": "node",
+      "name": "Client Data Server",
+      "classifier": "Dell PowerEdge 1650",
+      "x": 396,
+      "y": 611,
+      "width": 148,
+      "height": 112,
+      "compartments": [
+        {
+          "kind": "run_state",
+          "items": [
+            {
+              "text": "Disk Controller = RAID 5"
+            },
+            {
+              "text": "Disks = 4 x 120 GB"
+            },
+            {
+              "text": "RAM = 1024 MB"
+            },
+            {
+              "text": "Processor = 3.0 GHZ"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "kind": "composition",
+      "source": "eth96",
+      "target": "web",
+      "source_anchor": [
+        53.5,
+        -1
+      ],
+      "target_anchor": [
+        -79,
+        -2
+      ]
+    },
+    {
+      "kind": "composition",
+      "source": "eth95",
+      "target": "webdata",
+      "source_anchor": [
+        53.5,
+        -2
+      ],
+      "target_anchor": [
+        -75.5,
+        14
+      ]
+    },
+    {
+      "kind": "composition",
+      "source": "eth02",
+      "target": "mail",
+      "source_anchor": [
+        53.5,
+        11
+      ],
+      "target_anchor": [
+        -74,
+        -0.5
+      ]
+    },
+    {
+      "kind": "composition",
+      "source": "eth03",
+      "target": "client",
+      "source_anchor": [
+        53.5,
+        -1
+      ],
+      "target_anchor": [
+        -74,
+        -1
+      ]
+    },
+    {
+      "kind": "association",
+      "source": "frr01",
+      "target": "hofw",
+      "source_anchor": [
+        -0.5,
+        27
+      ],
+      "target_anchor": [
+        4,
+        -41
+      ],
+      "target_end": {
+        "role": "+Internet"
+      }
+    },
+    {
+      "kind": "association",
+      "source": "hofw",
+      "target": "hoes01",
+      "source_anchor": [
+        49,
+        -17
+      ],
+      "target_anchor": [
+        -54.5,
+        2
+      ],
+      "style": "custom_line",
+      "waypoints": [
+        [
+          184,
+          325
+        ],
+        [
+          184,
+          232
+        ]
+      ],
+      "source_end": {
+        "role": "+DMZ"
+      }
+    },
+    {
+      "kind": "association",
+      "source": "hofw",
+      "target": "hoes02",
+      "source_anchor": [
+        4,
+        40
+      ],
+      "target_anchor": [
+        -54.5,
+        -22.5
+      ],
+      "style": "custom_line",
+      "waypoints": [
+        [
+          79,
+          552
+        ]
+      ],
+      "source_end": {
+        "role": "+LAN"
+      }
+    },
+    {
+      "kind": "association",
+      "source": "eth96",
+      "target": "hoes01",
+      "source_anchor": [
+        -0.5,
+        27
+      ],
+      "target_anchor": [
+        -0.5,
+        -28
+      ]
+    },
+    {
+      "kind": "association",
+      "source": "hoes01",
+      "target": "eth95",
+      "source_anchor": [
+        -0.5,
+        27
+      ],
+      "target_anchor": [
+        -0.5,
+        -28
+      ]
+    },
+    {
+      "kind": "association",
+      "source": "eth02",
+      "target": "hoes02",
+      "source_anchor": [
+        0.5,
+        27
+      ],
+      "target_anchor": [
+        0.5,
+        -28.5
+      ]
+    },
+    {
+      "kind": "association",
+      "source": "hoes02",
+      "target": "eth03",
+      "source_anchor": [
+        -2.5,
+        27.5
+      ],
+      "target_anchor": [
+        -3.5,
+        -28
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Object Diagram",
+  "kind": "object",
+  "profile": "VP-A",
+  "elements": [
+    { "id": "nw", "kind": "object", "name": "nw", "classifier": "Repository", "x": 127, "y": 12, "width": 100, "height": 55 },
+    { "id": "ws101", "kind": "object", "name": "ws101", "classifier": "Computer", "x": 8, "y": 164, "width": 100, "height": 55 },
+    { "id": "ws104", "kind": "object", "name": "ws104", "classifier": "Computer", "x": 237, "y": 166, "width": 100, "height": 55 }
+  ],
+  "connectors": [
+    { "kind": "association", "source": "nw", "target": "ws101", "source_anchor": [-33, 27.5], "target_anchor": [1, -28] },
+    { "kind": "association", "source": "nw", "target": "ws104", "source_anchor": [8, 27.5], "target_anchor": [-20, -28] }
+  ]
+}

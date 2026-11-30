@@ -1,0 +1,42 @@
+{
+  "name": "Package Diagram",
+  "kind": "pkg",
+  "profile": "VP-B",
+  "options": { "frame": true },
+  "elements": [
+    {
+      "id": "genapply", "kind": "package", "name": "GenApply", "x": 40, "y": 50.4, "width": 142.4, "height": 88,
+      "compartments": [ { "kind": "contents", "items": [
+        { "visibility": "public", "text": "Loader" },
+        { "visibility": "public", "text": "Shape" },
+        { "visibility": "public", "text": "Time" }
+      ] } ]
+    },
+    {
+      "id": "controller", "kind": "package", "name": "Controller", "x": 292.8, "y": 50.4, "width": 143.2, "height": 88,
+      "compartments": [ { "kind": "contents", "items": [
+        { "visibility": "public", "text": "Loader" },
+        { "visibility": "public", "text": "Time" },
+        { "visibility": "public", "text": "ConnSeg" }
+      ] } ]
+    },
+    {
+      "id": "integer", "kind": "package", "name": "Integer", "x": 542.4, "y": 50.4, "width": 142.4, "height": 88,
+      "compartments": [ { "kind": "contents", "items": [
+        { "visibility": "public", "text": "Integer" }
+      ] } ]
+    },
+    {
+      "id": "connseg", "kind": "package", "name": "ConnSeg", "namespace": "Controller", "x": 292.8, "y": 228, "width": 143.2, "height": 88,
+      "compartments": [ { "kind": "contents", "items": [
+        { "visibility": "public", "text": "ConnSeg" },
+        { "visibility": "public", "text": "NetAbstract" }
+      ] } ]
+    }
+  ],
+  "connectors": [
+    { "kind": "package_merge", "source": "genapply", "target": "controller" },
+    { "kind": "package_import", "source": "controller", "target": "integer" },
+    { "kind": "nesting", "source": "connseg", "target": "controller" }
+  ]
+}

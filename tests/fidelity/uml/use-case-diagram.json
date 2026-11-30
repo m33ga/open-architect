@@ -1,0 +1,93 @@
+{
+  "name": "Use Case Diagram",
+  "kind": "uc",
+  "profile": "VP-A",
+  "elements": [
+    {
+      "id": "customer",
+      "kind": "actor",
+      "name": ":Customer",
+      "x": 7,
+      "y": 139,
+      "width": 54,
+      "height": 77
+    },
+    {
+      "id": "browse",
+      "kind": "use_case",
+      "name": "Browse Book Catalogue",
+      "x": 151,
+      "y": 7,
+      "width": 133,
+      "height": 89
+    },
+    {
+      "id": "locate",
+      "kind": "use_case",
+      "name": "Locate Book by Title or Author",
+      "x": 245,
+      "y": 127,
+      "width": 133,
+      "height": 90
+    },
+    {
+      "id": "request",
+      "kind": "use_case",
+      "name": "Request Unlisted Book",
+      "x": 151,
+      "y": 245,
+      "width": 130,
+      "height": 87
+    },
+    {
+      "id": "note",
+      "kind": "note",
+      "x": 405,
+      "y": 17,
+      "width": 193,
+      "height": 125,
+      "notes": "This diagram illustrates the use cases that support searching for a book and browsing the resultant record set. The customer can enter browse criteria and scroll through the results. The user can select an item for addition to their current shopping cart."
+    }
+  ],
+  "connectors": [
+    {
+      "kind": "association",
+      "source": "customer",
+      "target": "browse",
+      "source_anchor": [
+        26,
+        -21.5
+      ],
+      "target_anchor": [
+        -66.5,
+        24.5
+      ]
+    },
+    {
+      "kind": "association",
+      "source": "customer",
+      "target": "locate",
+      "source_anchor": [
+        26,
+        -5.5
+      ],
+      "target_anchor": [
+        -66.5,
+        0
+      ]
+    },
+    {
+      "kind": "association",
+      "source": "customer",
+      "target": "request",
+      "source_anchor": [
+        26,
+        22.5
+      ],
+      "target_anchor": [
+        -65,
+        -19.5
+      ]
+    }
+  ]
+}

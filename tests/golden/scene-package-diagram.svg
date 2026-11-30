@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="342" viewBox="0 0 680 342">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="16" y1="38.4" x2="138" y2="38.4">
+      <stop offset="0" stop-color="#FAF3F0"/>
+      <stop offset="1" stop-color="#F2E1D9"/>
+    </linearGradient>
+    <clipPath id="clip0"><path d="M16 60.4 L158.4 60.4 L158.4 126.4 L16 126.4 Z"/></clipPath>
+    <linearGradient id="lg1" gradientUnits="userSpaceOnUse" x1="268.8" y1="38.4" x2="390.8" y2="38.4">
+      <stop offset="0" stop-color="#FAF3F0"/>
+      <stop offset="1" stop-color="#F2E1D9"/>
+    </linearGradient>
+    <clipPath id="clip1"><path d="M268.8 60.4 L412 60.4 L412 126.4 L268.8 126.4 Z"/></clipPath>
+    <linearGradient id="lg2" gradientUnits="userSpaceOnUse" x1="518.4" y1="38.4" x2="640.4" y2="38.4">
+      <stop offset="0" stop-color="#FAF3F0"/>
+      <stop offset="1" stop-color="#F2E1D9"/>
+    </linearGradient>
+    <clipPath id="clip2"><path d="M518.4 60.4 L660.8 60.4 L660.8 126.4 L518.4 126.4 Z"/></clipPath>
+    <linearGradient id="lg3" gradientUnits="userSpaceOnUse" x1="268.8" y1="216" x2="390.8" y2="216">
+      <stop offset="0" stop-color="#FAF3F0"/>
+      <stop offset="1" stop-color="#F2E1D9"/>
+    </linearGradient>
+    <clipPath id="clip3"><path d="M268.8 238 L412 238 L412 304 L268.8 304 Z"/></clipPath>
+  </defs>
+  <rect width="680" height="342" fill="#FFFFFF"/>
+  <path d="M6.5 6.5 L673.5 6.5 L673.5 335.5 L6.5 335.5 Z M144.5 6.5 L144.5 12.5 L128.5 28.5 L6.5 28.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  <text x="13" y="20" font-family="Calibri" font-size="12" font-weight="bold" fill="#000000" xml:space="preserve">pkg</text>
+  <text x="34" y="20" font-family="Calibri" font-size="12" font-weight="bold" fill="#000000" xml:space="preserve">Package Diagram</text>
+  <g id="genapply">
+    <path d="M19 41.4 L141 41.4 L141 63.4 L161.4 63.4 L161.4 129.4 L19 129.4 Z" fill="#D1D1D1"/>
+    <path d="M16 38.4 L138 38.4 L138 60.4 L16 60.4 Z" fill="url(#lg0)"/>
+    <path d="M16 60.4 L158.4 60.4 L158.4 126.4 L16 126.4 Z" fill="#FAF3F0"/>
+    <path d="M16.5 38.9 L137.5 38.9 L137.5 59.9 L16.5 59.9 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="22" y="52" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">GenApply</text>
+    <g clip-path="url(#clip0)">
+      <path d="M22 68 L33 68 L33 80 L22 80 Z" fill="#FFFFFF"/>
+      <path d="M22.5 68.5 L32.5 68.5 L32.5 79.5 L22.5 79.5 Z M22 71.5 L33 71.5 M24 75.5 L31 75.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="40" y="77" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ Loader</text>
+      <path d="M22 87 L33 87 L33 99 L22 99 Z" fill="#FFFFFF"/>
+      <path d="M22.5 87.5 L32.5 87.5 L32.5 98.5 L22.5 98.5 Z M22 90.5 L33 90.5 M24 94.5 L31 94.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="40" y="96" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ Shape</text>
+      <path d="M22 106 L33 106 L33 118 L22 118 Z" fill="#FFFFFF"/>
+      <path d="M22.5 106.5 L32.5 106.5 L32.5 117.5 L22.5 117.5 Z M22 109.5 L33 109.5 M24 113.5 L31 113.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="40" y="115" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ Time</text>
+    </g>
+    <path d="M16.5 60.9 L157.9 60.9 L157.9 125.9 L16.5 125.9 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="controller">
+    <path d="M271.8 41.4 L393.8 41.4 L393.8 63.4 L415 63.4 L415 129.4 L271.8 129.4 Z" fill="#D1D1D1"/>
+    <path d="M268.8 38.4 L390.8 38.4 L390.8 60.4 L268.8 60.4 Z" fill="url(#lg1)"/>
+    <path d="M268.8 60.4 L412 60.4 L412 126.4 L268.8 126.4 Z" fill="#FAF3F0"/>
+    <path d="M269.3 38.9 L390.3 38.9 L390.3 59.9 L269.3 59.9 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="274.8" y="52" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Controller</text>
+    <g clip-path="url(#clip1)">
+      <path d="M274.8 68 L285.8 68 L285.8 80 L274.8 80 Z" fill="#FFFFFF"/>
+      <path d="M275.3 68.5 L285.3 68.5 L285.3 79.5 L275.3 79.5 Z M274.8 71.5 L285.8 71.5 M276.8 75.5 L283.8 75.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="292.8" y="77" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ Loader</text>
+      <path d="M274.8 87 L285.8 87 L285.8 99 L274.8 99 Z" fill="#FFFFFF"/>
+      <path d="M275.3 87.5 L285.3 87.5 L285.3 98.5 L275.3 98.5 Z M274.8 90.5 L285.8 90.5 M276.8 94.5 L283.8 94.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="292.8" y="96" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ Time</text>
+      <path d="M274.8 106 L285.8 106 L285.8 118 L274.8 118 Z" fill="#FFFFFF"/>
+      <path d="M275.3 106.5 L285.3 106.5 L285.3 117.5 L275.3 117.5 Z M274.8 109.5 L285.8 109.5 M276.8 113.5 L283.8 113.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="292.8" y="115" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ ConnSeg</text>
+    </g>
+    <path d="M269.3 60.9 L411.5 60.9 L411.5 125.9 L269.3 125.9 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="integer">
+    <path d="M521.4 41.4 L643.4 41.4 L643.4 63.4 L663.8 63.4 L663.8 129.4 L521.4 129.4 Z" fill="#D1D1D1"/>
+    <path d="M518.4 38.4 L640.4 38.4 L640.4 60.4 L518.4 60.4 Z" fill="url(#lg2)"/>
+    <path d="M518.4 60.4 L660.8 60.4 L660.8 126.4 L518.4 126.4 Z" fill="#FAF3F0"/>
+    <path d="M518.9 38.9 L639.9 38.9 L639.9 59.9 L518.9 59.9 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="524.4" y="52" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Integer</text>
+    <g clip-path="url(#clip2)">
+      <path d="M524.4 68 L535.4 68 L535.4 80 L524.4 80 Z" fill="#FFFFFF"/>
+      <path d="M524.9 68.5 L534.9 68.5 L534.9 79.5 L524.9 79.5 Z M524.4 71.5 L535.4 71.5 M526.4 75.5 L533.4 75.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="542.4" y="77" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ Integer</text>
+    </g>
+    <path d="M518.9 60.9 L660.3 60.9 L660.3 125.9 L518.9 125.9 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="connseg">
+    <path d="M271.8 219 L393.8 219 L393.8 241 L415 241 L415 307 L271.8 307 Z" fill="#D1D1D1"/>
+    <path d="M268.8 216 L390.8 216 L390.8 238 L268.8 238 Z" fill="url(#lg3)"/>
+    <path d="M268.8 238 L412 238 L412 304 L268.8 304 Z" fill="#FAF3F0"/>
+    <path d="M269.3 216.5 L390.3 216.5 L390.3 237.5 L269.3 237.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="274.8" y="230" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">ConnSeg</text>
+    <g clip-path="url(#clip3)">
+      <path d="M274.8 246 L285.8 246 L285.8 258 L274.8 258 Z" fill="#FFFFFF"/>
+      <path d="M275.3 246.5 L285.3 246.5 L285.3 257.5 L275.3 257.5 Z M274.8 249.5 L285.8 249.5 M276.8 253.5 L283.8 253.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="292.8" y="255" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ ConnSeg</text>
+      <path d="M274.8 265 L285.8 265 L285.8 277 L274.8 277 Z" fill="#FFFFFF"/>
+      <path d="M275.3 265.5 L285.3 265.5 L285.3 276.5 L275.3 276.5 Z M274.8 268.5 L285.8 268.5 M276.8 272.5 L283.8 272.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="292.8" y="274" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ NetAbstract</text>
+    </g>
+    <path d="M269.3 238.5 L411.5 238.5 L411.5 303.5 L269.3 303.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="299" y="321" font-family="Calibri" font-size="12" font-style="italic" fill="#595959" xml:space="preserve">(from Controller)</text>
+  </g>
+  <g id="connector-0">
+    <path d="M158.5 82.5 L268.5 82.5" fill="none" stroke="#69738C" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
+    <path d="M253.5 88 L268.5 82.5 L253.5 77" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="192" y="98" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">«merge»</text>
+  </g>
+  <g id="connector-1">
+    <path d="M412.5 82.5 L518.5 82.5" fill="none" stroke="#69738C" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
+    <path d="M503.5 88 L518.5 82.5 L503.5 77" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="443" y="98" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">«import»</text>
+  </g>
+  <g id="connector-2">
+    <path d="M340.5 216.5 L340.5 126.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M349.5 135.5 C349.5 140.471 345.471 144.5 340.5 144.5 C335.529 144.5 331.5 140.471 331.5 135.5 C331.5 130.529 335.529 126.5 340.5 126.5 C345.471 126.5 349.5 130.529 349.5 135.5 Z" fill="#FFFFFF"/>
+    <path d="M349.5 135.5 C349.5 140.471 345.471 144.5 340.5 144.5 C335.529 144.5 331.5 140.471 331.5 135.5 C331.5 130.529 335.529 126.5 340.5 126.5 C345.471 126.5 349.5 130.529 349.5 135.5 Z M340.5 126.5 L340.5 144.5 M349.5 135.5 L331.5 135.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>
