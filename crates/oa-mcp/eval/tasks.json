@@ -200,5 +200,39 @@
      {"check": "count", "type": "Class", "prefix": "Step", "at_least": 12},
      {"check": "connector", "type": "Dependency", "source": "Step5", "target": "Step6"},
      {"check": "connector", "type": "Dependency", "source": "Step11", "target": "Step12"},
-     {"check": "diagram", "type": "Logical", "shows": ["Step1", "Step12"]}]}
+     {"check": "diagram", "type": "Logical", "shows": ["Step1", "Step12"]}]},
+  {"id": "sequence-login", "prompt": "Draw a sequence diagram of logging in: the User calls login on the LoginPage, the LoginPage calls verify on the AuthService, which checks its own cache (a message to itself) and replies with a token; the LoginPage then creates a Session and finally shows the dashboard to the User asynchronously.",
+   "checks": [
+     {"check": "diagram", "type": "Sequence", "shows": ["User", "LoginPage", "AuthService", "Session"]},
+     {"check": "messages", "type": "Sequence", "messages": [{"source": "User", "target": "LoginPage", "name": "login"},{"source": "LoginPage", "target": "AuthService", "name": "verify"},{"source": "AuthService", "target": "AuthService"},{"source": "AuthService", "target": "LoginPage", "kind": "reply"},{"source": "LoginPage", "target": "Session", "kind": "create"},{"source": "LoginPage", "target": "User", "kind": "asynchronous"}]}
+   ]},
+  {"id": "state-machine-door", "prompt": "Model the states of a door as a state machine diagram: it starts Closed; open moves it from Closed to Opened and close moves it back; lock moves it from Closed to Locked only when [hasKey], and unlock moves it back to Closed. A Locked door can also be destroyed, which ends the state machine.",
+   "checks": [
+     {"check": "element", "type": "State", "name": "Closed"},
+     {"check": "element", "type": "State", "name": "Opened"},
+     {"check": "element", "type": "State", "name": "Locked"},
+     {"check": "connector", "type": "StateFlow", "source": "Closed", "target": "Opened"},
+     {"check": "connector", "type": "StateFlow", "source": "Opened", "target": "Closed"},
+     {"check": "connector", "type": "StateFlow", "source": "Closed", "target": "Locked"},
+     {"check": "connector", "type": "StateFlow", "source": "Locked", "target": "Closed"},
+     {"check": "diagram", "type": "Statechart", "shows": ["Closed", "Opened", "Locked"]}
+   ]},
+  {"id": "activity-order", "prompt": "Draw an activity diagram for processing an order: it starts with Receive Order, then decides whether the order is valid. If [valid], Fill Order is followed by Ship Order while Send Invoice happens in parallel (a fork and a join), then Close Order and the activity ends. If [invalid], Reject Order and the activity ends.",
+   "checks": [
+     {"check": "element", "type": "Action", "name": "Receive Order"},
+     {"check": "element", "type": "Action", "name": "Fill Order"},
+     {"check": "element", "type": "Action", "name": "Ship Order"},
+     {"check": "element", "type": "Action", "name": "Send Invoice"},
+     {"check": "element", "type": "Action", "name": "Close Order"},
+     {"check": "element", "type": "Action", "name": "Reject Order"},
+     {"check": "connector", "type": "ControlFlow", "source": "Fill Order", "target": "Ship Order"},
+     {"check": "diagram", "type": "Activity", "shows": ["Receive Order", "Fill Order", "Ship Order", "Send Invoice", "Close Order", "Reject Order"]}
+   ]},
+  {"id": "timing-crossing", "prompt": "Draw a timing diagram of a pedestrian crossing: the TrafficLight is Green from time 0, Amber from 30, Red from 35 and Green again from 65; the PedestrianSignal is Wait at first, Walk from 36 and Wait again from 60. At time 35 the TrafficLight sends a go message that the PedestrianSignal receives at 36.",
+   "checks": [
+     {"check": "timeline", "element": "TrafficLight", "states": ["Green", "Amber", "Red"], "transitions": 3},
+     {"check": "timeline", "element": "PedestrianSignal", "states": ["Wait", "Walk"], "transitions": 2},
+     {"check": "messages", "type": "Timing", "messages": [{"source": "TrafficLight", "target": "PedestrianSignal", "name": "go"}]},
+     {"check": "diagram", "type": "Timing", "shows": ["TrafficLight", "PedestrianSignal"]}
+   ]}
 ]
