@@ -37,7 +37,7 @@ runs:
         echo "CARGO_PROFILE_DEV_DEBUG=line-tables-only" >> "$GITHUB_ENV"
         echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
 
-    - name: Web view debugging port on Windows
+    - name: Windows test environment
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
@@ -48,6 +48,9 @@ runs:
         New-Item -Path $key -Force | Out-Null
         New-ItemProperty -Path $key -Name 'open-architect-desktop.exe' -Value '--remote-debugging-port=9333' -PropertyType String -Force | Out-Null
         "OA_E2E_DEBUG_PORT=9333" >> $env:GITHUB_ENV
+        # The runner's 1024 x 768 screen is smaller than the application
+        # window, so panels would cover the canvas the test captures.
+        Set-DisplayResolution -Width 1920 -Height 1080 -Force
 
     - name: Linux libraries for Tauri
       if: runner.os == 'Linux'
