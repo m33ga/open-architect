@@ -38,8 +38,9 @@ pub(crate) fn run(out: Option<PathBuf>) -> Result<()> {
 /// Writes the notices to `out`.
 pub(crate) fn generate(root: &Path, out: &Path) -> Result<()> {
     let mut text = String::from(
-        "Open Architect is licensed under the Apache License, Version 2.0 (LICENSE.txt).\n\
-         It includes the third party material listed below, each under its own licence.\n",
+        "Open Architect is licensed under the Apache License, Version 2.0\n\
+         (LICENSE.txt). It includes the third party material listed below, each under\n\
+         its own licence.\n",
     );
     text.push_str(&section("1. Fonts"));
     text.push_str(&fonts(root)?);
@@ -88,8 +89,9 @@ fn fonts(root: &Path) -> Result<String> {
         bail!("no font licence files (LICENSE-*.txt) in {}", dir.display());
     }
     let mut text = String::from(
-        "Diagram text uses these fonts, compiled into the program, when the original font of a\n\
-         diagram is not installed. Details: THIRD_PARTY_LICENSES.md in the source repository.\n",
+        "Diagram text uses these fonts, compiled into the program, when the original\n\
+         font of a diagram is not installed. Details: THIRD_PARTY_LICENSES.md in the\n\
+         source repository.\n",
     );
     for licence in licences {
         let name = licence
