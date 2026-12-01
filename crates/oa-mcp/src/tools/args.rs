@@ -375,7 +375,9 @@ impl From<&TagArg> for TagSpec {
 pub(super) struct AttributeArg {
     /// Name.
     pub name: String,
-    /// Type name (`String`, `int`, a class name, ...); `int` when omitted.
+    /// Type name (`String`, `int`, a class name, ...); `int` when omitted,
+    /// except on an Enumeration, where an untyped attribute is a literal
+    /// shown by its name only.
     #[serde(default, rename = "type")]
     pub type_name: Option<String>,
     /// Visibility; `private` when omitted.

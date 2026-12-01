@@ -528,3 +528,42 @@ async fn sequence_diagram_by_tool_calls() {
     assert_eq!(n(session, "y") + 25, ys[4], "created at its message");
     golden(&f, &d, "sequence-tool-calls").await;
 }
+
+/// Literals added later to an Enumeration, one tool call at a time, are
+/// literals too; a typed attribute, an attribute of a Class and an
+/// operation keep their usual defaults.
+#[tokio::test]
+async fn feature_defaults() {
+    let f = fixture().await;
+    for (kind, name) in [("Enumeration", "Color"), ("Class", "Lamp")] {
+        f.ok(
+            "element_create",
+            json!({"owner": "Model/A", "type": kind, "name": name}),
+        )
+        .await;
+    }
+    f.ok(
+        "feature_add",
+        json!({"owner": "Model/A/Color", "attributes": [{"name": "Red"}, {"name": "code", "type": "String"}]}),
+    )
+    .await;
+    f.ok(
+        "feature_add",
+        json!({"owner": "Model/A/Lamp", "attributes": [{"name": "watts"}],
+               "operations": [{"name": "toggle"}]}),
+    )
+    .await;
+    let color = f.ok("element_get", json!({"item": "Model/A/Color"})).await;
+    assert_eq!(color["attributes"][0]["is_literal"], true, "{color}");
+    assert!(
+        color["attributes"][0]["type"]
+            .as_str()
+            .unwrap_or("")
+            .is_empty()
+    );
+    assert_eq!(color["attributes"][1]["type"], "String", "{color}");
+    assert_ne!(color["attributes"][1]["is_literal"], true, "{color}");
+    let lamp = f.ok("element_get", json!({"item": "Model/A/Lamp"})).await;
+    assert_eq!(lamp["attributes"][0]["type"], "int", "{lamp}");
+    assert_eq!(lamp["operations"][0]["return_type"], "void", "{lamp}");
+}
