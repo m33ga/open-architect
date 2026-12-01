@@ -219,6 +219,9 @@ a {
 .shell {
   display: grid;
   grid-template-rows: var(--size-titlebar) minmax(0, 1fr) var(--size-status-bar);
+  /* One column no wider than the window: many editor tabs scroll in their
+     strip instead of widening the workbench past the window. */
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
 }
 
@@ -229,6 +232,7 @@ a {
 .workbench {
   position: relative;
   display: flex;
+  min-width: 0;
   min-height: 0;
 }
 

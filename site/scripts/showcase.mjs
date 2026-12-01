@@ -159,6 +159,32 @@ await oa.call("diagram_build", {
   ],
 });
 
+await oa.call("diagram_build", {
+  package: "Model/Shop",
+  name: "Checkout",
+  type: "Sequence",
+  image: "none",
+  elements: [
+    { name: "Shopper", type: "Actor" },
+    { name: "web", type: "Lifeline", classifier: "Web Shop" },
+    { name: "Orders", type: "Lifeline" },
+    { name: "Payments", type: "Lifeline" },
+    { name: "paid", type: "CombinedFragment", operator: "alt", operands: ["card accepted", "else"] },
+    { name: "Authenticate", type: "InteractionUse", after: 1 },
+    { name: "Receipt", type: "Lifeline" },
+  ],
+  connectors: [
+    { type: "Message", source: "Shopper", target: "web", name: "checkout", arguments: "cart" },
+    { type: "Message", source: "web", target: "Orders", name: "place", arguments: "cart" },
+    { type: "Message", source: "Orders", target: "Payments", name: "charge", arguments: "total", fragment: "paid" },
+    { type: "Message", source: "Payments", target: "Orders", name: "ok", kind: "reply", fragment: "paid" },
+    { type: "Message", source: "Orders", target: "Receipt", name: "new", kind: "create", fragment: "paid" },
+    { type: "Message", source: "Orders", target: "Orders", name: "cancel", fragment: "paid", operand: 1 },
+    { type: "Message", source: "Orders", target: "web", name: "order", kind: "reply" },
+    { type: "Message", source: "web", target: "Shopper", name: "confirmation", kind: "asynchronous" },
+  ],
+});
+
 // Horizontal layouts read better on a web page than the default top-down one.
 for (const diagram of ["Shopping", "Services", "Production"]) {
   await oa.call("diagram_layout", { diagram: `Model/Shop/${diagram}`, direction: "left" });
@@ -178,6 +204,7 @@ const diagrams = {
   "Model/Shop/Production": "deployment",
   "Model/Shop/Fulfil order": "activity",
   "Model/Shop/Order lifecycle": "state-machine",
+  "Model/Shop/Checkout": "sequence",
 };
 for (const [diagram, name] of Object.entries(diagrams)) {
   execFileSync(exe, [
@@ -196,20 +223,3 @@ for (const [diagram, name] of Object.entries(diagrams)) {
   ]);
   console.error(`exported ${diagram} -> src/assets/diagrams/${name}.svg`);
 }
-
-// No MCP tool builds sequence diagrams that render yet (see docs/status.md),
-// so the sequence plate is the test scene of decision 0006.
-execFileSync(exe, [
-  "export",
-  "--scene",
-  path.join(root, "tests", "fidelity", "uml", "sequence-fragments.json"),
-  "--format",
-  "svg",
-  "--fonts",
-  "bundled",
-  "--svg-text",
-  "outlines",
-  "-o",
-  path.join(out, "sequence.svg"),
-]);
-console.error("exported tests/fidelity/uml/sequence-fragments.json -> src/assets/diagrams/sequence.svg");

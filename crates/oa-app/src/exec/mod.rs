@@ -5,12 +5,15 @@
 //! the whole batch; the repository transaction then writes nothing.
 
 mod arrange;
+mod containers;
 mod diagrams;
 mod labels;
 mod layout;
 mod paste;
 mod relations;
+mod sequence;
 mod structure;
+mod timing;
 
 use std::collections::HashMap;
 
@@ -140,6 +143,7 @@ impl Exec<'_> {
     }
 
     /// Runs one command.
+    #[expect(clippy::too_many_lines, reason = "one arm per command group")]
     pub(crate) fn run(&mut self, command: &Command) -> AppResult<()> {
         use Command as C;
         match command {
@@ -163,6 +167,26 @@ impl Exec<'_> {
             | C::RemoveFeature { .. }
             | C::ReorderFeature { .. }
             | C::MoveFeature { .. } => structure::run(self, command),
+            C::CreateMessage {
+                connector_type,
+                source,
+                target,
+                name,
+                stereotypes,
+                notes,
+                spec,
+                local,
+            } => sequence::create_message(
+                self,
+                connector_type,
+                source,
+                target,
+                name,
+                stereotypes,
+                notes,
+                spec,
+                local.as_ref(),
+            ),
             C::CreateConnector { .. }
             | C::UpdateConnector { .. }
             | C::ReverseConnector { .. }
@@ -235,3 +259,4 @@ impl Exec<'_> {
 
 pub(crate) use diagrams::{stored_line_style, sync_links};
 pub(crate) use relations::check as check_connection;
+pub(crate) use sequence::message_kind;

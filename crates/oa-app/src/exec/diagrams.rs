@@ -116,7 +116,10 @@ pub(crate) fn sync_links(x: &mut Exec<'_>, connector: ConnectorId) -> AppResult<
             .into_iter()
             .filter(|l| l.connector == connector)
             .collect();
-        let bound_elsewhere = c.diagram.is_some_and(|d| d != *diagram);
+        // A diagram bound Message has no link on any diagram, its own
+        // included (research section 9.1).
+        let bound_elsewhere = c.diagram.is_some_and(|d| d != *diagram)
+            || (c.diagram.is_some() && super::sequence::is_message_type(&c.connector_type));
         match (source, target) {
             (Some(s), Some(t)) if !bound_elsewhere => {
                 let (sd, td) = (
@@ -189,19 +192,52 @@ fn place(x: &mut Exec<'_>, diagram: &Diagram, placement: &Placement) -> AppResul
             }
         }
     }
-    let (left, top) = if let (Some(left), Some(top)) = (placement.x, placement.y) {
-        (left, top)
+    let rect = if let Some(rect) =
+        super::sequence::placement_rect(x, diagram, &element, placement, (width, height))?
+    {
+        rect
+    } else if let Some(rect) = super::timing::placement_rect(x, diagram, &element, placement)? {
+        rect
+    } else if let Some(rect) =
+        super::containers::placement_rect(x, diagram, placement, (width, height))?
+    {
+        rect
     } else {
-        let taken: Vec<DiagramRect> = objects.iter().map(|o| o.rect).collect();
-        let (fx, fy) = free_position(&taken, width, height, diagram.page_width.max(800));
-        (placement.x.unwrap_or(fx), placement.y.unwrap_or(fy))
+        let (left, top) = if let (Some(left), Some(top)) = (placement.x, placement.y) {
+            (left, top)
+        } else {
+            let taken: Vec<DiagramRect> = objects.iter().map(|o| o.rect).collect();
+            let (fx, fy) = free_position(&taken, width, height, diagram.page_width.max(800));
+            (placement.x.unwrap_or(fx), placement.y.unwrap_or(fy))
+        };
+        DiagramRect::from_xywh(left, top, width, height)
     };
-    let mut object = DiagramObject::new(
-        diagram.id,
-        element.id,
-        DiagramRect::from_xywh(left, top, width, height),
-    );
-    object.z_order = objects.iter().map(|o| o.z_order).max().unwrap_or(0) + 1;
+    let objects = x.model().diagram_objects(diagram.id)?;
+    let mut object = DiagramObject::new(diagram.id, element.id, rect);
+    // A new element goes behind everything (EA's `Sequence` is 1-based,
+    // lowest in front), except that one inside a container goes in front
+    // of the innermost container, which moves back with everything
+    // behind it.
+    let container = objects
+        .iter()
+        .filter(|o| o.rect != rect && super::containers::inside_rect(o.rect, rect))
+        .min_by_key(|o| o.rect.width() * o.rect.height());
+    match container {
+        Some(c) => {
+            let at = c.z_order.max(1);
+            for o in &objects {
+                if o.z_order >= at {
+                    let mut back = o.clone();
+                    back.z_order += 1;
+                    x.w.update_diagram_object(&back)?;
+                }
+            }
+            object.z_order = at;
+        }
+        None => {
+            object.z_order = objects.iter().map(|o| o.z_order).max().unwrap_or(0) + 1;
+        }
+    }
     x.w.insert_diagram_object(&object)?;
     Ok(element.id)
 }

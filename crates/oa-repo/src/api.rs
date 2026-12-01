@@ -260,6 +260,18 @@ pub trait ModelWrite: ModelRead {
     /// stereotype column, the list to its `t_xref` row (FR-REPO-155).
     fn set_stereotypes(&mut self, owner: StereotypeOwner, stereotypes: &[Stereotype])
     -> Result<()>;
+    /// Replaces the partitions of an element (Combined Fragment operands,
+    /// State regions): its `Partitions` cross reference, removed when
+    /// `partitions` is empty [inferred encoding, see `crate::xref`].
+    fn set_partitions(
+        &mut self,
+        element: ElementId,
+        partitions: &[crate::StoredPartition],
+    ) -> Result<()>;
+    /// Replaces the states and transitions of a timing diagram lifeline:
+    /// its `Timeline` cross reference, removed when it has neither
+    /// [inferred encoding, see `crate::xref`].
+    fn set_timeline(&mut self, element: ElementId, timeline: &crate::StoredTimeline) -> Result<()>;
     /// Adds or replaces a constraint (same owner, name and kind).
     fn put_constraint(&mut self, constraint: &Constraint) -> Result<()>;
     /// Removes a constraint. Returns whether it existed.

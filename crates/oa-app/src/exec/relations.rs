@@ -184,6 +184,34 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
             guard,
             notes,
             local,
+        } if super::sequence::is_message_type(connector_type) => {
+            // Messages are bound to their diagram the way EA stores them,
+            // whichever command created them.
+            let _ = (direction, source_end, target_end, guard);
+            super::sequence::create_message(
+                x,
+                connector_type,
+                source,
+                target,
+                name,
+                stereotypes,
+                notes,
+                &crate::command::MessageSpec::default(),
+                local.as_ref(),
+            )
+        }
+        Command::CreateConnector {
+            connector_type,
+            source,
+            target,
+            name,
+            stereotypes,
+            direction,
+            source_end,
+            target_end,
+            guard,
+            notes,
+            local,
         } => {
             let s = x.resolver().element(source)?;
             let t = x.resolver().element(target)?;

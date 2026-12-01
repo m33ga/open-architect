@@ -117,6 +117,8 @@ fn grid_diagram(
                 y: Some(40 + 180 * i64::try_from(r).unwrap_or(0)),
                 width: Some(150),
                 height: Some(110),
+                inside: None,
+                operand: None,
             }
         })
         .collect();

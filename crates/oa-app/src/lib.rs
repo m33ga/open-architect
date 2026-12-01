@@ -33,12 +33,24 @@ mod query;
 mod refs;
 mod scene;
 mod session;
+mod timing;
 mod view;
+
+/// `true` for the connector types stored as diagram bound Messages:
+/// `Sequence` (sequence and timing diagrams) and `Collaboration`
+/// (communication diagrams).
+pub fn is_message_type(t: &oa_model::ConnectorType) -> bool {
+    matches!(
+        t,
+        oa_model::ConnectorType::Sequence | oa_model::ConnectorType::Collaboration
+    )
+}
 
 pub use command::{
     AttributePatch, AttributeSpec, Command, ConnectorPatch, DiagramPatch, ElementPatch,
-    ElementSpec, End, EndSpec, LayoutSpec, OperationPatch, OperationSpec, PackagePatch,
-    ParameterPatch, ParameterSpec, PastedElement, Placement, TagSpec,
+    ElementSpec, End, EndSpec, LayoutSpec, MessageKind, MessageSpec, OperationPatch, OperationSpec,
+    PackagePatch, ParameterPatch, ParameterSpec, PartitionSpec, PastedElement, Placement, TagSpec,
+    TimelineSpec, TransitionSpec,
 };
 pub use edit::{
     Arrangement, DiagramDisplayOptions, DiagramOptionsPatch, LinkAppearance, ParameterDisplay,
@@ -55,8 +67,8 @@ pub use oa_repo::{
 pub use query::{
     AttributeDetails, ConnectorDetails, ConstraintDetails, Details, DiagramDetails,
     DiagramOverview, ElementDetails, EndDetails, ItemSummary, LinkDetails, LinkedConnector,
-    ObjectDetails, OperationDetails, ParameterDetails, ProjectInfo, Queries, RelatedElement,
-    TagDetails, Traverse, TreeNode,
+    MessageDetails, ObjectDetails, OperationDetails, ParameterDetails, ProjectInfo, Queries,
+    RelatedElement, TagDetails, Traverse, TreeNode,
 };
 pub use refs::{Item, Owner, Ref, Resolver};
 pub use scene::{DiagramProjection, stored_label_slot};

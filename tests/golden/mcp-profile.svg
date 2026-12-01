@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="292" height="234" viewBox="0 0 292 234">
+  <defs>
+    <clipPath id="clip0"><path d="M10 146 L92 146 C94.209 146 96 147.791 96 150 L96 212 C96 214.209 94.209 216 92 216 L10 216 C7.791 216 6 214.209 6 212 L6 150 C6 147.791 7.791 146 10 146 Z"/></clipPath>
+    <clipPath id="clip1"><path d="M10 6 L92 6 C94.209 6 96 7.791 96 10 L96 72 C96 74.209 94.209 76 92 76 L10 76 C7.791 76 6 74.209 6 72 L6 10 C6 7.791 7.791 6 10 6 Z"/></clipPath>
+    <clipPath id="clip2"><path d="M200 146 L282 146 C284.209 146 286 147.791 286 150 L286 224 C286 226.209 284.209 228 282 228 L200 228 C197.791 228 196 226.209 196 224 L196 150 C196 147.791 197.791 146 200 146 Z"/></clipPath>
+    <clipPath id="clip3"><path d="M200 6 L282 6 C284.209 6 286 7.791 286 10 L286 72 C286 74.209 284.209 76 282 76 L200 76 C197.791 76 196 74.209 196 72 L196 10 C196 7.791 197.791 6 200 6 Z"/></clipPath>
+  </defs>
+  <rect width="292" height="234" fill="#FFFFFF"/>
+  <g id="object-4">
+    <path d="M10 146 L92 146 C94.209 146 96 147.791 96 150 L96 212 C96 214.209 94.209 216 92 216 L10 216 C7.791 216 6 214.209 6 212 L6 150 C6 147.791 7.791 146 10 146 Z" fill="#FDFAF7"/>
+    <g clip-path="url(#clip0)">
+      <text x="19" y="165" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">«stereotype»</text>
+      <text x="33" y="181" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Service</text>
+      <path d="M6 194.5 L96 194.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M6 204.5 L96 204.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    </g>
+    <path d="M10.5 146.5 L91.5 146.5 C93.709 146.5 95.5 148.291 95.5 150.5 L95.5 211.5 C95.5 213.709 93.709 215.5 91.5 215.5 L10.5 215.5 C8.291 215.5 6.5 213.709 6.5 211.5 L6.5 150.5 C6.5 148.291 8.291 146.5 10.5 146.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="object-3">
+    <path d="M10 6 L92 6 C94.209 6 96 7.791 96 10 L96 72 C96 74.209 94.209 76 92 76 L10 76 C7.791 76 6 74.209 6 72 L6 10 C6 7.791 7.791 6 10 6 Z" fill="#FDFAF7"/>
+    <g clip-path="url(#clip1)">
+      <text x="20" y="25" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">«metaclass»</text>
+      <text x="23" y="41" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Component</text>
+      <path d="M6 54.5 L96 54.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M6 64.5 L96 64.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    </g>
+    <path d="M10.5 6.5 L91.5 6.5 C93.709 6.5 95.5 8.291 95.5 10.5 L95.5 71.5 C95.5 73.709 93.709 75.5 91.5 75.5 L10.5 75.5 C8.291 75.5 6.5 73.709 6.5 71.5 L6.5 10.5 C6.5 8.291 8.291 6.5 10.5 6.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="object-2">
+    <path d="M200 146 L282 146 C284.209 146 286 147.791 286 150 L286 224 C286 226.209 284.209 228 282 228 L200 228 C197.791 228 196 226.209 196 224 L196 150 C196 147.791 197.791 146 200 146 Z" fill="#FDFAF7"/>
+    <g clip-path="url(#clip2)">
+      <text x="209" y="165" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">«stereotype»</text>
+      <text x="227" y="181" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Entity</text>
+      <path d="M196 194.5 L286 194.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="203" y="209" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">-</text>
+      <text x="218" y="209" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">table: String</text>
+      <path d="M196 218.5 L286 218.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    </g>
+    <path d="M200.5 146.5 L281.5 146.5 C283.709 146.5 285.5 148.291 285.5 150.5 L285.5 223.5 C285.5 225.709 283.709 227.5 281.5 227.5 L200.5 227.5 C198.291 227.5 196.5 225.709 196.5 223.5 L196.5 150.5 C196.5 148.291 198.291 146.5 200.5 146.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="object-1">
+    <path d="M200 6 L282 6 C284.209 6 286 7.791 286 10 L286 72 C286 74.209 284.209 76 282 76 L200 76 C197.791 76 196 74.209 196 72 L196 10 C196 7.791 197.791 6 200 6 Z" fill="#FDFAF7"/>
+    <g clip-path="url(#clip3)">
+      <text x="210" y="25" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">«metaclass»</text>
+      <text x="229" y="41" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Class</text>
+      <path d="M196 54.5 L286 54.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M196 64.5 L286 64.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    </g>
+    <path d="M200.5 6.5 L281.5 6.5 C283.709 6.5 285.5 8.291 285.5 10.5 L285.5 71.5 C285.5 73.709 283.709 75.5 281.5 75.5 L200.5 75.5 C198.291 75.5 196.5 73.709 196.5 71.5 L196.5 10.5 C196.5 8.291 198.291 6.5 200.5 6.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="link-1">
+    <path d="M241.5 146.5 L241.5 76.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M241.5 76.5 L247 91.5 L236 91.5 Z" fill="#5A5A5A"/>
+    <path d="M241.5 76.5 L247 91.5 L236 91.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="link-2">
+    <path d="M51.5 146.5 L51.5 76.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M51.5 76.5 L57 91.5 L46 91.5 Z" fill="#5A5A5A"/>
+    <path d="M51.5 76.5 L57 91.5 L46 91.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>

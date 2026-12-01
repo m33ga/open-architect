@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="152" height="196" viewBox="0 0 152 196">
+  <defs>
+    <clipPath id="clip0"><path d="M10 6 L132 6 C134.209 6 136 7.791 136 10 L136 186 C136 188.209 134.209 190 132 190 L10 190 C7.791 190 6 188.209 6 186 L6 10 C6 7.791 7.791 6 10 6 Z"/></clipPath>
+    <clipPath id="clip1"><path d="M30 138 L112 138 C114.209 138 116 139.791 116 142 L116 166 C116 168.209 114.209 170 112 170 L30 170 C27.791 170 26 168.209 26 166 L26 142 C26 139.791 27.791 138 30 138 Z"/></clipPath>
+    <clipPath id="clip2"><path d="M30 36 L112 36 C114.209 36 116 37.791 116 40 L116 64 C116 66.209 114.209 68 112 68 L30 68 C27.791 68 26 66.209 26 64 L26 40 C26 37.791 27.791 36 30 36 Z"/></clipPath>
+  </defs>
+  <rect width="152" height="196" fill="#FFFFFF"/>
+  <g id="object-4">
+    <path d="M129 91 L144 91 L144 106 L129 106 Z" fill="#FDFAF7"/>
+    <path d="M129.5 91.5 L143.5 91.5 L143.5 105.5 L129.5 105.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="140.5" y="81" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">p</text>
+  </g>
+  <g id="object-1">
+    <path d="M10 6 L132 6 C134.209 6 136 7.791 136 10 L136 186 C136 188.209 134.209 190 132 190 L10 190 C7.791 190 6 188.209 6 186 L6 10 C6 7.791 7.791 6 10 6 Z" fill="#FDFAF7"/>
+    <g clip-path="url(#clip0)">
+      <text x="63" y="25" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Car</text>
+    </g>
+    <path d="M10.5 6.5 L131.5 6.5 C133.709 6.5 135.5 8.291 135.5 10.5 L135.5 185.5 C135.5 187.709 133.709 189.5 131.5 189.5 L10.5 189.5 C8.291 189.5 6.5 187.709 6.5 185.5 L6.5 10.5 C6.5 8.291 8.291 6.5 10.5 6.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="object-3">
+    <path d="M30 138 L112 138 C114.209 138 116 139.791 116 142 L116 166 C116 168.209 114.209 170 112 170 L30 170 C27.791 170 26 168.209 26 166 L26 142 C26 139.791 27.791 138 30 138 Z" fill="#FDFAF7"/>
+    <g clip-path="url(#clip1)">
+      <text x="35" y="157" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">wheels :Wheel</text>
+    </g>
+    <path d="M30.5 138.5 L111.5 138.5 C113.709 138.5 115.5 140.291 115.5 142.5 L115.5 165.5 C115.5 167.709 113.709 169.5 111.5 169.5 L30.5 169.5 C28.291 169.5 26.5 167.709 26.5 165.5 L26.5 142.5 C26.5 140.291 28.291 138.5 30.5 138.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="object-2">
+    <path d="M30 36 L112 36 C114.209 36 116 37.791 116 40 L116 64 C116 66.209 114.209 68 112 68 L30 68 C27.791 68 26 66.209 26 64 L26 40 C26 37.791 27.791 36 30 36 Z" fill="#FDFAF7"/>
+    <g clip-path="url(#clip2)">
+      <text x="35" y="55" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">engine :Engine</text>
+    </g>
+    <path d="M30.5 36.5 L111.5 36.5 C113.709 36.5 115.5 38.291 115.5 40.5 L115.5 63.5 C115.5 65.709 113.709 67.5 111.5 67.5 L30.5 67.5 C28.291 67.5 26.5 65.709 26.5 63.5 L26.5 40.5 C26.5 38.291 28.291 36.5 30.5 36.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="link-1">
+    <path d="M71.5 68.5 L71.5 138.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="link-2">
+    <path d="M129.5 93.5 L93.5 68.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>

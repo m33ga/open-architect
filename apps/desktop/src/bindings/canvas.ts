@@ -297,6 +297,11 @@ kind: ToolKind,
  */
 typeName: string,
 /**
+ * Stored element subtype that selects the notation (a pseudostate's
+ * kind, a Value Lifeline).
+ */
+subtype: number | null,
+/**
  * Stereotype applied on creation.
  */
 stereotype: string | null,

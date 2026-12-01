@@ -161,6 +161,10 @@ element_kinds! {
     InteractionUse => "interaction_use", Interaction;
     /// State Invariant or Continuation: a rounded box on lifelines.
     Continuation => "continuation", Other;
+    /// Timing diagram State or Value Lifeline: a band with the name
+    /// turned upwards, its states and its timeline over the time axis
+    /// (`exampleofatimingdiagram.png`).
+    Timeline => "timeline", Other;
     /// Message Endpoint of a lost or found Message: a filled circle.
     MessageEndpoint => "message_endpoint", ControlNode;
     /// Diagram Gate: a small square on a frame.
@@ -263,11 +267,14 @@ pub enum ConnectorKind {
     Represents,
     /// Occurrence («occurrence»).
     Occurrence,
+    /// Profile Extension: a solid line with a filled triangle at the
+    /// extended metaclass (UML 2.5.1 12.3.3).
+    Extension,
 }
 
 impl ConnectorKind {
     /// Every kind.
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 29] = [
         Self::Association,
         Self::Aggregation,
         Self::Composition,
@@ -296,6 +303,7 @@ impl ConnectorKind {
         Self::RoleBinding,
         Self::Represents,
         Self::Occurrence,
+        Self::Extension,
     ];
 
     /// The snake case name used in scene files.
@@ -329,6 +337,7 @@ impl ConnectorKind {
             Self::RoleBinding => "role_binding",
             Self::Represents => "represents",
             Self::Occurrence => "occurrence",
+            Self::Extension => "extension",
         }
     }
 }

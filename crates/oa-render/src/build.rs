@@ -25,6 +25,8 @@ const FRAME_TITLE_PAD: f64 = 7.0;
 const FRAME_TAB_VERTICAL: f64 = 6.0;
 /// Spacing between parallel connectors of the same pair (FR-VIS-273).
 const PARALLEL_SPACING: f64 = 12.0;
+/// Half the width of the band around a lifeline stem that picks it.
+const STEM_HIT: f64 = 6.0;
 
 /// An error building a display list.
 #[derive(Debug, Clone, PartialEq)]
@@ -367,11 +369,21 @@ impl Renderer {
                 Vec::new()
             };
             let ball = el.content.kind == ElementKind::Interface && el.content.circle_notation;
+            // The stem below a lifeline's head, a few pixels either side.
+            let stem = (el.lifeline.is_some() && bounds.bottom() > rect.bottom()).then(|| {
+                Rect::new(
+                    bounds.center().x - STEM_HIT,
+                    rect.bottom(),
+                    2.0 * STEM_HIT,
+                    bounds.bottom() - rect.bottom(),
+                )
+            });
             layout.elements.push(ElementBox {
                 id: el.id.clone(),
                 rect,
                 outline: outline.clone(),
                 min_size: self.min_size(&el.content),
+                stem,
             });
             if placed
                 .insert(

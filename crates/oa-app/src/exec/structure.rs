@@ -267,7 +267,31 @@ fn create_element(
             .name()
             .clone_into(&mut element.stereotype);
     }
+    if let Some(subtype) = spec.subtype {
+        element.subtype = subtype;
+    }
+    if let Some(classifier) = &spec.classifier {
+        let c = x.resolver().element(classifier)?;
+        element.classifier = Some(c.id);
+        element.classifier_guid = c.guid.to_string();
+    }
     let id = x.w.insert_element(&element)?;
+    if !spec.partitions.is_empty() {
+        let parts: Vec<oa_repo::StoredPartition> = spec
+            .partitions
+            .iter()
+            .map(|p| oa_repo::StoredPartition {
+                name: p.name.clone(),
+                #[expect(clippy::cast_precision_loss, reason = "pixel sizes are small")]
+                size: p.size.filter(|s| *s > 0).map(|s| s as f64),
+                ..oa_repo::StoredPartition::default()
+            })
+            .collect();
+        x.w.set_partitions(id, &parts)?;
+    }
+    if let Some(t) = &spec.timeline {
+        store_timeline(x, id, t)?;
+    }
     if !spec.stereotypes.is_empty() {
         x.w.set_stereotypes(
             StereotypeOwner::Element(id),
@@ -410,7 +434,15 @@ fn add_attribute(
 ) -> AppResult<()> {
     require_name(&spec.name, "attribute")?;
     let mut a = Attribute::new(owner.id, spec.name.clone());
-    a.type_name = if spec.type_name.is_empty() && !spec.is_literal {
+    // An untyped attribute of an Enumeration is one of its literals, as
+    // EA's enumeration literal dialog creates them (name only, stereotype
+    // `enum`, `IsLiteral=1`); a typed one stays an attribute.
+    let is_literal = spec.is_literal
+        || (owner.element_type == ElementType::Enumeration
+            && spec.type_name.is_empty()
+            && spec.classifier.is_none()
+            && spec.default.is_empty());
+    a.type_name = if spec.type_name.is_empty() && !is_literal {
         // FR-UML-289: new attributes default to `int`.
         "int".to_owned()
     } else {
@@ -433,7 +465,7 @@ fn add_attribute(
     }
     a.default.clone_from(&spec.default);
     a.is_static = spec.is_static;
-    if spec.is_literal {
+    if is_literal {
         a.set_literal(true);
         "enum".clone_into(&mut a.stereotype);
     }
@@ -553,4 +585,31 @@ fn update_parameter(x: &mut Exec<'_>, parameter: &Ref, patch: &ParameterPatch) -
     set(&mut p.default, patch.default.as_ref());
     set(&mut p.notes, patch.notes.as_ref());
     Ok(x.w.update_parameter(&p)?)
+}
+
+/// Stores the states and transitions of a State or Value Lifeline
+/// [inferred encoding, see `oa_repo::xref`].
+fn store_timeline(
+    x: &mut Exec<'_>,
+    id: oa_model::ElementId,
+    t: &crate::command::TimelineSpec,
+) -> AppResult<()> {
+    x.w.set_timeline(
+        id,
+        &oa_repo::StoredTimeline {
+            states: t.states.clone(),
+            transitions: t
+                .transitions
+                .iter()
+                .map(|tr| oa_repo::StoredTransition {
+                    time: tr.time,
+                    state: tr.state.clone(),
+                    event: tr.event.clone(),
+                    time_constraint: tr.time_constraint.clone(),
+                    duration_constraint: tr.duration_constraint.clone(),
+                })
+                .collect(),
+        },
+    )?;
+    Ok(())
 }

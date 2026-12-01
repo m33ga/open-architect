@@ -559,6 +559,7 @@ export function DiagramCanvas({
       op: "createElement",
       owner: e.owner,
       elementType: tool.typeName,
+      subtype: tool.subtype,
       stereotype: tool.stereotype,
       name: null,
       place: {

@@ -412,6 +412,7 @@ export function Browser(props: Props) {
               op: "createElement",
               owner: item.guid,
               elementType: type,
+              subtype: null,
               stereotype: null,
               name: null,
               place: null,

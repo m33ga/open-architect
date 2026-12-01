@@ -479,6 +479,13 @@ pub(super) struct ElementTypeView {
     pub native_notation: bool,
     /// Default width and height of a new diagram object.
     pub default_size: [f64; 2],
+    /// For a UML name the baseline stores under another type: how it is
+    /// stored (`StateNode`, subtype 3).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stored_as: Option<String>,
+    /// What the name stands for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
 }
 
 /// A connector type and its connection rule.
@@ -532,7 +539,25 @@ fn element_view(registry: &NotationRegistry, name: &str) -> ElementTypeView {
         category: category_name(m.category(name)).to_owned(),
         native_notation: m.element_kind(name) != oa_notation::ElementKind::Placeholder,
         default_size: [size.width, size.height],
+        stored_as: None,
+        description: None,
     }
+}
+
+fn alias_view(registry: &NotationRegistry, a: &oa_notation::ElementAlias) -> ElementTypeView {
+    let mut view = element_view(registry, a.element_type);
+    a.name.clone_into(&mut view.name);
+    view.native_notation = true;
+    let mut stored = a.element_type.to_owned();
+    if let Some(s) = a.subtype {
+        stored = format!("{stored} subtype {s}");
+    }
+    if let Some(s) = a.stereotype {
+        stored = format!("{stored} «{s}»");
+    }
+    view.stored_as = Some(stored);
+    view.description = Some(a.description.to_owned());
+    view
 }
 
 fn rule_text(m: &Metamodel, connector: &str, stereotype: &str) -> String {
@@ -592,6 +617,12 @@ fn metamodel_describe(cx: &Ctx<'_>, args: MetamodelArgs) -> Reply<MetamodelView>
             .iter()
             .map(|e| element_view(registry, e))
             .collect();
+        // The UML names of the diagram's pseudostates, nodes and blocks.
+        view.element_types.extend(
+            oa_notation::aliases_for(stored.as_str(), &toolbox.elements)
+                .into_iter()
+                .map(|a| alias_view(registry, a)),
+        );
         let semantic: Vec<&String> = toolbox
             .elements
             .iter()
@@ -631,6 +662,9 @@ fn metamodel_describe(cx: &Ctx<'_>, args: MetamodelArgs) -> Reply<MetamodelView>
                 .to_owned(),
             "Types outside this list may still be placed on the diagram.".to_owned(),
         ];
+        if let Some(guide) = oa_notation::diagram_guide(stored.as_str()) {
+            view.notes.insert(0, guide.to_owned());
+        }
     }
     if let Some(e) = &args.element_type {
         let t = e.resolve()?;

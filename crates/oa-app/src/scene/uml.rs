@@ -90,7 +90,7 @@ const fn embedded_on_border(kind: ElementKind) -> bool {
 }
 
 /// Kinds that never get a lifeline on a Sequence diagram.
-const fn without_lifeline(kind: ElementKind) -> bool {
+pub(crate) const fn without_lifeline(kind: ElementKind) -> bool {
     matches!(
         kind,
         ElementKind::Note
@@ -264,6 +264,28 @@ impl Projector<'_> {
                 content.label_offset = Some(oa_geom::Point::new(px(ox), LABEL_OFFSET_Y * px(oy)));
             }
         }
+        // The states and transitions of a timing diagram lifeline
+        // [inferred encoding, see oa_repo::xref]; the diagram sets the axis.
+        if kind == ElementKind::Timeline {
+            let stored =
+                oa_repo::timeline(&self.model.cross_references(&e.guid)?).unwrap_or_default();
+            content.timeline = Some(oa_notation::Timeline {
+                value: crate::timing::is_value_lifeline(e),
+                states: stored.states,
+                transitions: stored
+                    .transitions
+                    .into_iter()
+                    .map(|tr| oa_notation::TimelineTransition {
+                        time: tr.time,
+                        state: tr.state,
+                        event: tr.event,
+                        time_constraint: tr.time_constraint,
+                        duration_constraint: tr.duration_constraint,
+                    })
+                    .collect(),
+                ..oa_notation::Timeline::default()
+            });
+        }
         // Combined Fragment operands, State regions and Loop, Conditional
         // and Expansion region partitions are stored as `t_xref` partitions
         // [inferred encoding, see oa_repo::xref] (FR-UML-118, FR-UML-121,
@@ -288,6 +310,7 @@ impl Projector<'_> {
 
     /// Notation details that depend on the subtype, the owner, the diagram
     /// type or other placements.
+    #[expect(clippy::too_many_lines, reason = "one match arm per notation")]
     pub(super) fn decorate(
         &self,
         ctx: &ElementContext<'_>,
@@ -356,6 +379,37 @@ impl Projector<'_> {
                     content.regions.push(oa_notation::Region::default());
                 }
             }
+            ElementKind::Class | ElementKind::Component | ElementKind::Node
+                if placed.iter().any(|p| {
+                    ctx.elements.get(&p.object.element).is_some_and(|c| {
+                        c.parent == Some(e.id)
+                            && !embedded_on_border(
+                                self.registry
+                                    .metamodel()
+                                    .element_kind_for(c.element_type.as_str(), c.subtype),
+                            )
+                    })
+                }) =>
+            {
+                // A structured classifier shows its Parts inside, under
+                // its name; empty feature compartments would cut through
+                // them.
+                content.composite = true;
+                if !content
+                    .compartments
+                    .iter()
+                    .any(|c| c.kind == CompartmentKind::Attributes)
+                {
+                    content.show_attributes = Some(false);
+                }
+                if !content
+                    .compartments
+                    .iter()
+                    .any(|c| c.kind == CompartmentKind::Operations)
+                {
+                    content.show_operations = Some(false);
+                }
+            }
             ElementKind::Object => {
                 let lines = run_state_lines(&e.run_state);
                 if !lines.is_empty() {
@@ -408,6 +462,27 @@ impl Projector<'_> {
         let seq = &mut scene.options.sequence;
         seq.sequence_numbers = d.options.get_bool("ShowSN").unwrap_or(false);
         seq.activations = !d.style_ex.get_bool("SuppressFOC").unwrap_or(false);
+        let timing = d.diagram_type.as_str() == "Timing";
+        if timing {
+            // The lifelines share the diagram's time axis; the lowest one
+            // carries the ruler.
+            let axis = crate::timing::axis(self.model, d)?;
+            let lowest = scene
+                .elements
+                .iter()
+                .enumerate()
+                .filter(|(_, el)| el.content.timeline.is_some())
+                .max_by(|(_, a), (_, b)| {
+                    (a.y + a.height.unwrap_or(0.0)).total_cmp(&(b.y + b.height.unwrap_or(0.0)))
+                })
+                .map(|(i, _)| i);
+            for (i, el) in scene.elements.iter_mut().enumerate() {
+                if let Some(t) = &mut el.content.timeline {
+                    t.axis = axis.clone();
+                    t.ruler = Some(i) == lowest;
+                }
+            }
+        }
 
         // Connectors bound to this diagram (sequence and communication
         // Messages carry `DiagramID`, research section 9.1).
@@ -442,19 +517,28 @@ impl Projector<'_> {
                     (sc.source == source && sc.target == target)
                         || (sc.source == target && sc.target == source)
                 });
-                match found {
-                    Some(sc) => {
-                        let reverse = sc.source == target;
-                        sc.messages.push(LinkMessage {
-                            label,
-                            reverse,
-                            synchronous: c.pdata[0] == "Synchronous",
-                        });
-                    }
-                    None => approximations.push(format!(
-                        "communication message `{}` is not drawn: no link joins its ends on the diagram",
-                        c.name
-                    )),
+                if let Some(sc) = found {
+                    let reverse = sc.source == target;
+                    sc.messages.push(LinkMessage {
+                        label,
+                        reverse,
+                        synchronous: c.pdata[0] == "Synchronous",
+                    });
+                } else {
+                    // No link joins the ends: the baseline draws the
+                    // Message's own line between them.
+                    let mut sc = SceneConnector::new(
+                        oa_notation::ConnectorKind::Association,
+                        source.to_owned(),
+                        target.to_owned(),
+                    );
+                    sc.id = format!("message-link-{}", c.id.0);
+                    sc.messages.push(LinkMessage {
+                        label,
+                        reverse: false,
+                        synchronous: c.pdata[0] == "Synchronous",
+                    });
+                    scene.connectors.push(sc);
                 }
                 continue;
             }
@@ -471,6 +555,14 @@ impl Projector<'_> {
             m.synchronous = c.pdata[0] == "Synchronous";
             m.sort = message_sort(c);
             m.label = message_label(c);
+            if timing {
+                (m.source_time, m.target_time) = crate::timing::message_times(c);
+                // Timing messages show their name, with arguments only
+                // when there are some (`timing-messagelabel.png` "Msg").
+                if c.style_ex.get("paramvalues").unwrap_or_default().is_empty() {
+                    m.label.clone_from(&c.name);
+                }
+            }
             let geometry = LinkGeometry::parse(&c.default_geometry);
             if let Some(label) = geometry.label(StoredSlot::MiddleTop) {
                 m.hide_label = label.hidden();
@@ -546,7 +638,9 @@ fn message_label(c: &Connector) -> String {
         return String::new();
     }
     let args = c.style_ex.get("paramvalues").unwrap_or_default();
-    if c.name.contains('(') {
+    // A reply shows its name (the returned value) without brackets, as
+    // `exampleofasequencediagram.png` shows "cost".
+    if c.name.contains('(') || message_sort(c) == MessageSort::Reply {
         c.name.clone()
     } else {
         format!("{}({args})", c.name)

@@ -254,6 +254,13 @@ pub(super) struct PlacementArg {
     /// omitted.
     #[serde(default)]
     pub height: Option<i64>,
+    /// A placed container to put the element inside: a System Boundary,
+    /// Partition, `CombinedFragment`, composite State or Class.
+    #[serde(default)]
+    pub inside: Option<String>,
+    /// With `inside` a `CombinedFragment`: the operand (0 first).
+    #[serde(default)]
+    pub operand: Option<usize>,
 }
 
 /// Arguments of `diagram_add_elements`.
@@ -283,6 +290,8 @@ fn diagram_add_elements(_: &Ctx<'_>, a: AddElementsArgs) -> ToolResult<Plan> {
                 y: p.y,
                 width: p.width,
                 height: p.height,
+                inside: p.inside.as_deref().map(r),
+                operand: p.operand,
             })
             .collect(),
     }];
@@ -733,6 +742,8 @@ fn note_commands(owner: Ref, diagram: &Ref, a: &AddNoteArgs, local: String) -> V
                 y: a.y,
                 width: a.width,
                 height: a.height,
+                inside: None,
+                operand: None,
             }],
         },
     ];
@@ -1076,6 +1087,41 @@ pub(super) struct BuildElement {
     /// Tagged values.
     #[serde(default)]
     pub tags: Vec<TagArg>,
+    /// Put the element inside another element of the description (or an
+    /// existing one): a use case in a System Boundary, an Action in a
+    /// Partition, a Part or Port in a Class, a Pin on an Action, a State
+    /// in a composite State, a message block in a `CombinedFragment`. Ports,
+    /// Pins and parameters sit on the container's border.
+    #[serde(default, rename = "in")]
+    pub inside: Option<String>,
+    /// With `in` a `CombinedFragment`: the operand (0 first) it goes in.
+    #[serde(default)]
+    pub operand: Option<usize>,
+    /// Classifier of an instance: the class of an Object, Part or
+    /// Lifeline (shown as `name : Classifier`); an element of the
+    /// description, an existing one, or else a new Class in the package.
+    #[serde(default)]
+    pub classifier: Option<String>,
+    /// `CombinedFragment`: its operator (alt, opt, loop, par, break, ...).
+    #[serde(default)]
+    pub operator: Option<String>,
+    /// `CombinedFragment`: the operand guards in order (`["x > 0", "else"]`);
+    /// State: its region names.
+    #[serde(default)]
+    pub operands: Vec<String>,
+    /// `StateLifeline` and `ValueLifeline` (timing diagrams): the states,
+    /// or values, top to bottom.
+    #[serde(default)]
+    pub states: Vec<String>,
+    /// `StateLifeline` and `ValueLifeline`: the changes of state in time
+    /// order; one at time 0 sets the starting state.
+    #[serde(default)]
+    pub transitions: Vec<super::model::TransitionArg>,
+    /// Sequence diagrams: an `InteractionUse` or Continuation goes after
+    /// this many messages of `connectors` (after all of them when
+    /// omitted). Fragments go where their first message is.
+    #[serde(default)]
+    pub after: Option<usize>,
     /// Another name to refer to the element by in this description.
     #[serde(default, rename = "as")]
     pub local: Option<String>,
@@ -1164,42 +1210,93 @@ pub(super) struct BuildView {
     pub image: Option<RenderView>,
 }
 
-/// Translates a description into commands; returns them with the alias of
-/// the diagram.
-#[expect(clippy::too_many_lines, reason = "one pass over the description")]
-fn build_commands(cx: &Ctx<'_>, a: &BuildArgs) -> ToolResult<(Vec<Command>, Ref, String)> {
+/// What an element of a description is on a sequence diagram.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SequenceRole {
+    /// A participant, placed first.
+    Lane,
+    /// A fragment, ref or continuation, placed between the messages.
+    Block,
+    /// Anything else.
+    Other,
+}
+
+/// The elements of a description, translated.
+struct BuiltElements {
+    /// The commands creating them, containers before their content.
+    create: Vec<Command>,
+    /// Description names to the references commands use.
+    names: HashMap<String, String>,
+    /// The reference of every element, by description index.
+    refs: Vec<Ref>,
+    /// Sequence diagram role by description index.
+    roles: Vec<SequenceRole>,
+    /// The container to place each element inside, if any.
+    inside: Vec<Option<Ref>>,
+    /// Description indices with containers before their content.
+    order: Vec<usize>,
+}
+
+/// Kinds that hold other elements on a diagram without owning them.
+fn is_visual_container(
+    element_type: &str,
+    subtype: i64,
+    notation: &oa_notation::NotationRegistry,
+) -> bool {
+    matches!(
+        notation.metamodel().element_kind_for(element_type, subtype),
+        oa_notation::ElementKind::Boundary | oa_notation::ElementKind::CombinedFragment
+    )
+}
+
+/// Creates the elements of a description: types and subtypes resolved for
+/// the diagram type, nesting (`in`) as model ownership or as placement in
+/// a container, packages as packages.
+#[expect(clippy::too_many_lines, reason = "one pass over the elements")]
+fn build_elements(
+    cx: &Ctx<'_>,
+    a: &BuildArgs,
+    diagram_type: &str,
+    package: &Ref,
+) -> ToolResult<BuiltElements> {
     let session = cx.q()?;
-    let package = r(&a.package);
-    let mut commands = Vec::new();
-    let (diagram, name) = if let Some(existing) = &a.diagram {
-        let d = session.diagram(&r(existing))?;
-        (Ref::Guid(d.summary.guid.clone()), d.summary.name)
-    } else {
-        if a.name.trim().is_empty() {
-            return Err(ToolError::new(
-                "name the new diagram (`name`), or pass an existing `diagram`",
-            ));
+    let notation = cx.notation();
+    let n = a.elements.len();
+    let key_of = |e: &BuildElement| e.local.clone().unwrap_or_else(|| e.name.clone());
+    let index: HashMap<String, usize> = a
+        .elements
+        .iter()
+        .enumerate()
+        .map(|(i, e)| (key_of(e), i))
+        .collect();
+    // Containers first: order by depth of `in`.
+    let mut depth = vec![0usize; n];
+    for (i, d) in depth.iter_mut().enumerate() {
+        let mut at = i;
+        let mut seen = 0;
+        while let Some(container) = a.elements[at].inside.as_deref()
+            && let Some(&j) = index.get(container)
+        {
+            seen += 1;
+            if seen > n {
+                return Err(ToolError::new(format!(
+                    "elements[{i}]: `in` forms a cycle; an element cannot contain itself"
+                )));
+            }
+            at = j;
         }
-        let diagram_type = match &a.diagram_type {
-            Some(t) => t.resolve(session.notation())?,
-            None => oa_model::DiagramType::Logical,
-        };
-        let local = internal_alias();
-        commands.push(Command::CreateDiagram {
-            owner: package.clone(),
-            diagram_type,
-            name: a.name.clone(),
-            notes: String::new(),
-            local: Some(local.clone()),
-        });
-        (Ref::Alias(local), a.name.clone())
-    };
-    // Names of the description and the alias each stands for.
+        *d = seen;
+    }
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by_key(|&i| (depth[i], i));
+    let mut create = Vec::new();
     let mut names: HashMap<String, String> = HashMap::new();
-    let mut placements = Vec::new();
-    for (i, e) in a.elements.iter().enumerate() {
-        let local = internal_alias();
-        let key = e.local.clone().unwrap_or_else(|| e.name.clone());
+    let mut refs: Vec<Ref> = vec![Ref::Path(String::new()); n];
+    let mut types: Vec<(String, i64)> = vec![(String::new(), 0); n];
+    let mut inside: Vec<Option<Ref>> = vec![None; n];
+    for &i in &order {
+        let e = &a.elements[i];
+        let key = key_of(e);
         if let Some(existing) = &e.existing {
             let found = session
                 .resolver()
@@ -1210,8 +1307,9 @@ fn build_commands(cx: &Ctx<'_>, a: &BuildArgs) -> ToolResult<(Vec<Command>, Ref,
             } else {
                 key
             };
+            types[i] = (found.element_type.to_string(), found.subtype);
             names.insert(key, found.guid.to_string());
-            placements.push(Ref::Guid(found.guid));
+            refs[i] = Ref::Guid(found.guid);
             continue;
         }
         if e.name.trim().is_empty() {
@@ -1225,48 +1323,262 @@ fn build_commands(cx: &Ctx<'_>, a: &BuildArgs) -> ToolResult<(Vec<Command>, Ref,
                  of them `as` to tell them apart"
             )));
         }
-        let element_type = match &e.element_type {
-            Some(t) => t.resolve()?,
-            None => ElementType::Class,
+        let resolved = match &e.element_type {
+            Some(t) => t.resolve_on(Some(diagram_type))?,
+            None => ElementTypeName("Class".to_owned()).resolve_on(None)?,
         };
-        let mut spec = ElementSpec::new(element_type, e.name.clone());
-        spec.stereotypes.clone_from(&e.stereotypes);
-        spec.is_abstract = e.is_abstract;
-        spec.attributes = e.attributes.iter().map(AttributeArg::spec).collect();
-        spec.operations = e.operations.iter().map(OperationArg::spec).collect();
-        spec.notes.clone_from(&e.notes);
-        spec.tags = e.tags.iter().map(Into::into).collect();
-        commands.push(Command::CreateElement {
+        // The container: an element of the description or an existing one.
+        let mut owner = package.clone();
+        if let Some(container) = e.inside.as_deref() {
+            let (container_ref, (ctype, csub)) = if let Some(&j) = index.get(container) {
+                (refs[j].clone(), types[j].clone())
+            } else {
+                let found = session.resolver().element(&r(container)).map_err(|err| {
+                    ToolError::from(err).context(format!(
+                        "elements[{i}].in: `{container}` is neither an element of this \
+                         description nor an existing element"
+                    ))
+                })?;
+                (
+                    Ref::Guid(found.guid.clone()),
+                    (found.element_type.to_string(), found.subtype),
+                )
+            };
+            inside[i] = Some(container_ref.clone());
+            if !is_visual_container(&ctype, csub, notation) && ctype != "Package" {
+                owner = container_ref;
+            } else if ctype == "Package" {
+                owner = container_ref;
+                inside[i] = None;
+            }
+        }
+        let local = internal_alias();
+        if resolved.element_type == ElementType::Package {
+            create.push(Command::CreatePackage {
+                parent: owner,
+                name: e.name.clone(),
+                notes: e.notes.clone(),
+                local: Some(local.clone()),
+            });
+        } else {
+            let mut spec = ElementSpec::new(resolved.element_type.clone(), e.name.clone());
+            spec.subtype = resolved.subtype;
+            if let Some(s) = super::model::operator_subtype(e.operator.as_deref())
+                .map_err(|err| err.context(format!("elements[{i}]")))?
+            {
+                spec.subtype = Some(s);
+            }
+            if let Some(c) = e.classifier.as_deref() {
+                let known = names.get(c).cloned().or_else(|| {
+                    session
+                        .resolver()
+                        .element(&r(c))
+                        .ok()
+                        .map(|found| found.guid.to_string())
+                });
+                let reference = if let Some(k) = known {
+                    k
+                } else {
+                    // A classifier the model does not have yet: a new
+                    // Class in the package, as the baseline's
+                    // instance dialog offers.
+                    let class = internal_alias();
+                    create.push(Command::CreateElement {
+                        owner: package.clone(),
+                        spec: ElementSpec::new(ElementType::Class, c),
+                        local: Some(class.clone()),
+                    });
+                    names.insert(c.to_owned(), format!("${class}"));
+                    format!("${class}")
+                };
+                spec.classifier = Some(r(&reference));
+            }
+            spec.partitions = super::model::partitions(&e.operands);
+            spec.timeline =
+                super::model::timeline_spec(&spec.element_type, &e.states, &e.transitions)
+                    .map_err(|err| err.context(format!("elements[{i}]")))?;
+            spec.stereotypes.clone_from(&e.stereotypes);
+            if let Some(s) = resolved.stereotype
+                && !spec.stereotypes.iter().any(|x| x.eq_ignore_ascii_case(s))
+            {
+                spec.stereotypes.insert(0, s.to_owned());
+            }
+            spec.is_abstract = e.is_abstract;
+            spec.attributes = e.attributes.iter().map(AttributeArg::spec).collect();
+            spec.operations = e.operations.iter().map(OperationArg::spec).collect();
+            spec.notes.clone_from(&e.notes);
+            spec.tags = e.tags.iter().map(Into::into).collect();
+            create.push(Command::CreateElement {
+                owner,
+                spec,
+                local: Some(local.clone()),
+            });
+        }
+        types[i] = (
+            resolved.element_type.to_string(),
+            resolved.subtype.unwrap_or(0),
+        );
+        names.insert(key, format!("${local}"));
+        refs[i] = Ref::Alias(local);
+    }
+    let roles = types
+        .iter()
+        .map(|(t, sub)| match t.as_str() {
+            "InteractionFragment" | "InteractionOccurrence" | "InteractionState" => {
+                SequenceRole::Block
+            }
+            "Note" | "Text" | "Constraint" | "Boundary" | "MessageEndpoint" => SequenceRole::Other,
+            _ if notation.metamodel().element_kind_for(t, *sub)
+                == oa_notation::ElementKind::Placeholder =>
+            {
+                SequenceRole::Other
+            }
+            _ => SequenceRole::Lane,
+        })
+        .collect();
+    Ok(BuiltElements {
+        create,
+        names,
+        refs,
+        roles,
+        inside,
+        order,
+    })
+}
+
+/// Translates a description into commands; returns them with the alias of
+/// the diagram.
+#[expect(clippy::too_many_lines, reason = "one pass over the description")]
+fn build_commands(cx: &Ctx<'_>, a: &BuildArgs) -> ToolResult<(Vec<Command>, Ref, String)> {
+    let session = cx.q()?;
+    let package = r(&a.package);
+    let mut commands = Vec::new();
+    let diagram_type = if let Some(existing) = &a.diagram {
+        oa_model::DiagramType::parse(&session.diagram(&r(existing))?.summary.item_type)
+    } else {
+        match &a.diagram_type {
+            Some(t) => t.resolve(session.notation())?,
+            None => oa_model::DiagramType::Logical,
+        }
+    };
+    let (diagram, name) = if let Some(existing) = &a.diagram {
+        let d = session.diagram(&r(existing))?;
+        (Ref::Guid(d.summary.guid.clone()), d.summary.name)
+    } else {
+        if a.name.trim().is_empty() {
+            return Err(ToolError::new(
+                "name the new diagram (`name`), or pass an existing `diagram`",
+            ));
+        }
+        let local = internal_alias();
+        commands.push(Command::CreateDiagram {
             owner: package.clone(),
-            spec,
+            diagram_type: diagram_type.clone(),
+            name: a.name.clone(),
+            notes: String::new(),
             local: Some(local.clone()),
         });
-        names.insert(key, format!("${local}"));
-        placements.push(Ref::Alias(local));
+        (Ref::Alias(local), a.name.clone())
+    };
+    let elements = build_elements(cx, a, diagram_type.as_str(), &package)?;
+    let BuiltElements {
+        create,
+        names,
+        refs,
+        roles,
+        inside,
+        order,
+    } = elements;
+    commands.extend(create);
+    let resolve = |text: &str| names.get(text).cloned().unwrap_or_else(|| text.to_owned());
+    let place = |i: usize| Placement {
+        inside: inside[i].clone(),
+        operand: a.elements[i].operand,
+        ..Placement::new(refs[i].clone())
+    };
+    let sequence = diagram_type.as_str() == "Sequence";
+    let is_message = |c: &ConnectorCreateArgs| {
+        c.connector_type
+            .resolve()
+            .is_ok_and(|k| oa_app::is_message_type(&k.connector_type))
+    };
+    let mut placed = vec![false; a.elements.len()];
+    // Ordinary elements first, containers before their content.
+    let mut first: Vec<Placement> = Vec::new();
+    for &i in &order {
+        if !(sequence && roles[i] != SequenceRole::Lane && roles[i] != SequenceRole::Other) {
+            first.push(place(i));
+            placed[i] = true;
+        }
     }
-    if !placements.is_empty() {
+    if !first.is_empty() {
         commands.push(Command::AddToDiagram {
             diagram: diagram.clone(),
-            elements: placements
-                .into_iter()
-                .map(|element| Placement {
-                    element,
-                    x: None,
-                    y: None,
-                    width: None,
-                    height: None,
-                })
-                .collect(),
+            elements: first,
         });
     }
-    let resolve = |text: &str| names.get(text).cloned().unwrap_or_else(|| text.to_owned());
+    // On a sequence diagram, fragments, refs and continuations go in
+    // between the messages, where the description puts them.
+    let place_block = |i: usize, placed: &mut Vec<bool>, commands: &mut Vec<Command>| {
+        let mut chain = vec![i];
+        let mut at = i;
+        while let Some(container) = a.elements[at].inside.as_deref()
+            && let Some(j) = a
+                .elements
+                .iter()
+                .position(|e| e.local.as_deref().unwrap_or(&e.name) == container)
+            && !placed[j]
+            && !chain.contains(&j)
+        {
+            chain.push(j);
+            at = j;
+        }
+        for &k in chain.iter().rev() {
+            if !placed[k] {
+                placed[k] = true;
+                commands.push(Command::AddToDiagram {
+                    diagram: diagram.clone(),
+                    elements: vec![place(k)],
+                });
+            }
+        }
+    };
+    let mut messages = 0usize;
     for (i, c) in a.connectors.iter().enumerate() {
-        let c = ConnectorCreateArgs {
+        if sequence && is_message(c) {
+            for j in 0..a.elements.len() {
+                if !placed[j] && a.elements[j].after.is_some_and(|n| n <= messages) {
+                    place_block(j, &mut placed, &mut commands);
+                }
+            }
+            if let Some(f) = &c.fragment
+                && let Some(j) = a
+                    .elements
+                    .iter()
+                    .position(|e| e.local.as_deref().unwrap_or(&e.name) == f.as_str())
+                && !placed[j]
+            {
+                place_block(j, &mut placed, &mut commands);
+            }
+        }
+        let mut c = ConnectorCreateArgs {
             source: resolve(&c.source),
             target: resolve(&c.target),
+            fragment: c.fragment.as_deref().map(&resolve),
             ..c.clone()
         };
+        if is_message(&c) {
+            messages += 1;
+            if c.diagram.is_none() {
+                c.diagram = Some(diagram.to_string());
+            }
+        }
         commands.push(connector_command(&c).map_err(|e| e.context(format!("connectors[{i}]")))?);
+    }
+    for j in 0..a.elements.len() {
+        if !placed[j] {
+            place_block(j, &mut placed, &mut commands);
+        }
     }
     for note in &a.notes {
         let note_args = AddNoteArgs {
@@ -1437,7 +1749,9 @@ pub(super) fn tools() -> Vec<ToolDef> {
             Effect::Write,
             "Lays a diagram (or some of its elements) out automatically with the layered \
              layout: no overlaps, generalizations and realizations pointing up, notes beside \
-             their elements, connectors re-routed. One undo step.",
+             their elements, connectors re-routed. A sequence diagram gets its lifelines side \
+             by side, spaced for their message labels, and its messages top down; a timing \
+             diagram its lifelines stacked. One undo step.",
             diagram_layout,
         ),
         write(

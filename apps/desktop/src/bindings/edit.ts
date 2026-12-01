@@ -379,6 +379,11 @@ owner: string,
  */
 elementType: string,
 /**
+ * Stored subtype that selects the notation (a pseudostate's kind,
+ * a Value Lifeline).
+ */
+subtype: number | null,
+/**
  * Stereotype to apply.
  */
 stereotype: string | null,

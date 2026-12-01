@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="446" height="287" viewBox="0 0 446 287">
+  <defs>
+    <clipPath id="clip0"><path d="M354 6 L436 6 C438.209 6 440 7.791 440 10 L440 52 C440 54.209 438.209 56 436 56 L354 56 C351.791 56 350 54.209 350 52 L350 10 C350 7.791 351.791 6 354 6 Z"/></clipPath>
+    <clipPath id="clip1"><path d="M224 6 L307 6 C309.209 6 311 7.791 311 10 L311 52 C311 54.209 309.209 56 307 56 L224 56 C221.791 56 220 54.209 220 52 L220 10 C220 7.791 221.791 6 224 6 Z"/></clipPath>
+    <clipPath id="clip2"><path d="M93 6 L175 6 C177.209 6 179 7.791 179 10 L179 52 C179 54.209 177.209 56 175 56 L93 56 C90.791 56 89 54.209 89 52 L89 10 C89 7.791 90.791 6 93 6 Z"/></clipPath>
+  </defs>
+  <rect width="446" height="287" fill="#FFFFFF"/>
+  <g id="object-4">
+    <path d="M354 6 L436 6 C438.209 6 440 7.791 440 10 L440 52 C440 54.209 438.209 56 436 56 L354 56 C351.791 56 350 54.209 350 52 L350 10 C350 7.791 351.791 6 354 6 Z" fill="#FDFAF7"/>
+    <g clip-path="url(#clip0)">
+      <text x="367" y="20" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Warehouse</text>
+    </g>
+    <path d="M354.5 6.5 L435.5 6.5 C437.709 6.5 439.5 8.291 439.5 10.5 L439.5 51.5 C439.5 53.709 437.709 55.5 435.5 55.5 L354.5 55.5 C352.291 55.5 350.5 53.709 350.5 51.5 L350.5 10.5 C350.5 8.291 352.291 6.5 354.5 6.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M395.5 56 L395.5 281" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="6 4" stroke-miterlimit="10"/>
+    <path d="M391 206 L401 206 L401 216 L391 216 Z" fill="#FDFAF7"/>
+    <path d="M391.5 206.5 L400.5 206.5 L400.5 215.5 L391.5 215.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="object-3">
+    <path d="M224 6 L307 6 C309.209 6 311 7.791 311 10 L311 52 C311 54.209 309.209 56 307 56 L224 56 C221.791 56 220 54.209 220 52 L220 10 C220 7.791 221.791 6 224 6 Z" fill="#FDFAF7"/>
+    <g clip-path="url(#clip1)">
+      <text x="224" y="20" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Payment Service</text>
+    </g>
+    <path d="M224.5 6.5 L306.5 6.5 C308.709 6.5 310.5 8.291 310.5 10.5 L310.5 51.5 C310.5 53.709 308.709 55.5 306.5 55.5 L224.5 55.5 C222.291 55.5 220.5 53.709 220.5 51.5 L220.5 10.5 C220.5 8.291 222.291 6.5 224.5 6.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M265.5 56 L265.5 281" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="6 4" stroke-miterlimit="10"/>
+    <path d="M261 136 L271 136 L271 181 L261 181 Z" fill="#FDFAF7"/>
+    <path d="M261.5 136.5 L270.5 136.5 L270.5 180.5 L261.5 180.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="object-2">
+    <path d="M93 6 L175 6 C177.209 6 179 7.791 179 10 L179 52 C179 54.209 177.209 56 175 56 L93 56 C90.791 56 89 54.209 89 52 L89 10 C89 7.791 90.791 6 93 6 Z" fill="#FDFAF7"/>
+    <g clip-path="url(#clip2)">
+      <text x="109" y="20" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Web Shop</text>
+    </g>
+    <path d="M93.5 6.5 L174.5 6.5 C176.709 6.5 178.5 8.291 178.5 10.5 L178.5 51.5 C178.5 53.709 176.709 55.5 174.5 55.5 L93.5 55.5 C91.291 55.5 89.5 53.709 89.5 51.5 L89.5 10.5 C89.5 8.291 91.291 6.5 93.5 6.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M134.5 56 L134.5 281" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="6 4" stroke-miterlimit="10"/>
+    <path d="M130 101 L140 101 L140 251 L130 251 Z" fill="#FDFAF7"/>
+    <path d="M130.5 101.5 L139.5 101.5 L139.5 250.5 L130.5 250.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="object-1">
+    <path d="M34.5 11.5 C34.5 14.261 32.261 16.5 29.5 16.5 C26.739 16.5 24.5 14.261 24.5 11.5 C24.5 8.739 26.739 6.5 29.5 6.5 C32.261 6.5 34.5 8.739 34.5 11.5 Z" fill="#FDFAF7"/>
+    <path d="M34.5 11.5 C34.5 14.261 32.261 16.5 29.5 16.5 C26.739 16.5 24.5 14.261 24.5 11.5 C24.5 8.739 26.739 6.5 29.5 6.5 C32.261 6.5 34.5 8.739 34.5 11.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M29.5 16.5 L29.5 26.5 M24 21.5 L34 21.5 M24 36.5 L29.5 26.5 L34 36.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="6" y="51" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Customer</text>
+    <path d="M29.5 58 L29.5 281" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="6 4" stroke-miterlimit="10"/>
+    <path d="M25 101 L35 101 L35 251 L25 251 Z" fill="#FDFAF7"/>
+    <path d="M25.5 101.5 L34.5 101.5 L34.5 250.5 L25.5 250.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="message-1">
+    <path d="M35 101.5 L130 101.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M130 101.5 L119 106 L119 97 Z" fill="#5A5A5A"/>
+    <path d="M130 101.5 L119 106 L119 97 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="57" y="96" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">checkout()</text>
+  </g>
+  <g id="message-2">
+    <path d="M140 136.5 L261 136.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M261 136.5 L250 141 L250 132 Z" fill="#5A5A5A"/>
+    <path d="M261 136.5 L250 141 L250 132 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="169" y="131" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">charge(total)</text>
+  </g>
+  <g id="message-3">
+    <path d="M261 171.5 L140 171.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
+    <path d="M151 167 L140 171.5 L151 176" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="190" y="166" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">paid</text>
+  </g>
+  <g id="message-4">
+    <path d="M140 206.5 L391 206.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M380 211 L391 206.5 L380 202" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="230" y="201" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">reserve(items)</text>
+  </g>
+  <g id="message-5">
+    <path d="M130 241.5 L35 241.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
+    <path d="M46 237 L35 241.5 L46 246" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="51" y="236" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">confirmation</text>
+  </g>
+</svg>

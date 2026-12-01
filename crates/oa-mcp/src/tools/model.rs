@@ -186,20 +186,164 @@ pub(super) struct ElementCreateArgs {
     /// Tagged values.
     #[serde(default)]
     pub tags: Vec<TagArg>,
+    /// Classifier of an instance: the class of an Object, Part or
+    /// Lifeline (shown as `name : Classifier`), the behaviour a call
+    /// Action calls.
+    #[serde(default)]
+    pub classifier: Option<String>,
+    /// Operator of a `CombinedFragment`: alt, opt, break, par, loop,
+    /// critical, neg, assert, strict, seq, ignore or consider.
+    #[serde(default)]
+    pub operator: Option<String>,
+    /// Operand guards of a `CombinedFragment` in order (`["x > 0", "else"]`),
+    /// or the region names of a State.
+    #[serde(default)]
+    pub operands: Vec<String>,
+    /// `StateLifeline` and `ValueLifeline` (timing diagrams): the states, or
+    /// values, top to bottom.
+    #[serde(default)]
+    pub states: Vec<String>,
+    /// `StateLifeline` and `ValueLifeline`: the changes of state in time
+    /// order; one at time 0 sets the starting state.
+    #[serde(default)]
+    pub transitions: Vec<TransitionArg>,
     /// Also place the element on this diagram, at a free position and
     /// sized to its content.
     #[serde(default)]
     pub diagram: Option<String>,
+    /// With `diagram`: a placed container to put the element inside (a
+    /// System Boundary, Partition or `CombinedFragment`).
+    #[serde(default)]
+    pub inside: Option<String>,
     /// Alias for later references in the same batch (`$alias`).
     #[serde(default, rename = "as")]
     pub local: Option<String>,
 }
 
-pub(crate) fn element_spec(a: &ElementCreateArgs) -> ToolResult<ElementSpec> {
-    let mut spec = ElementSpec::new(a.element_type.resolve()?, a.name.clone());
+/// The stored subtype of a `CombinedFragment` operator.
+pub(crate) fn operator_subtype(operator: Option<&str>) -> ToolResult<Option<i64>> {
+    operator
+        .map(|o| {
+            oa_notation::fragment_operator(o).ok_or_else(|| {
+                ToolError::new(format!(
+                    "unknown interaction operator `{o}`; use one of {}",
+                    oa_notation::FRAGMENT_OPERATORS.join(", ")
+                ))
+            })
+        })
+        .transpose()
+}
+
+/// Operand guards (or region names) as partitions.
+pub(crate) fn partitions(operands: &[String]) -> Vec<oa_app::PartitionSpec> {
+    operands
+        .iter()
+        .map(|g| oa_app::PartitionSpec {
+            name: g
+                .trim()
+                .trim_start_matches('[')
+                .trim_end_matches(']')
+                .trim()
+                .to_owned(),
+            size: None,
+        })
+        .collect()
+}
+
+/// A change of state of a timing diagram lifeline.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct TransitionArg {
+    /// When it happens, in the diagram's time units (0 and up).
+    pub time: f64,
+    /// The state (or value) it changes to; one of `states`.
+    pub state: String,
+    /// The event that causes it, written beside the change.
+    #[serde(default)]
+    pub event: String,
+    /// Time constraint written after the event, `{t..t+3}`.
+    #[serde(default)]
+    pub time_constraint: String,
+    /// Duration constraint on the state entered, drawn above the lifeline
+    /// until the next change, `{d..d*3}`.
+    #[serde(default)]
+    pub duration_constraint: String,
+}
+
+/// The timeline of a `TimeLine` element: `states` (or, when omitted, the
+/// states its transitions name, in order) and the transitions.
+pub(crate) fn timeline_spec(
+    element_type: &oa_model::ElementType,
+    states: &[String],
+    transitions: &[TransitionArg],
+) -> ToolResult<Option<oa_app::TimelineSpec>> {
+    if element_type.as_str() != "TimeLine" {
+        if states.is_empty() && transitions.is_empty() {
+            return Ok(None);
+        }
+        return Err(ToolError::new(format!(
+            "`states` and `transitions` are for timing diagram lifelines (StateLifeline, \
+             ValueLifeline), not a {element_type}"
+        )));
+    }
+    let mut all: Vec<String> = states.iter().map(|s| s.trim().to_owned()).collect();
+    for tr in transitions {
+        if !tr.time.is_finite() || tr.time < 0.0 {
+            return Err(ToolError::new(format!(
+                "transition to `{}`: time must be a number of 0 or more",
+                tr.state
+            )));
+        }
+        let state = tr.state.trim();
+        if !all.iter().any(|s| s == state) {
+            if states.is_empty() {
+                all.push(state.to_owned());
+            } else {
+                return Err(ToolError::new(format!(
+                    "transition to `{state}`: not one of the states {}",
+                    states.join(", ")
+                )));
+            }
+        }
+    }
+    let mut ordered: Vec<&TransitionArg> = transitions.iter().collect();
+    ordered.sort_by(|a, b| a.time.total_cmp(&b.time));
+    Ok(Some(oa_app::TimelineSpec {
+        states: all,
+        transitions: ordered
+            .into_iter()
+            .map(|tr| oa_app::TransitionSpec {
+                time: tr.time,
+                state: tr.state.trim().to_owned(),
+                event: tr.event.clone(),
+                time_constraint: tr.time_constraint.clone(),
+                duration_constraint: tr.duration_constraint.clone(),
+            })
+            .collect(),
+    }))
+}
+
+pub(crate) fn element_spec(
+    a: &ElementCreateArgs,
+    diagram_type: Option<&str>,
+) -> ToolResult<ElementSpec> {
+    let t = a.element_type.resolve_on(diagram_type)?;
+    let mut spec = ElementSpec::new(t.element_type, a.name.clone());
+    spec.timeline = timeline_spec(&spec.element_type, &a.states, &a.transitions)?;
+    spec.subtype = t.subtype;
+    if let Some(s) = operator_subtype(a.operator.as_deref())? {
+        spec.subtype = Some(s);
+    }
+    spec.classifier = a.classifier.as_deref().map(Ref::parse);
+    spec.partitions = partitions(&a.operands);
     spec.alias.clone_from(&a.alias);
     spec.notes.clone_from(&a.notes);
     spec.stereotypes.clone_from(&a.stereotypes);
+    if let Some(s) = t.stereotype
+        && !spec.stereotypes.iter().any(|x| x.eq_ignore_ascii_case(s))
+    {
+        spec.stereotypes.insert(0, s.to_owned());
+    }
     spec.status.clone_from(&a.status);
     spec.scope = a.scope.map(|s| s.stored().to_owned());
     spec.is_abstract = a.is_abstract;
@@ -209,8 +353,12 @@ pub(crate) fn element_spec(a: &ElementCreateArgs) -> ToolResult<ElementSpec> {
     Ok(spec)
 }
 
-fn element_create(_: &Ctx<'_>, a: ElementCreateArgs) -> ToolResult<Plan> {
-    let spec = element_spec(&a)?;
+fn element_create(cx: &Ctx<'_>, a: ElementCreateArgs) -> ToolResult<Plan> {
+    let diagram_type = match &a.diagram {
+        Some(d) => Some(cx.q()?.diagram(&Ref::parse(d))?.summary.item_type),
+        None => None,
+    };
+    let spec = element_spec(&a, diagram_type.as_deref())?;
     let step = format!("Create {} {}", spec.element_type, spec.name);
     let local = match (&a.local, &a.diagram) {
         (Some(l), _) => Some(l.clone()),
@@ -226,11 +374,8 @@ fn element_create(_: &Ctx<'_>, a: ElementCreateArgs) -> ToolResult<Plan> {
         commands.push(Command::AddToDiagram {
             diagram: r(diagram),
             elements: vec![oa_app::Placement {
-                element: Ref::Alias(local),
-                x: None,
-                y: None,
-                width: None,
-                height: None,
+                inside: a.inside.as_deref().map(Ref::parse),
+                ..oa_app::Placement::new(Ref::Alias(local))
             }],
         });
     }
@@ -681,13 +826,112 @@ pub(super) struct ConnectorCreateArgs {
     /// Notes.
     #[serde(default)]
     pub notes: String,
+    /// Message (type Message): what it does. `synchronous` (a call, the
+    /// default), `asynchronous`, `reply` (the return to the caller),
+    /// `create` (creates the target lifeline) or `delete` (destroys it).
+    #[serde(default)]
+    pub kind: Option<MessageKindArg>,
+    /// Message: the arguments shown in brackets, `total, card`.
+    #[serde(default)]
+    pub arguments: Option<String>,
+    /// Message: the return value of a reply.
+    #[serde(default)]
+    pub return_value: Option<String>,
+    /// Message: the sequence, communication or timing diagram it belongs
+    /// to; the one showing both ends when omitted.
+    #[serde(default)]
+    pub diagram: Option<String>,
+    /// Message: the `CombinedFragment` that contains it.
+    #[serde(default)]
+    pub fragment: Option<String>,
+    /// Message: the operand of `fragment` it is in (0 first; default 0).
+    #[serde(default)]
+    pub operand: Option<usize>,
+    /// Message on a timing diagram: when it is sent (it leaves the
+    /// sender's line there).
+    #[serde(default)]
+    pub send_time: Option<f64>,
+    /// Message on a timing diagram: when it is received (it reaches the
+    /// receiver's line there, usually at one of its transitions); the
+    /// send time when omitted.
+    #[serde(default)]
+    pub receive_time: Option<f64>,
     /// Alias for later references in the same batch (`$alias`).
     #[serde(default, rename = "as")]
     pub local: Option<String>,
 }
 
+/// What a message does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum MessageKindArg {
+    /// A synchronous call (filled arrowhead).
+    Synchronous,
+    /// An asynchronous call or signal (open arrowhead).
+    Asynchronous,
+    /// A reply to an earlier call (dashed).
+    Reply,
+    /// Creates the target lifeline.
+    Create,
+    /// Destroys the target lifeline.
+    Delete,
+}
+
+impl MessageKindArg {
+    const fn stored(self) -> oa_app::MessageKind {
+        match self {
+            Self::Synchronous => oa_app::MessageKind::Synchronous,
+            Self::Asynchronous => oa_app::MessageKind::Asynchronous,
+            Self::Reply => oa_app::MessageKind::Reply,
+            Self::Create => oa_app::MessageKind::Create,
+            Self::Delete => oa_app::MessageKind::Delete,
+        }
+    }
+}
+
 pub(crate) fn connector_command(a: &ConnectorCreateArgs) -> ToolResult<Command> {
     let kind = a.connector_type.resolve()?;
+    if matches!(
+        kind.connector_type,
+        oa_model::ConnectorType::Sequence | oa_model::ConnectorType::Collaboration
+    ) {
+        return Ok(Command::CreateMessage {
+            connector_type: kind.connector_type,
+            source: r(&a.source),
+            target: r(&a.target),
+            name: a.name.clone(),
+            stereotypes: a.stereotypes.clone(),
+            notes: a.notes.clone(),
+            spec: oa_app::MessageSpec {
+                diagram: a.diagram.as_deref().map(Ref::parse),
+                kind: a.kind.map_or_else(Default::default, MessageKindArg::stored),
+                arguments: a.arguments.clone().unwrap_or_default(),
+                return_value: a.return_value.clone().unwrap_or_default(),
+                fragment: a.fragment.as_deref().map(Ref::parse),
+                operand: a.operand,
+                y: None,
+                send_time: a.send_time,
+                receive_time: a.receive_time,
+            },
+            local: a.local.clone(),
+        });
+    }
+    let message_only = [
+        ("kind", a.kind.is_some()),
+        ("arguments", a.arguments.is_some()),
+        ("return_value", a.return_value.is_some()),
+        ("diagram", a.diagram.is_some()),
+        ("fragment", a.fragment.is_some()),
+        ("operand", a.operand.is_some()),
+        ("send_time", a.send_time.is_some()),
+        ("receive_time", a.receive_time.is_some()),
+    ];
+    if let Some((field, _)) = message_only.iter().find(|(_, set)| *set) {
+        return Err(ToolError::new(format!(
+            "`{field}` is only for messages (type Message); a {} has none",
+            kind.connector_type
+        )));
+    }
     let mut stereotypes = a.stereotypes.clone();
     if let Some(s) = kind.stereotype
         && !stereotypes.iter().any(|x| x.eq_ignore_ascii_case(s))
@@ -1156,7 +1400,11 @@ pub(super) fn tools() -> Vec<ToolDef> {
              (source = part, target = whole), Generalization (source = specific, target = \
              general), Realization (source implements target), Dependency, Usage, NoteLink \
              and the others of the schema. It appears on every diagram that shows both ends. \
-             Rules of the metamodel are checked; the error says why a pair is not allowed.",
+             A Message (type Message) instead belongs to one sequence, communication or timing \
+             diagram and goes below the messages already there: create messages in time \
+             order with `kind`, `arguments` and `fragment`, then call diagram_layout once to \
+             space the lifelines for their labels. Rules of the metamodel are checked; the \
+             error says why a pair is not allowed.",
             connector_create,
         ),
         write(

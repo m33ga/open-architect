@@ -37,4 +37,6 @@ pub use error::{Error, ItemKind, Result};
 pub use integrity::{Action, CheckKind, Finding, IntegrityReport, RECOVERED_PACKAGE};
 pub use search::{ProjectStats, SearchHit, SearchKind, SearchQuery};
 pub use store::{CREATED_BY_KEY, OA_SEED_SQL, OpenMode, SCHEMA_SQL, SEED_SQL, SqliteRepository};
-pub use xref::{CrossReference, StoredPartition, partitions};
+pub use xref::{
+    CrossReference, StoredPartition, StoredTimeline, StoredTransition, partitions, timeline,
+};

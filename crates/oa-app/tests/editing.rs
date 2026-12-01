@@ -25,6 +25,8 @@ fn fixture() -> Session {
         y: Some(y),
         width: None,
         height: None,
+        inside: None,
+        operand: None,
     };
     s.execute_batch(
         "fixture",
@@ -483,4 +485,84 @@ fn fr_dgm_504_line_styles_switch_both_ways() {
     assert_eq!(reported(&s), Some(Stored::LateralHorizontal.code()));
     s.undo().unwrap();
     assert_eq!(style(&s), oa_layout::LineStyle::Direct);
+}
+
+/// Lifelines dropped at a point, as the Toolbox does: on a sequence
+/// diagram they keep their x, line their heads up and get a stem; on a
+/// timing diagram they stack below the first one, as wide as it.
+#[test]
+fn dropped_lifelines_take_their_diagram_layout() {
+    let mut s = fixture();
+    let drop = |name: &str, x: i64, y: i64| Placement {
+        element: Ref::Alias(name.into()),
+        x: Some(x),
+        y: Some(y),
+        width: None,
+        height: None,
+        inside: None,
+        operand: None,
+    };
+    let mut timeline = ElementSpec::new(ElementType::parse("TimeLine"), "T2");
+    timeline.timeline = Some(oa_app::TimelineSpec {
+        states: vec!["on".into(), "off".into()],
+        transitions: Vec::new(),
+    });
+    let mut first = timeline.clone();
+    first.name = "T1".into();
+    let mut commands = Vec::new();
+    for (diagram_type, name) in [
+        (DiagramType::parse("Sequence"), "S"),
+        (DiagramType::parse("Timing"), "T"),
+    ] {
+        commands.push(Command::CreateDiagram {
+            owner: Ref::parse("Model/P"),
+            diagram_type,
+            name: name.into(),
+            notes: String::new(),
+            local: None,
+        });
+    }
+    for (spec, alias) in [
+        (ElementSpec::new(ElementType::parse("Sequence"), "L1"), "l1"),
+        (ElementSpec::new(ElementType::parse("Sequence"), "L2"), "l2"),
+        (first, "t1"),
+        (timeline, "t2"),
+    ] {
+        commands.push(Command::CreateElement {
+            owner: Ref::parse("Model/P"),
+            spec,
+            local: Some(alias.into()),
+        });
+    }
+    commands.push(Command::AddToDiagram {
+        diagram: Ref::parse("Model/P/S"),
+        elements: vec![drop("l1", 100, 150)],
+    });
+    commands.push(Command::AddToDiagram {
+        diagram: Ref::parse("Model/P/S"),
+        elements: vec![drop("l2", 300, 260)],
+    });
+    commands.push(Command::AddToDiagram {
+        diagram: Ref::parse("Model/P/T"),
+        elements: vec![drop("t1", 60, 40)],
+    });
+    commands.push(Command::AddToDiagram {
+        diagram: Ref::parse("Model/P/T"),
+        elements: vec![drop("t2", 400, 300)],
+    });
+    s.execute_batch("drop", &commands).unwrap();
+    let rect = |d: &str, name: &str| {
+        let d = s.query().diagram(&Ref::parse(d)).unwrap();
+        let o = d.objects.iter().find(|o| o.element.name == name).unwrap();
+        (o.x, o.y, o.width, o.height)
+    };
+    let (l1, l2) = (rect("Model/P/S", "L1"), rect("Model/P/S", "L2"));
+    assert_eq!((l1.0, l2.0), (100, 300), "the x is kept");
+    assert_eq!(l1.1, l2.1, "heads in line");
+    assert!(l2.3 >= 200, "a stem below the head: {l2:?}");
+    let (t1, t2) = (rect("Model/P/T", "T1"), rect("Model/P/T", "T2"));
+    assert_eq!((t1.0, t1.1), (60, 40), "the first goes where it is dropped");
+    assert_eq!(t2.0, t1.0, "stacked: {t1:?} {t2:?}");
+    assert_eq!(t2.1, t1.1 + t1.3 - 1, "below the first, sharing a border");
+    assert_eq!(t2.2, t1.2);
 }

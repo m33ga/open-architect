@@ -143,6 +143,7 @@ impl ConnectorTypeDef {
             K::RoleBinding => ("Role Binding", P::Dashed, M::OpenArrow, None),
             K::Represents => ("Represents", P::Dashed, M::OpenArrow, Some("represents")),
             K::Occurrence => ("Occurrence", P::Dashed, M::OpenArrow, Some("occurrence")),
+            K::Extension => ("Extension", P::Solid, M::FilledArrow, None),
         };
         Self {
             kind,

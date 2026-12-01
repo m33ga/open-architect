@@ -16,20 +16,20 @@ Every diagram type below can be stored, opened, rendered and exported, and an ag
 
 | Diagram type | Elements | Relationships | Toolbox pages in the app |
 |--------------|----------|---------------|--------------------------|
-| Activity | Activity, Action, ActivityPartition, Decision, MergeNode, Synchronization, StateNode, ObjectNode, CentralBufferNode, DataStore, ActionPin, ActivityParameter, ExpansionRegion, InterruptibleActivityRegion, Note, Text, Boundary | ControlFlow, ObjectFlow, InterruptFlow, NoteLink | common pages only |
-| Analysis | Class, Activity, Action, Object, Requirement, Actor, Note, Text, Boundary | InformationFlow, Dependency, Association, ControlFlow, ObjectFlow, NoteLink | common pages only |
-| Class | Class, Interface, Enumeration, DataType, PrimitiveType, Signal, Package, Object, Constraint, Note, Text, Boundary | Association, Aggregation, Generalization, Realization, Dependency, Usage, Abstraction, Nesting, InformationFlow, NoteLink | Class, Class Relationships |
-| Communication | Object, Actor, Sequence, Note, Text, Boundary | Collaboration, Association, NoteLink | common pages only |
+| Activity | Activity, Action, ActivityPartition, Decision, MergeNode, Synchronization, StateNode, ObjectNode, CentralBufferNode, DataStore, ActionPin, ActivityParameter, ExpansionRegion, InterruptibleActivityRegion, Note, Text, Boundary | ControlFlow, ObjectFlow, InterruptFlow, NoteLink | Activity, Activity Relationships |
+| Analysis | Class, Activity, Action, Object, Requirement, Actor, Note, Text, Boundary | InformationFlow, Dependency, Association, ControlFlow, ObjectFlow, NoteLink | Analysis, Analysis Relationships |
+| Class | Class, Interface, Enumeration, DataType, PrimitiveType, Signal, Package, Object, Constraint, Note, Text, Boundary | Association, Aggregation, Generalization, Realization, Dependency, Usage, Abstraction, Nesting, InformationFlow, Extension, NoteLink | Class, Class Relationships |
+| Communication | Object, Actor, Sequence, Note, Text, Boundary | Collaboration, Association, NoteLink | Communication, Communication Relationships |
 | Component | Component, Interface, Port, ProvidedInterface, RequiredInterface, Artifact, Class, Package, Note, Text, Boundary | Assembly, Delegate, Realization, Usage, Dependency, Association, InformationFlow, NoteLink | Component, Component Relationships |
-| Composite Structure | Class, Part, Port, Interface, Collaboration, CollaborationOccurrence, Note, Text, Boundary | Connector, Delegate, Assembly, Dependency, Realization, NoteLink | common pages only |
-| Custom | Requirement, Feature (placeholder), Issue (placeholder), Change (placeholder), Defect (placeholder), Risk (placeholder), Class, Note, Text, Boundary | Realization, Dependency, Trace, Aggregation, Association, NoteLink | common pages only |
+| Composite Structure | Class, Part, Port, Interface, Collaboration, CollaborationOccurrence, Note, Text, Boundary | Connector, Delegate, Assembly, Dependency, Realization, NoteLink | Composite, Composite Relationships |
+| Custom | Requirement, Feature (placeholder), Issue (placeholder), Change (placeholder), Defect (placeholder), Risk (placeholder), Class, Note, Text, Boundary | Realization, Dependency, Trace, Aggregation, Association, NoteLink | Custom, Custom Relationships |
 | Deployment | Node, Device, ExecutionEnvironment, Artifact, DeploymentSpecification (placeholder), Component, Note, Text, Boundary | CommunicationPath, Deployment, Manifest, Dependency, Association, NoteLink | Deployment, Deployment Relationships |
-| Interaction Overview | Interaction, InteractionOccurrence, Decision, MergeNode, Synchronization, StateNode, Note, Text, Boundary | ControlFlow, NoteLink | common pages only |
+| Interaction Overview | Interaction, InteractionOccurrence, Decision, MergeNode, Synchronization, StateNode, Note, Text, Boundary | ControlFlow, NoteLink | Interaction Overview, Interaction Overview Relationships |
 | Object | Object, Class, Interface, Package, Note, Text, Boundary | Association, Dependency, Instantiation, NoteLink | Object, Object Relationships |
 | Package | Package, Class, Interface, Note, Text, Boundary | Package, Dependency, Nesting, NoteLink | Package, Package Relationships |
-| Sequence | Sequence, Actor, InteractionFragment, InteractionOccurrence, MessageEndpoint, Note, Text, Boundary | Sequence, NoteLink | common pages only |
-| State Machine | State, StateNode, StateMachine, EntryPoint, ExitPoint, Synchronization, Note, Text, Boundary | StateFlow, NoteLink | common pages only |
-| Timing | TimeLine (placeholder), Actor, Note, Text, Boundary | Sequence, NoteLink | common pages only |
+| Sequence | Sequence, Actor, InteractionFragment, InteractionOccurrence, MessageEndpoint, Note, Text, Boundary | Sequence, NoteLink | Interaction, Interaction Relationships |
+| State Machine | State, StateNode, StateMachine, EntryPoint, ExitPoint, Synchronization, Note, Text, Boundary | StateFlow, NoteLink | State, State Relationships |
+| Timing | TimeLine, Actor, Note, Text, Boundary | Sequence, NoteLink | Timing, Timing Relationships |
 | Use Case | Actor, UseCase, Package, Note, Text, Boundary | Association, Include, Extend, Generalization, Dependency, Realization, NoteLink | Use Case, Use Case Relationships |
 <!-- end of diagram types -->
 
@@ -37,10 +37,9 @@ An element type marked *placeholder* has no notation of its own yet: it is store
 
 ## What this means today
 
-- **Drawn with the Toolbox in the app:** class, package, object, use case, component and deployment diagrams have their own Toolbox pages; you can create, connect and arrange their elements with the mouse and keyboard.
-- **Rendered faithfully, built by agents:** activity (actions, control nodes, partitions, pins, regions), state machine (states, regions, pseudostates), composite structure (parts, ports, collaborations), interaction overview and analysis diagrams. Diagrams of these types from existing projects open and render, can be edited by moving, resizing and restyling what is on them, and an agent can build them; their own Toolbox pages are not there yet.
-- **Sequence and communication diagrams** (lifelines, messages, activations, combined fragments) from existing projects render faithfully. An agent can store their lifelines and messages, but a sequence diagram built that way does not draw as one yet: the lifelines show as plain boxes and the messages are missing. See [Status and roadmap](status.md).
-- **Timing diagrams** are stored and opened, but their time lines have no notation yet and draw as placeholders.
+- **Drawn with the Toolbox in the app:** every UML diagram type, and analysis and custom diagrams, has its own Toolbox pages; you can create, connect and arrange their elements with the mouse and keyboard. On a sequence, communication or timing diagram the Message tool adds a message below the ones already there.
+- **Built by agents:** an agent connected over the [MCP server](mcp.md) can build every diagram type, in one `diagram_build` call or step by step. Sequence diagrams get Enterprise Architect's default layout (lifelines side by side, messages 35 px apart, activations, self messages, created and deleted lifelines, replies, combined fragments around their messages); timing diagrams get their lifelines stacked over a shared time axis.
+- **Timing diagrams** draw State Lifelines stepping between their states and Value Lifelines with their values, with events, time and duration constraints, messages between lifelines and the time ruler. Their states and transitions are stored in a form inferred from Enterprise Architect's documentation rather than observed in a sample file, so the timelines of timing diagrams made by Enterprise Architect itself may not show yet.
 - Types outside UML, such as SysML, BPMN or ArchiMate, are not drawn yet; their elements are kept in the project and shown as placeholders.
 
 The [status page](status.md) tracks what is done and what is next.
