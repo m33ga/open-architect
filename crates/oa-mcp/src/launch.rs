@@ -92,6 +92,32 @@ pub fn absolute(path: &Path) -> PathBuf {
     }
 }
 
+/// The absolute path a client configuration names to start this program
+/// again (D-10, decision 0011).
+///
+/// Normally the running executable. Inside an `AppImage` the executable lies
+/// in a temporary mount that disappears when the program exits, so the
+/// `AppImage` file itself, which its runtime names in `APPIMAGE`, is used.
+///
+/// # Errors
+///
+/// Fails when the operating system cannot say where the executable is.
+pub fn own_executable() -> std::io::Result<PathBuf> {
+    own_executable_from(std::env::var_os("APPIMAGE"), std::env::current_exe)
+}
+
+fn own_executable_from(
+    appimage: Option<std::ffi::OsString>,
+    current_exe: impl FnOnce() -> std::io::Result<PathBuf>,
+) -> std::io::Result<PathBuf> {
+    match appimage {
+        Some(file) if cfg!(target_os = "linux") && !file.is_empty() => {
+            Ok(absolute(Path::new(&file)))
+        }
+        _ => current_exe().map(|exe| absolute(&exe)),
+    }
+}
+
 impl McpArgs {
     /// The headless server configuration.
     ///
@@ -214,4 +240,45 @@ pub fn run(args: &McpArgs) -> Result<(), String> {
         })?;
         serve(server).await
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::{Path, PathBuf};
+
+    use super::{absolute, own_executable_from};
+
+    #[expect(
+        clippy::unnecessary_wraps,
+        reason = "stands in for `std::env::current_exe`"
+    )]
+    fn installed() -> std::io::Result<PathBuf> {
+        Ok(PathBuf::from("/opt/open-architect/open-architect-desktop"))
+    }
+
+    #[test]
+    fn own_executable_is_the_running_executable() {
+        assert_eq!(
+            own_executable_from(None, installed).unwrap(),
+            absolute(Path::new("/opt/open-architect/open-architect-desktop"))
+        );
+        assert_eq!(
+            own_executable_from(Some("".into()), installed).unwrap(),
+            absolute(Path::new("/opt/open-architect/open-architect-desktop"))
+        );
+    }
+
+    #[test]
+    fn own_executable_inside_an_appimage_is_the_appimage() {
+        let found = own_executable_from(Some("/home/u/Open_Architect.AppImage".into()), || {
+            Ok(PathBuf::from("/tmp/.mount_OpenAr1/usr/bin/open-architect-desktop"))
+        })
+        .unwrap();
+        if cfg!(target_os = "linux") {
+            assert_eq!(found, Path::new("/home/u/Open_Architect.AppImage"));
+        } else {
+            // `APPIMAGE` means nothing outside Linux.
+            assert!(found.ends_with("open-architect-desktop"));
+        }
+    }
 }

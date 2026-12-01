@@ -224,8 +224,7 @@ fn describe(text: &mut String, args: &ConnectArgs, client: Client, launch: &Laun
 pub fn run_connect(args: &ConnectArgs, out: &mut dyn Write) -> Result<(), String> {
     let executable = match &args.executable {
         Some(e) => absolute(e),
-        None => std::env::current_exe()
-            .map(|e| absolute(&e))
+        None => oa_mcp::launch::own_executable()
             .map_err(|e| format!("cannot find this executable: {e}"))?,
     };
     let mut extra: Vec<String> = Vec::new();
