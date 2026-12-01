@@ -98,7 +98,7 @@ const clients = [
 const systems = [
   { id: "windows", name: "Windows", needs: "Windows 10 and 11, x64" },
   { id: "macos", name: "macOS", needs: "macOS 11 or later, Apple silicon and Intel" },
-  { id: "linux", name: "Linux", needs: "x64 with glibc 2.35 or later" },
+  { id: "linux", name: "Linux", needs: "x64 and arm64, glibc 2.35 or later" },
 ] as const;
 ---
 
@@ -149,8 +149,8 @@ const systems = [
                 Download {release.version}
               </a>
             ) : (
-              <a class="button button--primary" href={docs("build/")}>
-                Build from source
+              <a class="button button--primary" href={`${REPO}/releases`}>
+                Download
               </a>
             )
           }
@@ -165,8 +165,8 @@ const systems = [
               </>
             ) : (
               <>
-                Free and open source under Apache-2.0. No release has been published yet;{" "}
-                <a href={docs("status/")}>see what works today</a>.
+                Free and open source under Apache-2.0. Windows, macOS and Linux.{" "}
+                <a href={docs("status/")}>Early development</a>.
               </>
             )
           }
@@ -356,14 +356,15 @@ const systems = [
             release ? (
               <p>
                 Version {release.version}. Builds are not code signed yet, so Windows and macOS ask
-                before the first start; <a href={docs("install/#unsigned-builds")}>here is why and what
-                to do</a>. Checksums are on the <a href={release.url}>release page</a>.
+                before the first start, and new versions are installed by hand;{" "}
+                <a href={docs("install/#unsigned-builds")}>here is why and what to do</a>. Checksums
+                are on the <a href={release.url}>release page</a>.
               </p>
             ) : (
               <p>
-                No release has been published yet. The installers below are built by the release
-                workflow and appear here with the first release; until then, build Open Architect from
-                source in a few commands.
+                The installers are on the <a href={`${REPO}/releases`}>Releases page</a>. Builds
+                are not code signed yet, so Windows and macOS ask before the first start;{" "}
+                <a href={docs("install/#unsigned-builds")}>here is why and what to do</a>.
               </p>
             )
           }
@@ -389,8 +390,8 @@ const systems = [
                       ? "A per-user installer (.exe) and an MSI package."
                       : s.id === "macos"
                         ? "A universal disk image (.dmg)."
-                        : "Debian and RPM packages and an AppImage."}{" "}
-                    Available with the first release.
+                        : "Debian and RPM packages and an AppImage, for x64 and arm64."}{" "}
+                    <a href={`${REPO}/releases`}>Download from the Releases page</a>.
                   </p>
                 )}
               </section>
@@ -400,7 +401,7 @@ const systems = [
         <div class="source">
           <h3>Build from source</h3>
           <p>
-            With Rust (through rustup), Node.js 22.13 or later and the{" "}
+            With Rust (through rustup), Node.js 24 or later (or 22.13 or a later 22.x) and the{" "}
             <a href="https://v2.tauri.app/start/prerequisites/">Tauri prerequisites</a> for your system:
           </p>
           <Code
