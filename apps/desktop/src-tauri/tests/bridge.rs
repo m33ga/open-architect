@@ -53,10 +53,16 @@ fn fixture() -> Fixture {
 impl Fixture {
     fn edit(&self, op: EditOp) -> edit::EditResult {
         let views = Arc::clone(&self.views);
-        self.actor
+        let result = self
+            .actor
             .call(move |ws| edit::run(ws, &views, &op))
             .unwrap()
-            .unwrap()
+            .unwrap();
+        // The worker answers a job before it sends that job's notification.
+        // An empty job returns only after the notification is out, so the
+        // events a test reads next are complete.
+        self.actor.call(|_| ()).unwrap();
+        result
     }
 
     fn root(&self) -> String {
