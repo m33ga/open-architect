@@ -13,6 +13,9 @@
 //! (`--all --out-dir`), or a serialized scene without a repository
 //! (`--scene`). `diagrams` lists the diagrams of a project.
 //!
+//! `open-architect open [FILE]` starts the desktop application installed
+//! beside this executable (decision 0011).
+//!
 //! `open-architect mcp PROJECT` runs the MCP server over stdio (milestone
 //! M3, FR-MCP-002), and `open-architect connect CLIENT [PROJECT]` prints or
 //! installs the configuration for Claude Desktop and Claude Code
@@ -24,6 +27,7 @@
 
 mod export;
 mod mcp;
+mod open;
 
 use std::fmt;
 use std::fmt::Write as _;
@@ -138,6 +142,12 @@ pub enum Command {
     /// (`PROJECT --diagram X -o FILE`), all of them (`PROJECT --all
     /// --out-dir DIR`) or a scene file (`--scene FILE -o FILE`).
     Export(ExportArgs),
+    /// Start the desktop application, with FILE open when given. The
+    /// application must be installed beside this executable.
+    Open {
+        /// A project file (`.qea` or `.qeax`) to open.
+        file: Option<PathBuf>,
+    },
 }
 
 impl Command {
@@ -153,6 +163,7 @@ impl Command {
             Self::Mcp(_) => "mcp",
             Self::Connect(_) => "connect",
             Self::Export(_) => "export",
+            Self::Open { .. } => "open",
         }
     }
 }
@@ -166,6 +177,8 @@ pub enum Error {
     App(AppError),
     /// Exporting a diagram failed.
     Export(String),
+    /// The desktop application could not be started.
+    Open(String),
     /// Writing the output failed.
     Io(std::io::Error),
 }
@@ -173,7 +186,7 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Mcp(message) => f.write_str(message),
+            Self::Mcp(message) | Self::Open(message) => f.write_str(message),
             Self::App(e) => e.fmt(f),
             Self::Export(message) => write!(f, "export failed: {message}"),
             Self::Io(e) => write!(f, "cannot write output: {e}"),
@@ -461,6 +474,7 @@ pub fn run(cli: &Cli, out: &mut dyn Write) -> Result<Status, Error> {
         Command::Export(args) if args.project.is_some() => {
             export_project(args, out).map_err(Error::Export)?;
         }
+        Command::Open { file } => open::open_desktop(file.as_deref()).map_err(Error::Open)?,
         Command::Export(_) => {
             return Err(Error::Export(
                 "name a project file (with --diagram or --all) or a --scene file".to_owned(),
