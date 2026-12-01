@@ -567,6 +567,27 @@ pub(crate) struct DiagramView {
     pub objects: Vec<ObjectView>,
     /// Shown connectors.
     pub links: Vec<LinkView>,
+    /// Messages of a sequence, communication or timing diagram, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub messages: Vec<MessageView>,
+}
+
+/// A Message bound to a diagram.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub(crate) struct MessageView {
+    /// Connector GUID.
+    pub connector: String,
+    /// Name.
+    pub name: String,
+    /// `synchronous`, `asynchronous`, `reply`, `create` or `delete`.
+    pub kind: String,
+    /// Sender element GUID.
+    pub source: String,
+    /// Receiver element GUID.
+    pub target: String,
+    /// Vertical position on a sequence diagram (pixels, y downward).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub y: Option<i64>,
 }
 
 impl From<&DiagramDetails> for DiagramView {
@@ -605,6 +626,18 @@ impl From<&DiagramDetails> for DiagramView {
                     line_style: l.line_style,
                     waypoints: l.waypoints.iter().map(|p| [p.x, p.y]).collect(),
                     hidden: l.hidden,
+                })
+                .collect(),
+            messages: d
+                .messages
+                .iter()
+                .map(|m| MessageView {
+                    connector: m.connector.to_string(),
+                    name: m.name.clone(),
+                    kind: m.kind.clone(),
+                    source: m.source.to_string(),
+                    target: m.target.to_string(),
+                    y: m.y,
                 })
                 .collect(),
         }

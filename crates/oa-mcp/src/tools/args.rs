@@ -42,7 +42,43 @@ impl JsonSchema for ElementTypeName {
     }
 }
 
+/// An element type with the subtype and stereotype a UML name implies.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct ResolvedType {
+    /// Stored type.
+    pub element_type: ElementType,
+    /// Stored subtype (`NType`).
+    pub subtype: Option<i64>,
+    /// Stereotype the name implies.
+    pub stereotype: Option<&'static str>,
+}
+
 impl ElementTypeName {
+    /// The stored type, subtype and stereotype of the name on a diagram of
+    /// stored type `diagram_type` (an Initial node differs between state
+    /// machines and activities).
+    ///
+    /// # Errors
+    ///
+    /// Fails for a name the metamodel does not know.
+    pub(super) fn resolve_on(&self, diagram_type: Option<&str>) -> ToolResult<ResolvedType> {
+        let stored = ElementType::parse(self.0.trim());
+        if stored.is_other()
+            && let Some(a) = oa_notation::element_alias(&self.0, diagram_type)
+        {
+            return Ok(ResolvedType {
+                element_type: ElementType::parse(a.element_type),
+                subtype: a.subtype,
+                stereotype: a.stereotype,
+            });
+        }
+        Ok(ResolvedType {
+            element_type: self.resolve()?,
+            subtype: None,
+            stereotype: None,
+        })
+    }
+
     /// The element type.
     ///
     /// # Errors
@@ -52,6 +88,9 @@ impl ElementTypeName {
         let t = ElementType::parse(self.0.trim());
         if !t.is_other() {
             return Ok(t);
+        }
+        if let Some(a) = oa_notation::element_alias(&self.0, None) {
+            return Ok(ElementType::parse(a.element_type));
         }
         // Case-insensitive match, and the friendly "Use Case" spelling.
         let wanted = self.0.trim().replace(' ', "");
@@ -90,6 +129,7 @@ pub(super) const DIAGRAM_TYPE_NAMES: &[&str] = &[
     "Timing",
     "Analysis",
     "Custom",
+    "Profile",
 ];
 
 /// A diagram type, by the name users see (`Class`) or the stored one
@@ -112,7 +152,8 @@ impl JsonSchema for DiagramTypeName {
             "type": "string",
             "enum": DIAGRAM_TYPE_NAMES,
             "description": "Diagram type. The stored names (Logical for Class, Statechart \
-                for State Machine, ...) are accepted too."
+                for State Machine, ...) are accepted too; a Profile diagram is a Class \
+                diagram."
         })
     }
 }
@@ -124,6 +165,13 @@ impl DiagramTypeName {
     ///
     /// Fails for an unknown name.
     pub(super) fn resolve(&self, notation: &NotationRegistry) -> ToolResult<DiagramType> {
+        // A UML profile is drawn on a class diagram, as in the baseline.
+        if matches!(
+            self.0.trim().to_ascii_lowercase().as_str(),
+            "profile" | "profile diagram"
+        ) {
+            return Ok(DiagramType::Logical);
+        }
         notation
             .metamodel()
             .find_diagram_type(&self.0)
@@ -159,6 +207,7 @@ impl JsonSchema for ConnectorKindName {
 
     fn json_schema(_: &mut SchemaGenerator) -> Schema {
         let mut names: Vec<&str> = CONNECTOR_ALIASES.to_vec();
+        names.extend(["Message", "Transition"]);
         names.extend(ConnectorType::KNOWN.iter().map(ConnectorType::as_str));
         json_schema!({
             "type": "string",
@@ -169,7 +218,7 @@ impl JsonSchema for ConnectorKindName {
                 part, target the whole (the diamond is drawn at the target). Association: \
                 use source_end and target_end for roles and multiplicities. Dependency and \
                 Usage: source depends on target. NoteLink joins a Note to an element. \
-                Include and Extend join use cases."
+                Include and Extend join use cases. Message (stored Sequence) is a message                 of a sequence, communication or timing diagram; Transition (stored StateFlow)                 joins states."
         })
     }
 }
@@ -222,6 +271,8 @@ impl ConnectorKindName {
                 }),
                 target_aggregation: None,
             },
+            "message" => plain(ConnectorType::Sequence),
+            "transition" => plain(ConnectorType::StateFlow),
             "trace" => ConnectorKindSpec {
                 connector_type: ConnectorType::Abstraction,
                 stereotype: Some("trace"),

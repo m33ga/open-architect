@@ -1,0 +1,727 @@
+{
+  "class": {
+    "name": "Class",
+    "type": "Class",
+    "elements": [
+      {
+        "name": "Order",
+        "attributes": [
+          {
+            "name": "id",
+            "type": "int"
+          }
+        ],
+        "operations": [
+          {
+            "name": "total",
+            "return_type": "Money"
+          }
+        ]
+      },
+      {
+        "name": "Line"
+      },
+      {
+        "name": "Status",
+        "type": "Enumeration",
+        "attributes": [
+          {
+            "name": "Placed"
+          },
+          {
+            "name": "Paid"
+          }
+        ]
+      },
+      {
+        "name": "Payable",
+        "type": "Interface",
+        "operations": [
+          {
+            "name": "pay"
+          }
+        ]
+      }
+    ],
+    "connectors": [
+      {
+        "type": "Composition",
+        "source": "Line",
+        "target": "Order",
+        "source_end": {
+          "multiplicity": "1..*"
+        }
+      },
+      {
+        "type": "Realization",
+        "source": "Order",
+        "target": "Payable"
+      },
+      {
+        "type": "Dependency",
+        "source": "Order",
+        "target": "Status"
+      }
+    ]
+  },
+  "object": {
+    "name": "Object",
+    "type": "Object",
+    "elements": [
+      {
+        "name": "order1",
+        "type": "Object",
+        "classifier": "Order"
+      },
+      {
+        "name": "alice",
+        "type": "Object",
+        "classifier": "Customer"
+      }
+    ],
+    "connectors": [
+      {
+        "type": "Association",
+        "source": "alice",
+        "target": "order1",
+        "name": "places"
+      }
+    ]
+  },
+  "package": {
+    "name": "Pkg",
+    "type": "Package",
+    "elements": [
+      {
+        "name": "Domain",
+        "type": "Package"
+      },
+      {
+        "name": "Web",
+        "type": "Package"
+      },
+      {
+        "name": "Persistence",
+        "type": "Package"
+      }
+    ],
+    "connectors": [
+      {
+        "type": "Dependency",
+        "source": "Web",
+        "target": "Domain",
+        "stereotypes": [
+          "import"
+        ]
+      },
+      {
+        "type": "Dependency",
+        "source": "Persistence",
+        "target": "Domain"
+      }
+    ]
+  },
+  "component": {
+    "name": "Comp",
+    "type": "Component",
+    "elements": [
+      {
+        "name": "Shop",
+        "type": "Component"
+      },
+      {
+        "name": "Orders",
+        "type": "Component"
+      },
+      {
+        "name": "IOrders",
+        "type": "Interface"
+      }
+    ],
+    "connectors": [
+      {
+        "type": "Realization",
+        "source": "Orders",
+        "target": "IOrders"
+      },
+      {
+        "type": "Usage",
+        "source": "Shop",
+        "target": "IOrders"
+      }
+    ]
+  },
+  "composite-structure": {
+    "name": "Composite",
+    "type": "Composite Structure",
+    "elements": [
+      {
+        "name": "Car",
+        "type": "Class"
+      },
+      {
+        "name": "engine",
+        "type": "Part",
+        "in": "Car",
+        "classifier": "Engine"
+      },
+      {
+        "name": "wheels",
+        "type": "Part",
+        "in": "Car",
+        "classifier": "Wheel"
+      },
+      {
+        "name": "p",
+        "type": "Port",
+        "in": "Car"
+      }
+    ],
+    "connectors": [
+      {
+        "type": "Connector",
+        "source": "engine",
+        "target": "wheels"
+      },
+      {
+        "type": "Connector",
+        "source": "p",
+        "target": "engine"
+      }
+    ]
+  },
+  "deployment": {
+    "name": "Deploy",
+    "type": "Deployment",
+    "elements": [
+      {
+        "name": "App",
+        "type": "Node"
+      },
+      {
+        "name": "Db",
+        "type": "Device"
+      },
+      {
+        "name": "shop.war",
+        "type": "Artifact"
+      }
+    ],
+    "connectors": [
+      {
+        "type": "CommunicationPath",
+        "source": "App",
+        "target": "Db"
+      },
+      {
+        "type": "Deployment",
+        "source": "shop.war",
+        "target": "App"
+      }
+    ]
+  },
+  "use-case": {
+    "name": "UC",
+    "type": "Use Case",
+    "elements": [
+      {
+        "name": "Customer",
+        "type": "Actor"
+      },
+      {
+        "name": "ATM",
+        "type": "SystemBoundary"
+      },
+      {
+        "name": "Withdraw",
+        "type": "UseCase",
+        "in": "ATM"
+      },
+      {
+        "name": "Authenticate",
+        "type": "UseCase",
+        "in": "ATM"
+      },
+      {
+        "name": "Bank",
+        "type": "Actor"
+      }
+    ],
+    "connectors": [
+      {
+        "type": "Association",
+        "source": "Customer",
+        "target": "Withdraw"
+      },
+      {
+        "type": "Include",
+        "source": "Withdraw",
+        "target": "Authenticate"
+      },
+      {
+        "type": "Association",
+        "source": "Authenticate",
+        "target": "Bank"
+      }
+    ]
+  },
+  "activity": {
+    "name": "Act",
+    "type": "Activity",
+    "elements": [
+      {
+        "name": "Customer",
+        "type": "Partition"
+      },
+      {
+        "name": "Shop",
+        "type": "Partition"
+      },
+      {
+        "name": "start",
+        "type": "Initial",
+        "in": "Customer"
+      },
+      {
+        "name": "Place order",
+        "type": "Action",
+        "in": "Customer"
+      },
+      {
+        "name": "Receive",
+        "type": "Action",
+        "in": "Shop"
+      },
+      {
+        "name": "ok?",
+        "type": "Decision",
+        "in": "Shop"
+      },
+      {
+        "name": "Ship",
+        "type": "Action",
+        "in": "Shop"
+      },
+      {
+        "name": "Reject",
+        "type": "Action",
+        "in": "Shop"
+      },
+      {
+        "name": "m",
+        "type": "Merge",
+        "in": "Shop"
+      },
+      {
+        "name": "end",
+        "type": "Final",
+        "in": "Shop"
+      },
+      {
+        "name": "order",
+        "type": "OutputPin",
+        "in": "Place order"
+      }
+    ],
+    "connectors": [
+      {
+        "type": "ControlFlow",
+        "source": "start",
+        "target": "Place order"
+      },
+      {
+        "type": "ObjectFlow",
+        "source": "order",
+        "target": "Receive"
+      },
+      {
+        "type": "ControlFlow",
+        "source": "Receive",
+        "target": "ok?"
+      },
+      {
+        "type": "ControlFlow",
+        "source": "ok?",
+        "target": "Ship",
+        "guard": "yes"
+      },
+      {
+        "type": "ControlFlow",
+        "source": "ok?",
+        "target": "Reject",
+        "guard": "no"
+      },
+      {
+        "type": "ControlFlow",
+        "source": "Ship",
+        "target": "m"
+      },
+      {
+        "type": "ControlFlow",
+        "source": "Reject",
+        "target": "m"
+      },
+      {
+        "type": "ControlFlow",
+        "source": "m",
+        "target": "end"
+      }
+    ]
+  },
+  "state-machine": {
+    "name": "SM",
+    "type": "State Machine",
+    "elements": [
+      {
+        "name": "Initial",
+        "type": "Initial"
+      },
+      {
+        "name": "Idle",
+        "type": "State"
+      },
+      {
+        "name": "Busy",
+        "type": "State"
+      },
+      {
+        "name": "Working",
+        "type": "State",
+        "in": "Busy"
+      },
+      {
+        "name": "Paused",
+        "type": "State",
+        "in": "Busy"
+      },
+      {
+        "name": "c",
+        "type": "Choice"
+      },
+      {
+        "name": "Final",
+        "type": "Final"
+      }
+    ],
+    "connectors": [
+      {
+        "type": "Transition",
+        "source": "Initial",
+        "target": "Idle"
+      },
+      {
+        "type": "Transition",
+        "source": "Idle",
+        "target": "Busy",
+        "name": "start",
+        "guard": "ready"
+      },
+      {
+        "type": "Transition",
+        "source": "Working",
+        "target": "Paused",
+        "name": "pause"
+      },
+      {
+        "type": "Transition",
+        "source": "Busy",
+        "target": "c",
+        "name": "stop"
+      },
+      {
+        "type": "Transition",
+        "source": "c",
+        "target": "Idle",
+        "guard": "more"
+      },
+      {
+        "type": "Transition",
+        "source": "c",
+        "target": "Final",
+        "guard": "else"
+      }
+    ]
+  },
+  "sequence": {
+    "name": "Seq",
+    "type": "Sequence",
+    "elements": [
+      {
+        "name": "Shopper",
+        "type": "Actor"
+      },
+      {
+        "name": "web",
+        "type": "Lifeline",
+        "classifier": "WebShop"
+      },
+      {
+        "name": "Stock",
+        "type": "Lifeline",
+        "stereotypes": [
+          "control"
+        ]
+      },
+      {
+        "name": "Payment",
+        "type": "Lifeline"
+      },
+      {
+        "name": "available",
+        "type": "CombinedFragment",
+        "operator": "alt",
+        "operands": [
+          "items in stock",
+          "else"
+        ]
+      },
+      {
+        "name": "retry",
+        "type": "CombinedFragment",
+        "operator": "loop",
+        "operands": [
+          "1, 3"
+        ]
+      },
+      {
+        "name": "Authenticate",
+        "type": "InteractionUse",
+        "after": 1
+      },
+      {
+        "name": "Receipt",
+        "type": "Lifeline"
+      }
+    ],
+    "connectors": [
+      {
+        "type": "Message",
+        "source": "Shopper",
+        "target": "web",
+        "name": "checkout",
+        "arguments": "cart"
+      },
+      {
+        "type": "Message",
+        "source": "web",
+        "target": "Stock",
+        "name": "reserve",
+        "arguments": "items",
+        "fragment": "available"
+      },
+      {
+        "type": "Message",
+        "source": "Stock",
+        "target": "web",
+        "name": "ok",
+        "kind": "reply",
+        "fragment": "available"
+      },
+      {
+        "type": "Message",
+        "source": "web",
+        "target": "web",
+        "name": "log",
+        "fragment": "available"
+      },
+      {
+        "type": "Message",
+        "source": "web",
+        "target": "Payment",
+        "name": "cancel",
+        "kind": "delete",
+        "fragment": "available",
+        "operand": 1
+      },
+      {
+        "type": "Message",
+        "source": "web",
+        "target": "Stock",
+        "name": "poll",
+        "kind": "asynchronous",
+        "fragment": "retry"
+      },
+      {
+        "type": "Message",
+        "source": "web",
+        "target": "Receipt",
+        "name": "new",
+        "kind": "create"
+      },
+      {
+        "type": "Message",
+        "source": "web",
+        "target": "Shopper",
+        "name": "done",
+        "kind": "reply"
+      }
+    ],
+    "notes": [
+      {
+        "text": "Stock is reserved before payment.",
+        "attach_to": [
+          "Stock"
+        ]
+      }
+    ]
+  },
+  "communication": {
+    "name": "Comm",
+    "type": "Communication",
+    "elements": [
+      {
+        "name": "ui",
+        "type": "Object"
+      },
+      {
+        "name": "orders",
+        "type": "Object"
+      },
+      {
+        "name": "db",
+        "type": "Object"
+      }
+    ],
+    "connectors": [
+      {
+        "type": "Message",
+        "source": "ui",
+        "target": "orders",
+        "name": "place"
+      },
+      {
+        "type": "Message",
+        "source": "orders",
+        "target": "db",
+        "name": "save"
+      },
+      {
+        "type": "Message",
+        "source": "orders",
+        "target": "ui",
+        "name": "ok",
+        "kind": "reply"
+      }
+    ]
+  },
+  "interaction-overview": {
+    "name": "IO",
+    "type": "Interaction Overview",
+    "elements": [
+      {
+        "name": "s",
+        "type": "Initial"
+      },
+      {
+        "name": "Login",
+        "type": "InteractionUse"
+      },
+      {
+        "name": "ok?",
+        "type": "Decision"
+      },
+      {
+        "name": "Browse",
+        "type": "InteractionUse"
+      },
+      {
+        "name": "Retry",
+        "type": "InteractionUse"
+      },
+      {
+        "name": "e",
+        "type": "Final"
+      }
+    ],
+    "connectors": [
+      {
+        "type": "ControlFlow",
+        "source": "s",
+        "target": "Login"
+      },
+      {
+        "type": "ControlFlow",
+        "source": "Login",
+        "target": "ok?"
+      },
+      {
+        "type": "ControlFlow",
+        "source": "ok?",
+        "target": "Browse",
+        "guard": "yes"
+      },
+      {
+        "type": "ControlFlow",
+        "source": "ok?",
+        "target": "Retry",
+        "guard": "no"
+      },
+      {
+        "type": "ControlFlow",
+        "source": "Browse",
+        "target": "e"
+      }
+    ]
+  },
+  "custom": {
+    "name": "Custom",
+    "type": "Custom",
+    "elements": [
+      {
+        "name": "R1",
+        "type": "Requirement"
+      },
+      {
+        "name": "Login",
+        "type": "Feature"
+      }
+    ],
+    "connectors": [
+      {
+        "type": "Realization",
+        "source": "Login",
+        "target": "R1"
+      }
+    ]
+  },
+  "profile": {
+    "name": "Profile",
+    "type": "Profile",
+    "elements": [
+      {
+        "name": "Class",
+        "type": "Metaclass"
+      },
+      {
+        "name": "Entity",
+        "type": "Stereotype",
+        "attributes": [
+          {
+            "name": "table",
+            "type": "String"
+          }
+        ]
+      },
+      {
+        "name": "Component",
+        "type": "Metaclass"
+      },
+      {
+        "name": "Service",
+        "type": "Stereotype"
+      }
+    ],
+    "connectors": [
+      {
+        "type": "Extension",
+        "source": "Entity",
+        "target": "Class"
+      },
+      {
+        "type": "Extension",
+        "source": "Service",
+        "target": "Component"
+      }
+    ]
+  }
+}

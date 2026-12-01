@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="302" height="551" viewBox="0 0 302 551">
+  <rect width="302" height="551" fill="#FFFFFF"/>
+  <g id="object-6">
+    <path d="M246 516 C246 521.523 241.523 526 236 526 C230.477 526 226 521.523 226 516 C226 510.477 230.477 506 236 506 C241.523 506 246 510.477 246 516 Z" fill="#FDFAF7"/>
+    <path d="M245.5 516 C245.5 521.247 241.247 525.5 236 525.5 C230.753 525.5 226.5 521.247 226.5 516 C226.5 510.753 230.753 506.5 236 506.5 C241.247 506.5 245.5 510.753 245.5 516 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M240.8 516 C240.8 518.651 238.651 520.8 236 520.8 C233.349 520.8 231.2 518.651 231.2 516 C231.2 513.349 233.349 511.2 236 511.2 C238.651 511.2 240.8 513.349 240.8 516 Z" fill="#5A5A5A"/>
+    <text x="233" y="540" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">e</text>
+  </g>
+  <g id="object-5">
+    <path d="M6 356 L126 356 L126 436 L6 436 Z" fill="#FDFAF7"/>
+    <path d="M6.5 356.5 L125.5 356.5 L125.5 435.5 L6.5 435.5 Z M44.5 356.5 L44.5 361 L29.5 375.5 L6.5 375.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="11" y="369" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">ref</text>
+    <text x="53" y="399" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Retry</text>
+  </g>
+  <g id="object-4">
+    <path d="M176 356 L296 356 L296 436 L176 436 Z" fill="#FDFAF7"/>
+    <path d="M176.5 356.5 L295.5 356.5 L295.5 435.5 L176.5 435.5 Z M214.5 356.5 L214.5 361 L199.5 375.5 L176.5 375.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="181" y="369" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">ref</text>
+    <text x="218" y="399" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Browse</text>
+  </g>
+  <g id="object-3">
+    <path d="M151 246 L171 266 L151 286 L131 266 Z" fill="#FDFAF7"/>
+    <path d="M151 246.5 L170.5 266 L151 285.5 L131.5 266 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="176" y="261" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">ok?</text>
+  </g>
+  <g id="object-2">
+    <path d="M91 96 L211 96 L211 176 L91 176 Z" fill="#FDFAF7"/>
+    <path d="M91.5 96.5 L210.5 96.5 L210.5 175.5 L91.5 175.5 Z M129.5 96.5 L129.5 101 L114.5 115.5 L91.5 115.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="96" y="109" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">ref</text>
+    <text x="138" y="139" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Login</text>
+  </g>
+  <g id="object-1">
+    <path d="M161 16 C161 21.523 156.523 26 151 26 C145.477 26 141 21.523 141 16 C141 10.477 145.477 6 151 6 C156.523 6 161 10.477 161 16 Z" fill="#5A5A5A"/>
+    <text x="149" y="40" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">s</text>
+  </g>
+  <g id="link-1">
+    <path d="M151.5 26.5 L151.5 96.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M146 81.5 L151.5 96.5 L157 81.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="link-2">
+    <path d="M151.5 176.5 L151.5 246.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M146 231.5 L151.5 246.5 L157 231.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="link-3">
+    <path d="M158.5 278.5 L209.5 356.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M196.688 346.955 L209.5 356.5 L205.895 340.936" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="172" y="333" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">[yes]</text>
+  </g>
+  <g id="link-4">
+    <path d="M143.5 278.5 L92.5 356.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M96.105 340.936 L92.5 356.5 L105.312 346.955" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="108" y="333" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">[no]</text>
+  </g>
+  <g id="link-5">
+    <path d="M236.5 436.5 L236.5 506.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M231 491.5 L236.5 506.5 L242 491.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>

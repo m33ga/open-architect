@@ -305,7 +305,7 @@ Lists diagrams of the whole model or of a package, optionally of one type. Pagin
 | Argument | Type | Description |
 |----------|------|-------------|
 | `package` | string | Only diagrams inside this package (at any depth); the whole model when omitted. |
-| `type` | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` | Only diagrams of this type. |
+| `type` | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` \| `Profile` | Only diagrams of this type. |
 | `limit` | integer | Page size (default 100). |
 | `cursor` | string | `next_cursor` of the previous page. |
 
@@ -354,7 +354,7 @@ Lists the diagram types; for a diagram type, the element and connector types it 
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `diagram_type` | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` | Describe the element and connector types of this diagram type. |
+| `diagram_type` | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` \| `Profile` | Describe the element and connector types of this diagram type. |
 | `element_type` | string (one of the metamodel types) | Describe this element type and what may connect to it. |
 
 ### `model_validate`: Validate model
@@ -427,7 +427,11 @@ Creates an element (Class, Interface, Enumeration, Component, Actor, UseCase, No
 | `attributes` | array of object | Attributes in order. |
 | `operations` | array of object | Operations in order. |
 | `tags` | array of object | Tagged values. |
+| `classifier` | string | Classifier of an instance: the class of an Object, Part or Lifeline (shown as `name : Classifier`), the behaviour a call Action calls. |
+| `operator` | string | Operator of a `CombinedFragment`: alt, opt, break, par, loop, critical, neg, assert, strict, seq, ignore or consider. |
+| `operands` | array of string | Operand guards of a `CombinedFragment` in order (`["x > 0", "else"]`), or the region names of a State. |
 | `diagram` | string | Also place the element on this diagram, at a free position and sized to its content. |
+| `inside` | string | With `diagram`: a placed container to put the element inside (a System Boundary, Partition or `CombinedFragment`). |
 | `as` | string | Alias for later references in the same batch (`$alias`). |
 
 ### `element_update`: Update element
@@ -550,6 +554,12 @@ Creates a relationship between two elements: Association (with roles and multipl
 | `target_end` | object | Role, multiplicity and navigability at the target end. |
 | `guard` | string | Guard condition (flows and transitions). |
 | `notes` | string | Notes. |
+| `kind` | `synchronous` \| `asynchronous` \| `reply` \| `create` \| `delete` | Message (type Message): what it does. |
+| `arguments` | string | Message: the arguments shown in brackets, `total, card`. |
+| `return_value` | string | Message: the return value of a reply. |
+| `diagram` | string | Message: the sequence, communication or timing diagram it belongs to; the one showing both ends when omitted. |
+| `fragment` | string | Message: the `CombinedFragment` that contains it. |
+| `operand` | integer | Message: the operand of `fragment` it is in (0 first; default 0). |
 | `as` | string | Alias for later references in the same batch (`$alias`). |
 
 ### `connector_update`: Update connector
@@ -655,7 +665,7 @@ Builds a complete diagram in one call from a description: it creates the element
 |----------|------|-------------|
 | `package` (required) | string | Package that owns the new diagram and the new elements, for example `Model` or `Model/Shop`. |
 | `name` | string | Diagram name. |
-| `type` | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` | Diagram type (default Class). |
+| `type` | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` \| `Profile` | Diagram type (default Class). |
 | `diagram` | string | Add to this existing diagram instead of creating one. |
 | `elements` | array of object | Elements to create (or existing ones to place). |
 | `connectors` | array of object | Relationships. |
@@ -670,7 +680,7 @@ Creates an empty diagram of a type under a package (or an element). Add elements
 | Argument | Type | Description |
 |----------|------|-------------|
 | `owner` (required) | string | Owning package, or an element for a child diagram. |
-| `type` (required) | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` | Diagram type. |
+| `type` (required) | `Class` \| `Object` \| `Package` \| `Component` \| `Composite Structure` \| `Deployment` \| `Use Case` \| `Activity` \| `State Machine` \| `Sequence` \| `Communication` \| `Interaction Overview` \| `Timing` \| `Analysis` \| `Custom` \| `Profile` | Diagram type. |
 | `name` (required) | string | Name. |
 | `notes` | string | Notes. |
 | `as` | string | Alias for later references in the same batch (`$alias`). |

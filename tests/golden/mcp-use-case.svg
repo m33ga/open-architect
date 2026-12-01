@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="511" viewBox="0 0 212 511">
+  <rect width="212" height="511" fill="#FFFFFF"/>
+  <g id="object-3">
+    <path d="M115.5 435.5 C115.5 440.471 111.471 444.5 106.5 444.5 C101.529 444.5 97.5 440.471 97.5 435.5 C97.5 430.529 101.529 426.5 106.5 426.5 C111.471 426.5 115.5 430.529 115.5 435.5 Z" fill="#FDFAF7"/>
+    <path d="M115.5 435.5 C115.5 440.471 111.471 444.5 106.5 444.5 C101.529 444.5 97.5 440.471 97.5 435.5 C97.5 430.529 101.529 426.5 106.5 426.5 C111.471 426.5 115.5 430.529 115.5 435.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M106.5 444.5 L106.5 461.5 M94.1 448.5 L117.9 448.5 M94.1 485.5 L106.5 461.5 L117.9 485.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="94" y="500" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Bank</text>
+  </g>
+  <g id="object-2">
+    <path d="M6 136 L206 136 L206 356 L6 356 Z" fill="#FFFFFF"/>
+    <text x="95" y="151" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">ATM</text>
+    <path d="M6.5 136.5 L205.5 136.5 L205.5 355.5 L6.5 355.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="object-5">
+    <path d="M116 311 C116 324.807 95.853 336 71 336 C46.147 336 26 324.807 26 311 C26 297.193 46.147 286 71 286 C95.853 286 116 297.193 116 311 Z" fill="#FDFAF7"/>
+    <text x="40" y="314" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Authenticate</text>
+    <path d="M115.5 311 C115.5 324.531 95.577 335.5 71 335.5 C46.423 335.5 26.5 324.531 26.5 311 C26.5 297.469 46.423 286.5 71 286.5 C95.577 286.5 115.5 297.469 115.5 311 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="object-4">
+    <path d="M116 191 C116 204.807 95.853 216 71 216 C46.147 216 26 204.807 26 191 C26 177.193 46.147 166 71 166 C95.853 166 116 177.193 116 191 Z" fill="#FDFAF7"/>
+    <text x="47" y="194" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Withdraw</text>
+    <path d="M115.5 191 C115.5 204.531 95.577 215.5 71 215.5 C46.423 215.5 26.5 204.531 26.5 191 C26.5 177.469 46.423 166.5 71 166.5 C95.577 166.5 115.5 177.469 115.5 191 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="object-1">
+    <path d="M115.5 15.5 C115.5 20.471 111.471 24.5 106.5 24.5 C101.529 24.5 97.5 20.471 97.5 15.5 C97.5 10.529 101.529 6.5 106.5 6.5 C111.471 6.5 115.5 10.529 115.5 15.5 Z" fill="#FDFAF7"/>
+    <path d="M115.5 15.5 C115.5 20.471 111.471 24.5 106.5 24.5 C101.529 24.5 97.5 20.471 97.5 15.5 C97.5 10.529 101.529 6.5 106.5 6.5 C111.471 6.5 115.5 10.529 115.5 15.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M106.5 24.5 L106.5 41.5 M94.1 28.5 L117.9 28.5 M94.1 65.5 L106.5 41.5 L117.9 65.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="83" y="80" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Customer</text>
+  </g>
+  <g id="link-1">
+    <path d="M99.5 66.5 L76.5 166.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="link-2">
+    <path d="M71.5 216.5 L71.5 286.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
+    <path d="M66 271.5 L71.5 286.5 L77 271.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="48" y="267" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">«include»</text>
+  </g>
+  <g id="link-3">
+    <path d="M76.5 335.5 L98.5 426.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>
