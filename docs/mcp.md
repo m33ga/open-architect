@@ -165,27 +165,30 @@ Limits: 30 s by default (up to 120 s with `timeout_seconds`), 64 MB of memory, 1
 
 ### A sequence diagram
 
-`metamodel_describe {"diagram_type": "Sequence"}` lists the types a sequence diagram offers (Lifeline, Actor, the message connector and fragments). A small checkout scenario can be built in one script:
+`metamodel_describe {"diagram_type": "Sequence"}` lists the types a sequence diagram offers (Lifeline, Actor, the Message connector and fragments). `diagram_build` with `"type": "Sequence"` builds one in a single call; the same checkout scenario can also be built step by step in one script:
 
 ```js
 // code_run {"name": "Checkout sequence"}
 const pkg = oa.package_create({parent: "Model", name: "Checkout"}).id;
 const d = oa.diagram_create({owner: pkg, type: "Sequence", name: "Checkout"}).id;
-const parts = ["Customer", "Web Shop", "Payment Service", "Warehouse"];
 const ids = {};
-for (const name of parts) {
-  ids[name] = oa.element_create({owner: pkg, type: name === "Customer" ? "Actor" : "Lifeline",
-                                 name, diagram: d}).id;
+for (const [name, type] of [["Customer", "Actor"], ["Web Shop", "Lifeline"],
+                            ["Payment Service", "Lifeline"], ["Warehouse", "Lifeline"]]) {
+  ids[name] = oa.element_create({owner: pkg, type, name, diagram: d}).id;
 }
-const steps = [["Customer", "Web Shop", "checkout()"], ["Web Shop", "Payment Service", "charge(total)"],
-               ["Web Shop", "Warehouse", "reserve(items)"], ["Web Shop", "Customer", "confirmation"]];
-for (const [from, to, name] of steps) {
-  oa.connector_create({type: "Sequence", source: ids[from], target: ids[to], name});
+const steps = [["Customer", "Web Shop", "checkout", {}],
+               ["Web Shop", "Payment Service", "charge", {arguments: "total"}],
+               ["Payment Service", "Web Shop", "paid", {kind: "reply"}],
+               ["Web Shop", "Warehouse", "reserve", {arguments: "items", kind: "asynchronous"}],
+               ["Web Shop", "Customer", "confirmation", {kind: "reply"}]];
+for (const [from, to, name, more] of steps) {
+  oa.connector_create({type: "Message", source: ids[from], target: ids[to], name, ...more});
 }
-return oa.diagram_get({item: d}).objects.length;
+oa.diagram_layout({diagram: d});
+return oa.diagram_get({item: d}).messages.length;
 ```
 
-The exact element and connector type names come from `metamodel_describe`. A known limitation: the script stores the lifelines and messages, but the diagram does not draw them as a sequence diagram yet (`diagram_render` shows the lifelines as plain boxes and no messages). The declarative `sequence_build` of FR-MCP-069, which is planned, is meant to close that gap; see [Status and roadmap](status.md).
+Each Message is stored on the diagram below the ones before it, the way Enterprise Architect stores it, and the diagram draws as a sequence diagram: lifelines with their activations, synchronous calls with filled arrowheads, replies dashed. `diagram_layout` spaces the lifelines for the message labels.
 
 ### Reviewing a model
 
@@ -542,7 +545,7 @@ Moves an attribute, operation or parameter to a position in its list. (changes t
 
 ### `connector_create`: Create connector
 
-Creates a relationship between two elements: Association (with roles and multiplicities in source_end and target_end), Aggregation or Composition (source = part, target = whole), Generalization (source = specific, target = general), Realization (source implements target), Dependency, Usage, NoteLink and the others of the schema. It appears on every diagram that shows both ends. Rules of the metamodel are checked; the error says why a pair is not allowed. (changes the model)
+Creates a relationship between two elements: Association (with roles and multiplicities in source_end and target_end), Aggregation or Composition (source = part, target = whole), Generalization (source = specific, target = general), Realization (source implements target), Dependency, Usage, NoteLink and the others of the schema. It appears on every diagram that shows both ends. A Message (type Message) instead belongs to one sequence, communication or timing diagram and goes below the messages already there: create messages in time order with `kind`, `arguments` and `fragment`, then call diagram_layout once to space the lifelines for their labels. Rules of the metamodel are checked; the error says why a pair is not allowed. (changes the model)
 
 | Argument | Type | Description |
 |----------|------|-------------|
@@ -785,7 +788,7 @@ Sets fill colour, border colour and width, font, bold and italic of placed eleme
 
 ### `diagram_layout`: Lay out diagram
 
-Lays a diagram (or some of its elements) out automatically with the layered layout: no overlaps, generalizations and realizations pointing up, notes beside their elements, connectors re-routed. One undo step. (changes the model)
+Lays a diagram (or some of its elements) out automatically with the layered layout: no overlaps, generalizations and realizations pointing up, notes beside their elements, connectors re-routed. A sequence diagram gets its lifelines side by side, spaced for their message labels, and its messages top down; a timing diagram its lifelines stacked. One undo step. (changes the model)
 
 | Argument | Type | Description |
 |----------|------|-------------|

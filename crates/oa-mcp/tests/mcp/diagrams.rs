@@ -426,3 +426,105 @@ async fn timing_diagram() {
     assert!(text(&bad).contains("on, off"), "{}", text(&bad));
     golden(&f, &d, "timing").await;
 }
+
+/// The sequence diagram example of `docs/mcp.md`, run as printed: the
+/// messages are bound to the diagram in order and draw as a sequence
+/// diagram.
+#[tokio::test]
+async fn sequence_diagram_of_the_docs() {
+    let f = fixture().await;
+    let doc =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/mcp.md"))
+            .unwrap();
+    let code = doc
+        .split("### A sequence diagram")
+        .nth(1)
+        .and_then(|s| s.split("```js\n").nth(1))
+        .and_then(|s| s.split("```").next())
+        .expect("the sequence example");
+    let out = f.ok("code_run", json!({"code": code})).await;
+    assert_eq!(out["result"], 5, "{out}");
+    let d = f
+        .ok("diagram_get", json!({"item": "Model/Checkout/Checkout"}))
+        .await;
+    let kinds: Vec<&str> = d["messages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["kind"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            "synchronous",
+            "synchronous",
+            "reply",
+            "asynchronous",
+            "reply"
+        ]
+    );
+    assert_eq!(d["links"].as_array().unwrap().len(), 0, "{d}");
+    let lanes = ["Customer", "Web Shop", "Payment Service", "Warehouse"];
+    for pair in lanes.windows(2) {
+        let (a, b) = (object(&d, pair[0]), object(&d, pair[1]));
+        assert!(right(a) < n(b, "x"), "{pair:?}");
+        assert_eq!(n(a, "y"), n(b, "y"), "{pair:?}");
+    }
+    golden(&f, &d, "sequence-docs").await;
+}
+
+/// A sequence diagram built one tool call at a time, without a layout
+/// call: every message still draws, below the previous one, and a
+/// created lifeline starts at its create message.
+#[tokio::test]
+async fn sequence_diagram_by_tool_calls() {
+    let f = fixture().await;
+    f.ok(
+        "diagram_create",
+        json!({"owner": "Model/A", "type": "Sequence", "name": "Login"}),
+    )
+    .await;
+    for (name, kind) in [
+        ("User", "Actor"),
+        ("App", "Lifeline"),
+        ("Auth", "Lifeline"),
+        ("Session", "Lifeline"),
+    ] {
+        f.ok(
+            "element_create",
+            json!({"owner": "Model/A", "type": kind, "name": name,
+                   "diagram": "Model/A/Login"}),
+        )
+        .await;
+    }
+    for (source, target, name, more) in [
+        (
+            "User",
+            "App",
+            "login",
+            json!({"arguments": "user, password"}),
+        ),
+        ("App", "Auth", "verify", json!({})),
+        ("Auth", "Auth", "hash", json!({})),
+        ("Auth", "App", "ok", json!({"kind": "reply"})),
+        ("App", "Session", "open", json!({"kind": "create"})),
+        ("App", "User", "welcome", json!({"kind": "asynchronous"})),
+        ("App", "Session", "close", json!({"kind": "delete"})),
+    ] {
+        let mut args = json!({"type": "Message", "source": format!("Model/A/{source}"),
+                              "target": format!("Model/A/{target}"), "name": name});
+        for (k, v) in more.as_object().unwrap() {
+            args[k] = v.clone();
+        }
+        f.ok("connector_create", args).await;
+    }
+    let d = f.ok("diagram_get", json!({"item": "Model/A/Login"})).await;
+    let messages = d["messages"].as_array().unwrap();
+    assert_eq!(messages.len(), 7);
+    let ys: Vec<i64> = messages.iter().map(|m| m["y"].as_i64().unwrap()).collect();
+    assert!(ys.windows(2).all(|w| w[0] < w[1]), "{ys:?}");
+    assert_eq!(d["links"].as_array().unwrap().len(), 0, "{d}");
+    let session = object(&d, "Session");
+    assert_eq!(n(session, "y") + 25, ys[4], "created at its message");
+    golden(&f, &d, "sequence-tool-calls").await;
+}

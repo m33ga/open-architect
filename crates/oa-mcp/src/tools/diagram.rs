@@ -1749,7 +1749,9 @@ pub(super) fn tools() -> Vec<ToolDef> {
             Effect::Write,
             "Lays a diagram (or some of its elements) out automatically with the layered \
              layout: no overlaps, generalizations and realizations pointing up, notes beside \
-             their elements, connectors re-routed. One undo step.",
+             their elements, connectors re-routed. A sequence diagram gets its lifelines side \
+             by side, spaced for their message labels, and its messages top down; a timing \
+             diagram its lifelines stacked. One undo step.",
             diagram_layout,
         ),
         write(

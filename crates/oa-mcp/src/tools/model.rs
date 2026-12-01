@@ -1400,7 +1400,11 @@ pub(super) fn tools() -> Vec<ToolDef> {
              (source = part, target = whole), Generalization (source = specific, target = \
              general), Realization (source implements target), Dependency, Usage, NoteLink \
              and the others of the schema. It appears on every diagram that shows both ends. \
-             Rules of the metamodel are checked; the error says why a pair is not allowed.",
+             A Message (type Message) instead belongs to one sequence, communication or timing \
+             diagram and goes below the messages already there: create messages in time \
+             order with `kind`, `arguments` and `fragment`, then call diagram_layout once to \
+             space the lifelines for their labels. Rules of the metamodel are checked; the \
+             error says why a pair is not allowed.",
             connector_create,
         ),
         write(
