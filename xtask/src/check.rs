@@ -44,12 +44,22 @@ pub(crate) fn run(skip_deny: bool) -> Result<()> {
         cargo(&root).args(["test", "--workspace", "--locked"]),
     )?;
     agreement::check(&root)?;
-    let started_e2e = Instant::now();
-    e2e::run(e2e::Build::AppOnly)?;
-    record(
-        "desktop end to end test (build included above)",
-        started_e2e.elapsed(),
-    );
+    if cfg!(windows) {
+        let started_e2e = Instant::now();
+        e2e::run(e2e::Build::AppOnly)?;
+        record(
+            "desktop end to end test (build included above)",
+            started_e2e.elapsed(),
+        );
+    } else {
+        // The scripts drive the application through the DevTools protocol
+        // of WebView2, which only the Windows web view offers; WebKitGTK and
+        // WKWebView have no equivalent (docs/decisions/0011).
+        println!(
+            "\n==> desktop end to end test: skipped, it drives the WebView2 web view, which only \
+             Windows has"
+        );
+    }
     deny(&root, skip_deny)?;
 
     println!("\nquality gate passed in {:.0?}", started.elapsed());
