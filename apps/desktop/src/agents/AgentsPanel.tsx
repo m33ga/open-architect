@@ -10,6 +10,7 @@ import { agentsApi, onActivity, onStatusChange, subscribe } from "./api";
 import {
   ACCESS_LEVELS,
   type ActivityFilter,
+  argumentsLabel,
   CLIENTS,
   type ClientEntry,
   changedCount,
@@ -48,11 +49,13 @@ function StatusCard({
 }: {
   status: AgentsStatus;
   now: number;
-  onToggle: (enabled: boolean) => void;
+  onToggle: (enabled: boolean) => Promise<unknown>;
   onPort: (port: number) => void;
 }) {
   const state = connectionState(status, now);
   const toggleId = useId();
+  // The switch moves at once; the status confirms it (or puts it back).
+  const [wanted, setWanted] = useState<boolean | null>(null);
   const [port, setPort] = useState(String(status.port));
   useEffect(() => setPort(String(status.port)), [status.port]);
   const portValue = Number(port);
@@ -74,8 +77,12 @@ function StatusCard({
         <input
           id={toggleId}
           type="checkbox"
-          checked={status.enabled}
-          onChange={(event) => onToggle(event.currentTarget.checked)}
+          checked={wanted ?? status.enabled}
+          onChange={(event) => {
+            const next = event.currentTarget.checked;
+            setWanted(next);
+            onToggle(next).finally(() => setWanted(null));
+          }}
         />
         <span>Allow agents to connect</span>
       </label>
@@ -224,7 +231,7 @@ function ConnectDetails({
           title={client.project === null ? `${client.label} has no project settings` : undefined}
           onClick={() => setScope("project")}
         >
-          This project's folder
+          This project
         </button>
       </fieldset>
       <p className="panel__note">
@@ -359,6 +366,7 @@ function ActivityItem({
 }) {
   const changed = changedCount(entry);
   const summary = changeSummary(entry);
+  const detail = entry.ok ? summary || argumentsLabel(entry.arguments) : entry.error;
   return (
     <li className="agents-activity__item" data-ok={entry.ok}>
       <button
@@ -375,9 +383,7 @@ function ActivityItem({
             {formatTime(entry.time)}, {formatDuration(entry.millis)}
           </span>
         </span>
-        <span className="agents-activity__detail">
-          {entry.ok ? summary || entry.arguments : entry.error}
-        </span>
+        <span className="agents-activity__detail">{detail}</span>
         {entry.client !== "" ? (
           <span className="agents-activity__client">{entry.client}</span>
         ) : null}

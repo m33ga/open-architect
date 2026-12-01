@@ -119,7 +119,23 @@ async function scenario(page, shot) {
   }
   check((await invoke("agents_status", {})).running, "agents did not start");
   await page.getByText("Agents on, waiting").first().waitFor();
+  const overflow = await page.evaluate(() => {
+    const body = document.querySelector(".agents");
+    const right = body.getBoundingClientRect().right;
+    return [...body.querySelectorAll("*")]
+      .filter((e) => e.getBoundingClientRect().right > right + 1)
+      .map((e) => `${e.tagName}.${e.className}`);
+  });
+  check(overflow.length === 0, `the Agents panel overflows: ${overflow.join(", ")}`);
   await shot("agents-on");
+
+  step("the connection details of a client show the exact change");
+  const claudeCode = page.locator(".agents-client", { hasText: "Claude Code" });
+  await claudeCode.getByRole("button", { name: "Connect" }).click();
+  await claudeCode.getByRole("button", { name: "This project", exact: true }).click();
+  await claudeCode.getByText("Creates").waitFor();
+  await shot("agents-connect");
+  await claudeCode.getByRole("button", { name: "Hide" }).click();
 
   step("an agent connects over stdio and is forwarded to the window");
   const agent = startAgent();

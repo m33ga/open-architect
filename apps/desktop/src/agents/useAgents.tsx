@@ -4,7 +4,7 @@
 // for or changed (FR-MCP-075), and reporting the selection for the agent's
 // `selection_get` (FR-MCP-031).
 
-import { type Dispatch, type ReactNode, useCallback, useEffect, useState } from "react";
+import { type Dispatch, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { ActivityEntry, AgentsStatus, ConfirmRequest } from "../bindings/agents";
 import { projectApi } from "../bridge";
 import type { Selection } from "../canvas/editing";
@@ -137,11 +137,16 @@ export function useAgents({
   );
 
   const question = questions[0] ?? null;
+  // The dialog closes before it confirms, so a close waits a moment and
+  // counts only when no answer came first.
+  const answered = useRef(new Set<number>());
   const answer = (allow: boolean) => {
-    if (question !== null) {
-      agentsApi.confirm(question.id, allow).catch(() => {});
-      setQuestions((all) => all.slice(1));
+    if (question === null || answered.current.has(question.id)) {
+      return;
     }
+    answered.current.add(question.id);
+    agentsApi.confirm(question.id, allow).catch(() => {});
+    setQuestions((all) => all.filter((q) => q.id !== question.id));
   };
   const dialog =
     question === null ? null : (
@@ -149,10 +154,10 @@ export function useAgents({
         title={
           question.client === "" ? "An agent wants to delete" : `${question.client} wants to delete`
         }
-        message={`${question.message} Deny keeps everything; you can also undo afterwards.`}
+        message={`${question.message} Cancel keeps everything; an allowed deletion can still be undone.`}
         action="Allow"
         onConfirm={() => answer(true)}
-        onClose={() => answer(false)}
+        onClose={() => window.setTimeout(() => answer(false), 0)}
       />
     );
 

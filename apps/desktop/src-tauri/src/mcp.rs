@@ -560,7 +560,14 @@ fn apply(app: &AppHandle) {
         }
     };
     let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
-    let listener = match tauri::async_runtime::block_on(oa_mcp::http::bind(address, false)) {
+    // Bound here, synchronously, so a port in use is reported at once;
+    // always loopback (FR-MCP-007). Commands may run inside the async
+    // runtime, where blocking on a future is not allowed.
+    let bound = std::net::TcpListener::bind(address).and_then(|l| {
+        l.set_nonblocking(true)?;
+        Ok(l)
+    });
+    let listener = match bound {
         Ok(listener) => listener,
         Err(e) => {
             return fail(
@@ -587,7 +594,11 @@ fn apply(app: &AppHandle) {
     let bridge: Arc<dyn Bridge> = Arc::new(AppBridge { app: app.clone() });
     let app2 = app.clone();
     tauri::async_runtime::spawn(async move {
-        if let Err(e) = oa_mcp::http::serve(mcp, Some(bridge), listener, token, stopped).await {
+        let served = match tokio::net::TcpListener::from_std(listener) {
+            Ok(listener) => oa_mcp::http::serve(mcp, Some(bridge), listener, token, stopped).await,
+            Err(e) => Err(e),
+        };
+        if let Err(e) = served {
             fail(&app2, format!("The agent connection stopped: {e}."));
         }
     });

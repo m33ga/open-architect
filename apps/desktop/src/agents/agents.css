@@ -8,6 +8,7 @@
 
 .agents-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   padding-top: 12px;
 }
@@ -69,6 +70,7 @@
 
 .agents-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--agents-gap);
   padding: 4px 14px 12px;
@@ -76,6 +78,7 @@
 
 .agents-row--stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   padding-bottom: 4px;
 }
@@ -85,12 +88,13 @@
   font-size: 12px;
 }
 
-.agents-port {
-  width: 72px;
+.agents-row .agents-port {
   flex: none;
+  width: 72px;
 }
 
 .agents-url {
+  min-width: 0;
   overflow: hidden;
   color: var(--color-text-muted);
   font-size: 12px;
@@ -127,6 +131,7 @@
 
 .agents-connect {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   margin: 4px 0 8px;
   padding: 10px 0 4px;
@@ -172,6 +177,7 @@
 
 .agents-copy {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 0 10px;
 }
@@ -239,6 +245,7 @@
 
 .agents-activity__button {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   width: 100%;
   padding: 5px 8px;

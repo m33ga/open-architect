@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ActivityEntry, AgentsStatus } from "../bindings/agents";
 import {
+  argumentsLabel,
   CLIENTS,
   CONNECTED_FOR_MS,
   changeSummary,
@@ -101,6 +102,8 @@ describe("activity log (FR-MCP-103)", () => {
     expect(formatDuration(1234)).toBe("1.2 s");
     expect(formatDuration(42_000)).toBe("42 s");
     expect(formatDuration(125_000)).toBe("2 min 5 s");
+    expect(argumentsLabel("{}")).toBe("");
+    expect(argumentsLabel('{"a":1}')).toBe('{"a":1}');
     expect(changeSummary(entry(1))).toBe("");
     expect(changeSummary(entry(1, { elements: ["a", "b"], connectors: ["c"] }))).toBe(
       "Changed 2 elements, 1 connector",
