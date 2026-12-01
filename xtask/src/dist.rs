@@ -296,7 +296,12 @@ fn build_cli(root: &Path, target: &Target, stage: &Path) -> Result<PathBuf> {
                 &triple,
             ]),
         )?;
-        built.push(target_root.join(&triple).join("release").join(&exe));
+        let one = target_root.join(&triple).join("release").join(&exe);
+        // A universal build compiles the application once per architecture,
+        // and each of those builds looks for the sidecar of its own triple.
+        let per_triple = cli_dir.join(format!("open-architect-{triple}{}", target.exe_suffix()));
+        std::fs::copy(&one, &per_triple).with_context(|| format!("copying {}", one.display()))?;
+        built.push(one);
     }
     let staged = cli_dir.join(&exe);
     if let [one] = built.as_slice() {
@@ -317,7 +322,9 @@ fn build_cli(root: &Path, target: &Target, stage: &Path) -> Result<PathBuf> {
         target.triple,
         target.exe_suffix()
     ));
-    std::fs::copy(&staged, &sidecar)?;
+    if !sidecar.exists() {
+        std::fs::copy(&staged, &sidecar)?;
+    }
     Ok(cli_dir)
 }
 

@@ -88,10 +88,12 @@ fn windows(installer: &Path, scratch: &Path, version: &str) -> Result<()> {
         .with_context(|| format!("starting {}", uninstaller.display()))?;
     ensure!(status.success(), "the uninstaller failed ({status})");
     // The uninstaller copies itself away and returns at once; wait for the
-    // copy to finish removing the files.
+    // copy to finish. It removes the files first and its registry entries
+    // last.
+    let uninstall_key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Open Architect";
     let started = Instant::now();
-    while install.join("open-architect-desktop.exe").exists()
-        && started.elapsed() < Duration::from_secs(60)
+    while (install.join("open-architect-desktop.exe").exists() || registry_has(uninstall_key, None))
+        && started.elapsed() < Duration::from_secs(120)
     {
         std::thread::sleep(Duration::from_millis(250));
     }
@@ -107,7 +109,7 @@ fn windows(installer: &Path, scratch: &Path, version: &str) -> Result<()> {
     );
     forget_install_location(&install)?;
     for key in [
-        r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Open Architect",
+        uninstall_key,
         r"HKCU\Software\Classes\Open Architect project",
         r"HKCU\Software\Open Architect",
     ] {
