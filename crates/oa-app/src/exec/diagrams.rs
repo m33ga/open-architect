@@ -196,6 +196,8 @@ fn place(x: &mut Exec<'_>, diagram: &Diagram, placement: &Placement) -> AppResul
         super::sequence::placement_rect(x, diagram, &element, placement, (width, height))?
     {
         rect
+    } else if let Some(rect) = super::timing::placement_rect(x, diagram, &element, placement)? {
+        rect
     } else if let Some(rect) =
         super::containers::placement_rect(x, diagram, placement, (width, height))?
     {

@@ -109,9 +109,138 @@ pub fn partitions_text(parts: &[StoredPartition]) -> String {
     out
 }
 
+/// The `Name` of the cross reference that holds a timing diagram
+/// lifeline's states and transitions [inferred].
+pub const TIMELINE: &str = "Timeline";
+
+/// The states and transitions of a timing diagram State or Value Lifeline
+/// [inferred encoding]: the automation interface's `Transitions`
+/// collection (`TxTime`, `TxState`, `Event`, `TimeConstraint`,
+/// `DurationConstraint`) and the states of the Timeline Properties
+/// dialog, written in the `@TAG;key=value;...@ENDTAG;` grammar of the
+/// other cross references: one `@STATE;Name=..;@ENDSTATE;` block per
+/// state, top to bottom, then one `@TX;...@ENDTX;` block per transition.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct StoredTimeline {
+    /// States (or values), top to bottom.
+    pub states: Vec<String>,
+    /// Transitions in stored order.
+    pub transitions: Vec<StoredTransition>,
+}
+
+/// One transition of a timing diagram lifeline.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct StoredTransition {
+    /// When it happens (`TxTime`), in the diagram's time units.
+    pub time: f64,
+    /// The state it changes to (`TxState`).
+    pub state: String,
+    /// The event that causes it.
+    pub event: String,
+    /// Time constraint, `{t..t+3}`.
+    pub time_constraint: String,
+    /// Duration constraint on the state entered, `{d..d*3}`.
+    pub duration_constraint: String,
+}
+
+/// Like [`blocks`], keeping each block's tag.
+fn tagged_blocks(text: &str) -> Option<Vec<(String, KvList)>> {
+    let mut rest = text.trim();
+    let mut out = Vec::new();
+    while !rest.is_empty() {
+        let after_at = rest.strip_prefix('@')?;
+        let (tag, after_tag) = after_at.split_once(';')?;
+        if tag.is_empty() || tag.starts_with("END") {
+            return None;
+        }
+        let close = format!("@END{tag};");
+        let end = after_tag.find(close.as_str())?;
+        out.push((tag.to_owned(), KvList::parse(&after_tag[..end])));
+        rest = after_tag[end + close.len()..].trim_start();
+    }
+    Some(out)
+}
+
+/// The timeline an element's cross references hold, if any.
+pub fn timeline(refs: &[CrossReference]) -> Option<StoredTimeline> {
+    let blocks = refs
+        .iter()
+        .filter(|r| r.name == TIMELINE)
+        .find_map(|r| tagged_blocks(&r.description))?;
+    let mut t = StoredTimeline::default();
+    for (tag, kv) in blocks {
+        let get = |k: &str| kv.get(k).unwrap_or_default().to_owned();
+        match tag.as_str() {
+            "STATE" => t.states.push(get("Name")),
+            "TX" => t.transitions.push(StoredTransition {
+                time: kv
+                    .get("Time")
+                    .and_then(|s| s.trim().parse::<f64>().ok())
+                    .filter(|v| v.is_finite())
+                    .unwrap_or(0.0),
+                state: get("State"),
+                event: get("Event"),
+                time_constraint: get("TimeConstraint"),
+                duration_constraint: get("DurationConstraint"),
+            }),
+            _ => {}
+        }
+    }
+    Some(t)
+}
+
+/// The `Timeline` payload of `t` in the grammar [`timeline`] reads; empty
+/// for a timeline without states and transitions.
+pub fn timeline_text(t: &StoredTimeline) -> String {
+    use std::fmt::Write as _;
+    let clean = |s: &str| s.replace([';', '=', '@'], " ");
+    let mut out = String::new();
+    for s in &t.states {
+        let _ = write!(out, "@STATE;Name={};@ENDSTATE;", clean(s));
+    }
+    for tx in &t.transitions {
+        let _ = write!(out, "@TX;Time={};State={};", tx.time, clean(&tx.state));
+        for (k, v) in [
+            ("Event", &tx.event),
+            ("TimeConstraint", &tx.time_constraint),
+            ("DurationConstraint", &tx.duration_constraint),
+        ] {
+            if !v.is_empty() {
+                let _ = write!(out, "{k}={};", clean(v));
+            }
+        }
+        out.push_str("@ENDTX;");
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{CrossReference, PARTITIONS, StoredPartition, partitions, partitions_text};
+    use super::{
+        CrossReference, PARTITIONS, StoredPartition, StoredTimeline, StoredTransition, TIMELINE,
+        partitions, partitions_text, timeline, timeline_text,
+    };
+
+    /// What [`timeline_text`] writes, [`timeline`] reads back.
+    #[test]
+    fn timeline_round_trip() {
+        let t = StoredTimeline {
+            states: vec!["Idle".into(), "Has Card".into()],
+            transitions: vec![StoredTransition {
+                time: 22.5,
+                state: "Has Card".into(),
+                event: "insert".into(),
+                duration_constraint: "{d..d*3}".into(),
+                ..StoredTransition::default()
+            }],
+        };
+        let refs = [CrossReference {
+            name: TIMELINE.to_owned(),
+            description: timeline_text(&t),
+            ..CrossReference::default()
+        }];
+        assert_eq!(timeline(&refs), Some(t));
+    }
 
     /// What [`partitions_text`] writes, [`partitions`] reads back.
     #[test]

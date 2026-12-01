@@ -677,6 +677,13 @@ pub(crate) fn create_message(
     if !spec.arguments.is_empty() {
         c.style_ex.set("paramvalues", &spec.arguments);
     }
+    // A timing diagram message: when it is sent and received
+    // (FR-UML-242: Start Time and End Time) [inferred keys].
+    if let Some(send) = spec.send_time.filter(|t| t.is_finite()) {
+        c.style_ex.set(crate::timing::START_TIME, send.to_string());
+        let receive = spec.receive_time.filter(|t| t.is_finite()).unwrap_or(send);
+        c.style_ex.set(crate::timing::END_TIME, receive.to_string());
+    }
     "Activation=0;ExtendActivationUp=0;EndActivation=0;StopActivation=0;EndCoregionHead=0;\
      StartCoregionHead=0;"
         .clone_into(&mut c.state_flags);

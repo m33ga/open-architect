@@ -388,3 +388,41 @@ async fn sequence_diagram_by_script() {
     assert!(ys[0] < n(opt, "y") && ys[3] > bottom(opt), "{ys:?} {opt}");
     golden(&f, &d, "sequence-script").await;
 }
+
+#[tokio::test]
+async fn timing_diagram() {
+    let f = fixture().await;
+    let d = build(&f, "timing").await;
+    // Lifelines stacked top down in the order given, one width, sharing
+    // their borders; the lowest carries the 19 px ruler.
+    let lanes = ["User", "ACSystem", "UserAccepted"];
+    for pair in lanes.windows(2) {
+        let (a, b) = (object(&d, pair[0]), object(&d, pair[1]));
+        assert_eq!(bottom(a) - 1, n(b, "y"), "{pair:?}");
+        assert_eq!(n(a, "width"), n(b, "width"));
+        assert_eq!(n(a, "x"), n(b, "x"));
+    }
+    assert_eq!(n(object(&d, "User"), "height"), 161, "three states");
+    assert_eq!(n(object(&d, "ACSystem"), "height"), 91, "two states");
+    assert_eq!(
+        n(object(&d, "UserAccepted"), "height"),
+        110,
+        "with the ruler"
+    );
+    let value = element(&f, object(&d, "UserAccepted")).await;
+    assert_eq!(value["type"], "TimeLine");
+    let messages = d["messages"].as_array().unwrap();
+    assert_eq!(messages.len(), 2);
+    assert_eq!(d["links"].as_array().unwrap().len(), 0);
+    // A transition naming an unknown state is refused with the states.
+    let bad = f
+        .call(
+            "element_create",
+            json!({"owner": "Model/A", "type": "StateLifeline", "name": "X",
+                   "states": ["on", "off"], "transitions": [{"time": 1, "state": "of"}]}),
+        )
+        .await;
+    assert_eq!(bad.is_error, Some(true));
+    assert!(text(&bad).contains("on, off"), "{}", text(&bad));
+    golden(&f, &d, "timing").await;
+}

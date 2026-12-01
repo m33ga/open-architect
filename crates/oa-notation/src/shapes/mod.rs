@@ -9,6 +9,7 @@ mod package;
 mod plain;
 mod state;
 mod structure;
+mod timing;
 
 use oa_geom::{Outline, Path, Point, Rect, Size};
 use oa_text::{FontDb, TextStyle};
@@ -26,6 +27,8 @@ pub(crate) use plain::{BoundaryShape, NoteShape, TextShape};
 pub(crate) use state::StateShape;
 pub use structure::stem_point;
 pub(crate) use structure::{BorderSquareShape, CollaborationShape, ExposedInterfaceShape};
+pub(crate) use timing::TimelineShape;
+pub use timing::{timeline_band, timeline_height, timeline_point};
 
 use crate::{
     Color, DrawOp, ElementContent, ElementFamily, ElementKind, Gradient, GradientDirection,

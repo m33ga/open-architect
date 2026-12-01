@@ -214,6 +214,10 @@ pub(super) fn run(
         // by side, messages top down (FR-UML-181).
         return super::sequence::layout(x, &d);
     }
+    if d.diagram_type.as_str() == "Timing" {
+        // Timing lifelines are stacked bands sharing the time axis.
+        return super::timing::layout(x, &d);
+    }
     let objects = x.model().diagram_objects(d.id)?;
     if objects.is_empty() {
         return Ok(());

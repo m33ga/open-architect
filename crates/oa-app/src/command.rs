@@ -106,7 +106,7 @@ pub struct OperationSpec {
 }
 
 /// An element to create (FR-MCP-041).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ElementSpec {
     /// Element type.
     #[serde(rename = "type")]
@@ -152,6 +152,36 @@ pub struct ElementSpec {
     /// regions, Loop and Conditional node partitions.
     #[serde(default)]
     pub partitions: Vec<PartitionSpec>,
+    /// States and transitions of a timing diagram lifeline (a `TimeLine`).
+    #[serde(default)]
+    pub timeline: Option<TimelineSpec>,
+}
+
+/// The states and transitions of a timing diagram State or Value Lifeline
+/// (FR-UML-233 to FR-UML-236).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TimelineSpec {
+    /// States (or values of a Value Lifeline), top to bottom.
+    pub states: Vec<String>,
+    /// Changes of state.
+    pub transitions: Vec<TransitionSpec>,
+}
+
+/// A change of state of a timing diagram lifeline.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TransitionSpec {
+    /// When it happens, in the diagram's time units.
+    pub time: f64,
+    /// The state (or value) it changes to.
+    pub state: String,
+    /// The event that causes it.
+    pub event: String,
+    /// Time constraint, `{t..t+3}`.
+    pub time_constraint: String,
+    /// Duration constraint on the state entered, `{d..d*3}`.
+    pub duration_constraint: String,
 }
 
 /// A partition of an element: a Combined Fragment operand, a State region.
@@ -183,6 +213,7 @@ impl ElementSpec {
             subtype: None,
             classifier: None,
             partitions: Vec::new(),
+            timeline: None,
         }
     }
 }
@@ -470,7 +501,7 @@ pub enum MessageKind {
 }
 
 /// The diagram bound properties of a Message (FR-UML-181 to FR-UML-192).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct MessageSpec {
     /// The sequence, communication or timing diagram the Message belongs
@@ -489,6 +520,11 @@ pub struct MessageSpec {
     /// Vertical position on a sequence diagram; below everything else
     /// when absent.
     pub y: Option<i64>,
+    /// On a timing diagram: when the message is sent.
+    pub send_time: Option<f64>,
+    /// On a timing diagram: when it is received; the send time when
+    /// absent.
+    pub receive_time: Option<f64>,
 }
 
 /// An element to paste onto a diagram (FR-DGM-389 to FR-DGM-391).

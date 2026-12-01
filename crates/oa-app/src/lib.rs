@@ -33,6 +33,7 @@ mod query;
 mod refs;
 mod scene;
 mod session;
+mod timing;
 mod view;
 
 /// `true` for the connector types stored as diagram bound Messages:
@@ -49,6 +50,7 @@ pub use command::{
     AttributePatch, AttributeSpec, Command, ConnectorPatch, DiagramPatch, ElementPatch,
     ElementSpec, End, EndSpec, LayoutSpec, MessageKind, MessageSpec, OperationPatch, OperationSpec,
     PackagePatch, ParameterPatch, ParameterSpec, PartitionSpec, PastedElement, Placement, TagSpec,
+    TimelineSpec, TransitionSpec,
 };
 pub use edit::{
     Arrangement, DiagramDisplayOptions, DiagramOptionsPatch, LinkAppearance, ParameterDisplay,

@@ -234,6 +234,124 @@ pub struct ElementContent {
     /// renderer for scene elements with a lifeline.
     #[serde(skip)]
     pub head: bool,
+    /// The states and timeline of a timing diagram lifeline.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timeline: Option<Timeline>,
+}
+
+/// A State or Value Lifeline of a timing diagram
+/// (`exampleofatimingdiagram.png`, FR-UML-228 to FR-UML-242).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Timeline {
+    /// A Value Lifeline: two parallel lines with the value written
+    /// between them; otherwise a State Lifeline whose line steps between
+    /// its states.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub value: bool,
+    /// The states (or values), top to bottom; a lifeline starts in the
+    /// first one.
+    pub states: Vec<String>,
+    /// Changes of state in time order.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub transitions: Vec<TimelineTransition>,
+    /// The time axis shared by the lifelines of the diagram.
+    pub axis: TimeAxis,
+    /// The lifeline is the lowest of its diagram and carries the time
+    /// ruler in the bottom [`TimeAxis::RULER`] pixels of its rectangle.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub ruler: bool,
+}
+
+/// A change of state on a timing diagram lifeline.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TimelineTransition {
+    /// When the change happens, in the units of the time axis.
+    pub time: f64,
+    /// The state (or value) the lifeline changes to.
+    pub state: String,
+    /// The event that causes the change, written beside it.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub event: String,
+    /// Time constraint written after the event, `{t..t+3}`.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub time_constraint: String,
+    /// Duration constraint on the state entered, drawn above the lifeline
+    /// from this change to the next, `{d..d*3}`.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub duration_constraint: String,
+}
+
+/// The time axis of a timing diagram: the range it shows and where it
+/// starts inside each lifeline (FR-UML-230, FR-UML-231).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TimeAxis {
+    /// First time shown.
+    pub start: f64,
+    /// Last time shown.
+    pub end: f64,
+    /// Distance of the start of the axis from the left edge of a
+    /// lifeline, in pixels.
+    pub offset: f64,
+    /// Time between two labelled ticks of the ruler; chosen from the range
+    /// when absent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub step: Option<f64>,
+}
+
+impl Default for TimeAxis {
+    fn default() -> Self {
+        Self {
+            start: 0.0,
+            end: 100.0,
+            offset: Self::OFFSET,
+            step: None,
+        }
+    }
+}
+
+impl TimeAxis {
+    /// Distance of time 0 from the left edge of the lifelines in
+    /// `exampleofatimingdiagram.png` (82 px; the timeline start position
+    /// of FR-UML-231 defaults to 80).
+    pub const OFFSET: f64 = 82.0;
+    /// Space kept right of the end of the axis.
+    pub const RIGHT: f64 = 10.0;
+    /// Height of the time ruler (`exampleofatimingdiagram.png`: 19 px).
+    pub const RULER: f64 = 19.0;
+    /// Pixels per time unit the layout aims for (2.389 in
+    /// `exampleofatimingdiagram.png`).
+    pub const SCALE: f64 = 2.389;
+
+    /// The x of `time` in a lifeline spanning `left` to `right`.
+    pub fn x(&self, left: f64, right: f64, time: f64) -> f64 {
+        let x0 = left + self.offset;
+        let x1 = (right - Self::RIGHT).max(x0 + 1.0);
+        let span = (self.end - self.start).max(f64::EPSILON);
+        x0 + (time - self.start) / span * (x1 - x0)
+    }
+
+    /// The time between two labelled ticks: a 1, 2 or 5 times a power of
+    /// ten that leaves at least 20 px between labels.
+    pub fn tick_step(&self, width: f64) -> f64 {
+        if let Some(s) = self.step.filter(|s| *s > 0.0) {
+            return s;
+        }
+        let span = (self.end - self.start).max(f64::EPSILON);
+        let per_px = span / width.max(1.0);
+        let wanted = per_px * 20.0;
+        let mut base = 10f64.powf(wanted.log10().floor());
+        loop {
+            for m in [1.0, 2.0, 5.0] {
+                if base * m >= wanted {
+                    return base * m;
+                }
+            }
+            base *= 10.0;
+        }
+    }
 }
 
 /// One subdivision of an element (see [`ElementContent::regions`]).
@@ -319,6 +437,7 @@ impl ElementContent {
             label_offset: None,
             label_hidden: false,
             head: false,
+            timeline: None,
         }
     }
 }

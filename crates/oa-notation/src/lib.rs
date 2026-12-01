@@ -49,7 +49,8 @@ pub use connectors::{
     ConnectorOptions, ConnectorTypeDef, Direction, EndMarker, LinePattern, Navigability, marker_ops,
 };
 pub use content::{
-    Compartment, CompartmentKind, ElementContent, Feature, Region, ShapeOptions, Side, Visibility,
+    Compartment, CompartmentKind, ElementContent, Feature, Region, ShapeOptions, Side, TimeAxis,
+    Timeline, TimelineTransition, Visibility,
 };
 pub use kinds::{ConnectorKind, ElementFamily, ElementKind};
 pub use metamodel::{
@@ -64,5 +65,8 @@ pub use registry::{
     ElementTypeDef, INTERFACE_CIRCLE_SHAPE, INTERFACE_CIRCLE_SIZE, NotationRegistry,
 };
 pub use rich::{RichParagraph, RichSpan, has_markup, parse_rich};
-pub use shapes::{Appearance, ElementStyle, NativeShape, ShapeContext, stem_point};
+pub use shapes::{
+    Appearance, ElementStyle, NativeShape, ShapeContext, stem_point, timeline_band,
+    timeline_height, timeline_point,
+};
 pub use toolbox::{EndAggregation, ToolKind, ToolboxItem, ToolboxPage, Toolboxes};

@@ -1109,6 +1109,14 @@ pub(super) struct BuildElement {
     /// State: its region names.
     #[serde(default)]
     pub operands: Vec<String>,
+    /// `StateLifeline` and `ValueLifeline` (timing diagrams): the states,
+    /// or values, top to bottom.
+    #[serde(default)]
+    pub states: Vec<String>,
+    /// `StateLifeline` and `ValueLifeline`: the changes of state in time
+    /// order; one at time 0 sets the starting state.
+    #[serde(default)]
+    pub transitions: Vec<super::model::TransitionArg>,
     /// Sequence diagrams: an `InteractionUse` or Continuation goes after
     /// this many messages of `connectors` (after all of them when
     /// omitted). Fragments go where their first message is.
@@ -1386,6 +1394,9 @@ fn build_elements(
                 spec.classifier = Some(r(&reference));
             }
             spec.partitions = super::model::partitions(&e.operands);
+            spec.timeline =
+                super::model::timeline_spec(&spec.element_type, &e.states, &e.transitions)
+                    .map_err(|err| err.context(format!("elements[{i}]")))?;
             spec.stereotypes.clone_from(&e.stereotypes);
             if let Some(s) = resolved.stereotype
                 && !spec.stereotypes.iter().any(|x| x.eq_ignore_ascii_case(s))

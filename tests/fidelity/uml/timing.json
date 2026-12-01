@@ -1,0 +1,50 @@
+{
+  "name": "User Access",
+  "kind": "sd",
+  "profile": "VP-A",
+  "elements": [
+    {
+      "id": "user", "kind": "timeline", "name": "User", "x": 7, "y": 7, "width": 546, "height": 157,
+      "timeline": {
+        "states": ["WaitAccess", "WaitCard", "Idle"],
+        "transitions": [
+          { "time": 0, "state": "Idle", "event": "Start" },
+          { "time": 16.3, "state": "WaitCard", "event": "Code", "duration_constraint": "{d..d*3}" },
+          { "time": 59.9, "state": "WaitAccess" },
+          { "time": 71.2, "state": "Idle", "event": "OK", "time_constraint": "{t..t+3}" }
+        ],
+        "axis": { "start": 0, "end": 190, "offset": 82 }
+      }
+    },
+    {
+      "id": "system", "kind": "timeline", "name": "ACSystem", "x": 7, "y": 163, "width": 546, "height": 91,
+      "timeline": {
+        "states": ["No Card", "Has Card"],
+        "transitions": [
+          { "time": 22.6, "state": "Has Card" },
+          { "time": 68.2, "state": "No Card" }
+        ],
+        "axis": { "start": 0, "end": 190, "offset": 82 }
+      }
+    },
+    {
+      "id": "accepted", "kind": "timeline", "name": "UserAccepted", "x": 7, "y": 253, "width": 546, "height": 110,
+      "timeline": {
+        "value": true,
+        "states": ["Idle", "WaitCard", "WaitAccess"],
+        "transitions": [
+          { "time": 18, "state": "WaitCard", "duration_constraint": "{d..d*3}" },
+          { "time": 60.7, "state": "WaitAccess" },
+          { "time": 75, "state": "Idle" }
+        ],
+        "axis": { "start": 0, "end": 190, "offset": 82 },
+        "ruler": true
+      }
+    }
+  ],
+  "messages": [
+    { "source": "user", "target": "system", "y": 0, "source_time": 16.3, "target_time": 22.6 },
+    { "source": "system", "target": "user", "y": 0, "source_time": 35, "target_time": 71.2 }
+  ],
+  "connectors": []
+}

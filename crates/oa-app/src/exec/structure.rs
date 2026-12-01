@@ -289,6 +289,9 @@ fn create_element(
             .collect();
         x.w.set_partitions(id, &parts)?;
     }
+    if let Some(t) = &spec.timeline {
+        store_timeline(x, id, t)?;
+    }
     if !spec.stereotypes.is_empty() {
         x.w.set_stereotypes(
             StereotypeOwner::Element(id),
@@ -582,4 +585,31 @@ fn update_parameter(x: &mut Exec<'_>, parameter: &Ref, patch: &ParameterPatch) -
     set(&mut p.default, patch.default.as_ref());
     set(&mut p.notes, patch.notes.as_ref());
     Ok(x.w.update_parameter(&p)?)
+}
+
+/// Stores the states and transitions of a State or Value Lifeline
+/// [inferred encoding, see `oa_repo::xref`].
+fn store_timeline(
+    x: &mut Exec<'_>,
+    id: oa_model::ElementId,
+    t: &crate::command::TimelineSpec,
+) -> AppResult<()> {
+    x.w.set_timeline(
+        id,
+        &oa_repo::StoredTimeline {
+            states: t.states.clone(),
+            transitions: t
+                .transitions
+                .iter()
+                .map(|tr| oa_repo::StoredTransition {
+                    time: tr.time,
+                    state: tr.state.clone(),
+                    event: tr.event.clone(),
+                    time_constraint: tr.time_constraint.clone(),
+                    duration_constraint: tr.duration_constraint.clone(),
+                })
+                .collect(),
+        },
+    )?;
+    Ok(())
 }

@@ -723,5 +723,101 @@
         "target": "Component"
       }
     ]
+  },
+  "timing": {
+    "name": "Access",
+    "type": "Timing",
+    "elements": [
+      {
+        "name": "User",
+        "type": "StateLifeline",
+        "states": [
+          "WaitAccess",
+          "WaitCard",
+          "Idle"
+        ],
+        "transitions": [
+          {
+            "time": 0,
+            "state": "Idle"
+          },
+          {
+            "time": 16,
+            "state": "WaitCard",
+            "event": "Code",
+            "duration_constraint": "{d..d*3}"
+          },
+          {
+            "time": 60,
+            "state": "WaitAccess"
+          },
+          {
+            "time": 72,
+            "state": "Idle",
+            "event": "OK",
+            "time_constraint": "{t..t+3}"
+          }
+        ]
+      },
+      {
+        "name": "ACSystem",
+        "type": "StateLifeline",
+        "states": [
+          "No Card",
+          "Has Card"
+        ],
+        "transitions": [
+          {
+            "time": 23,
+            "state": "Has Card"
+          },
+          {
+            "time": 68,
+            "state": "No Card"
+          }
+        ]
+      },
+      {
+        "name": "UserAccepted",
+        "type": "ValueLifeline",
+        "states": [
+          "Idle",
+          "WaitCard",
+          "WaitAccess"
+        ],
+        "transitions": [
+          {
+            "time": 18,
+            "state": "WaitCard"
+          },
+          {
+            "time": 61,
+            "state": "WaitAccess"
+          },
+          {
+            "time": 75,
+            "state": "Idle"
+          }
+        ]
+      }
+    ],
+    "connectors": [
+      {
+        "type": "Message",
+        "source": "User",
+        "target": "ACSystem",
+        "name": "card",
+        "send_time": 16,
+        "receive_time": 23
+      },
+      {
+        "type": "Message",
+        "source": "ACSystem",
+        "target": "User",
+        "name": "granted",
+        "send_time": 35,
+        "receive_time": 72
+      }
+    ]
   }
 }

@@ -1163,48 +1163,13 @@ impl ModelWrite for Writer<'_> {
         element: ElementId,
         partitions: &[crate::StoredPartition],
     ) -> Result<()> {
-        let guid = self.element(element)?.guid;
-        let row = one(
-            self.conn,
-            "SELECT XrefID, Description FROM t_xref WHERE Client = ?1 AND Name = ?2 \
-             ORDER BY rowid LIMIT 1",
-            [guid.as_str(), crate::xref::PARTITIONS],
-            |r| Ok((text(r, "XrefID")?, text(r, "Description")?)),
-        )?;
         let description = crate::xref::partitions_text(partitions);
-        match (row, partitions.is_empty()) {
-            (Some((xref, _)), true) => {
-                self.delete("t_xref", "XrefID = ?", params![xref])?;
-            }
-            (Some((xref, old)), false) => {
-                if old != description {
-                    self.update(
-                        "t_xref",
-                        "Description = ?",
-                        params![description],
-                        "XrefID = ?",
-                        params![xref],
-                    )?;
-                }
-            }
-            (None, false) => {
-                self.insert(
-                    "t_xref",
-                    &[
-                        ("XrefID", t(Guid::new_random().as_str())),
-                        ("Name", t(crate::xref::PARTITIONS)),
-                        ("Type", t("element property")),
-                        ("Visibility", t("Public")),
-                        ("Partition", t("0")),
-                        ("Description", t(&description)),
-                        ("Client", t(guid.as_str())),
-                        ("Supplier", t("<none>")),
-                    ],
-                )?;
-            }
-            (None, true) => {}
-        }
-        Ok(())
+        self.set_element_xref(element, crate::xref::PARTITIONS, &description)
+    }
+
+    fn set_timeline(&mut self, element: ElementId, timeline: &crate::StoredTimeline) -> Result<()> {
+        let description = crate::xref::timeline_text(timeline);
+        self.set_element_xref(element, crate::xref::TIMELINE, &description)
     }
 
     fn put_constraint(&mut self, constraint: &Constraint) -> Result<()> {
@@ -1329,5 +1294,58 @@ impl ModelWrite for Writer<'_> {
 
     fn recover_integrity(&mut self) -> Result<IntegrityReport> {
         recover(self)
+    }
+}
+
+impl Writer<'_> {
+    /// Replaces the `t_xref` record `name` of an element with
+    /// `description`; removes it when `description` is empty.
+    fn set_element_xref(
+        &mut self,
+        element: ElementId,
+        name: &str,
+        description: &str,
+    ) -> Result<()> {
+        let guid = self.element(element)?.guid;
+        let row = one(
+            self.conn,
+            "SELECT XrefID, Description FROM t_xref WHERE Client = ?1 AND Name = ?2 \
+             ORDER BY rowid LIMIT 1",
+            [guid.as_str(), name],
+            |r| Ok((text(r, "XrefID")?, text(r, "Description")?)),
+        )?;
+        match (row, description.is_empty()) {
+            (Some((xref, _)), true) => {
+                self.delete("t_xref", "XrefID = ?", params![xref])?;
+            }
+            (Some((xref, old)), false) => {
+                if old != description {
+                    self.update(
+                        "t_xref",
+                        "Description = ?",
+                        params![description],
+                        "XrefID = ?",
+                        params![xref],
+                    )?;
+                }
+            }
+            (None, false) => {
+                self.insert(
+                    "t_xref",
+                    &[
+                        ("XrefID", t(Guid::new_random().as_str())),
+                        ("Name", t(name)),
+                        ("Type", t("element property")),
+                        ("Visibility", t("Public")),
+                        ("Partition", t("0")),
+                        ("Description", t(description)),
+                        ("Client", t(guid.as_str())),
+                        ("Supplier", t("<none>")),
+                    ],
+                )?;
+            }
+            (None, true) => {}
+        }
+        Ok(())
     }
 }

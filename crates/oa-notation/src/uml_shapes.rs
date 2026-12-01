@@ -6,7 +6,7 @@ use crate::registry::{ElementTypeDef, NotationRegistry};
 use crate::shapes::{
     ActionShape, ActivityRegionShape, BorderSquareShape, ClassifierShape, CollaborationShape,
     ContinuationShape, ExpansionNodeShape, ExposedInterfaceShape, FrameShape, Icon, IconFigure,
-    IconShape, PartitionShape, PentagonShape, StateShape,
+    IconShape, PartitionShape, PentagonShape, StateShape, TimelineShape,
 };
 use crate::{ConnectorKind, ElementKind, Metamodel};
 
@@ -58,6 +58,7 @@ const NOTATIONS: &[(&str, ElementKind)] = &[
     ("StateMachine", ElementKind::State),
     ("StateNode", ElementKind::Initial),
     ("Synchronization", ElementKind::ForkJoin),
+    ("TimeLine", ElementKind::Timeline),
     ("UMLDiagram", ElementKind::DiagramFrame),
 ];
 
@@ -284,6 +285,7 @@ fn register_shapes(r: &mut NotationRegistry) {
         },
     );
     r.register_shape("continuation", ContinuationShape);
+    r.register_shape("timeline", TimelineShape);
 }
 
 /// Table VIS-T4; values marked [unverified] in the SRS are provisional,
@@ -468,6 +470,13 @@ fn register_definitions(r: &mut NotationRegistry) {
             "message-endpoint",
         ),
         (K::Gate, "Diagram Gate", (10.0, 10.0), (6.0, 6.0), "gate"),
+        (
+            K::Timeline,
+            "Timeline",
+            (560.0, 90.0),
+            (200.0, 40.0),
+            "timeline",
+        ),
         (
             K::DiagramFrame,
             "Diagram Frame",

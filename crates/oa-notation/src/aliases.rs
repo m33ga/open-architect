@@ -194,6 +194,20 @@ pub const ELEMENT_ALIASES: &[ElementAlias] = &[
         "lifeline: head and dashed stem",
     ),
     row(
+        "StateLifeline",
+        "TimeLine",
+        Some(0),
+        &[],
+        "timing diagram state lifeline: `states` top to bottom, `transitions` [{time, state}]",
+    ),
+    row(
+        "ValueLifeline",
+        "TimeLine",
+        Some(1),
+        &[],
+        "timing diagram value lifeline: `states` are its values, `transitions` [{time, state}]",
+    ),
+    row(
         "CombinedFragment",
         "InteractionFragment",
         None,
@@ -281,11 +295,13 @@ pub fn diagram_guide(diagram_type: &str) -> Option<&'static str> {
              link is drawn even without an Association)."
         }
         "Timing" => {
-            "diagram_build type Timing: TimeLine elements with `states` (top to bottom) and \
-             `transitions` [{time, state}], or a value lifeline (`value_lifeline: true`) whose \
-             transitions carry values; Message connectors between lifelines with `kind` and \
-             the `time` they are sent and received (`arguments` not used). The time axis runs \
-             from 0 to the last time."
+            "diagram_build type Timing: StateLifeline elements with `states` (top to bottom) \
+             and `transitions` [{time, state, event, time_constraint, duration_constraint}] in \
+             time order (a transition at time 0 sets the starting state, otherwise it is the \
+             first state), ValueLifeline elements whose `states` are their values; Message \
+             connectors between lifelines with `send_time` and `receive_time`. The lifelines \
+             are stacked top down in the order given and the time axis runs from 0 to a \
+             little after the last time; never give coordinates."
         }
         "Activity" => {
             "diagram_build type Activity: Initial, Action, Decision, Merge, Fork, Join, Final, \

@@ -430,6 +430,8 @@ Creates an element (Class, Interface, Enumeration, Component, Actor, UseCase, No
 | `classifier` | string | Classifier of an instance: the class of an Object, Part or Lifeline (shown as `name : Classifier`), the behaviour a call Action calls. |
 | `operator` | string | Operator of a `CombinedFragment`: alt, opt, break, par, loop, critical, neg, assert, strict, seq, ignore or consider. |
 | `operands` | array of string | Operand guards of a `CombinedFragment` in order (`["x > 0", "else"]`), or the region names of a State. |
+| `states` | array of string | `StateLifeline` and `ValueLifeline` (timing diagrams): the states, or values, top to bottom. |
+| `transitions` | array of object | `StateLifeline` and `ValueLifeline`: the changes of state in time order; one at time 0 sets the starting state. |
 | `diagram` | string | Also place the element on this diagram, at a free position and sized to its content. |
 | `inside` | string | With `diagram`: a placed container to put the element inside (a System Boundary, Partition or `CombinedFragment`). |
 | `as` | string | Alias for later references in the same batch (`$alias`). |
@@ -560,6 +562,8 @@ Creates a relationship between two elements: Association (with roles and multipl
 | `diagram` | string | Message: the sequence, communication or timing diagram it belongs to; the one showing both ends when omitted. |
 | `fragment` | string | Message: the `CombinedFragment` that contains it. |
 | `operand` | integer | Message: the operand of `fragment` it is in (0 first; default 0). |
+| `send_time` | number | Message on a timing diagram: when it is sent (it leaves the sender's line there). |
+| `receive_time` | number | Message on a timing diagram: when it is received (it reaches the receiver's line there, usually at one of its transitions); the send time when omitted. |
 | `as` | string | Alias for later references in the same batch (`$alias`). |
 
 ### `connector_update`: Update connector

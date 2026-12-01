@@ -244,6 +244,13 @@ pub struct SceneMessage {
     /// Appearance overrides.
     #[serde(default, skip_serializing_if = "is_default")]
     pub appearance: ConnectorAppearance,
+    /// On a timing diagram: when the message is sent, on the time axis.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_time: Option<f64>,
+    /// On a timing diagram: when the message is received; it ends on the
+    /// receiver's line just before a change there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_time: Option<f64>,
 }
 
 impl SceneMessage {
@@ -261,6 +268,8 @@ impl SceneMessage {
             hide_label: false,
             label_offset: None,
             appearance: ConnectorAppearance::default(),
+            source_time: None,
+            target_time: None,
         }
     }
 }

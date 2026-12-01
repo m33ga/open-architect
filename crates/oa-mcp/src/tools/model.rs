@@ -199,6 +199,14 @@ pub(super) struct ElementCreateArgs {
     /// or the region names of a State.
     #[serde(default)]
     pub operands: Vec<String>,
+    /// `StateLifeline` and `ValueLifeline` (timing diagrams): the states, or
+    /// values, top to bottom.
+    #[serde(default)]
+    pub states: Vec<String>,
+    /// `StateLifeline` and `ValueLifeline`: the changes of state in time
+    /// order; one at time 0 sets the starting state.
+    #[serde(default)]
+    pub transitions: Vec<TransitionArg>,
     /// Also place the element on this diagram, at a free position and
     /// sized to its content.
     #[serde(default)]
@@ -242,12 +250,86 @@ pub(crate) fn partitions(operands: &[String]) -> Vec<oa_app::PartitionSpec> {
         .collect()
 }
 
+/// A change of state of a timing diagram lifeline.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct TransitionArg {
+    /// When it happens, in the diagram's time units (0 and up).
+    pub time: f64,
+    /// The state (or value) it changes to; one of `states`.
+    pub state: String,
+    /// The event that causes it, written beside the change.
+    #[serde(default)]
+    pub event: String,
+    /// Time constraint written after the event, `{t..t+3}`.
+    #[serde(default)]
+    pub time_constraint: String,
+    /// Duration constraint on the state entered, drawn above the lifeline
+    /// until the next change, `{d..d*3}`.
+    #[serde(default)]
+    pub duration_constraint: String,
+}
+
+/// The timeline of a `TimeLine` element: `states` (or, when omitted, the
+/// states its transitions name, in order) and the transitions.
+pub(crate) fn timeline_spec(
+    element_type: &oa_model::ElementType,
+    states: &[String],
+    transitions: &[TransitionArg],
+) -> ToolResult<Option<oa_app::TimelineSpec>> {
+    if element_type.as_str() != "TimeLine" {
+        if states.is_empty() && transitions.is_empty() {
+            return Ok(None);
+        }
+        return Err(ToolError::new(format!(
+            "`states` and `transitions` are for timing diagram lifelines (StateLifeline, \
+             ValueLifeline), not a {element_type}"
+        )));
+    }
+    let mut all: Vec<String> = states.iter().map(|s| s.trim().to_owned()).collect();
+    for tr in transitions {
+        if !tr.time.is_finite() || tr.time < 0.0 {
+            return Err(ToolError::new(format!(
+                "transition to `{}`: time must be a number of 0 or more",
+                tr.state
+            )));
+        }
+        let state = tr.state.trim();
+        if !all.iter().any(|s| s == state) {
+            if states.is_empty() {
+                all.push(state.to_owned());
+            } else {
+                return Err(ToolError::new(format!(
+                    "transition to `{state}`: not one of the states {}",
+                    states.join(", ")
+                )));
+            }
+        }
+    }
+    let mut ordered: Vec<&TransitionArg> = transitions.iter().collect();
+    ordered.sort_by(|a, b| a.time.total_cmp(&b.time));
+    Ok(Some(oa_app::TimelineSpec {
+        states: all,
+        transitions: ordered
+            .into_iter()
+            .map(|tr| oa_app::TransitionSpec {
+                time: tr.time,
+                state: tr.state.trim().to_owned(),
+                event: tr.event.clone(),
+                time_constraint: tr.time_constraint.clone(),
+                duration_constraint: tr.duration_constraint.clone(),
+            })
+            .collect(),
+    }))
+}
+
 pub(crate) fn element_spec(
     a: &ElementCreateArgs,
     diagram_type: Option<&str>,
 ) -> ToolResult<ElementSpec> {
     let t = a.element_type.resolve_on(diagram_type)?;
     let mut spec = ElementSpec::new(t.element_type, a.name.clone());
+    spec.timeline = timeline_spec(&spec.element_type, &a.states, &a.transitions)?;
     spec.subtype = t.subtype;
     if let Some(s) = operator_subtype(a.operator.as_deref())? {
         spec.subtype = Some(s);
@@ -765,6 +847,15 @@ pub(super) struct ConnectorCreateArgs {
     /// Message: the operand of `fragment` it is in (0 first; default 0).
     #[serde(default)]
     pub operand: Option<usize>,
+    /// Message on a timing diagram: when it is sent (it leaves the
+    /// sender's line there).
+    #[serde(default)]
+    pub send_time: Option<f64>,
+    /// Message on a timing diagram: when it is received (it reaches the
+    /// receiver's line there, usually at one of its transitions); the
+    /// send time when omitted.
+    #[serde(default)]
+    pub receive_time: Option<f64>,
     /// Alias for later references in the same batch (`$alias`).
     #[serde(default, rename = "as")]
     pub local: Option<String>,
@@ -819,6 +910,8 @@ pub(crate) fn connector_command(a: &ConnectorCreateArgs) -> ToolResult<Command> 
                 fragment: a.fragment.as_deref().map(Ref::parse),
                 operand: a.operand,
                 y: None,
+                send_time: a.send_time,
+                receive_time: a.receive_time,
             },
             local: a.local.clone(),
         });
@@ -830,6 +923,8 @@ pub(crate) fn connector_command(a: &ConnectorCreateArgs) -> ToolResult<Command> 
         ("diagram", a.diagram.is_some()),
         ("fragment", a.fragment.is_some()),
         ("operand", a.operand.is_some()),
+        ("send_time", a.send_time.is_some()),
+        ("receive_time", a.receive_time.is_some()),
     ];
     if let Some((field, _)) = message_only.iter().find(|(_, set)| *set) {
         return Err(ToolError::new(format!(

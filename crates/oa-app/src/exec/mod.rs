@@ -13,6 +13,7 @@ mod paste;
 mod relations;
 mod sequence;
 mod structure;
+mod timing;
 
 use std::collections::HashMap;
 

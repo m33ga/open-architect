@@ -86,6 +86,10 @@ impl Renderer {
         placed: &mut HashMap<String, Placed>,
         groups: &mut Vec<(String, Vec<DrawOp>)>,
     ) -> Result<(), RenderError> {
+        if scene.elements.iter().any(|e| e.content.timeline.is_some()) {
+            Self::draw_timing(scene, profile, placed, groups);
+            return Ok(());
+        }
         let lines = self.lifelines(scene, profile, options, placed, groups);
         if lines.is_empty() && scene.messages.is_empty() {
             return Ok(());
@@ -224,6 +228,96 @@ impl Renderer {
             });
         }
         lines
+    }
+
+    /// The Messages of a timing diagram (FR-UML-242,
+    /// `exampleofatimingdiagram.png`): straight lines from the sender's
+    /// line at the send time to the receiver's line just before its change
+    /// at the receive time, with an open arrowhead and the label beside
+    /// the middle.
+    fn draw_timing(
+        scene: &DiagramScene,
+        profile: &VisualProfile,
+        placed: &mut HashMap<String, Placed>,
+        groups: &mut Vec<(String, Vec<DrawOp>)>,
+    ) {
+        let point = |id: &str, time: Option<f64>, before: bool| -> Option<Point> {
+            let p = placed.get(id)?;
+            let rect = p.outline.bounds();
+            let el = scene.elements.iter().find(|e| e.id == id);
+            match (el.and_then(|e| e.content.timeline.as_ref()), time) {
+                (Some(t), Some(time)) => Some(oa_notation::timeline_point(t, rect, time, before)),
+                _ => Some(rect.center()),
+            }
+        };
+        // A message leaves its sender's line at a change from the old
+        // state and reaches the receiver's line before its change.
+        let ends: Vec<Option<(Point, Point)>> = scene
+            .messages
+            .iter()
+            .map(|m| {
+                Some((
+                    point(&m.source, m.source_time, true)?,
+                    point(&m.target, m.target_time.or(m.source_time), true)?,
+                ))
+            })
+            .collect();
+        for (i, (m, ends)) in scene.messages.iter().zip(ends).enumerate() {
+            let Some((a, b)) = ends else {
+                continue;
+            };
+            let id = if m.id.is_empty() {
+                format!("message-{i}")
+            } else {
+                m.id.clone()
+            };
+            let width = m.appearance.width.unwrap_or(1.0).clamp(1.0, 5.0);
+            let color = m.appearance.color.unwrap_or(profile.connector);
+            let (a, b) = (
+                Point::new(a.x.round() + 0.5, a.y),
+                Point::new(b.x.round() + 0.5, b.y),
+            );
+            let mut ops = Vec::new();
+            let mut path = Path::new();
+            path.move_to(a).line_to(b);
+            let mut stroke = Stroke::solid(color, width);
+            if matches!(m.sort, MessageSort::Reply) {
+                stroke = stroke.dashed(&profile.dash);
+            }
+            ops.push(DrawOp::Stroke { path, stroke });
+            let mut heads = profile.clone();
+            heads.arrow_length = MESSAGE_ARROW_LENGTH;
+            heads.arrow_half_width = MESSAGE_ARROW_HALF_WIDTH;
+            let marker = if m.synchronous && matches!(m.sort, MessageSort::Call) {
+                EndMarker::FilledArrow
+            } else {
+                EndMarker::OpenArrow
+            };
+            ops.extend(marker_ops(
+                marker,
+                b,
+                (b - a).normalize(),
+                color,
+                width,
+                &heads,
+            ));
+            let mid = a.midpoint(b);
+            if !m.hide_label && !scene.options.suppress_connector_labels && !m.label.is_empty() {
+                let style = TextStyle::new(profile.font_family, profile.font_size_pt);
+                let offset = m.label_offset.unwrap_or_default();
+                ops.push(DrawOp::Text {
+                    origin: Point::new(
+                        (mid.x + 4.0 + offset.x).round(),
+                        (mid.y - 3.0 + offset.y).round(),
+                    ),
+                    text: m.label.clone(),
+                    style,
+                    color: profile.label_text,
+                });
+            }
+            placed.insert(id.clone(), Placed::point(mid));
+            groups.push((id, ops));
+        }
     }
 
     /// The drawing of one Message and the mid-point of its line.
