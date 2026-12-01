@@ -143,6 +143,7 @@ crates/
 apps/
   desktop/                 Tauri shell (src-tauri) and web UI (src)
 xtask/                     local quality gate and developer tasks
+site/                      website: landing page and documentation built from docs/
 packaging/                 package manager manifests, notices configuration
 .github/                   CI and release workflows (decision 0011)
 docs/
@@ -153,7 +154,8 @@ docs/
   research/                research notes used by the SRS
 tests/
   fidelity/                reference diagram set and comparison harness
-  models/                  reference models
+  golden/                  golden SVG renderings
+  models/                  reference models (planned)
 ```
 
 ## 6. Delivery

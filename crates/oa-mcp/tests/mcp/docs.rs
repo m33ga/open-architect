@@ -1,7 +1,8 @@
 //! The generated parts of the documentation, checked here so they cannot
 //! drift from the code (NFR-148): the tool reference and the code mode
-//! function table in `docs/mcp.md`, and the client configurations in
-//! `docs/agents.md`. Regenerate with `UPDATE_DOCS=1`.
+//! function table in `docs/mcp.md`, the client configurations in
+//! `docs/agents.md` and the diagram type table in `docs/diagrams.md`.
+//! Regenerate with `UPDATE_DOCS=1`.
 
 use std::path::{Path, PathBuf};
 
@@ -69,4 +70,72 @@ fn client_configurations_match_the_connect_code() {
         "client configurations",
         &oa_mcp::connect::reference_markdown(&launch),
     );
+}
+
+/// The diagram type table of `docs/diagrams.md`: what `metamodel_describe`
+/// offers per diagram type, and which types have their own Toolbox pages
+/// in the desktop application.
+fn diagram_types_markdown() -> String {
+    use std::fmt::Write as _;
+    let registry = oa_notation::NotationRegistry::builtin();
+    let m = registry.metamodel();
+    let toolboxes = registry.toolboxes();
+    let mut types: Vec<_> = m.diagram_types().iter().collect();
+    types.sort_by(|a, b| a.label.cmp(&b.label));
+    let mut out = String::from(
+        "| Diagram type | Elements | Relationships | Toolbox pages in the app |\n\
+         |--------------|----------|---------------|--------------------------|\n",
+    );
+    for d in types {
+        let toolbox = m.toolbox(&d.name).cloned().unwrap_or_default();
+        let elements: Vec<String> = toolbox
+            .elements
+            .iter()
+            .map(|e| {
+                if m.element_kind(e) == oa_notation::ElementKind::Placeholder {
+                    format!("{e} (placeholder)")
+                } else {
+                    e.clone()
+                }
+            })
+            .collect();
+        let mut connectors: Vec<String> = Vec::new();
+        for entry in &toolbox.connectors {
+            let name = match entry.split_once(':').unwrap_or((entry, "")) {
+                ("UseCase", "include") => "Include",
+                ("UseCase", "extend") => "Extend",
+                ("Abstraction", "trace") => "Trace",
+                ("Realisation", _) => "Realization",
+                (stored, _) => stored,
+            };
+            if !connectors.iter().any(|c| c == name) {
+                connectors.push(name.to_owned());
+            }
+        }
+        let pages: Vec<&str> = toolboxes
+            .for_diagram(&d.name)
+            .iter()
+            .filter(|p| !p.id.starts_with("common."))
+            .map(|p| p.name.as_str())
+            .collect();
+        let pages = if pages.is_empty() {
+            "common pages only".to_owned()
+        } else {
+            pages.join(", ")
+        };
+        writeln!(
+            out,
+            "| {} | {} | {} | {pages} |",
+            d.label,
+            elements.join(", "),
+            connectors.join(", ")
+        )
+        .unwrap();
+    }
+    out
+}
+
+#[test]
+fn diagram_type_table_matches_the_metamodel() {
+    check("diagrams.md", "diagram types", &diagram_types_markdown());
 }

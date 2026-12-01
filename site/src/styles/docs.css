@@ -1,0 +1,199 @@
+/* The documentation in the Open Architect shell's colours and type
+   (DESIGN.md): graphite ink on paper, hairline rules, one teal for what is
+   current, the system UI face in two weights. Starlight's own variables
+   are set from the shared tokens so both themes follow DESIGN.md. */
+
+:root {
+  --sl-font: var(--oa-font);
+  --sl-font-mono: var(--oa-mono);
+  --sl-line-height: 1.65;
+  --sl-content-width: 46rem;
+  --sl-sidebar-width: 17rem;
+
+  /* Dark. */
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #e6e9ee;
+  --sl-color-gray-2: #c9ced5;
+  --sl-color-gray-3: #9aa3af;
+  --sl-color-gray-4: #616b78;
+  --sl-color-gray-5: #343d49;
+  --sl-color-gray-6: #1b222c;
+  --sl-color-black: #151b23;
+  --sl-color-accent-low: #10302d;
+  --sl-color-accent: #2bc4b0;
+  --sl-color-accent-high: #8fe3d6;
+  --sl-color-text: #e6e9ee;
+  --sl-color-text-accent: #2bc4b0;
+  --sl-color-bg-nav: #0f1318;
+  --sl-color-bg-sidebar: #0f1318;
+  --sl-color-bg-inline-code: #252d38;
+  --sl-color-hairline: #252d38;
+  --sl-color-hairline-light: #252d38;
+  --sl-color-hairline-shade: #0f1318;
+}
+
+:root[data-theme="light"] {
+  --sl-color-white: #151b23;
+  --sl-color-gray-1: #1b222c;
+  --sl-color-gray-2: #353d48;
+  --sl-color-gray-3: #5a6371;
+  --sl-color-gray-4: #8c949f;
+  --sl-color-gray-5: #c9ced5;
+  --sl-color-gray-6: #e3e6ea;
+  --sl-color-gray-7: #f4f5f7;
+  --sl-color-black: #ffffff;
+  --sl-color-accent-low: #d6eeea;
+  --sl-color-accent: #0a7468;
+  --sl-color-accent-high: #064a43;
+  --sl-color-text: #151b23;
+  --sl-color-text-accent: #0a7468;
+  --sl-color-bg-nav: #f4f5f7;
+  --sl-color-bg-sidebar: #f4f5f7;
+  --sl-color-bg-inline-code: #eef0f3;
+  --sl-color-hairline: #e3e6ea;
+  --sl-color-hairline-light: #e3e6ea;
+  --sl-color-hairline-shade: #e3e6ea;
+}
+
+::selection {
+  background: var(--oa-accent-tint);
+  color: inherit;
+}
+:root {
+  accent-color: var(--oa-accent);
+  scrollbar-color: var(--oa-rule-strong) transparent;
+}
+
+/* Two weights only: 400 and 600. */
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6),
+h1#_top {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--sl-color-white);
+}
+h1#_top {
+  font-size: clamp(1.875rem, 1.4rem + 1.6vw, 2.375rem);
+}
+.sl-markdown-content h2 {
+  font-size: 1.5rem;
+  padding-top: 0.25rem;
+}
+.sl-markdown-content h3 {
+  font-size: 1.1875rem;
+}
+.sl-markdown-content h4 {
+  font-size: 1rem;
+}
+.sl-markdown-content strong,
+.sl-markdown-content b,
+.sl-markdown-content th {
+  font-weight: 600;
+}
+
+/* Links: teal, underlined, a little away from the text. */
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--sl-color-text-accent);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Tables read like the Inspector: hairlines, no zebra fill. */
+.sl-markdown-content table {
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.sl-markdown-content :is(th, td) {
+  border-bottom: 1px solid var(--sl-color-hairline);
+  padding: 0.5rem 0.75rem;
+  vertical-align: top;
+}
+.sl-markdown-content tr:nth-child(2n) {
+  background: transparent;
+}
+.sl-markdown-content th {
+  color: var(--sl-color-gray-3);
+  font-size: 0.8125rem;
+  border-bottom-color: var(--sl-color-gray-5);
+}
+
+.sl-markdown-content code:not(:where(.not-content *, pre *)) {
+  border-radius: var(--oa-radius-sm);
+  padding: 0.1em 0.35em;
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
+.sl-markdown-content blockquote {
+  border-inline-start: 1px solid var(--sl-color-gray-5);
+  color: var(--sl-color-gray-2);
+  font-style: normal;
+}
+
+/* Sidebar: the current page takes the selected tint and a teal label, as a
+   selected row does in the application. */
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover,
+.sidebar-content a[aria-current="page"]:focus {
+  background: var(--oa-accent-tint);
+  color: var(--sl-color-text-accent);
+  font-weight: 600;
+}
+.sidebar-content a {
+  border-radius: var(--oa-radius);
+}
+.sidebar-content .group-label .large {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--sl-color-white);
+}
+
+/* Focus: 2 px teal outline with a 2 px offset everywhere. */
+:focus-visible {
+  outline: 2px solid var(--oa-accent);
+  outline-offset: 2px;
+}
+
+/* The mobile menu button: a quiet square control, not a floating disc. */
+.sl-menu-button {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: var(--oa-radius);
+  background-color: var(--sl-color-bg-nav);
+  color: var(--sl-color-white);
+  box-shadow: none;
+}
+:root[data-theme="light"] .sl-menu-button {
+  background-color: var(--sl-color-bg-nav);
+  color: var(--sl-color-white);
+}
+.sl-menu-button:has(~ :popover-open),
+:root[data-theme="light"] .sl-menu-button:has(~ :popover-open) {
+  background-color: var(--oa-accent-tint);
+  color: var(--sl-color-text-accent);
+}
+
+.pagination-links a {
+  border-radius: var(--oa-radius-lg);
+  box-shadow: none;
+  border-color: var(--sl-color-hairline-light);
+}
+.pagination-links a:hover {
+  border-color: var(--sl-color-gray-4);
+}
+.pagination-links .link-title {
+  font-weight: 600;
+  color: var(--sl-color-white);
+}
+
+starlight-toc a[aria-current="true"] {
+  color: var(--sl-color-text-accent);
+  font-weight: 600;
+}
+
+/* Search: Pagefind's input in the shell's control style. */
+site-search button[data-open-modal] {
+  border-radius: var(--oa-radius);
+  border-color: var(--sl-color-gray-5);
+}

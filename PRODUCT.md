@@ -42,7 +42,7 @@ The diagram looks exactly like EA's while the shell around it is modern: one com
 
 ## Evidence on Hand
 
-Sample diagrams under `tests/fidelity/scenes/`, reference models under `tests/models/`. No testimonials, customers or benchmarks exist; none may be invented.
+Sample diagrams under `tests/fidelity/scenes/` and `tests/fidelity/uml/`; no reference models are in the repository yet. No testimonials, customers or benchmarks exist; none may be invented.
 
 ## Product Principles
 

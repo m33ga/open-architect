@@ -1,0 +1,36 @@
+---
+// The brand mark or lockup from assets/brand/, inlined so its colours follow
+// the page's theme (the files themselves follow only the system preference).
+import lockup from "../assets/brand/logo-horizontal.svg?raw";
+import mark from "../assets/brand/logo-mark.svg?raw";
+
+interface Props {
+  variant?: "lockup" | "mark";
+  class?: string;
+}
+const { variant = "lockup", class: className } = Astro.props;
+const svg = (variant === "lockup" ? lockup : mark)
+  .replace(/<title>[^<]*<\/title>\s*/, "")
+  .replace(/<style>[^<]*<\/style>\s*/, "")
+  .replace(/\swidth="\d+"\s+height="\d+"/, "")
+  .replace("<svg ", '<svg aria-hidden="true" focusable="false" ');
+---
+
+<span class:list={["oa-logo", `oa-logo--${variant}`, className]} set:html={svg} />
+
+<style is:global>
+  .oa-logo {
+    display: inline-flex;
+    line-height: 0;
+  }
+  .oa-logo svg {
+    height: 100%;
+    width: auto;
+  }
+  .oa-logo .ink {
+    fill: var(--oa-logo-ink, currentColor);
+  }
+  .oa-logo .handle {
+    fill: var(--oa-handle);
+  }
+</style>

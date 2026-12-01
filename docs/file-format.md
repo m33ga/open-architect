@@ -1,0 +1,35 @@
+# File format
+
+Open Architect stores a project the way Enterprise Architect does: as a SQLite database with Enterprise Architect's repository schema (schema release 1558, the one found in current `.qea` files). There is no import or conversion step; the file you open is the file you work on.
+
+## Compatibility
+
+- **Same schema.** A new project is created with the same 99 tables and 223 indexes, and the same seed rows, as an empty project created by Enterprise Architect. The schema reference, with the evidence and the confidence of every statement, is in [`research/repository-schema.md`](research/repository-schema.md).
+- **Nothing unknown is lost.** Tables, columns, rows and style keys that Open Architect does not understand are kept, and an update writes only the columns whose value changed. Models made with Enterprise Architect features that Open Architect does not support yet survive being edited in Open Architect.
+- **Same appearance data.** Diagram layout, line styles, bend points, label positions, colours and display options are read from and written to the same columns and style strings Enterprise Architect uses, so a diagram looks the same in both.
+- **A backup before the first write.** When a project was not created by Open Architect, the first change copies the file to `<name>.oa-backup-<date and time>.<extension>` next to it.
+- **Tested against real files.** The repository tests round trip `.qea` files written by Enterprise Architect (set `OA_SAMPLE_QEA_DIR` to run them; the samples are third party files and are not in the repository).
+
+What has not been verified: Enterprise Architect itself was not available to the project, so opening a file written by Open Architect in Enterprise Architect has not been tested yet. If you try it, please [report what you find](https://github.com/m33ga/open-architect/issues).
+
+## File types
+
+| Extension | Supported | Notes |
+|-----------|-----------|-------|
+| `.qea` | Yes | Single user: locked while open for writing. |
+| `.qeax` | Yes | Shared: several programs may open it at once. |
+| `.eap`, `.eapx` | No | The older Access based format. Convert it to `.qea` in Enterprise Architect. |
+| XMI | Not yet | Import and export of XMI are planned. |
+| Database repositories (SQL Server, PostgreSQL, ...) and cloud repositories | Not yet | The storage layer is built so they can be added. |
+
+## Inspecting a file
+
+The [command line](cli.md) reads a project without the window:
+
+```sh
+open-architect info model.qea          # schema release, roots and counts
+open-architect tree model.qea          # packages, elements and diagrams
+open-architect check model.qea         # the integrity check
+```
+
+Because a project is an ordinary SQLite file, any SQLite tool can read it too. Change it only with Open Architect or Enterprise Architect: the tables carry references and encoded fields that other tools do not keep consistent.

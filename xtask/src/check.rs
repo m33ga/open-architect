@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 
-use crate::{agreement, e2e, workspace_root};
+use crate::{agreement, e2e, site, workspace_root};
 
 /// Runs every check in order and stops at the first failure.
 ///
@@ -25,6 +25,10 @@ pub(crate) fn run(skip_deny: bool) -> Result<()> {
             npm(&desktop).args(["run", script]),
         )?;
     }
+
+    // The website: documentation sync, type check, build and link check
+    // (under a minute; offline, so the gate needs no network).
+    site::run(true)?;
 
     step("rustfmt", cargo(&root).args(["fmt", "--all", "--check"]))?;
     step(
