@@ -22,6 +22,7 @@
 //!   reply. An activation ends at least `min_height` after it starts and
 //!   `tail` after the last message it took part in.
 //! - A self message opens a short nested activation where the loop returns.
+//! - An activation reaches `tail` below every activation nested in it.
 //! - A delete message activates its target like a call; the target's
 //!   lifeline ends with a cross `destroy_gap` below that activation.
 
@@ -280,6 +281,37 @@ impl Builder<'_> {
     }
 }
 
+/// Makes every activation reach `tail` below the activations nested in
+/// it: a nested execution happens within the one it is nested in, and the
+/// baseline's screenshots never end an outer bar level with a nested one
+/// (`exampleofasequencediagram.png` "addItem" and "check",
+/// `sdinteractionfragment.png` "tallyItem" and "retrieveChange").
+fn enclose_nested(activations: &mut [Activation], tail: f64) {
+    let mut order: Vec<usize> = (0..activations.len()).collect();
+    // Innermost first, so that a grown bar grows the one around it too.
+    order.sort_by_key(|&i| std::cmp::Reverse(activations[i].level));
+    for i in order {
+        let inner = activations[i];
+        if inner.level == 0 {
+            continue;
+        }
+        // The bar it is nested in: one level out on the same lifeline,
+        // the latest to start at or above it.
+        let outer = activations
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| {
+                a.lifeline == inner.lifeline && a.level + 1 == inner.level && a.top <= inner.top
+            })
+            .max_by(|(_, a), (_, b)| a.top.total_cmp(&b.top))
+            .map(|(j, _)| j);
+        if let Some(j) = outer {
+            let a = &mut activations[j];
+            a.bottom = a.bottom.max(inner.bottom + tail);
+        }
+    }
+}
+
 fn center(lifelines: &[SequenceLifeline], end: MessageEnd) -> f64 {
     match end {
         MessageEnd::Lifeline(l) => lifelines[l].center_x,
@@ -430,6 +462,7 @@ pub fn layout_sequence(
         }
     }
     b.end_all(group_last);
+    enclose_nested(&mut b.activations, options.tail);
     // Stems end where the lifeline does; bars never run past it.
     for a in &mut b.activations {
         let line = &lifelines[a.lifeline];
@@ -537,6 +570,36 @@ mod tests {
         // The loop reaches 40 px out from the bar it leaves.
         assert!((r[1].x - r[0].x - 40.0).abs() < 1e-9);
         assert!(layout.activations.iter().any(|a| a.level == 1));
+    }
+
+    /// FR-VIS-180: a bar never ends level with a bar nested in it, also
+    /// when the nested one (a callback or a self message) is the last
+    /// message of the group.
+    #[test]
+    fn fr_vis_180_outer_bar_encloses_nested_bars() {
+        let l = lines(2);
+        let o = SequenceOptions::default();
+        for messages in [
+            vec![
+                msg(0, 1, 100.0, MessageSort::Call),
+                msg(1, 0, 150.0, MessageSort::Call),
+            ],
+            vec![
+                msg(0, 1, 100.0, MessageSort::Call),
+                msg(1, 1, 150.0, MessageSort::Call),
+            ],
+        ] {
+            let layout = layout_sequence(&l, &messages, &o);
+            let nested: Vec<_> = layout.activations.iter().filter(|a| a.level == 1).collect();
+            assert_eq!(nested.len(), 1);
+            let inner = nested[0];
+            let outer = layout
+                .activations
+                .iter()
+                .find(|a| a.lifeline == inner.lifeline && a.level == 0)
+                .unwrap();
+            assert!((outer.bottom - (inner.bottom + o.tail)).abs() < 1e-9);
+        }
     }
 
     /// FR-UML-186, FR-VIS-179: a delete message ends the lifeline.
