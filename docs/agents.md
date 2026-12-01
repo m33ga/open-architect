@@ -22,7 +22,7 @@ open-architect mcp path/to/model.qea   # one project file
 
 - With `--app`, the agent works on the project in the Open Architect window you used last. If the application is closed, the agent's calls fail with a message asking you to start it.
 - With a project file, the command forwards to the application when the application has that file open, so you see the changes live and the file is never opened twice. When the application is closed or has another project open, it serves the file headless, without a window.
-- The desktop executable accepts the same command (`open-architect-desktop mcp ...`); the Agents panel writes configurations that use it, so nothing else needs to be installed.
+- The desktop executable accepts the same command (`open-architect-desktop mcp ...`); the Agents panel writes configurations that use it, so nothing else needs to be installed. Where the installers put both executables, and which one is on your PATH, is in [Installing Open Architect](install.md); a configuration names the executable by its absolute path, so connect again after moving the installation.
 
 No configuration contains a secret: the stdio command finds the running application through a record in your user profile and authenticates with a token stored there (see [Security](#security)).
 
@@ -208,7 +208,7 @@ A headless server (the application closed) takes `--read-only` or `--access read
 
 - The server listens on `127.0.0.1` only, on port 7421 unless you change it in the Agents panel, and only while **Allow agents to connect** is on.
 - Every request needs the installation's bearer token; requests from web pages (an `Origin` other than the local machine) are refused, which protects against DNS rebinding.
-- The token and the endpoint record live in your user profile, readable only by you: `%LOCALAPPDATA%\Open Architect\agents` on Windows, `~/Library/Application Support/Open Architect/agents` on macOS, `~/.local/state/open-architect/agents` on Linux (`OA_AGENTS_DIR` moves it). **Reset token** in the panel replaces it.
+- The token and the endpoint record live in your user profile, readable only by you: `%LOCALAPPDATA%\org.openarchitect.desktop\agents` on Windows, `~/Library/Application Support/Open Architect/agents` on macOS, `~/.local/state/open-architect/agents` on Linux (`OA_AGENTS_DIR` moves it). **Reset token** in the panel replaces it.
 - Text inside a model (names, notes) is content, not instructions; the server tells agents so.
 - Open Architect never contacts an AI service itself; the agent runs in your client.
 

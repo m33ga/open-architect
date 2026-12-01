@@ -38,7 +38,10 @@ use crate::tools::Output;
 pub const DIR_ENV: &str = "OA_AGENTS_DIR";
 
 /// The per-user directory with the token and the endpoint record:
-/// `%LOCALAPPDATA%\Open Architect\agents` on Windows,
+/// `%LOCALAPPDATA%\org.openarchitect.desktop\agents` on Windows (with the
+/// application's other per-user data, which the uninstaller can remove,
+/// and outside the default installation directory
+/// `%LOCALAPPDATA%\Open Architect`; decision 0011),
 /// `~/Library/Application Support/Open Architect/agents` on macOS and
 /// `$XDG_STATE_HOME/open-architect/agents` (or `~/.local/state/...`)
 /// elsewhere; `OA_AGENTS_DIR` overrides it.
@@ -52,7 +55,7 @@ pub fn agents_dir() -> Option<PathBuf> {
         return Some(dir);
     }
     if cfg!(windows) {
-        var("LOCALAPPDATA").map(|d| d.join("Open Architect").join("agents"))
+        var("LOCALAPPDATA").map(|d| d.join("org.openarchitect.desktop").join("agents"))
     } else if cfg!(target_os = "macos") {
         var("HOME").map(|h| h.join("Library/Application Support/Open Architect/agents"))
     } else {
