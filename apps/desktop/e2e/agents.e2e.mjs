@@ -59,7 +59,10 @@ function startAgent() {
   const request = (method, params) =>
     new Promise((resolve, reject) => {
       const id = next++;
-      const timer = setTimeout(() => reject(new Error(`${method} timed out: ${log.join("")}`)), 60_000);
+      const timer = setTimeout(
+        () => reject(new Error(`${method} timed out: ${log.join("")}`)),
+        60_000,
+      );
       waiting.set(id, (message) => {
         clearTimeout(timer);
         resolve(message);
@@ -192,8 +195,9 @@ async function scenario(page, shot) {
     check(!deleted.isError, `the deletion failed: ${JSON.stringify(deleted.content)}`);
 
     step("live mode tools: the selection and opening a diagram");
-    const order = (await agent.call("model_search", { query: "Order", kinds: ["element"] }))
-      .structuredContent.hits.find((h) => h.name === "Order").id;
+    const order = (
+      await agent.call("model_search", { query: "Order", kinds: ["element"] })
+    ).structuredContent.hits.find((h) => h.name === "Order").id;
     await agent.call("diagram_open", { diagram: "Model/Shop/Domain", select: [order] });
     await page.waitForTimeout(500);
     const selection = (await agent.call("selection_get", {})).structuredContent;
