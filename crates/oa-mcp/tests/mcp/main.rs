@@ -7,6 +7,7 @@
     reason = "test fixtures fail the test on any error; scenarios read top to bottom"
 )]
 
+mod code;
 mod common;
 mod docs;
 mod eval;

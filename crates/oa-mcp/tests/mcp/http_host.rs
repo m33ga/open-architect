@@ -86,7 +86,13 @@ async fn fr_mcp_006_token_origin_and_a_tool_call_over_http() {
     let addr = listener.local_addr().unwrap();
     let token = transport::new_token();
     let (stop, stopped) = tokio::sync::watch::channel(false);
-    let task = tokio::spawn(transport::serve(server, listener, token.clone(), stopped));
+    let task = tokio::spawn(transport::serve(
+        server,
+        None,
+        listener,
+        token.clone(),
+        stopped,
+    ));
     let bearer = format!("Bearer {token}");
 
     let anonymous = post(addr, &[], &initialize()).await;

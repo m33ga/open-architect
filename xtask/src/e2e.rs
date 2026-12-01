@@ -14,6 +14,10 @@
 //!    preview, the Quick Linker, copy and paste, label dragging, autosize
 //!    and arrow key selection on a second project, undoes all of it, and
 //!    the integrity check must find that project clean.
+//!    Last, `apps/desktop/e2e/agents.e2e.mjs` switches agents on, starts
+//!    `open-architect-desktop mcp` as an MCP client would, and checks that
+//!    the agent's calls change the open diagram live, that a deletion is
+//!    confirmed in the window, and that undoing agent changes works.
 //! 4. Stops the application and checks the stored model with
 //!    `open-architect show --json`, and the captured pixels against
 //!    `open-architect export` of the same diagram at 100 percent.
@@ -304,6 +308,8 @@ pub(crate) fn run(build: Build) -> Result<()> {
             format!("--remote-debugging-port={port}"),
         )
         .env("WEBVIEW2_USER_DATA_FOLDER", out.join("webview"))
+        // The agent settings, token and endpoint record of this run only.
+        .env("OA_AGENTS_DIR", out.join("agents"))
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
@@ -336,7 +342,25 @@ pub(crate) fn run(build: Build) -> Result<()> {
         .stderr(Stdio::inherit())
         .status()
         .context("running node; is Node.js installed?")?;
+    // Agents in the application (decision 0010), on a third project.
+    let third = Command::new("node")
+        .arg(desktop.join("e2e").join("agents.e2e.mjs"))
+        .current_dir(&desktop)
+        .env("OA_E2E_PORT", port.to_string())
+        .env("OA_E2E_PROJECT", out.join("Agents.qea"))
+        .env("OA_E2E_OUT", &out)
+        .env("OA_E2E_EXE", &exe)
+        .env("OA_AGENTS_DIR", out.join("agents"))
+        .stderr(Stdio::inherit())
+        .status()
+        .context("running node; is Node.js installed?")?;
     drop(app);
+    if !third.success() {
+        bail!(
+            "the agents script failed ({third}); screenshots are in {}",
+            out.display()
+        );
+    }
     if !second.success() {
         bail!(
             "the features script failed ({second}); screenshots are in {}",

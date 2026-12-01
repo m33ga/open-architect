@@ -13,6 +13,7 @@
 
 mod args;
 mod diagram;
+mod live;
 mod model;
 mod project;
 mod read;
@@ -28,7 +29,8 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use oa_app::Command;
+use oa_app::{Command, Queries};
+use oa_notation::NotationRegistry;
 
 use crate::error::{ToolError, ToolResult};
 use crate::host::Host;
@@ -52,6 +54,9 @@ pub struct Output {
     pub structured: Value,
     /// Extra content blocks (images) shown after the text.
     pub extra: Vec<ContentBlock>,
+    /// Model items the call created or changed, for the activity log;
+    /// not sent to the client.
+    pub affected: Vec<crate::activity::ActivityItem>,
 }
 
 impl Output {
@@ -65,6 +70,7 @@ impl Output {
             structured: serde_json::to_value(view)
                 .map_err(|e| ToolError::new(format!("cannot encode the result: {e}")))?,
             extra: Vec::new(),
+            affected: Vec::new(),
         })
     }
 }
@@ -78,17 +84,88 @@ pub struct Plan {
     pub commands: Vec<Command>,
 }
 
+/// What reading tools and write translations see: queries over the
+/// model, in a session or inside an open transaction (code mode), and the
+/// notation.
+pub struct Ctx<'a> {
+    query: Option<Queries<'a>>,
+    notation: &'a NotationRegistry,
+}
+
+fn builtin_notation() -> &'static NotationRegistry {
+    static BUILTIN: std::sync::OnceLock<NotationRegistry> = std::sync::OnceLock::new();
+    BUILTIN.get_or_init(NotationRegistry::builtin)
+}
+
+impl<'a> Ctx<'a> {
+    /// The context of the host's open project; without one, only the
+    /// built-in notation.
+    pub fn of(host: &'a Host<'_>) -> Self {
+        match host.session() {
+            Ok(session) => Self {
+                notation: session.notation(),
+                query: Some(session.query()),
+            },
+            Err(_) => Self {
+                query: None,
+                notation: builtin_notation(),
+            },
+        }
+    }
+
+    /// A context over `query`.
+    pub fn over(query: Queries<'a>) -> Self {
+        Self {
+            notation: query.notation(),
+            query: Some(query),
+        }
+    }
+
+    /// The queries.
+    ///
+    /// # Errors
+    ///
+    /// Fails when no project is open.
+    pub fn q(&self) -> ToolResult<&Queries<'a>> {
+        self.query.as_ref().ok_or_else(crate::host::no_project)
+    }
+
+    /// The notation.
+    pub fn notation(&self) -> &'a NotationRegistry {
+        self.notation
+    }
+}
+
 /// A call tool handler: arguments in, the structured view and extra
 /// content blocks out.
-pub(crate) type CallHandler<A, O> = fn(&mut Host, A) -> ToolResult<(O, Vec<ContentBlock>)>;
+pub(crate) type CallHandler<A, O> = fn(&mut Host<'_>, A) -> ToolResult<(O, Vec<ContentBlock>)>;
 
-type CallFn = dyn Fn(&mut Host, Value) -> ToolResult<Output> + Send + Sync;
-type WriteFn = dyn Fn(&Host, Value) -> ToolResult<Plan> + Send + Sync;
+/// A reading tool handler; it may also run inside code mode.
+pub(crate) type QueryHandler<A, O> = fn(&Ctx<'_>, A) -> ToolResult<(O, Vec<ContentBlock>)>;
+
+type CallFn = dyn Fn(&mut Host<'_>, Value) -> ToolResult<Output> + Send + Sync;
+type QueryFn = dyn Fn(&Ctx<'_>, Value) -> ToolResult<Output> + Send + Sync;
+type WriteFn = dyn Fn(&Ctx<'_>, Value) -> ToolResult<Plan> + Send + Sync;
 
 /// How a tool runs.
 pub(crate) enum Runner {
+    /// Needs the host: the session itself, rendering, files, history.
     Call(Box<CallFn>),
+    /// Reads through queries; also available in code mode.
+    Query(Box<QueryFn>),
+    /// Translates into commands; also available in code mode.
     Write(Box<WriteFn>),
+}
+
+/// How a tool is offered to scripts in code mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScriptUse {
+    /// Not available in scripts.
+    No,
+    /// A reading function.
+    Read,
+    /// A changing function.
+    Write,
 }
 
 /// One tool.
@@ -141,10 +218,70 @@ fn schema<T: JsonSchema>(deserialize: bool) -> JsonObject {
         settings.for_serialize()
     };
     let schema = settings.into_generator().into_root_schema_for::<T>();
-    let mut object = schema.as_object().cloned().unwrap_or_default();
+    let mut value = schema.to_value();
+    strip_number_formats(&mut value);
+    if deserialize {
+        drop_null_types(&mut value);
+    }
+    let mut object = value.as_object().cloned().unwrap_or_default();
     object.remove("$schema");
     object.remove("title");
     object
+}
+
+/// Arguments are optional by leaving them out, so input schemas need not
+/// admit `null`: `["string", "null"]` becomes `"string"`. A single `type`
+/// is what clients with a narrower schema dialect (Gemini's function
+/// declarations) accept; the server still reads `null` as absent.
+fn drop_null_types(value: &mut Value) {
+    match value {
+        Value::Object(map) => {
+            if let Some(Value::Array(types)) = map.get("type") {
+                let kept: Vec<Value> = types.iter().filter(|t| *t != "null").cloned().collect();
+                if kept.len() == 1 && kept.len() < types.len() {
+                    map.insert("type".to_owned(), kept[0].clone());
+                }
+            }
+            map.values_mut().for_each(drop_null_types);
+        }
+        Value::Array(items) => items.iter_mut().for_each(drop_null_types),
+        _ => {}
+    }
+}
+
+/// Removes the Rust integer and float `format`s schemars writes (`uint`,
+/// `int64`, `double`, ...): they are not JSON Schema formats, and validators
+/// such as the MCP Inspector's warn about every one of them.
+fn strip_number_formats(value: &mut Value) {
+    match value {
+        Value::Object(map) => {
+            let numeric = map.get("format").and_then(Value::as_str).is_some_and(|f| {
+                matches!(
+                    f,
+                    "uint"
+                        | "uint8"
+                        | "uint16"
+                        | "uint32"
+                        | "uint64"
+                        | "uint128"
+                        | "int"
+                        | "int8"
+                        | "int16"
+                        | "int32"
+                        | "int64"
+                        | "int128"
+                        | "float"
+                        | "double"
+                )
+            });
+            if numeric {
+                map.remove("format");
+            }
+            map.values_mut().for_each(strip_number_formats);
+        }
+        Value::Array(items) => items.iter_mut().for_each(strip_number_formats),
+        _ => {}
+    }
 }
 
 /// Reads tool arguments into `A`, naming the bad argument on failure.
@@ -193,13 +330,38 @@ where
     }
 }
 
+/// A reading tool; it runs on the host thread and inside code mode.
+pub(crate) fn query<A, O>(
+    name: &'static str,
+    title: &'static str,
+    effect: Effect,
+    idempotent: bool,
+    description: &str,
+    run: QueryHandler<A, O>,
+) -> ToolDef
+where
+    A: DeserializeOwned + JsonSchema + 'static,
+    O: Serialize + JsonSchema + 'static,
+{
+    let mut def = call::<A, O>(name, title, effect, idempotent, description, |_, _| {
+        Err(ToolError::new("unreachable"))
+    });
+    def.runner = Runner::Query(Box::new(move |cx, args| {
+        let (view, extra) = run(cx, parse(args)?)?;
+        let mut out = Output::of(&view)?;
+        out.extra = extra;
+        Ok(out)
+    }));
+    def
+}
+
 /// A tool that stands for commands.
 pub(crate) fn write<A>(
     name: &'static str,
     title: &'static str,
     effect: Effect,
     description: &str,
-    translate: fn(&Host, A) -> ToolResult<Plan>,
+    translate: fn(&Ctx<'_>, A) -> ToolResult<Plan>,
 ) -> ToolDef
 where
     A: DeserializeOwned + JsonSchema + 'static,
@@ -213,7 +375,7 @@ where
         confirm: false,
         input_schema: schema::<A>(true),
         output_schema: schema::<ChangeView>(false),
-        runner: Runner::Write(Box::new(move |host, args| translate(host, parse(args)?))),
+        runner: Runner::Write(Box::new(move |cx, args| translate(cx, parse(args)?))),
     }
 }
 
@@ -230,6 +392,8 @@ impl Registry {
         tools.extend(read::tools());
         tools.extend(model::tools());
         tools.extend(diagram::tools());
+        tools.extend(live::tools());
+        tools.extend(crate::code::tools());
         Self { tools }
     }
 
@@ -245,7 +409,8 @@ impl Registry {
 
     /// `true` when a call deletes model items and so needs the user's
     /// confirmation: a deleting tool, or a `model_apply` batch with a
-    /// deleting operation (FR-MCP-101).
+    /// deleting operation (FR-MCP-101). A code mode script is confirmed
+    /// when it deletes, at the moment it does (see `crate::code`).
     pub fn needs_confirmation(&self, name: &str, args: &Value) -> bool {
         if name == "model_apply" {
             return args
@@ -268,13 +433,35 @@ impl Registry {
     /// # Errors
     ///
     /// Fails for unknown or non write tools and bad arguments.
-    pub fn plan(&self, host: &Host, name: &str, args: Value) -> ToolResult<Plan> {
+    pub fn plan(&self, cx: &Ctx<'_>, name: &str, args: Value) -> ToolResult<Plan> {
         match self.get(name).map(|t| &t.runner) {
-            Some(Runner::Write(translate)) => translate(host, args),
-            Some(Runner::Call(_)) => Err(ToolError::new(format!(
+            Some(Runner::Write(translate)) => translate(cx, args),
+            Some(_) => Err(ToolError::new(format!(
                 "{name} cannot be used inside a batch; only tools that change the model can"
             ))),
             None => Err(unknown(name)),
+        }
+    }
+
+    /// Runs a reading tool over `cx`.
+    ///
+    /// # Errors
+    ///
+    /// Fails for unknown or non reading tools and returns the tool's error.
+    pub fn read(&self, cx: &Ctx<'_>, name: &str, args: Value) -> ToolResult<Output> {
+        match self.get(name).map(|t| &t.runner) {
+            Some(Runner::Query(run)) => run(cx, args),
+            Some(_) => Err(ToolError::new(format!("{name} is not a reading tool"))),
+            None => Err(unknown(name)),
+        }
+    }
+
+    /// How `tool` is offered to scripts.
+    pub fn script_use(tool: &ToolDef) -> ScriptUse {
+        match tool.runner {
+            Runner::Query(_) => ScriptUse::Read,
+            Runner::Write(_) => ScriptUse::Write,
+            Runner::Call(_) => ScriptUse::No,
         }
     }
 
@@ -284,12 +471,37 @@ impl Registry {
     /// # Errors
     ///
     /// Returns the tool's error.
-    pub fn run(&self, host: &mut Host, name: &str, args: Value) -> ToolResult<Output> {
+    pub fn run(&self, host: &mut Host<'_>, name: &str, args: Value) -> ToolResult<Output> {
         let tool = self.get(name).ok_or_else(|| unknown(name))?;
+        if tool.effect == Effect::Read {
+            return Self::dispatch(host, tool, args);
+        }
+        // Collect what the call changes, for the activity log.
+        let changes = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let subscription = host.session_mut().ok().map(|s| {
+            let changes = changes.clone();
+            s.subscribe(move |event| {
+                if let Ok(mut c) = changes.lock() {
+                    c.extend(event.changes.iter().map(|m| m.item.clone()));
+                }
+            })
+        });
+        let mut result = Self::dispatch(host, tool, args);
+        if let (Some(id), Ok(session)) = (subscription, host.session_mut()) {
+            session.unsubscribe(id);
+        }
+        if let (Ok(out), Ok(session), Ok(changes)) = (&mut result, host.session(), changes.lock()) {
+            out.affected = crate::views::affected(session.model(), &changes);
+        }
+        result
+    }
+
+    fn dispatch(host: &mut Host<'_>, tool: &ToolDef, args: Value) -> ToolResult<Output> {
         match &tool.runner {
             Runner::Call(run) => run(host, args),
+            Runner::Query(run) => run(&Ctx::of(host), args),
             Runner::Write(translate) => {
-                let plan = translate(host, args)?;
+                let plan = translate(&Ctx::of(host), args)?;
                 let outcome = host.execute(&plan.step, &plan.commands)?;
                 Output::of(&ChangeView::from(&outcome))
             }
@@ -444,13 +656,22 @@ pub fn reference_markdown() -> String {
 /// # Errors
 ///
 /// Fails when the diagram does not exist or cannot be rendered.
-pub fn diagram_image(host: &Host, diagram: &str, svg: bool) -> ToolResult<Vec<u8>> {
+pub fn diagram_image(host: &Host<'_>, diagram: &str, svg: bool) -> ToolResult<Vec<u8>> {
     let format = if svg {
         diagram::ImageFormat::Svg
     } else {
         diagram::ImageFormat::Png
     };
-    Ok(diagram::render(host, diagram, format, None, None, None)?.bytes)
+    Ok(diagram::render(
+        &host.query()?,
+        host.renderer(),
+        diagram,
+        format,
+        None,
+        None,
+        None,
+    )?
+    .bytes)
 }
 
 /// The shared registry of this build.

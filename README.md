@@ -10,9 +10,17 @@ Status: early development. The [Software Requirements Specification](docs/srs/RE
 
 Open Architect is an independent project. It is not affiliated with, endorsed by, or derived from the source code of Sparx Systems Pty Ltd. "Enterprise Architect" is a trademark of Sparx Systems Pty Ltd.
 
-## Using it with Claude
+## Using it with an AI agent
 
-`open-architect mcp PROJECT.qea` runs the built-in MCP server for a project file, and `open-architect connect-claude PROJECT.qea` prints (or, with `--install`, writes) the configuration for Claude Desktop and Claude Code. Claude can then inspect the model and build UML diagrams in it. See [docs/mcp.md](docs/mcp.md).
+Claude Code, Claude Desktop, Cursor, VS Code, Codex CLI, Gemini CLI and any other MCP client can read a model and build UML diagrams in it. Open the project, switch on **Allow agents to connect** in the Agents panel and press **Connect** next to your client; or from a terminal:
+
+```sh
+open-architect connect claude-code --install     # every Claude Code session works on the project open in Open Architect
+open-architect connect all                       # print the configuration of every client
+open-architect mcp PROJECT.qea                   # the stdio server itself, headless or forwarded to the application
+```
+
+Agent edits appear live in the window and are ordinary undo steps; the Agents panel shows every call. Besides the modeling tools, code mode lets an agent run one sandboxed JavaScript script that makes many changes as a single undo step. See [Connect your agent](docs/agents.md) and the [MCP reference](docs/mcp.md).
 
 ## Development
 

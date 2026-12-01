@@ -277,6 +277,12 @@ pub struct OpenProject {
 }
 
 impl Workspace {
+    /// The open project, without changing anything (the agent host reads
+    /// the session through it).
+    pub fn open_project(&self) -> Option<&OpenProject> {
+        self.open.as_ref()
+    }
+
     /// The open project.
     ///
     /// # Errors

@@ -639,22 +639,53 @@ pub(crate) struct ChangeView {
     pub changes: usize,
 }
 
+impl From<&oa_app::CreatedItem> for CreatedView {
+    fn from(c: &oa_app::CreatedItem) -> Self {
+        Self {
+            // Aliases starting with `~` are internal to a tool.
+            alias: c.alias.clone().filter(|a| !a.starts_with('~')),
+            kind: c.kind.clone(),
+            id: c.guid.to_string(),
+            name: c.name.clone(),
+        }
+    }
+}
+
 impl From<&oa_app::Outcome> for ChangeView {
     fn from(o: &oa_app::Outcome) -> Self {
         Self {
             step: o.step.clone(),
-            created: o
-                .created
-                .iter()
-                .map(|c| CreatedView {
-                    // Aliases starting with `~` are internal to a tool.
-                    alias: c.alias.clone().filter(|a| !a.starts_with('~')),
-                    kind: c.kind.clone(),
-                    id: c.guid.to_string(),
-                    name: c.name.clone(),
-                })
-                .collect(),
+            created: o.created.iter().map(CreatedView::from).collect(),
             changes: o.changes.len(),
         }
     }
+}
+
+/// The packages, elements, connectors and diagrams among `changes` that
+/// still exist, once each, for the activity log.
+pub(crate) fn affected(
+    model: &dyn oa_app::ModelRead,
+    changes: &[oa_app::ItemRef],
+) -> Vec<crate::activity::ActivityItem> {
+    use oa_app::ItemRef;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut items = Vec::new();
+    for change in changes {
+        let found = match change {
+            ItemRef::Element { id } => model.element(*id).ok().map(|e| ("element", e.guid)),
+            ItemRef::Connector { id } => model.connector(*id).ok().map(|c| ("connector", c.guid)),
+            ItemRef::Diagram { id } => model.diagram(*id).ok().map(|d| ("diagram", d.guid)),
+            ItemRef::Package { id } => model.package(*id).ok().map(|p| ("package", p.guid)),
+            _ => None,
+        };
+        if let Some((kind, guid)) = found
+            && seen.insert(guid.to_string())
+        {
+            items.push(crate::activity::ActivityItem {
+                kind: kind.to_owned(),
+                id: guid.to_string(),
+            });
+        }
+    }
+    items
 }

@@ -14,16 +14,18 @@ use rmcp::model::ContentBlock;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use oa_app::{Command, DiagramPatch, ElementSpec, LayoutSpec, Placement, Ref, Resolver};
+use oa_app::{Command, DiagramPatch, ElementSpec, LayoutSpec, Placement, Queries, Ref};
 use oa_layout::{CycleRemoval, Layering, LayoutDirection};
 use oa_model::ElementType;
 use oa_model::codec::{Appearance, Colorref, DiagramPoint, LineStyle};
 use oa_notation::ProfileId;
-use oa_render::{DiagramScene, SvgOptions, SvgText, base64_encode, to_png, to_svg};
+use oa_render::{
+    DiagramScene, RasterOptions, Renderer, SvgOptions, SvgText, base64_encode, to_png_with, to_svg,
+};
 
 use super::args::{AttributeArg, DiagramTypeName, ElementTypeName, OperationArg, TagArg};
 use super::model::{ConnectorCreateArgs, DeleteArgs, connector_command, internal_alias};
-use super::{Effect, Plan, ToolDef, call, write};
+use super::{Ctx, Effect, Plan, ToolDef, call, write};
 use crate::error::{ToolError, ToolResult};
 use crate::host::Host;
 use crate::views::{ChangeView, ItemView};
@@ -61,8 +63,8 @@ pub(super) struct DiagramCreateArgs {
     pub local: Option<String>,
 }
 
-fn diagram_create(host: &Host, a: DiagramCreateArgs) -> ToolResult<Plan> {
-    let diagram_type = a.diagram_type.resolve(host.session()?.notation())?;
+fn diagram_create(cx: &Ctx<'_>, a: DiagramCreateArgs) -> ToolResult<Plan> {
+    let diagram_type = a.diagram_type.resolve(cx.notation())?;
     plan(
         format!("Create diagram {}", a.name),
         vec![Command::CreateDiagram {
@@ -168,7 +170,7 @@ pub(super) struct DiagramUpdateArgs {
     pub options: DisplayOptions,
 }
 
-fn diagram_update(_: &Host, a: DiagramUpdateArgs) -> ToolResult<Plan> {
+fn diagram_update(_: &Ctx<'_>, a: DiagramUpdateArgs) -> ToolResult<Plan> {
     let patch = a.options.patch(DiagramPatch {
         name: a.name,
         notes: a.notes,
@@ -184,7 +186,7 @@ fn diagram_update(_: &Host, a: DiagramUpdateArgs) -> ToolResult<Plan> {
     )
 }
 
-fn diagram_delete(_: &Host, a: DeleteArgs) -> ToolResult<Plan> {
+fn diagram_delete(_: &Ctx<'_>, a: DeleteArgs) -> ToolResult<Plan> {
     plan(
         "Delete diagram",
         vec![Command::DeleteDiagram {
@@ -215,7 +217,7 @@ pub(super) struct DiagramCopyArgs {
     pub local: Option<String>,
 }
 
-fn diagram_copy(_: &Host, a: DiagramCopyArgs) -> ToolResult<Plan> {
+fn diagram_copy(_: &Ctx<'_>, a: DiagramCopyArgs) -> ToolResult<Plan> {
     plan(
         if a.deep {
             "Deep copy diagram"
@@ -268,7 +270,7 @@ pub(super) struct AddElementsArgs {
     pub layout: bool,
 }
 
-fn diagram_add_elements(_: &Host, a: AddElementsArgs) -> ToolResult<Plan> {
+fn diagram_add_elements(_: &Ctx<'_>, a: AddElementsArgs) -> ToolResult<Plan> {
     let diagram = r(&a.diagram);
     let mut commands = vec![Command::AddToDiagram {
         diagram: diagram.clone(),
@@ -327,7 +329,7 @@ pub(super) struct MoveObjectsArgs {
     pub objects: Vec<MoveArg>,
 }
 
-fn diagram_move_objects(_: &Host, a: MoveObjectsArgs) -> ToolResult<Plan> {
+fn diagram_move_objects(_: &Ctx<'_>, a: MoveObjectsArgs) -> ToolResult<Plan> {
     let diagram = r(&a.diagram);
     plan(
         "Move diagram objects",
@@ -356,7 +358,7 @@ pub(super) struct RemoveObjectsArgs {
     pub elements: Vec<String>,
 }
 
-fn diagram_remove_objects(_: &Host, a: RemoveObjectsArgs) -> ToolResult<Plan> {
+fn diagram_remove_objects(_: &Ctx<'_>, a: RemoveObjectsArgs) -> ToolResult<Plan> {
     plan(
         "Remove from diagram",
         vec![Command::RemoveFromDiagram {
@@ -428,7 +430,7 @@ pub(super) struct SetLinkArgs {
     pub labels_hidden: Option<bool>,
 }
 
-fn diagram_set_link(_: &Host, a: SetLinkArgs) -> ToolResult<Plan> {
+fn diagram_set_link(_: &Ctx<'_>, a: SetLinkArgs) -> ToolResult<Plan> {
     plan(
         "Set diagram link",
         vec![Command::SetDiagramLink {
@@ -498,7 +500,7 @@ pub(super) struct SetAppearanceArgs {
     pub options: DisplayOptions,
 }
 
-fn diagram_set_appearance(_: &Host, a: SetAppearanceArgs) -> ToolResult<Plan> {
+fn diagram_set_appearance(_: &Ctx<'_>, a: SetAppearanceArgs) -> ToolResult<Plan> {
     let diagram = r(&a.diagram);
     let mut commands = Vec::new();
     for o in &a.objects {
@@ -637,7 +639,7 @@ pub(super) struct DiagramLayoutArgs {
     pub layout: LayoutArgs,
 }
 
-fn diagram_layout(_: &Host, a: DiagramLayoutArgs) -> ToolResult<Plan> {
+fn diagram_layout(_: &Ctx<'_>, a: DiagramLayoutArgs) -> ToolResult<Plan> {
     plan(
         "Layout diagram",
         vec![Command::LayoutDiagram {
@@ -697,16 +699,16 @@ pub(super) struct AddNoteArgs {
 }
 
 /// The package of a diagram, as a reference.
-fn diagram_package(host: &Host, diagram: &str) -> ToolResult<Ref> {
-    let session = host.session()?;
-    let resolver = Resolver::new(session.model(), None);
+fn diagram_package(cx: &Ctx<'_>, diagram: &str) -> ToolResult<Ref> {
+    let session = cx.q()?;
+    let resolver = session.resolver();
     let d = resolver.diagram(&r(diagram)).map_err(|e| {
         ToolError::from(e).context(
             "cannot find the diagram's package; pass `owner` when the diagram is created in \
              the same batch",
         )
     })?;
-    Ok(Ref::Guid(session.query().package_guid(d.package)?))
+    Ok(Ref::Guid(session.package_guid(d.package)?))
 }
 
 fn note_commands(owner: Ref, diagram: &Ref, a: &AddNoteArgs, local: String) -> Vec<Command> {
@@ -752,7 +754,7 @@ fn note_commands(owner: Ref, diagram: &Ref, a: &AddNoteArgs, local: String) -> V
     commands
 }
 
-fn diagram_add_note(host: &Host, a: AddNoteArgs) -> ToolResult<Plan> {
+fn diagram_add_note(cx: &Ctx<'_>, a: AddNoteArgs) -> ToolResult<Plan> {
     if a.kind != NoteKind::Note && !a.attach_to.is_empty() {
         return Err(ToolError::new(
             "only notes are attached to elements; use kind `note` or leave attach_to empty",
@@ -760,7 +762,7 @@ fn diagram_add_note(host: &Host, a: AddNoteArgs) -> ToolResult<Plan> {
     }
     let owner = match &a.owner {
         Some(o) => r(o),
-        None => diagram_package(host, &a.diagram)?,
+        None => diagram_package(cx, &a.diagram)?,
     };
     let local = a.local.clone().unwrap_or_else(internal_alias);
     let commands = note_commands(owner, &r(&a.diagram), &a, local);
@@ -860,17 +862,17 @@ fn region_scene(scene: &mut DiagramScene, region: Region) {
 
 /// Renders a diagram with the same renderer as image export (FR-MCP-066).
 pub(crate) fn render(
-    host: &Host,
+    session: &Queries<'_>,
+    renderer: &Renderer,
     diagram: &str,
     format: ImageFormat,
     scale: Option<f64>,
     region: Option<Region>,
     profile: Option<&str>,
 ) -> ToolResult<Rendered> {
-    let session = host.session()?;
     let reference = r(diagram);
-    let details = session.query().diagram(&reference)?;
-    let mut projection = session.query().diagram_scene(&reference)?;
+    let details = session.diagram(&reference)?;
+    let mut projection = session.diagram_scene(&reference)?;
     if let Some(region) = region {
         if region.width <= 0 || region.height <= 0 {
             return Err(ToolError::new("region width and height must be positive"));
@@ -886,8 +888,7 @@ pub(crate) fn render(
             })
         })
         .transpose()?;
-    let list = host
-        .renderer()
+    let list = renderer
         .render(&projection.scene, profile)
         .map_err(|e| ToolError::new(format!("rendering failed: {e}")))?;
     let mut scale = scale.unwrap_or(1.0);
@@ -900,7 +901,7 @@ pub(crate) fn render(
             if longer * scale > MAX_IMAGE_SIDE {
                 scale = MAX_IMAGE_SIDE / longer;
             }
-            let bytes = to_png(&list, scale)
+            let bytes = to_png_with(&list, scale, &RasterOptions::default())
                 .map_err(|e| ToolError::new(format!("rendering failed: {e}")))?;
             let (w, h) = png_size(&bytes);
             (bytes, w, h)
@@ -958,9 +959,13 @@ pub(crate) fn content(rendered: &Rendered) -> ContentBlock {
     }
 }
 
-fn diagram_render(host: &mut Host, a: RenderArgs) -> ToolResult<(RenderView, Vec<ContentBlock>)> {
+fn diagram_render(
+    host: &mut Host<'_>,
+    a: RenderArgs,
+) -> ToolResult<(RenderView, Vec<ContentBlock>)> {
     let rendered = render(
-        host,
+        &host.query()?,
+        host.renderer(),
         &a.diagram,
         a.format,
         a.scale,
@@ -999,7 +1004,10 @@ pub(super) struct ExportView {
     pub image: RenderView,
 }
 
-fn diagram_export(host: &mut Host, a: ExportArgs) -> ToolResult<(ExportView, Vec<ContentBlock>)> {
+fn diagram_export(
+    host: &mut Host<'_>,
+    a: ExportArgs,
+) -> ToolResult<(ExportView, Vec<ContentBlock>)> {
     let format = match a
         .path
         .extension()
@@ -1016,7 +1024,8 @@ fn diagram_export(host: &mut Host, a: ExportArgs) -> ToolResult<(ExportView, Vec
     };
     let path = host.confined(&a.path, &host.output_dirs())?;
     let rendered = render(
-        host,
+        &host.query()?,
+        host.renderer(),
         &a.diagram,
         format,
         a.scale,
@@ -1158,12 +1167,12 @@ pub(super) struct BuildView {
 /// Translates a description into commands; returns them with the alias of
 /// the diagram.
 #[expect(clippy::too_many_lines, reason = "one pass over the description")]
-fn build_commands(host: &Host, a: &BuildArgs) -> ToolResult<(Vec<Command>, Ref, String)> {
-    let session = host.session()?;
+fn build_commands(cx: &Ctx<'_>, a: &BuildArgs) -> ToolResult<(Vec<Command>, Ref, String)> {
+    let session = cx.q()?;
     let package = r(&a.package);
     let mut commands = Vec::new();
     let (diagram, name) = if let Some(existing) = &a.diagram {
-        let d = session.query().diagram(&r(existing))?;
+        let d = session.diagram(&r(existing))?;
         (Ref::Guid(d.summary.guid.clone()), d.summary.name)
     } else {
         if a.name.trim().is_empty() {
@@ -1192,7 +1201,8 @@ fn build_commands(host: &Host, a: &BuildArgs) -> ToolResult<(Vec<Command>, Ref, 
         let local = internal_alias();
         let key = e.local.clone().unwrap_or_else(|| e.name.clone());
         if let Some(existing) = &e.existing {
-            let found = Resolver::new(session.model(), None)
+            let found = session
+                .resolver()
                 .element(&r(existing))
                 .map_err(|err| ToolError::from(err).context(format!("elements[{i}]")))?;
             let key = if key.is_empty() {
@@ -1288,8 +1298,8 @@ fn build_commands(host: &Host, a: &BuildArgs) -> ToolResult<(Vec<Command>, Ref, 
     Ok((commands, diagram, name))
 }
 
-fn diagram_build(host: &mut Host, a: BuildArgs) -> ToolResult<(BuildView, Vec<ContentBlock>)> {
-    let (commands, diagram, name) = build_commands(host, &a)?;
+fn diagram_build(host: &mut Host<'_>, a: BuildArgs) -> ToolResult<(BuildView, Vec<ContentBlock>)> {
+    let (commands, diagram, name) = build_commands(&Ctx::of(host), &a)?;
     let outcome = host.execute(&format!("Build diagram {name}"), &commands)?;
     let change = ChangeView::from(&outcome);
     let diagram_ref = match diagram {
@@ -1309,7 +1319,15 @@ fn diagram_build(host: &mut Host, a: BuildArgs) -> ToolResult<(BuildView, Vec<Co
     };
     let (image, extra) = match format {
         Some(format) => {
-            let rendered = render(host, &diagram_ref, format, None, None, None)?;
+            let rendered = render(
+                &host.query()?,
+                host.renderer(),
+                &diagram_ref,
+                format,
+                None,
+                None,
+                None,
+            )?;
             let block = content(&rendered);
             (Some(rendered.view), vec![block])
         }

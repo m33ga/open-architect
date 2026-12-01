@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Least privilege capability of the main window: the application commands, project change events and the window title.",
+  "description": "Least privilege capability of the main window: the application commands (including the Agents panel), project change events and the window title.",
   "windows": [
     "main",
     "window-*"
@@ -37,6 +37,17 @@
     "allow-quick-links",
     "allow-toolbox-pages",
     "allow-open-window",
+    "allow-agents-status",
+    "allow-agents-set-enabled",
+    "allow-agents-set-access",
+    "allow-agents-activity",
+    "allow-agents-clear-activity",
+    "allow-agents-selection",
+    "allow-agents-confirm",
+    "allow-agents-revert",
+    "allow-agents-reset-token",
+    "allow-agents-connect-info",
+    "allow-agents-connect",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:window:allow-set-title"

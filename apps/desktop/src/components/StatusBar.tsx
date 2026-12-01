@@ -35,6 +35,9 @@ interface Props {
   diagram?: DiagramControls | null;
   keymapLabel?: string;
   onKeymapClick?: () => void;
+  /** The agent connection, while agents are switched on (FR-MCP-104). */
+  agents?: { state: string; label: string } | null;
+  onAgentsClick?: () => void;
 }
 
 /** The zoom percentage with a menu of presets and a slider (FR-DGM-165). */
@@ -148,6 +151,8 @@ export function StatusBar({
   diagram = null,
   keymapLabel,
   onKeymapClick,
+  agents = null,
+  onAgentsClick,
 }: Props) {
   const [version, setVersion] = useState<VersionState>({ kind: "loading" });
 
@@ -180,6 +185,18 @@ export function StatusBar({
         {message ?? "Ready"}
       </span>
       <span className="status-bar__end">
+        {agents !== null ? (
+          <button
+            type="button"
+            className="status-bar__button status-bar__agents"
+            data-state={agents.state}
+            title="Show the Agents panel"
+            onClick={onAgentsClick}
+          >
+            <span className="agents-dot" aria-hidden="true" />
+            <span>{agents.label}</span>
+          </button>
+        ) : null}
         {projectState !== null ? (
           <span className="status-bar__item status-bar__project">{projectState}</span>
         ) : null}

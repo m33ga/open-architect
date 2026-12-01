@@ -180,5 +180,25 @@
      {"check": "element", "type": "Class", "name": "Workspace"},
      {"check": "element", "type": "Class", "name": "Sprint"},
      {"check": "element", "type": "Class", "name": "Subtask"},
-     {"check": "diagram", "type": "Logical", "shows": ["Workspace", "Project", "Board", "Column", "Task", "Subtask", "Comment", "Attachment", "Label", "User", "Team", "Sprint"]}]}
+     {"check": "diagram", "type": "Logical", "shows": ["Workspace", "Project", "Board", "Column", "Task", "Subtask", "Comment", "Attachment", "Label", "User", "Team", "Sprint"]}]},
+  {"id": "bulk-catalogue", "prompt": "Create a package Catalogue with 30 classes named Product01 to Product30, each with the attributes sku: String and price: Decimal, and show all of them on one class diagram called Catalogue.",
+   "checks": [
+     {"check": "count", "type": "Class", "prefix": "Product", "at_least": 30},
+     {"check": "attribute", "element": "Product17", "name": "sku", "type": "String"},
+     {"check": "attribute", "element": "Product30", "name": "price", "type": "Decimal"},
+     {"check": "diagram", "type": "Logical", "shows": ["Product01", "Product15", "Product30"]}]},
+  {"id": "ids-everywhere", "prompt": "Create the classes Order, Customer, Invoice, Shipment and Payment on a class diagram, then give every one of them an attribute id of type UUID.",
+   "checks": [
+     {"check": "attribute", "element": "Order", "name": "id", "type": "UUID"},
+     {"check": "attribute", "element": "Customer", "name": "id", "type": "UUID"},
+     {"check": "attribute", "element": "Invoice", "name": "id", "type": "UUID"},
+     {"check": "attribute", "element": "Shipment", "name": "id", "type": "UUID"},
+     {"check": "attribute", "element": "Payment", "name": "id", "type": "UUID"},
+     {"check": "diagram", "type": "Logical", "shows": ["Order", "Payment"]}]},
+  {"id": "pipeline-chain", "prompt": "Model a processing pipeline of 12 classes Step1 to Step12 in which each step has a Dependency on the next one (Step1 depends on Step2, and so on), all on one class diagram.",
+   "checks": [
+     {"check": "count", "type": "Class", "prefix": "Step", "at_least": 12},
+     {"check": "connector", "type": "Dependency", "source": "Step5", "target": "Step6"},
+     {"check": "connector", "type": "Dependency", "source": "Step11", "target": "Step12"},
+     {"check": "diagram", "type": "Logical", "shows": ["Step1", "Step12"]}]}
 ]

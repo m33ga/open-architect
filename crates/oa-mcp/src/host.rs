@@ -1,19 +1,29 @@
-//! The project host: one thread that owns the open project and runs every
-//! tool call in turn.
+//! The project host: where tool calls run.
 //!
 //! An `oa-app` session holds a SQLite connection, which cannot be shared
 //! between threads, and writes must be serialised anyway (FR-MCP-009). The
-//! host therefore owns the session on a thread of its own; transports send
-//! it jobs and await their results. The same host can serve stdio, the
-//! Streamable HTTP transport and, later, the desktop process.
+//! session therefore lives on one thread; transports send that thread jobs
+//! through a [`HostHandle`] and await their results.
+//!
+//! Two kinds of thread own a session:
+//!
+//! - the headless host of `open-architect mcp` ([`HostHandle::start`]),
+//!   whose [`Headless`] workspace opens and creates project files itself;
+//! - the desktop application's session thread, which runs the same jobs
+//!   against the project the user has open ([`HostHandle::with_executor`]),
+//!   so agent edits appear in the window and land in its undo history.
+//!
+//! A job sees the session through a [`Host`]: the [`Workspace`] that owns
+//! the session, the server configuration and the renderer.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc;
 
-use oa_app::{Command, OpenMode, Outcome, Session};
+use oa_app::{Command, OpenMode, Outcome, Queries, Session};
 use oa_render::Renderer;
 use oa_text::FontDb;
+use serde::Serialize;
 
 use crate::config::{Fonts, ServerConfig};
 use crate::error::{ToolError, ToolResult};
@@ -21,62 +31,130 @@ use crate::error::{ToolError, ToolResult};
 /// Prefix of the undo step names of MCP writes (FR-MCP-049).
 pub const STEP_PREFIX: &str = "MCP: ";
 
-/// The state the host thread owns.
-pub struct Host {
-    config: ServerConfig,
-    session: Option<Session>,
-    renderer: Arc<Renderer>,
+/// What the user sees in the desktop application (live mode).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, schemars::JsonSchema)]
+pub struct Selection {
+    /// The diagram in front, when one is open.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub diagram: Option<String>,
+    /// GUIDs of the selected elements.
+    pub elements: Vec<String>,
+    /// GUIDs of the selected connectors.
+    pub connectors: Vec<String>,
 }
 
-impl Host {
-    /// A host for `config`, opening or creating its bound project.
+/// The window side of live mode (FR-MCP-031, FR-MCP-075): implemented by
+/// the desktop application.
+pub trait Live {
+    /// The diagram in front and the selection.
     ///
     /// # Errors
     ///
-    /// Fails when the bound project cannot be opened or created.
-    pub fn new(config: ServerConfig) -> Result<Self, String> {
-        let fonts = match config.fonts {
-            Fonts::Installed => FontDb::with_installed_fonts(),
-            Fonts::Bundled => FontDb::bundled(),
-        };
-        let mut host = Self {
-            session: None,
-            renderer: Arc::new(Renderer::new(fonts)),
-            config,
-        };
-        if let Some(path) = host.config.project.clone() {
-            let session = if !path.exists() && host.config.create {
-                Session::create(&path)
-            } else {
-                Session::open(&path, host.open_mode())
-            }
-            .map_err(|e| format!("cannot open {}: {e}", path.display()))?;
-            host.install(session);
-        }
-        Ok(host)
+    /// Fails when the window cannot be asked.
+    fn selection(&mut self) -> ToolResult<Selection>;
+
+    /// Brings `diagram` (a GUID) to the front and selects the elements and
+    /// connectors (GUIDs) on it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the window cannot be told.
+    fn open_diagram(
+        &mut self,
+        diagram: &str,
+        elements: &[String],
+        connectors: &[String],
+    ) -> ToolResult<()>;
+}
+
+/// The owner of the open project.
+pub trait Workspace {
+    /// The open project.
+    fn session(&self) -> Option<&Session>;
+
+    /// The open project, for writing.
+    fn session_mut(&mut self) -> Option<&mut Session>;
+
+    /// Opens (or with `create`, creates) the project file `path`, already
+    /// checked against the configuration, replacing the open one.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the file cannot be opened, or the workspace does not
+    /// open files for agents (the desktop application).
+    fn open(&mut self, path: &Path, create: bool, read_only: bool) -> ToolResult<()>;
+
+    /// The window, in live mode.
+    fn live(&mut self) -> Option<&mut dyn Live> {
+        None
+    }
+}
+
+/// The workspace of the headless server: it owns its session.
+#[derive(Default)]
+pub struct Headless {
+    session: Option<Session>,
+    renderer: Option<Arc<Renderer>>,
+}
+
+impl Workspace for Headless {
+    fn session(&self) -> Option<&Session> {
+        self.session.as_ref()
     }
 
-    fn open_mode(&self) -> OpenMode {
-        if self.config.access.is_read_only() {
+    fn session_mut(&mut self) -> Option<&mut Session> {
+        self.session.as_mut()
+    }
+
+    fn open(&mut self, path: &Path, create: bool, read_only: bool) -> ToolResult<()> {
+        // Release the current project before opening another one.
+        self.session = None;
+        let mode = if read_only {
             OpenMode::ReadOnly
         } else {
             OpenMode::ReadWrite
+        };
+        let mut session = if create {
+            Session::create(path)
+        } else {
+            Session::open(path, mode)
         }
-    }
-
-    fn install(&mut self, mut session: Session) {
-        session.set_renderer(Some(self.renderer.clone()));
+        .map_err(|e| ToolError::new(format!("{}: {e}", path.display())))?;
+        session.set_renderer(self.renderer.clone());
         self.session = Some(session);
+        Ok(())
+    }
+}
+
+/// The view of a project a job gets.
+pub struct Host<'a> {
+    workspace: &'a mut dyn Workspace,
+    config: &'a ServerConfig,
+    renderer: &'a Arc<Renderer>,
+}
+
+impl<'a> Host<'a> {
+    /// A view over `workspace`.
+    pub fn new(
+        workspace: &'a mut dyn Workspace,
+        config: &'a ServerConfig,
+        renderer: &'a Arc<Renderer>,
+    ) -> Self {
+        Self {
+            workspace,
+            config,
+            renderer,
+        }
     }
 
     /// The configuration.
     pub fn config(&self) -> &ServerConfig {
-        &self.config
+        self.config
     }
 
-    /// The renderer.
+    /// The renderer of images returned to clients.
     pub fn renderer(&self) -> &Renderer {
-        &self.renderer
+        self.renderer
     }
 
     /// The open project.
@@ -85,7 +163,7 @@ impl Host {
     ///
     /// Fails when no project is open.
     pub fn session(&self) -> ToolResult<&Session> {
-        self.session.as_ref().ok_or_else(no_project)
+        self.workspace.session().ok_or_else(no_project)
     }
 
     /// The open project, for writing.
@@ -94,7 +172,30 @@ impl Host {
     ///
     /// Fails when no project is open.
     pub fn session_mut(&mut self) -> ToolResult<&mut Session> {
-        self.session.as_mut().ok_or_else(no_project)
+        self.workspace.session_mut().ok_or_else(no_project)
+    }
+
+    /// Queries over the open project.
+    ///
+    /// # Errors
+    ///
+    /// Fails when no project is open.
+    pub fn query(&self) -> ToolResult<Queries<'_>> {
+        Ok(self.session()?.query())
+    }
+
+    /// The window, in live mode.
+    ///
+    /// # Errors
+    ///
+    /// Fails, saying what to do instead, in headless mode.
+    pub fn live(&mut self) -> ToolResult<&mut dyn Live> {
+        self.workspace.live().ok_or_else(|| {
+            ToolError::new(
+                "this works only while the Open Architect application has the project open \
+                 (live mode); this server runs headless. Use diagram_render to see a diagram",
+            )
+        })
     }
 
     /// Runs commands atomically as one undo step named after the tool
@@ -124,7 +225,7 @@ impl Host {
     pub fn open(&mut self, path: &Path, create: bool) -> ToolResult<()> {
         let path = self.project_path(path)?;
         if let Some(bound) = &self.config.project
-            && self.session.is_some()
+            && self.workspace.session().is_some()
             && same_file(bound, &path)
         {
             return if create {
@@ -140,16 +241,8 @@ impl Host {
                 "the server is read only and cannot create projects",
             ));
         }
-        // Release the current project before opening another one.
-        self.session = None;
-        let session = if create {
-            Session::create(&path)
-        } else {
-            Session::open(&path, self.open_mode())
-        }
-        .map_err(|e| ToolError::new(format!("{}: {e}", path.display())))?;
-        self.install(session);
-        Ok(())
+        let read_only = self.config.access.is_read_only();
+        self.workspace.open(&path, create, read_only)
     }
 
     /// Checks a project path: a bound server accepts only its project, an
@@ -180,7 +273,7 @@ impl Host {
     /// directory and the configured ones (FR-MCP-102).
     pub fn output_dirs(&self) -> Vec<PathBuf> {
         let mut dirs = self.config.allowed_dirs.clone();
-        if let Some(session) = &self.session
+        if let Some(session) = self.workspace.session()
             && let Some(parent) = session.repository().location().parent()
             && !parent.as_os_str().is_empty()
         {
@@ -238,23 +331,58 @@ fn same_file(a: &Path, b: &Path) -> bool {
     }
 }
 
-fn no_project() -> ToolError {
+pub(crate) fn no_project() -> ToolError {
     ToolError::new(
         "no project is open; call project_open or project_create first (or start the server \
          with a project file)",
     )
 }
 
-type Job = Box<dyn FnOnce(&mut Host) + Send>;
+/// The renderer of a configuration's fonts.
+pub fn renderer_for(fonts: Fonts) -> Arc<Renderer> {
+    Arc::new(Renderer::new(match fonts {
+        Fonts::Installed => FontDb::with_installed_fonts(),
+        Fonts::Bundled => FontDb::bundled(),
+    }))
+}
 
-/// A handle to the host thread. Cloning it shares the thread.
+/// A unit of work for the thread that owns the session.
+pub type Job = Box<dyn FnOnce(&mut Host<'_>) + Send>;
+
+/// Runs jobs on the thread that owns the session, one after another.
+pub trait Executor: Send + Sync {
+    /// Queues `job`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the thread has stopped.
+    fn submit(&self, job: Job) -> ToolResult<()>;
+}
+
+/// The headless host thread.
+struct HeadlessExecutor {
+    jobs: std::sync::Mutex<mpsc::Sender<Job>>,
+}
+
+impl Executor for HeadlessExecutor {
+    fn submit(&self, job: Job) -> ToolResult<()> {
+        self.jobs
+            .lock()
+            .map_err(|_| ToolError::new("the project thread has stopped"))?
+            .send(job)
+            .map_err(|_| ToolError::new("the project thread has stopped"))
+    }
+}
+
+/// A handle to the thread that owns the project. Cloning it shares the
+/// thread.
 #[derive(Clone)]
 pub struct HostHandle {
-    jobs: mpsc::Sender<Job>,
+    executor: Arc<dyn Executor>,
 }
 
 impl HostHandle {
-    /// Starts the host thread and opens the bound project.
+    /// Starts a headless host thread and opens the bound project.
     ///
     /// # Errors
     ///
@@ -266,17 +394,22 @@ impl HostHandle {
         std::thread::Builder::new()
             .name("oa-mcp-host".to_owned())
             .spawn(move || {
-                let mut host = match Host::new(config) {
-                    Ok(host) => {
-                        let _ = ready.send(Ok(()));
-                        host
-                    }
-                    Err(e) => {
-                        let _ = ready.send(Err(e));
+                let renderer = renderer_for(config.fonts);
+                let mut workspace = Headless {
+                    session: None,
+                    renderer: Some(renderer.clone()),
+                };
+                if let Some(path) = config.project.clone() {
+                    let create = !path.exists() && config.create;
+                    let read_only = config.access.is_read_only();
+                    if let Err(e) = workspace.open(&path, create, read_only) {
+                        let _ = ready.send(Err(format!("cannot open {e}")));
                         return;
                     }
-                };
+                }
+                let _ = ready.send(Ok(()));
                 while let Ok(job) = inbox.recv() {
+                    let mut host = Host::new(&mut workspace, &config, &renderer);
                     job(&mut host);
                 }
             })
@@ -284,7 +417,15 @@ impl HostHandle {
         started
             .recv()
             .map_err(|_| "the project thread stopped while starting".to_owned())??;
-        Ok(Self { jobs })
+        Ok(Self::with_executor(Arc::new(HeadlessExecutor {
+            jobs: std::sync::Mutex::new(jobs),
+        })))
+    }
+
+    /// A handle that runs jobs through another host, such as the desktop
+    /// application's session thread.
+    pub fn with_executor(executor: Arc<dyn Executor>) -> Self {
+        Self { executor }
     }
 
     /// Runs `job` on the host thread and returns its result.
@@ -294,14 +435,12 @@ impl HostHandle {
     /// Fails when the host thread has stopped.
     pub async fn run<R: Send + 'static>(
         &self,
-        job: impl FnOnce(&mut Host) -> R + Send + 'static,
+        job: impl FnOnce(&mut Host<'_>) -> R + Send + 'static,
     ) -> ToolResult<R> {
         let (reply, result) = tokio::sync::oneshot::channel();
-        self.jobs
-            .send(Box::new(move |host: &mut Host| {
-                let _ = reply.send(job(host));
-            }))
-            .map_err(|_| ToolError::new("the project thread has stopped"))?;
+        self.executor.submit(Box::new(move |host: &mut Host<'_>| {
+            let _ = reply.send(job(host));
+        }))?;
         result
             .await
             .map_err(|_| ToolError::new("the project thread stopped during the call"))
@@ -314,14 +453,12 @@ impl HostHandle {
     /// Fails when the host thread has stopped.
     pub fn run_blocking<R: Send + 'static>(
         &self,
-        job: impl FnOnce(&mut Host) -> R + Send + 'static,
+        job: impl FnOnce(&mut Host<'_>) -> R + Send + 'static,
     ) -> ToolResult<R> {
         let (reply, result) = mpsc::channel();
-        self.jobs
-            .send(Box::new(move |host: &mut Host| {
-                let _ = reply.send(job(host));
-            }))
-            .map_err(|_| ToolError::new("the project thread has stopped"))?;
+        self.executor.submit(Box::new(move |host: &mut Host<'_>| {
+            let _ = reply.send(job(host));
+        }))?;
         result
             .recv()
             .map_err(|_| ToolError::new("the project thread stopped during the call"))

@@ -5,8 +5,8 @@
 import { isRecord, type KeyValueStore, readJson, writeJson } from "./storage";
 
 /** Views of the primary side panel. */
-export type SideView = "browser" | "toolbox";
-export const SIDE_VIEWS: readonly SideView[] = ["browser", "toolbox"];
+export type SideView = "browser" | "toolbox" | "agents";
+export const SIDE_VIEWS: readonly SideView[] = ["browser", "toolbox", "agents"];
 
 /** Regions with a size. */
 export type Panel = "side" | "inspector";

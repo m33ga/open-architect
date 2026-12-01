@@ -14,18 +14,21 @@ tauri-build.workspace = true
 [dependencies]
 oa-app.workspace = true
 oa-geom.workspace = true
+clap.workspace = true
 oa-layout.workspace = true
+oa-mcp.workspace = true
 oa-model.workspace = true
 oa-notation.workspace = true
 oa-render.workspace = true
 oa-text.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 tauri.workspace = true
+tokio.workspace = true
 tauri-plugin-dialog.workspace = true
 ts-rs.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
 tempfile.workspace = true
 
 [lints]

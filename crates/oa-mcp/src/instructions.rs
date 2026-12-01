@@ -29,6 +29,14 @@ feature_add, connector_create, diagram_layout, diagram_set_appearance.
 5. Use model_apply for several changes that belong together; it is atomic and one undo step. \
 undo reverts the last step.
 
+Code mode: for work of more than a few calls (many elements, loops, reading then deciding), \
+find functions with code_search and run one JavaScript script with code_run. Every reading and \
+changing tool is `oa.<tool>(args)` there; the script is one atomic undo step, `dry_run` tries \
+it without saving, and only what the script returns comes back.
+
+Live mode: when Open Architect has the project open, the user sees every change at once. \
+selection_get tells what the user selected (`this class`); diagram_open shows your result.
+
 Conventions
 - Generalization: source is the specific element, target the general one. Realization: source \
 implements the target interface. Aggregation and Composition: source is the part, target the \

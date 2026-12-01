@@ -656,6 +656,14 @@ export function shellCommands(): ShellCommand[] {
       run: (c) => c.layoutDo({ type: "showView", view: "toolbox" }),
     },
     {
+      id: "workbench.showAgents",
+      title: "Show Agents",
+      category: "View",
+      keywords: ["MCP", "AI", "Claude", "Connect agent", "Activity"],
+      menu: { menu: "View", group: 1 },
+      run: (c) => c.layoutDo({ type: "showView", view: "agents" }),
+    },
+    {
       id: "workbench.showInspector",
       title: "Show Inspector",
       category: "View",

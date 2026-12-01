@@ -47,6 +47,18 @@ export function ToolboxIcon() {
   );
 }
 
+/** A node with two links: agents connected to the model. */
+export function AgentsIcon() {
+  return (
+    <Icon size={20}>
+      <rect x="7" y="7" width="6" height="6" rx="1.5" />
+      <circle cx="4" cy="4" r="2" />
+      <circle cx="16" cy="16" r="2" />
+      <path d="M5.5 5.5 7 7M13 13l1.5 1.5M16 4v5M11 4h5" />
+    </Icon>
+  );
+}
+
 /** Three sliders: settings. */
 export function SettingsIcon() {
   return (

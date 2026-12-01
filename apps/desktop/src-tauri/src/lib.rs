@@ -19,7 +19,14 @@ pub mod canvas;
 mod diagram;
 pub mod edit;
 pub mod inspect;
+pub mod mcp;
 pub mod project;
+
+use mcp::{
+    agents_activity, agents_clear_activity, agents_confirm, agents_connect, agents_connect_info,
+    agents_reset_token, agents_revert, agents_selection, agents_set_access, agents_set_enabled,
+    agents_status,
+};
 mod samples;
 mod wire;
 
@@ -699,6 +706,7 @@ fn open_window(app: tauri::AppHandle) -> BridgeResult<()> {
         )
     })?;
     forward_file_drops(&window);
+    mcp::attach(&window);
     Ok(())
 }
 
@@ -733,10 +741,13 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(DiagramService::new(FontSelection::Installed))
         .manage(Hosts::with_startup(startup_path()))
+        .manage(mcp::Agents::new())
         .setup(|app| {
             for window in app.webview_windows().values() {
                 forward_file_drops(window);
+                mcp::attach(window);
             }
+            mcp::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -770,9 +781,25 @@ pub fn run() {
             open_window,
             diagram_types,
             check_connection,
+            agents_status,
+            agents_set_enabled,
+            agents_set_access,
+            agents_activity,
+            agents_clear_activity,
+            agents_selection,
+            agents_confirm,
+            agents_revert,
+            agents_reset_token,
+            agents_connect_info,
+            agents_connect,
         ])
-        .run(tauri::generate_context!())
-        .expect("the Open Architect window starts");
+        .build(tauri::generate_context!())
+        .expect("the Open Architect window starts")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                mcp::stop(app);
+            }
+        });
 }
 
 #[cfg(test)]
@@ -802,6 +829,20 @@ mod tests {
         let cfg = ts_rs::Config::default();
         vec![
             ("../src/bindings/AppInfo.ts", vec![AppInfoDto::decl(&cfg)]),
+            (
+                "../src/bindings/agents.ts",
+                vec![
+                    crate::mcp::AgentAccess::decl(&cfg),
+                    crate::mcp::RecentClient::decl(&cfg),
+                    crate::mcp::AgentsStatus::decl(&cfg),
+                    crate::mcp::ActivityEntry::decl(&cfg),
+                    crate::mcp::ConfirmRequest::decl(&cfg),
+                    crate::mcp::OpenDiagram::decl(&cfg),
+                    crate::mcp::Reverted::decl(&cfg),
+                    crate::mcp::ConnectInfo::decl(&cfg),
+                    crate::mcp::Connected::decl(&cfg),
+                ],
+            ),
             (
                 "../src/bindings/diagram.ts",
                 vec![

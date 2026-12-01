@@ -10,9 +10,10 @@ publish.workspace = true
 
 [dependencies]
 bytes.workspace = true
+clap.workspace = true
 http.workspace = true
 http-body-util.workspace = true
-hyper.workspace = true
+hyper = { workspace = true, features = ["client"] }
 hyper-util.workspace = true
 oa-app.workspace = true
 oa-layout.workspace = true
@@ -25,6 +26,8 @@ schemars.workspace = true
 serde.workspace = true
 serde_json = { workspace = true, features = ["preserve_order"] }
 tokio.workspace = true
+rquickjs.workspace = true
+toml_edit.workspace = true
 tower-service.workspace = true
 uuid.workspace = true
 

@@ -39,6 +39,17 @@ fn main() {
             "quick_links",
             "toolbox_pages",
             "open_window",
+            "agents_status",
+            "agents_set_enabled",
+            "agents_set_access",
+            "agents_activity",
+            "agents_clear_activity",
+            "agents_selection",
+            "agents_confirm",
+            "agents_revert",
+            "agents_reset_token",
+            "agents_connect_info",
+            "agents_connect",
         ]),
     ))
     .expect("the Tauri build step succeeds");

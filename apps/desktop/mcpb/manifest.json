@@ -1,0 +1,32 @@
+{
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/dist/mcpb-manifest.schema.json",
+  "manifest_version": "0.3",
+  "name": "open-architect",
+  "display_name": "Open Architect",
+  "version": "0.1.0",
+  "description": "Build and inspect UML models and diagrams in Open Architect projects.",
+  "long_description": "Connects Claude to Open Architect, an open source UML modeling tool. Claude reads the model open in the Open Architect window, builds whole class, sequence and other UML diagrams in one step, checks its work from rendered images and can run short scripts that make many changes as one undo step. Every change appears live in the window and can be undone there. Open Architect must be running with agent connections switched on in its Agents panel.",
+  "author": {
+    "name": "Open Architect contributors"
+  },
+  "license": "Apache-2.0",
+  "keywords": ["uml", "modeling", "diagrams", "architecture"],
+  "server": {
+    "type": "binary",
+    "entry_point": "server/open-architect",
+    "mcp_config": {
+      "command": "${__dirname}/server/open-architect",
+      "args": ["mcp", "--app"],
+      "platform_overrides": {
+        "win32": {
+          "command": "${__dirname}/server/open-architect.exe"
+        }
+      }
+    }
+  },
+  "tools_generated": true,
+  "prompts_generated": true,
+  "compatibility": {
+    "platforms": ["win32", "darwin", "linux"]
+  }
+}

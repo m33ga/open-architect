@@ -26,6 +26,7 @@ async fn fr_mcp_092_scorer_rates_reference_solutions() {
         let task = shapes.clone();
         server
             .host()
+            .unwrap()
             .run(move |h| score(h.session().unwrap(), &task))
             .await
             .unwrap()
@@ -53,6 +54,7 @@ async fn fr_mcp_092_scorer_rates_reference_solutions() {
     let task = shapes.clone();
     let solved = server
         .host()
+        .unwrap()
         .run(move |h| score(h.session().unwrap(), &task))
         .await
         .unwrap();
@@ -74,6 +76,7 @@ async fn fr_mcp_092_scorer_rates_reference_solutions() {
         .unwrap();
     let partial = server
         .host()
+        .unwrap()
         .run(move |h| score(h.session().unwrap(), &composition))
         .await
         .unwrap();
