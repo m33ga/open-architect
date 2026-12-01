@@ -229,8 +229,21 @@ async function scenario(page, shot) {
 
   step("undo agent changes takes back everything agents did");
   await page.getByRole("button", { name: /Undo agent changes/ }).click();
-  await page.waitForTimeout(800);
-  const after = await invoke("items_within", { diagram, rect: null });
+  let undone = await invoke("history", {});
+  for (let i = 0; i < 50 && undone.undo.some((s) => s.startsWith("MCP: ")); i += 1) {
+    await page.waitForTimeout(100);
+    undone = await invoke("history", {});
+  }
+  check(
+    !undone.undo.some((s) => s.startsWith("MCP: ")),
+    `agent steps left: ${JSON.stringify(undone.undo)}`,
+  );
+  // The canvas geometry follows once the window has drawn the change.
+  let after = { elements: [null] };
+  for (let i = 0; i < 50 && after.elements.length > 0; i += 1) {
+    await page.waitForTimeout(100);
+    after = await invoke("items_within", { diagram, rect: null });
+  }
   check(after.elements.length === 0, `left on the diagram: ${JSON.stringify(after)}`);
   await shot("agents-reverted");
 
