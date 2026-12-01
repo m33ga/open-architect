@@ -1329,12 +1329,13 @@ kbd {
 
 /* About and Check for Updates (docs/decisions/0011) */
 
-/* Wide enough for the 80 column licence texts. */
-.dialog--about {
+/* Wide enough for the 80 column licence texts; `.dialog` raises the
+   specificity over `.dialog--form`, which editing.css loads later. */
+.dialog.dialog--about {
   width: min(720px, 100%);
 }
 
-.dialog--update {
+.dialog.dialog--update {
   width: min(560px, 100%);
 }
 

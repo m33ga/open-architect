@@ -46,14 +46,17 @@
 
 ; Removes what the installer added under .EXT. Tauri's own unassociation
 ; restores the previous default program but leaves its backup value, and
-; with it the key, behind; a key with nothing else in it is removed, one
-; another program uses is kept.
+; with it the key, behind; after an upgrade the "previous" program it
+; restores is this one, whose file class it has just deleted. A default
+; that names nothing or this file class is removed, and then a key with
+; nothing else in it; one another program uses is kept.
 !macro OA_CLEAN_EXTENSION EXT
   DeleteRegValue SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${OA_FILE_CLASS}"
   DeleteRegKey /ifempty SHCTX "Software\Classes\.${EXT}\OpenWithProgids"
   DeleteRegValue SHCTX "Software\Classes\.${EXT}" "${OA_FILE_CLASS}_backup"
   ReadRegStr $0 SHCTX "Software\Classes\.${EXT}" ""
   ${If} $0 == ""
+  ${OrIf} $0 == "${OA_FILE_CLASS}"
     DeleteRegValue SHCTX "Software\Classes\.${EXT}" ""
     ClearErrors
     EnumRegValue $0 SHCTX "Software\Classes\.${EXT}" 0
