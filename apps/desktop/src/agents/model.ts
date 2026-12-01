@@ -49,10 +49,10 @@ export function stateLabel(state: ConnectionState): string {
     case "idle":
       return "Agents on, waiting";
     case "connected":
-      return Agents: ${joinNames(state.clients)} connected;
+      return `Agents: ${joinNames(state.clients)} connected`;
     case "busy":
       return state.clients.length > 0
-        ? ${joinNames(state.clients)} is editing
+        ? `${joinNames(state.clients)} is editing`
         : "An agent is editing";
   }
 }
@@ -61,10 +61,10 @@ function joinNames(names: string[]): string {
   if (names.length <= 2) {
     return names.join(" and ");
   }
-  return ${names.slice(0, 2).join(", ")} and ${names.length - 2} more;
+  return `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`;
 }
 
-/** The newest entries last, without duplicates, at most limit. */
+/** The newest entries last, without duplicates, at most `limit`. */
 export function mergeActivity(
   current: readonly ActivityEntry[],
   incoming: readonly ActivityEntry[],
@@ -105,34 +105,34 @@ export function filterActivity(
     if (filter.changesOnly && changedCount(e) === 0) {
       return false;
     }
-    const haystack = ${e.tool} ${e.client} ${e.arguments} ${e.error ?? ""}.toLowerCase();
+    const haystack = `${e.tool} ${e.client} ${e.arguments} ${e.error ?? ""}`.toLowerCase();
     return words.every((w) => haystack.includes(w));
   });
 }
 
-/** Tool names read better with spaces: diagram_build is "diagram build". */
+/** Tool names read better with spaces: `diagram_build` is "diagram build". */
 export function toolLabel(tool: string): string {
   return tool.replaceAll("_", " ");
 }
 
-/** 850 ms, 1.2 s, 2 min 5 s. */
+/** `850 ms`, `1.2 s`, `2 min 5 s`. */
 export function formatDuration(millis: number): string {
   if (millis < 1000) {
-    return ${Math.round(millis)} ms;
+    return `${Math.round(millis)} ms`;
   }
   if (millis < 60_000) {
-    return ${(millis / 1000).toFixed(millis < 10_000 ? 1 : 0)} s;
+    return `${(millis / 1000).toFixed(millis < 10_000 ? 1 : 0)} s`;
   }
   const minutes = Math.floor(millis / 60_000);
   const seconds = Math.round((millis % 60_000) / 1000);
-  return ${minutes} min ${seconds} s;
+  return `${minutes} min ${seconds} s`;
 }
 
-/** 14:03:27 in the user's time zone. */
+/** `14:03:27` in the user's time zone. */
 export function formatTime(epochMillis: number): string {
   const d = new Date(epochMillis);
   const two = (n: number) => String(n).padStart(2, "0");
-  return ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())};
+  return `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
 }
 
 /** What a call changed, in words. */
@@ -140,13 +140,13 @@ export function changeSummary(entry: ActivityEntry): string {
   const parts: string[] = [];
   const count = (n: number, one: string) => {
     if (n > 0) {
-      parts.push(${n} ${one}${n === 1 ? "" : "s"});
+      parts.push(`${n} ${one}${n === 1 ? "" : "s"}`);
     }
   };
   count(entry.elements.length, "element");
   count(entry.connectors.length, "connector");
   count(entry.diagrams.length, "diagram");
-  return parts.length === 0 ? "" : Changed ${parts.join(", ")};
+  return parts.length === 0 ? "" : `Changed ${parts.join(", ")}`;
 }
 
 /** The access levels in the order the panel offers them. */
@@ -174,7 +174,7 @@ export interface ClientEntry {
   project: string | null;
 }
 
-/** The clients the panel connects, in the order of oa_mcp::connect::Client::ALL. */
+/** The clients the panel connects, in the order of `oa_mcp::connect::Client::ALL`. */
 export const CLIENTS: readonly ClientEntry[] = [
   {
     id: "claude-code",
@@ -220,7 +220,7 @@ export const EXAMPLE_PROMPTS: readonly string[] = [
   "Model an online shop in Open Architect: customers, orders, order lines, products and payments, as a class diagram with multiplicities.",
   "Draw a sequence diagram for checking out a cart: Customer, Web Shop, Payment Service, Warehouse.",
   "Review the selected classes against UML naming and relationship conventions and list problems before changing anything.",
-  "Use code mode to add an id: UUID attribute to every class in the Domain package that has none.",
+  "Use code mode to add an `id: UUID` attribute to every class in the Domain package that has none.",
 ];
 
 /** The argument summary of a call, or nothing for a call without any. */
