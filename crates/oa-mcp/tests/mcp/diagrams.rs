@@ -570,3 +570,24 @@ async fn feature_defaults() {
     assert_eq!(lamp["attributes"][0]["type"], "int", "{lamp}");
     assert_eq!(lamp["operations"][0]["return_type"], "void", "{lamp}");
 }
+
+/// Transitions both ways between two states draw as two parallel lines
+/// with their own labels, not on top of each other.
+#[tokio::test]
+async fn parallel_transitions() {
+    let f = fixture().await;
+    let result = f
+        .call(
+            "diagram_build",
+            json!({"package": "Model/A", "name": "Door", "type": "State Machine", "image": "none",
+                   "elements": [{"name": "Closed", "type": "State"}, {"name": "Opened", "type": "State"}],
+                   "connectors": [
+                       {"type": "Transition", "source": "Closed", "target": "Opened", "name": "open"},
+                       {"type": "Transition", "source": "Opened", "target": "Closed", "name": "close"}]}),
+        )
+        .await;
+    assert_eq!(result.is_error, Some(false), "{}", text(&result));
+    let d = f.ok("diagram_get", json!({"item": "Model/A/Door"})).await;
+    assert_eq!(d["links"].as_array().unwrap().len(), 2, "{d}");
+    golden(&f, &d, "parallel-transitions").await;
+}

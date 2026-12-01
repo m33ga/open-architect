@@ -89,6 +89,10 @@ fn options(spec: &LayoutSpec, origin: Point) -> AppResult<LayeredOptions> {
 /// plus 6 px, rounded up).
 const LANE_BAND: i64 = 24;
 
+/// Distance between the parallel lines of connectors that join the same
+/// two elements [inferred].
+const PARALLEL_SPACING: f64 = 30.0;
+
 /// Partitions of the top level become adjacent swimlanes, in the order
 /// the layout gave them: horizontal lanes one above the other with one
 /// width, vertical lanes side by side with one height.
@@ -718,6 +722,44 @@ pub(super) fn run(
         }
     }
 
+    // Connectors joining the same two elements would draw on top of each
+    // other: they get parallel lines, spread across the line between the
+    // elements' centres.
+    let mut pairs: HashMap<(usize, usize), Vec<usize>> = HashMap::new();
+    for (laid_index, edge) in laid.iter().enumerate() {
+        let c = x.model().connector(links[edge.link].connector)?;
+        if let (Some(&s), Some(&t)) = (
+            index_of.get(&c.source.element),
+            index_of.get(&c.target.element),
+        ) && s != t
+        {
+            pairs
+                .entry((s.min(t), s.max(t)))
+                .or_default()
+                .push(laid_index);
+        }
+    }
+    let mut spread: HashMap<usize, (i64, i64)> = HashMap::new();
+    for (&(a, b), group) in &pairs {
+        if group.len() < 2 {
+            continue;
+        }
+        let (ra, rb) = (rects[a], rects[b]);
+        let dx = px(i64::midpoint(rb.left, rb.right) - i64::midpoint(ra.left, ra.right));
+        let dy = px(i64::midpoint(rb.top, rb.bottom) - i64::midpoint(ra.top, ra.bottom));
+        let length = dx.hypot(dy).max(1.0);
+        // The unit normal of the line between the centres, y down.
+        let (nx, ny) = (-dy / length, dx / length);
+        #[expect(clippy::cast_precision_loss, reason = "few connectors")]
+        let middle = (group.len() - 1) as f64 / 2.0;
+        for (k, &laid_index) in group.iter().enumerate() {
+            #[expect(clippy::cast_precision_loss, reason = "few connectors")]
+            let off = (k as f64 - middle) * PARALLEL_SPACING;
+            // Stored attach offsets are y up.
+            spread.insert(laid_index, (whole(nx * off), whole(-ny * off)));
+        }
+    }
+
     // Reset the routes of the laid out connectors.
     for (laid_index, edge) in laid.iter().enumerate() {
         let mut link = links[edge.link].clone();
@@ -739,6 +781,9 @@ pub(super) fn run(
                 hidden.set_hidden(true);
                 geometry.set_label(slot, Some(&hidden));
             }
+        }
+        if let Some(&offset) = spread.get(&laid_index) {
+            geometry.set_offsets(offset, offset);
         }
         link.geometry = geometry;
         let mut bends: Vec<DiagramPoint> = result.bends[laid_index]
