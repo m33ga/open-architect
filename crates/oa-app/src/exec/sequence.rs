@@ -453,6 +453,44 @@ fn stretch_lanes(x: &mut Exec<'_>, it: &Interaction, bottom: i64) -> AppResult<(
 /// Where a new element goes on a sequence diagram, or `None` when the
 /// ordinary placement applies (an explicit position, or an element that
 /// is not part of the interaction).
+/// Where a lifeline goes: right of the others with its head in line
+/// with theirs, its stem reaching below everything placed (or at the x
+/// it was dropped at).
+fn lane_rect(
+    x: &Exec<'_>,
+    element: &Element,
+    placement: &Placement,
+    it: &Interaction,
+    lanes: &[usize],
+    lowest: Option<i64>,
+    (width, height): (i64, i64),
+) -> DiagramRect {
+    let left = lanes
+        .iter()
+        .map(|&i| it.objects[i].rect.right + LANE_GAP)
+        .max()
+        .unwrap_or(LEFT);
+    let width = placement
+        .width
+        .unwrap_or_else(|| lane_width(x, element, width));
+    let bottom = lowest.map_or(TOP + MIN_LIFELINE.max(height), |l| l + TAIL);
+    let top = if placement.x.is_some() && placement.y.is_some() {
+        lanes
+            .iter()
+            .map(|&i| it.objects[i].rect.top)
+            .min()
+            .unwrap_or(TOP)
+    } else {
+        placement.y.unwrap_or(TOP)
+    };
+    DiagramRect {
+        left: placement.x.unwrap_or(left),
+        top,
+        right: placement.x.unwrap_or(left) + width,
+        bottom: bottom.max(top + height),
+    }
+}
+
 pub(crate) fn placement_rect(
     x: &mut Exec<'_>,
     d: &Diagram,
@@ -460,7 +498,14 @@ pub(crate) fn placement_rect(
     placement: &Placement,
     (width, height): (i64, i64),
 ) -> AppResult<Option<DiagramRect>> {
-    if d.diagram_type.as_str() != "Sequence" || (placement.x.is_some() && placement.y.is_some()) {
+    if d.diagram_type.as_str() != "Sequence" {
+        return Ok(None);
+    }
+    // A lifeline dropped at a point keeps its x but, as in Enterprise
+    // Architect, its head is in line with the others and its stem reaches
+    // below the messages; other elements go exactly where they are put.
+    let lane = role(x, element) == Role::Lane;
+    if placement.x.is_some() && placement.y.is_some() && !lane {
         return Ok(None);
     }
     let it = Interaction::read(x, d)?;
@@ -476,24 +521,15 @@ pub(crate) fn placement_rect(
         )
         .max();
     match role(x, element) {
-        Role::Lane => {
-            let left = lanes
-                .iter()
-                .map(|&i| it.objects[i].rect.right + LANE_GAP)
-                .max()
-                .unwrap_or(LEFT);
-            let width = placement
-                .width
-                .unwrap_or_else(|| lane_width(x, element, width));
-            let bottom = lowest.map_or(TOP + MIN_LIFELINE.max(height), |l| l + TAIL);
-            let top = TOP;
-            Ok(Some(DiagramRect {
-                left: placement.x.unwrap_or(left),
-                top: placement.y.unwrap_or(top),
-                right: placement.x.unwrap_or(left) + width,
-                bottom: bottom.max(top + height),
-            }))
-        }
+        Role::Lane => Ok(Some(lane_rect(
+            x,
+            element,
+            placement,
+            &it,
+            &lanes,
+            lowest,
+            (width, height),
+        ))),
         r @ (Role::Fragment | Role::Use | Role::Continuation) => {
             let h = match r {
                 Role::Use => USE_HEIGHT,

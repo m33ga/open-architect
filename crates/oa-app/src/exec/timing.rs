@@ -45,18 +45,15 @@ fn lifelines(x: &Exec<'_>, d: &Diagram) -> AppResult<Vec<(DiagramObject, Element
 }
 
 /// Where a new lifeline goes on a timing diagram: below the others, as
-/// wide as they are; `None` for other elements, other diagrams and
-/// explicit positions.
+/// wide as they are, wherever it was dropped; the first one where it was
+/// dropped. `None` for other elements and other diagrams.
 pub(crate) fn placement_rect(
     x: &mut Exec<'_>,
     d: &Diagram,
     element: &Element,
     placement: &Placement,
 ) -> AppResult<Option<DiagramRect>> {
-    if d.diagram_type.as_str() != "Timing"
-        || !is_timeline(element)
-        || (placement.x.is_some() && placement.y.is_some())
-    {
+    if d.diagram_type.as_str() != "Timing" || !is_timeline(element) {
         return Ok(None);
     }
     let lines = lifelines(x, d)?;
@@ -64,8 +61,8 @@ pub(crate) fn placement_rect(
     let width = lifeline_width(&axis(x.model(), d)?);
     let Some((last, _)) = lines.last() else {
         return Ok(Some(DiagramRect::from_xywh(
-            MARGIN,
-            MARGIN,
+            placement.x.unwrap_or(MARGIN),
+            placement.y.unwrap_or(MARGIN),
             width,
             height + ruler(),
         )));
