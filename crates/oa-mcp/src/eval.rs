@@ -169,6 +169,24 @@ fn connector_matches(
         && target_multiplicity.is_none_or(|m| c.target.multiplicity == m)
 }
 
+/// Elements of a type whose names start with `prefix`.
+fn count_with_prefix(session: &Session, element_type: &str, prefix: &str) -> usize {
+    let query = SearchQuery {
+        text: prefix.to_owned(),
+        kinds: vec![SearchKind::Element],
+        limit: 100_000,
+        ..SearchQuery::default()
+    };
+    session
+        .query()
+        .search(&query)
+        .unwrap_or_default()
+        .iter()
+        .filter(|h| h.name.starts_with(prefix))
+        .filter(|h| h.item_type.eq_ignore_ascii_case(element_type))
+        .count()
+}
+
 fn run_check(session: &Session, check: &Check) -> bool {
     match check {
         Check::Element { element_type, name } => elements_named(session, name)
@@ -178,21 +196,7 @@ fn run_check(session: &Session, check: &Check) -> bool {
             element_type,
             prefix,
             at_least,
-        } => {
-            let query = SearchQuery {
-                text: prefix.clone(),
-                kinds: vec![SearchKind::Element],
-                limit: 100_000,
-                ..SearchQuery::default()
-            };
-            let hits = session.query().search(&query).unwrap_or_default();
-            let count = hits
-                .iter()
-                .filter(|h| h.name.starts_with(prefix.as_str()))
-                .filter(|h| h.item_type.eq_ignore_ascii_case(element_type))
-                .count();
-            count >= *at_least
-        }
+        } => count_with_prefix(session, element_type, prefix) >= *at_least,
         Check::Abstract { element } => elements_named(session, element)
             .iter()
             .any(|e| e.is_abstract),
@@ -318,10 +322,7 @@ mod tests {
             assert!(t.prompt.len() > 40, "{}", t.id);
             for c in &t.checks {
                 match c {
-                    Check::Count { element_type, .. } => {
-                        assert!(!ElementType::parse(element_type).is_other(), "{}", t.id);
-                    }
-                    Check::Element { element_type, .. } => {
+                    Check::Count { element_type, .. } | Check::Element { element_type, .. } => {
                         assert!(!ElementType::parse(element_type).is_other(), "{}", t.id);
                     }
                     Check::Connector { connector_type, .. } => {
