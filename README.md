@@ -36,7 +36,7 @@ It is a Rust core with a Tauri 2 shell, for Windows, macOS and Linux. It works o
 ## What it does
 
 - **Enterprise Architect compatible projects.** Projects are `.qea` and `.qeax` files with Enterprise Architect's repository schema. They open without an import step; data Open Architect does not understand is kept, and a file from another tool is backed up before the first change. See [File format](docs/file-format.md).
-- **Diagrams that look the way Enterprise Architect draws them.** A Rust renderer, calibrated against Enterprise Architect's public documentation screenshots, draws class, object, package, use case, component, deployment, composite structure, activity, state machine, sequence, communication and interaction overview diagrams in four appearance profiles. The window, the SVG and PNG exports and the images agents see all come from it.
+- **Diagrams that look the way Enterprise Architect draws them.** A Rust renderer, calibrated against Enterprise Architect's public documentation screenshots, draws class, object, package, use case, component, deployment, composite structure, activity, state machine, sequence, communication, interaction overview and timing diagrams in four appearance profiles. The window, the SVG and PNG exports and the images agents see all come from it.
 - **A desktop editor.** Model Browser, Toolbox, direct editing (place, connect, move, resize, align, bend points, labels, copy and paste, automatic layout), Inspector, undo and redo for every change, a command palette, a Modern and an EA keymap, light and dark themes.
 - **Built for agents.** A built-in MCP server with tools to read, change, lay out and render models, and code mode, in which an agent runs one sandboxed JavaScript script as one undo step. Agent edits appear live in the window and are ordinary undo steps.
 - **A command line.** `open-architect` inspects, checks and renders projects and runs the MCP server without a window.
@@ -46,7 +46,7 @@ It is a Rust core with a Tauri 2 shell, for Windows, macOS and Linux. It works o
   <img src="site/src/assets/diagrams/sequence.svg" alt="A sequence diagram drawn by Open Architect" width="49%">
 </p>
 
-**Not there yet:** a published release and signed installers; use on macOS and Linux by real users (development and the end to end tests run on Windows); Toolbox pages for the behavioural diagrams (they render and can be rearranged, but their elements cannot be created from the Toolbox yet); sequence diagrams built by agents (they do not draw yet); timing diagrams (placeholders); XMI import and export; `.eap` files; languages beyond UML. Details in [Status and roadmap](docs/status.md).
+**Not there yet:** a published release and signed installers; use on macOS and Linux by real users (development and the end to end tests run on Windows); timing diagrams made by Enterprise Architect (their stored timelines are inferred, not yet checked against its files); XMI import and export; `.eap` files; languages beyond UML. Details in [Status and roadmap](docs/status.md).
 
 ## Install
 
