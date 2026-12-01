@@ -65,6 +65,8 @@ function context(
     setPreferences: vi.fn(),
     openPalette: vi.fn(),
     openShortcuts: vi.fn(),
+    openAbout: vi.fn(),
+    openUpdates: vi.fn(),
     focusRegion: vi.fn(),
     openFindInModel: vi.fn(),
     newWindow: vi.fn(),
@@ -119,6 +121,22 @@ describe("shell commands", () => {
       theme: "dark",
     });
     expect(r.get("preferences.theme.system")?.checked?.(ctx)).toBe(true);
+  });
+
+  it("NFR-125: updates are checked on request, and at start only when switched on", () => {
+    const r = registry();
+    const ctx = context();
+    expect(DEFAULT_PREFERENCES.checkForUpdatesAtStart).toBe(false);
+    expect(r.get("preferences.checkForUpdatesAtStart")?.checked?.(ctx)).toBe(false);
+    r.execute("preferences.checkForUpdatesAtStart", ctx);
+    expect(ctx.setPreferences).toHaveBeenCalledWith({
+      ...DEFAULT_PREFERENCES,
+      checkForUpdatesAtStart: true,
+    });
+    r.execute("help.checkForUpdates", ctx);
+    expect(ctx.openUpdates).toHaveBeenCalledTimes(1);
+    r.execute("help.about", ctx);
+    expect(ctx.openAbout).toHaveBeenCalledTimes(1);
   });
 
   it("FR-UI-1349: every region toggle maps to its layout action", () => {

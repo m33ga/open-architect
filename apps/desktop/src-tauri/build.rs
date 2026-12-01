@@ -50,6 +50,9 @@ fn main() {
             "agents_reset_token",
             "agents_connect_info",
             "agents_connect",
+            "update_check",
+            "update_install",
+            "licence_texts",
         ]),
     ))
     .expect("the Tauri build step succeeds");

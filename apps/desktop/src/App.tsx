@@ -7,12 +7,14 @@ import type { EditOp } from "./bindings/edit";
 import type { TreeItem } from "./bindings/project";
 import {
   canvasApi,
+  checkForUpdate,
   diagramErrorMessage,
   errorMessage,
   listDiagrams,
   openWindow,
   projectApi,
   setWindowTitle,
+  type UpdateCheck,
 } from "./bridge";
 import { Browser } from "./browser/Browser";
 import { EMPTY_SELECTION, isEmpty, prune, type Selection } from "./canvas/editing";
@@ -21,6 +23,7 @@ import type { Viewport } from "./canvas/viewport";
 import { KEYMAPS, KeybindingResolver } from "./commands/keymaps";
 import { chordFromEvent, formatBinding } from "./commands/keys";
 import { CommandRegistry } from "./commands/registry";
+import { AboutDialog } from "./components/AboutDialog";
 import { ActivityBar } from "./components/ActivityBar";
 import { CommandPalette } from "./components/CommandPalette";
 import { ConfirmDialog } from "./components/ConfirmDialog";
@@ -42,6 +45,7 @@ import { Splitter } from "./components/Splitter";
 import { StatusBar } from "./components/StatusBar";
 import { TitleBar } from "./components/TitleBar";
 import { Toolbox } from "./components/Toolbox";
+import { UpdateDialog } from "./components/UpdateDialog";
 import type { InspectTarget } from "./inspector/Inspector";
 import { useProject } from "./project/useProject";
 import {
@@ -164,6 +168,9 @@ export function App() {
   const [zoom, setZoom] = useState<number | null>(null);
   const [palette, setPalette] = useState<{ query: string } | null>(null);
   const [shortcuts, setShortcuts] = useState(false);
+  const [about, setAbout] = useState(false);
+  // `null`: closed; `undefined`: open and checking; a result: found at start.
+  const [updates, setUpdates] = useState<UpdateCheck | undefined | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [recent, setRecent] = useState<string[]>(() =>
     readJson(store, RECENT_KEY, parseRecent, []),
@@ -194,6 +201,31 @@ export function App() {
   useEffect(() => saveLayout(store, layout), [layout]);
   useEffect(() => saveWorkspace(store, workspace), [workspace]);
   useEffect(() => savePreferences(store, preferences), [preferences]);
+
+  // Check for Updates at Start (NFR-125): only when the user switched it on,
+  // once per start, in the first window; only a new version interrupts.
+  const checkAtStart = useRef(preferences.checkForUpdatesAtStart);
+  useEffect(() => {
+    if (!checkAtStart.current) {
+      return;
+    }
+    let live = true;
+    import("@tauri-apps/api/window")
+      .then(({ getCurrentWindow }) =>
+        getCurrentWindow().label === "main" ? checkForUpdate() : null,
+      )
+      .then(
+        (result) => {
+          if (live && result?.state === "available") {
+            setUpdates(result);
+          }
+        },
+        () => undefined,
+      );
+    return () => {
+      live = false;
+    };
+  }, []);
   useEffect(() => writeJson(store, RECENT_KEY, recent), [recent]);
   useEffect(() => {
     document.documentElement.dataset["theme"] = theme;
@@ -620,6 +652,8 @@ export function App() {
       setPreferences,
       openPalette: () => setPalette({ query: "" }),
       openShortcuts: () => setShortcuts(true),
+      openAbout: () => setAbout(true),
+      openUpdates: () => setUpdates(undefined),
       openFindInModel: () => setFindInModel(true),
       newWindow: () => {
         openWindow().catch((e: unknown) => fail(errorMessage(e)));
@@ -662,6 +696,8 @@ export function App() {
   const dialogOpen =
     palette !== null ||
     shortcuts ||
+    about ||
+    updates !== null ||
     confirm !== null ||
     newDiagram !== null ||
     pasteDialog !== null;
@@ -1092,6 +1128,13 @@ export function App() {
           commands={registry.all()}
           keysFor={keysFor}
           onClose={() => setShortcuts(false)}
+        />
+      ) : null}
+      {about ? <AboutDialog onClose={() => setAbout(false)} /> : null}
+      {updates !== null ? (
+        <UpdateDialog
+          {...(updates === undefined ? {} : { found: updates })}
+          onClose={() => setUpdates(null)}
         />
       ) : null}
       {agents.dialog}

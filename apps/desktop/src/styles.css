@@ -1326,3 +1326,30 @@ kbd {
     animation: none;
   }
 }
+
+/* About and Check for Updates (docs/decisions/0011) */
+
+.dialog--about,
+.dialog--update {
+  width: min(560px, 100%);
+}
+
+.about__source,
+.about__note {
+  color: var(--color-text-muted);
+  user-select: text;
+}
+
+.about__licence,
+.update__notes {
+  max-height: 280px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  font-size: 12px;
+  white-space: pre-wrap;
+  user-select: text;
+}

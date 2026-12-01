@@ -9,3 +9,13 @@ name: string,
  * Semantic version of the application.
  */
 version: string, };
+
+export type LicenceTexts = {
+/**
+ * Open Architect's own licence, when installed.
+ */
+licence: string | null,
+/**
+ * The third party notices, when installed.
+ */
+thirdParty: string | null, };

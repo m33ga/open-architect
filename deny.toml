@@ -22,6 +22,11 @@ allow = [
     "BSD-2-Clause",
     "BSD-3-Clause",
     "CC0-1.0",
+    # webpki-root-certs: the Mozilla root certificates, used by the updater's
+    # TLS stack where the system has none (Linux without a CA bundle).
+    "CDLA-Permissive-2.0",
+    # ring, rustls-webpki and untrusted: the TLS stack of the updater (decision 0011).
+    "ISC",
     "MIT",
     "MPL-2.0",
     "Unicode-3.0",

@@ -129,6 +129,7 @@ describe("preferences", () => {
       gridSize: 20,
       hidePasteAsNewDialog: true,
       pinnedToolboxPages: ["class"],
+      checkForUpdatesAtStart: true,
     };
     savePreferences(store, chosen);
     expect(loadPreferences(store)).toEqual(chosen);

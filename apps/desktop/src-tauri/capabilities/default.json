@@ -48,6 +48,9 @@
     "allow-agents-reset-token",
     "allow-agents-connect-info",
     "allow-agents-connect",
+    "allow-update-check",
+    "allow-update-install",
+    "allow-licence-texts",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:window:allow-set-title"
