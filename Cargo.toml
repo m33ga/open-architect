@@ -91,3 +91,14 @@ undocumented_unsafe_blocks = "deny"
 # unoptimised it makes the debug gate several times slower than needed.
 [profile.dev.package.libsqlite3-sys]
 opt-level = 3
+
+# Release builds are what the installers ship (docs/decisions/0011). One
+# code generation unit with full link time optimisation gives the smallest
+# and fastest binary at the cost of a slower build. `panic` stays `unwind`:
+# the command layer catches a panic at the command boundary (NFR-026), which
+# `abort` would turn into a crash. Symbols are stripped from the shipped
+# executables.
+[profile.release]
+codegen-units = 1
+lto = "fat"
+strip = "symbols"
