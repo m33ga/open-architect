@@ -16,20 +16,20 @@ Every diagram type below can be stored, opened, rendered and exported, and an ag
 
 | Diagram type | Elements | Relationships | Toolbox pages in the app |
 |--------------|----------|---------------|--------------------------|
-| Activity | Activity, Action, ActivityPartition, Decision, MergeNode, Synchronization, StateNode, ObjectNode, CentralBufferNode, DataStore, ActionPin, ActivityParameter, ExpansionRegion, InterruptibleActivityRegion, Note, Text, Boundary | ControlFlow, ObjectFlow, InterruptFlow, NoteLink | common pages only |
-| Analysis | Class, Activity, Action, Object, Requirement, Actor, Note, Text, Boundary | InformationFlow, Dependency, Association, ControlFlow, ObjectFlow, NoteLink | common pages only |
+| Activity | Activity, Action, ActivityPartition, Decision, MergeNode, Synchronization, StateNode, ObjectNode, CentralBufferNode, DataStore, ActionPin, ActivityParameter, ExpansionRegion, InterruptibleActivityRegion, Note, Text, Boundary | ControlFlow, ObjectFlow, InterruptFlow, NoteLink | Activity, Activity Relationships |
+| Analysis | Class, Activity, Action, Object, Requirement, Actor, Note, Text, Boundary | InformationFlow, Dependency, Association, ControlFlow, ObjectFlow, NoteLink | Analysis, Analysis Relationships |
 | Class | Class, Interface, Enumeration, DataType, PrimitiveType, Signal, Package, Object, Constraint, Note, Text, Boundary | Association, Aggregation, Generalization, Realization, Dependency, Usage, Abstraction, Nesting, InformationFlow, Extension, NoteLink | Class, Class Relationships |
-| Communication | Object, Actor, Sequence, Note, Text, Boundary | Collaboration, Association, NoteLink | common pages only |
+| Communication | Object, Actor, Sequence, Note, Text, Boundary | Collaboration, Association, NoteLink | Communication, Communication Relationships |
 | Component | Component, Interface, Port, ProvidedInterface, RequiredInterface, Artifact, Class, Package, Note, Text, Boundary | Assembly, Delegate, Realization, Usage, Dependency, Association, InformationFlow, NoteLink | Component, Component Relationships |
-| Composite Structure | Class, Part, Port, Interface, Collaboration, CollaborationOccurrence, Note, Text, Boundary | Connector, Delegate, Assembly, Dependency, Realization, NoteLink | common pages only |
-| Custom | Requirement, Feature (placeholder), Issue (placeholder), Change (placeholder), Defect (placeholder), Risk (placeholder), Class, Note, Text, Boundary | Realization, Dependency, Trace, Aggregation, Association, NoteLink | common pages only |
+| Composite Structure | Class, Part, Port, Interface, Collaboration, CollaborationOccurrence, Note, Text, Boundary | Connector, Delegate, Assembly, Dependency, Realization, NoteLink | Composite, Composite Relationships |
+| Custom | Requirement, Feature (placeholder), Issue (placeholder), Change (placeholder), Defect (placeholder), Risk (placeholder), Class, Note, Text, Boundary | Realization, Dependency, Trace, Aggregation, Association, NoteLink | Custom, Custom Relationships |
 | Deployment | Node, Device, ExecutionEnvironment, Artifact, DeploymentSpecification (placeholder), Component, Note, Text, Boundary | CommunicationPath, Deployment, Manifest, Dependency, Association, NoteLink | Deployment, Deployment Relationships |
-| Interaction Overview | Interaction, InteractionOccurrence, Decision, MergeNode, Synchronization, StateNode, Note, Text, Boundary | ControlFlow, NoteLink | common pages only |
+| Interaction Overview | Interaction, InteractionOccurrence, Decision, MergeNode, Synchronization, StateNode, Note, Text, Boundary | ControlFlow, NoteLink | Interaction Overview, Interaction Overview Relationships |
 | Object | Object, Class, Interface, Package, Note, Text, Boundary | Association, Dependency, Instantiation, NoteLink | Object, Object Relationships |
 | Package | Package, Class, Interface, Note, Text, Boundary | Package, Dependency, Nesting, NoteLink | Package, Package Relationships |
-| Sequence | Sequence, Actor, InteractionFragment, InteractionOccurrence, MessageEndpoint, Note, Text, Boundary | Sequence, NoteLink | common pages only |
-| State Machine | State, StateNode, StateMachine, EntryPoint, ExitPoint, Synchronization, Note, Text, Boundary | StateFlow, NoteLink | common pages only |
-| Timing | TimeLine (placeholder), Actor, Note, Text, Boundary | Sequence, NoteLink | common pages only |
+| Sequence | Sequence, Actor, InteractionFragment, InteractionOccurrence, MessageEndpoint, Note, Text, Boundary | Sequence, NoteLink | Interaction, Interaction Relationships |
+| State Machine | State, StateNode, StateMachine, EntryPoint, ExitPoint, Synchronization, Note, Text, Boundary | StateFlow, NoteLink | State, State Relationships |
+| Timing | TimeLine, Actor, Note, Text, Boundary | Sequence, NoteLink | Timing, Timing Relationships |
 | Use Case | Actor, UseCase, Package, Note, Text, Boundary | Association, Include, Extend, Generalization, Dependency, Realization, NoteLink | Use Case, Use Case Relationships |
 <!-- end of diagram types -->
 

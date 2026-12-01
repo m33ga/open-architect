@@ -28,6 +28,11 @@ pub enum ToolKind {
     Element {
         /// Stored element type.
         element_type: String,
+        /// Stored subtype (`t_object.NType`) that selects the notation:
+        /// the kind of a pseudostate, a send or receive Event, a Value
+        /// Lifeline (research section 7.2).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        subtype: Option<i64>,
         /// Stereotype applied on creation.
         #[serde(skip_serializing_if = "Option::is_none")]
         stereotype: Option<String>,
@@ -89,9 +94,19 @@ fn element(id: &str, label: &str, element_type: &str) -> ToolboxItem {
         icon: id.to_owned(),
         tool: ToolKind::Element {
             element_type: element_type.to_owned(),
+            subtype: None,
             stereotype: None,
         },
     }
+}
+
+/// An element tool whose stored subtype selects the notation.
+fn sub(id: &str, label: &str, element_type: &str, subtype: i64) -> ToolboxItem {
+    let mut item = element(id, label, element_type);
+    if let ToolKind::Element { subtype: s, .. } = &mut item.tool {
+        *s = Some(subtype);
+    }
+    item
 }
 
 fn connector(id: &str, label: &str, connector_type: &str) -> ToolboxItem {
@@ -355,6 +370,242 @@ impl Toolboxes {
                 dependency(),
             ],
         ));
+        // The behavioural diagrams (FR-UML-069, FR-UML-070, FR-UML-132,
+        // FR-UML-133, FR-UML-175, FR-UML-176, FR-UML-219, FR-UML-220,
+        // FR-UML-228, FR-UML-229) and composite structure (FR-UML-030,
+        // FR-UML-031), in the baseline's order, without the items that
+        // have no notation yet. Pseudostates are `StateNode` subtypes.
+        let fork_join = || element("fork_join", "Fork/Join", "Synchronization");
+        let object = || element("object", "Object", "Object");
+        let actor = || element("actor", "Actor", "Actor");
+        let control_flow = || directed(connector("control_flow", "Control Flow", "ControlFlow"));
+        let object_flow = || directed(connector("object_flow", "Object Flow", "ObjectFlow"));
+        let message = || directed(connector("message", "Message", "Sequence"));
+        let initial = || sub("activity_initial", "Initial", "StateNode", 100);
+        let final_node = || sub("activity_final", "Final", "StateNode", 101);
+        let decision = || element("decision", "Decision", "Decision");
+        let merge = || element("merge", "Merge", "MergeNode");
+        let interaction_use = || {
+            element(
+                "interaction_use",
+                "Interaction Use",
+                "InteractionOccurrence",
+            )
+        };
+        let endpoint = || element("endpoint", "Endpoint", "MessageEndpoint");
+        t.register_page(page(
+            "activity.elements",
+            "Activity",
+            vec![
+                element("activity", "Activity", "Activity"),
+                element("action", "Action", "Action"),
+                element("partition", "Partition", "ActivityPartition"),
+                element("object_node", "Object", "ObjectNode"),
+                element("central_buffer", "Central Buffer Node", "CentralBufferNode"),
+                element("datastore", "Datastore", "DataStore"),
+                decision(),
+                merge(),
+                sub("send", "Send", "Event", 1),
+                sub("receive", "Receive", "Event", 0),
+                initial(),
+                final_node(),
+                sub("flow_final", "Flow Final", "StateNode", 102),
+                element("region", "Region", "InterruptibleActivityRegion"),
+                fork_join(),
+            ],
+        ));
+        t.register_page(page(
+            "activity.relationships",
+            "Activity Relationships",
+            vec![
+                control_flow(),
+                object_flow(),
+                directed(connector(
+                    "interrupt_flow",
+                    "Interrupt Flow",
+                    "InterruptFlow",
+                )),
+            ],
+        ));
+        t.register_page(page(
+            "state.elements",
+            "State",
+            vec![
+                element("state", "State", "State"),
+                element("state_machine", "State Machine", "StateMachine"),
+                sub("initial", "Initial", "StateNode", 3),
+                sub("final", "Final", "StateNode", 4),
+                sub("history", "History", "StateNode", 5),
+                sub("synch", "Synch", "StateNode", 6),
+                object(),
+                sub("choice", "Choice", "StateNode", 11),
+                sub("junction", "Junction", "StateNode", 10),
+                element("entry", "Entry", "EntryPoint"),
+                element("exit", "Exit", "ExitPoint"),
+                sub("terminate", "Terminate", "StateNode", 12),
+                fork_join(),
+            ],
+        ));
+        t.register_page(page(
+            "state.relationships",
+            "State Relationships",
+            vec![
+                directed(connector("transition", "Transition", "StateFlow")),
+                object_flow(),
+            ],
+        ));
+        t.register_page(page(
+            "interaction.elements",
+            "Interaction",
+            vec![
+                actor(),
+                element("lifeline", "Lifeline", "Sequence"),
+                stereotyped(
+                    element("lifeline_boundary", "Boundary", "Sequence"),
+                    "boundary",
+                ),
+                stereotyped(
+                    element("lifeline_control", "Control", "Sequence"),
+                    "control",
+                ),
+                stereotyped(element("lifeline_entity", "Entity", "Sequence"), "entity"),
+                element("fragment", "Fragment", "InteractionFragment"),
+                interaction_use(),
+                endpoint(),
+                element("continuation", "State/Continuation", "InteractionState"),
+            ],
+        ));
+        t.register_page(page(
+            "interaction.relationships",
+            "Interaction Relationships",
+            vec![message()],
+        ));
+        t.register_page(page(
+            "communication.elements",
+            "Communication",
+            vec![
+                actor(),
+                object(),
+                stereotyped(element("object_boundary", "Boundary", "Object"), "boundary"),
+                stereotyped(element("object_control", "Control", "Object"), "control"),
+                stereotyped(element("object_entity", "Entity", "Object"), "entity"),
+                package(),
+            ],
+        ));
+        t.register_page(page(
+            "communication.relationships",
+            "Communication Relationships",
+            vec![
+                directed(connector(
+                    "communication_message",
+                    "Message",
+                    "Collaboration",
+                )),
+                association(),
+                realization(),
+                connector("nesting", "Nesting", "Nesting"),
+            ],
+        ));
+        t.register_page(page(
+            "overview.elements",
+            "Interaction Overview",
+            vec![
+                interaction_use(),
+                element("interaction", "Interaction", "Interaction"),
+                initial(),
+                final_node(),
+                decision(),
+                merge(),
+                fork_join(),
+            ],
+        ));
+        t.register_page(page(
+            "overview.relationships",
+            "Interaction Overview Relationships",
+            vec![control_flow()],
+        ));
+        t.register_page(page(
+            "timing.elements",
+            "Timing",
+            vec![
+                sub("state_lifeline", "State Lifeline", "TimeLine", 0),
+                sub("value_lifeline", "Value Lifeline", "TimeLine", 1),
+                endpoint(),
+            ],
+        ));
+        t.register_page(page(
+            "timing.relationships",
+            "Timing Relationships",
+            vec![message()],
+        ));
+        t.register_page(page(
+            "composite.elements",
+            "Composite",
+            vec![
+                element("class", "Class", "Class"),
+                interface(),
+                element("part", "Part", "Part"),
+                element("port", "Port", "Port"),
+                element("collaboration", "Collaboration", "Collaboration"),
+                element(
+                    "collaboration_use",
+                    "Collaboration Use",
+                    "CollaborationOccurrence",
+                ),
+            ],
+        ));
+        t.register_page(page(
+            "composite.relationships",
+            "Composite Relationships",
+            vec![
+                connector("connector", "Connector", "Connector"),
+                connector("assembly", "Assembly", "Assembly"),
+                connector("delegate", "Delegate", "Delegate"),
+                stereotyped(
+                    connector("role_binding", "Role Binding", "Dependency"),
+                    "rolebinding",
+                ),
+                stereotyped(
+                    connector("represents", "Represents", "Dependency"),
+                    "represents",
+                ),
+                stereotyped(
+                    connector("occurrence", "Occurrence", "Dependency"),
+                    "occurrence",
+                ),
+            ],
+        ));
+        t.register_page(page(
+            "analysis.elements",
+            "Analysis",
+            vec![
+                element("class", "Class", "Class"),
+                element("activity", "Activity", "Activity"),
+                element("action", "Action", "Action"),
+                object(),
+                actor(),
+            ],
+        ));
+        t.register_page(page(
+            "analysis.relationships",
+            "Analysis Relationships",
+            vec![
+                association(),
+                control_flow(),
+                object_flow(),
+                connector("information_flow", "Information Flow", "InformationFlow"),
+            ],
+        ));
+        t.register_page(page(
+            "custom.elements",
+            "Custom",
+            vec![element("class", "Class", "Class")],
+        ));
+        t.register_page(page(
+            "custom.relationships",
+            "Custom Relationships",
+            vec![association(), aggregation()],
+        ));
         t.register_page(page(
             "common.elements",
             "Common Elements",
@@ -394,6 +645,27 @@ impl Toolboxes {
                 "Deployment",
                 ["deployment.elements", "deployment.relationships"],
             ),
+            ("Activity", ["activity.elements", "activity.relationships"]),
+            ("Statechart", ["state.elements", "state.relationships"]),
+            (
+                "Sequence",
+                ["interaction.elements", "interaction.relationships"],
+            ),
+            (
+                "Collaboration",
+                ["communication.elements", "communication.relationships"],
+            ),
+            (
+                "InteractionOverview",
+                ["overview.elements", "overview.relationships"],
+            ),
+            ("Timing", ["timing.elements", "timing.relationships"]),
+            (
+                "CompositeStructure",
+                ["composite.elements", "composite.relationships"],
+            ),
+            ("Analysis", ["analysis.elements", "analysis.relationships"]),
+            ("Custom", ["custom.elements", "custom.relationships"]),
         ] {
             t.set_diagram_pages(diagram, &own);
         }
@@ -428,7 +700,7 @@ mod tests {
             ]
         );
         let unknown: Vec<&str> = t
-            .for_diagram("Timing")
+            .for_diagram("Documentation")
             .iter()
             .map(|p| p.id.as_str())
             .collect();
@@ -444,9 +716,15 @@ mod tests {
         for page in Toolboxes::uml().pages() {
             for item in &page.items {
                 match &item.tool {
-                    ToolKind::Element { element_type, .. } => {
+                    ToolKind::Element {
+                        element_type,
+                        subtype,
+                        ..
+                    } => {
                         let t = m.element_type(element_type).unwrap();
                         assert!(t.kind.is_some(), "{} has no shape", item.id);
+                        let kind = m.element_kind_for(element_type, subtype.unwrap_or(0));
+                        assert_ne!(kind, crate::ElementKind::Placeholder, "{}", item.id);
                     }
                     ToolKind::Connector {
                         connector_type,
@@ -454,6 +732,10 @@ mod tests {
                         ..
                     } => {
                         let t = m.connector_type(connector_type).unwrap();
+                        // Messages are drawn by their diagram, not as lines.
+                        if matches!(connector_type.as_str(), "Sequence" | "Collaboration") {
+                            continue;
+                        }
                         assert!(
                             t.kind_for(stereotype.as_deref().unwrap_or("")).is_some(),
                             "{} has no notation",

@@ -144,6 +144,7 @@ fn builds_a_class_diagram_through_edits() {
     let a = f.edit(EditOp::CreateElement {
         owner: package.clone(),
         element_type: "Class".into(),
+        subtype: None,
         stereotype: None,
         name: None,
         place: place(40, 40),
@@ -152,6 +153,7 @@ fn builds_a_class_diagram_through_edits() {
     let b = f.edit(EditOp::CreateElement {
         owner: package.clone(),
         element_type: "Class".into(),
+        subtype: None,
         stereotype: None,
         name: None,
         place: place(300, 40),
@@ -269,6 +271,7 @@ fn builds_a_class_diagram_through_edits() {
     let c = f.edit(EditOp::CreateElement {
         owner: package,
         element_type: "Class".into(),
+        subtype: None,
         stereotype: None,
         name: Some("Third".into()),
         place: place(300, 300),
@@ -306,6 +309,7 @@ fn illegal_connections_are_refused_with_a_reason() {
     let actor_guid = f.edit(EditOp::CreateElement {
         owner: root.clone(),
         element_type: "Actor".into(),
+        subtype: None,
         stereotype: None,
         name: None,
         place: None,
@@ -313,6 +317,7 @@ fn illegal_connections_are_refused_with_a_reason() {
     let class = f.edit(EditOp::CreateElement {
         owner: root,
         element_type: "Class".into(),
+        subtype: None,
         stereotype: None,
         name: None,
         place: None,

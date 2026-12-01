@@ -352,6 +352,11 @@ pub enum EditOp {
         owner: String,
         /// Stored element type.
         element_type: String,
+        /// Stored subtype that selects the notation (a pseudostate's kind,
+        /// a Value Lifeline).
+        #[serde(default)]
+        #[ts(type = "number | null")]
+        subtype: Option<i64>,
         /// Stereotype to apply.
         stereotype: Option<String>,
         /// Name; the default `<Type><n>` when `null` (FR-DGM-262).
@@ -1106,6 +1111,7 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
         EditOp::CreateElement {
             owner,
             element_type,
+            subtype,
             stereotype,
             name,
             place,
@@ -1116,6 +1122,14 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
             };
             let mut spec = ElementSpec::new(ElementType::parse(element_type), name.clone());
             spec.stereotypes = stereotype.iter().cloned().collect();
+            spec.subtype = *subtype;
+            if element_type == "TimeLine" {
+                // A new lifeline starts with two states to step between.
+                spec.timeline = Some(oa_app::TimelineSpec {
+                    states: vec!["State1".into(), "State2".into()],
+                    transitions: Vec::new(),
+                });
+            }
             let mut commands = vec![Command::CreateElement {
                 owner: guid(owner),
                 spec,
@@ -1171,6 +1185,27 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
             diagram,
             waypoints,
         } => {
+            let ct = ConnectorType::parse(connector_type);
+            if oa_app::is_message_type(&ct) {
+                // A Message belongs to the diagram it is drawn on and goes
+                // below the messages already there (FR-UML-181).
+                return Ok((
+                    "Create message".to_owned(),
+                    vec![Command::CreateMessage {
+                        connector_type: ct,
+                        source: guid(source),
+                        target: guid(target),
+                        name: String::new(),
+                        stereotypes: stereotype.iter().cloned().collect(),
+                        notes: String::new(),
+                        spec: oa_app::MessageSpec {
+                            diagram: diagram.as_deref().map(guid),
+                            ..oa_app::MessageSpec::default()
+                        },
+                        local: Some("new".into()),
+                    }],
+                ));
+            }
             let target_end = EndSpec {
                 aggregation: aggregate.as_deref().map(aggregation).transpose()?,
                 ..EndSpec::default()

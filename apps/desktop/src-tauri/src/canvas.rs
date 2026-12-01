@@ -882,6 +882,10 @@ pub struct Tool {
     pub kind: ToolKind,
     /// Stored element or connector type.
     pub type_name: String,
+    /// Stored element subtype that selects the notation (a pseudostate's
+    /// kind, a Value Lifeline).
+    #[ts(type = "number | null")]
+    pub subtype: Option<i64>,
     /// Stereotype applied on creation.
     pub stereotype: Option<String>,
     /// Aggregation set on a new connector's target end.
@@ -1003,6 +1007,7 @@ pub fn toolbox(registry: &oa_notation::NotationRegistry, diagram_type: &str) -> 
                 .map(|item| match &item.tool {
                     oa_notation::ToolKind::Element {
                         element_type,
+                        subtype,
                         stereotype,
                     } => Tool {
                         id: item.id.clone(),
@@ -1010,6 +1015,7 @@ pub fn toolbox(registry: &oa_notation::NotationRegistry, diagram_type: &str) -> 
                         icon: item.icon.clone(),
                         kind: ToolKind::Element,
                         type_name: element_type.clone(),
+                        subtype: *subtype,
                         stereotype: stereotype.clone(),
                         aggregation: None,
                         directed: false,
@@ -1025,6 +1031,7 @@ pub fn toolbox(registry: &oa_notation::NotationRegistry, diagram_type: &str) -> 
                         icon: item.icon.clone(),
                         kind: ToolKind::Connector,
                         type_name: connector_type.clone(),
+                        subtype: None,
                         stereotype: stereotype.clone(),
                         aggregation: aggregation.map(|a| {
                             match a {
