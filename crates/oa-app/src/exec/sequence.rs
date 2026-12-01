@@ -48,6 +48,9 @@ pub(crate) const HEAD: i64 = 50;
 const FIRST_GAP: i64 = 45;
 /// Gap between two messages (`exampleofasequencediagram.png`).
 const PITCH: i64 = 35;
+/// Drop of a self message from where it leaves to where it returns
+/// (`oa_layout::SequenceOptions::self_drop`).
+const SELF_DROP: i64 = 15;
 /// Gap after a create message: the created head is centred on it.
 const AFTER_CREATE: i64 = HEAD / 2 + 20;
 /// Gap after a delete message: room for the cross 30 px below.
@@ -64,8 +67,11 @@ const FRAGMENT_TAIL: i64 = 25;
 const AFTER_BLOCK: i64 = 35;
 /// Bottom of a fragment, ref or continuation to the next one.
 const BLOCK_TO_BLOCK: i64 = 10;
-/// Height of a ref (Interaction Use) and of a Continuation.
-const USE_HEIGHT: i64 = 40;
+/// Height of a ref (Interaction Use): the least that centres its name
+/// below the `ref` tab, as the baseline's screenshots show it
+/// (`interactionocc.png`, `d-interactionoccurrence.png`).
+const USE_HEIGHT: i64 = 50;
+/// Height of a Continuation.
 const CONTINUATION_HEIGHT: i64 = 26;
 /// Lifeline stems end this far below the last message or fragment.
 const TAIL: i64 = 40;
@@ -553,6 +559,7 @@ pub(crate) fn placement_rect(
                 }
                 None => None,
             };
+            let covered = covered_lanes(x, d, &it, &placement.covers)?;
             let (top, left, right) = if let Some(f) = container {
                 let top =
                     room_in_fragment(x, &it, &ys, f, placement.operand.unwrap_or(0), true, h)?;
@@ -577,6 +584,14 @@ pub(crate) fn placement_rect(
                     .map_or(LEFT + width, |r| r + FRAGMENT_PAD);
                 (top, left, right)
             };
+            // A ref or continuation over chosen lifelines spans just them.
+            let (left, right) = match (
+                covered.iter().map(|&i| it.objects[i].rect.left).min(),
+                covered.iter().map(|&i| it.objects[i].rect.right).max(),
+            ) {
+                (Some(l), Some(r)) => (l - FRAGMENT_PAD, r + FRAGMENT_PAD),
+                _ => (left, right),
+            };
             let rect = DiagramRect {
                 left: placement.x.unwrap_or(left),
                 top: placement.y.unwrap_or(top),
@@ -589,6 +604,30 @@ pub(crate) fn placement_rect(
         }
         Role::Endpoint | Role::Other => Ok(None),
     }
+}
+
+/// The lifelines (object indices) named by `covers`.
+fn covered_lanes(
+    x: &Exec<'_>,
+    d: &Diagram,
+    it: &Interaction,
+    covers: &[Ref],
+) -> AppResult<Vec<usize>> {
+    covers
+        .iter()
+        .map(|r| {
+            let e = x.resolver().element(r)?;
+            it.index_of(e.id)
+                .filter(|&i| it.roles[i] == Role::Lane)
+                .ok_or_else(|| {
+                    AppError::invalid(format!(
+                        "{} is not a lifeline on diagram {}; a ref or continuation covers \
+                         lifelines placed before it",
+                        e.name, d.name
+                    ))
+                })
+        })
+        .collect()
 }
 
 /// Picks the diagram a Message between `source` and `target` belongs to.
@@ -743,7 +782,9 @@ pub(crate) fn create_message(
                             fe.name, d.name
                         )));
                     };
-                    room_in_fragment(x, &it, &ys, f, spec.operand.unwrap_or(0), false, 0)?
+                    // A self message needs room for its loop below it.
+                    let below = if s.id == t.id { SELF_DROP } else { 0 };
+                    room_in_fragment(x, &it, &ys, f, spec.operand.unwrap_or(0), false, below)?
                 }
                 (None, None) => append_y(&it, &ys, false, &[]),
             };
@@ -838,6 +879,9 @@ enum Event {
 enum Last {
     Heads,
     Message(MessageKind),
+    /// A self message: its loop returns `SELF_DROP` lower into a short
+    /// nested activation, which the next divider or border must clear.
+    SelfMessage,
     Open(Role),
     Divider,
     Close,
@@ -852,6 +896,10 @@ const fn next_y(last: Last, y: i64, next: Event) -> i64 {
         (Last::Message(MessageKind::Create), _) => AFTER_CREATE - 10,
         (Last::Message(_), Event::Divider(..)) => BEFORE_DIVIDER,
         (Last::Message(_), Event::Close(_)) => FRAGMENT_TAIL,
+        (Last::SelfMessage, Event::Message(_)) => PITCH,
+        (Last::SelfMessage, Event::Divider(..)) => BEFORE_DIVIDER + SELF_DROP,
+        (Last::SelfMessage, Event::Close(_)) => FRAGMENT_TAIL + SELF_DROP,
+        (Last::SelfMessage, _) => BEFORE_BLOCK + SELF_DROP,
         (Last::Open(Role::Fragment) | Last::Divider | Last::Close, Event::Message(_)) => {
             INSIDE_FIRST
         }
@@ -975,7 +1023,15 @@ pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
             }
             Event::Message(m) => {
                 new_ys[m] = y;
-                last = Last::Message(message_kind(&it.messages[m]));
+                let c = &it.messages[m];
+                let kind = message_kind(c);
+                last = if c.source.element == c.target.element
+                    && matches!(kind, MessageKind::Synchronous | MessageKind::Asynchronous)
+                {
+                    Last::SelfMessage
+                } else {
+                    Last::Message(kind)
+                };
             }
             Event::Close(i) => {
                 bottoms.insert(i, y);
@@ -1160,6 +1216,18 @@ pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
         // A fragment spans the lifelines its messages join; a block
         // without messages keeps the lifelines it spans.
         let has_members = members.get(&i).is_some_and(|m| !m.is_empty());
+        // Only lifelines that exist at the block's height: not those
+        // created below it or destroyed above it.
+        let block_top = tops.get(&i).copied().unwrap_or(old.top);
+        let alive = |p: usize| {
+            let e = it.objects[lanes[p]].element;
+            created.get(&e).is_none_or(|&m| new_ys[m] < block_top)
+                && !it.messages.iter().enumerate().any(|(m, c)| {
+                    c.target.element == e
+                        && message_kind(c) == MessageKind::Delete
+                        && new_ys[m] < block_top
+                })
+        };
         let mut covered: Vec<usize> = if has_members {
             Vec::new()
         } else {
@@ -1167,11 +1235,12 @@ pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
                 .filter(|&p| {
                     let o = it.objects[lanes[p]].rect;
                     let c = i64::midpoint(o.left, o.right);
-                    c >= old.left && c <= old.right
+                    c >= old.left && c <= old.right && alive(p)
                 })
                 .collect()
         };
-        let mut right_extra = 0;
+        // Self message loops and their labels reach right of their bar.
+        let mut reach_right = i64::MIN;
         for &m in members.get(&i).into_iter().flatten() {
             let c = &it.messages[m];
             for e in [c.source.element, c.target.element] {
@@ -1184,8 +1253,11 @@ pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
             {
                 #[expect(clippy::cast_possible_truncation, reason = "whole pixels")]
                 let reach = HALF_BAR + 50 + label_width(x, &label_text(c)).round() as i64;
-                right_extra = right_extra.max(centres[p] + reach - lane_extent(p).1);
+                reach_right = reach_right.max(centres[p] + reach);
             }
+        }
+        if covered.is_empty() {
+            covered = (0..lanes.len()).filter(|&p| alive(p)).collect();
         }
         if covered.is_empty() {
             covered = (0..lanes.len()).collect();
@@ -1204,7 +1276,7 @@ pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
         rects[i] = DiagramRect {
             left: (lane_extent(lo).0 - pad).min(text_left),
             top,
-            right: lane_extent(hi).1 + pad + right_extra.max(0),
+            right: lane_extent(hi).1.max(reach_right) + pad,
             bottom: bottom.max(top + 20),
         };
         if let Some(p) = parts.get_mut(&i)

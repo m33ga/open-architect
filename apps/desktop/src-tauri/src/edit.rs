@@ -1146,6 +1146,7 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
                         height: p.height,
                         inside: None,
                         operand: None,
+                        covers: Vec::new(),
                     }],
                 });
                 // A new element is drawn in front of the others.
@@ -1171,6 +1172,7 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
                         height: (b.h > 0).then_some(b.h),
                         inside: None,
                         operand: None,
+                        covers: Vec::new(),
                     })
                     .collect(),
             }],
@@ -1527,6 +1529,7 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
                     height: place.height,
                     inside: None,
                     operand: None,
+                    covers: Vec::new(),
                 }],
             });
             commands.push(Command::SetZOrder {
@@ -1574,6 +1577,7 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
                         height: place.height,
                         inside: None,
                         operand: None,
+                        covers: Vec::new(),
                     }],
                 },
                 Command::SetZOrder {

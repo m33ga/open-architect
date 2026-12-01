@@ -222,6 +222,20 @@ fn place(x: &mut Exec<'_>, diagram: &Diagram, placement: &Placement) -> AppResul
         .iter()
         .filter(|o| o.rect != rect && super::containers::inside_rect(o.rect, rect))
         .min_by_key(|o| o.rect.width() * o.rect.height());
+    // On a sequence diagram a ref or continuation goes in front of
+    // everything: the baseline draws it opaque over the lifelines it
+    // covers (`interactionocc.png`; the Interaction Occurrence page's
+    // "Fill Opacity": at the default 100% what is behind it is hidden).
+    let in_front = diagram.diagram_type.as_str() == "Sequence"
+        && matches!(
+            super::sequence::role(x, &element),
+            super::sequence::Role::Use | super::sequence::Role::Continuation
+        );
+    let container = if in_front {
+        objects.iter().min_by_key(|o| o.z_order)
+    } else {
+        container
+    };
     match container {
         Some(c) => {
             let at = c.z_order.max(1);

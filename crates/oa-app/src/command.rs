@@ -466,6 +466,11 @@ pub struct Placement {
     /// The operand (0 first) of a Combined Fragment named by `inside`.
     #[serde(default)]
     pub operand: Option<usize>,
+    /// Sequence diagrams: the lifelines an Interaction Use or Continuation
+    /// covers; it spans from the leftmost to the rightmost of them. When
+    /// empty it covers every lifeline there is at its height.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub covers: Vec<Ref>,
 }
 
 impl Placement {
@@ -479,6 +484,7 @@ impl Placement {
             height: None,
             inside: None,
             operand: None,
+            covers: Vec::new(),
         }
     }
 }

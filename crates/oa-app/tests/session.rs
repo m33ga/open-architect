@@ -400,6 +400,7 @@ fn fr_mcp_063_diagrams_show_connectors_between_placed_elements() {
                         height: None,
                         inside: None,
                         operand: None,
+                        covers: Vec::new(),
                     })
                     .collect(),
             },

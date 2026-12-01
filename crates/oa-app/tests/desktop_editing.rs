@@ -25,6 +25,7 @@ fn fixture() -> Session {
         height: Some(70),
         inside: None,
         operand: None,
+        covers: Vec::new(),
     };
     let diagram = |name: &str| Command::CreateDiagram {
         owner: Ref::parse("Model/P"),

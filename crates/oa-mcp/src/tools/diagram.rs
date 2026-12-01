@@ -261,6 +261,11 @@ pub(super) struct PlacementArg {
     /// With `inside` a `CombinedFragment`: the operand (0 first).
     #[serde(default)]
     pub operand: Option<usize>,
+    /// Sequence diagrams: the lifelines an `InteractionUse` or
+    /// Continuation covers (it spans from the leftmost to the rightmost);
+    /// every lifeline there is at its height when omitted.
+    #[serde(default)]
+    pub covers: Vec<String>,
 }
 
 /// Arguments of `diagram_add_elements`.
@@ -292,6 +297,7 @@ fn diagram_add_elements(_: &Ctx<'_>, a: AddElementsArgs) -> ToolResult<Plan> {
                 height: p.height,
                 inside: p.inside.as_deref().map(r),
                 operand: p.operand,
+                covers: p.covers.iter().map(|c| r(c)).collect(),
             })
             .collect(),
     }];
@@ -744,6 +750,7 @@ fn note_commands(owner: Ref, diagram: &Ref, a: &AddNoteArgs, local: String) -> V
                 height: a.height,
                 inside: None,
                 operand: None,
+                covers: Vec::new(),
             }],
         },
     ];
@@ -1122,6 +1129,11 @@ pub(super) struct BuildElement {
     /// omitted). Fragments go where their first message is.
     #[serde(default)]
     pub after: Option<usize>,
+    /// Sequence diagrams: the lifelines an `InteractionUse` or
+    /// Continuation covers, by name (it spans from the leftmost to the
+    /// rightmost); every lifeline there is at its height when omitted.
+    #[serde(default)]
+    pub covers: Vec<String>,
     /// Another name to refer to the element by in this description.
     #[serde(default, rename = "as")]
     pub local: Option<String>,
@@ -1494,6 +1506,11 @@ fn build_commands(cx: &Ctx<'_>, a: &BuildArgs) -> ToolResult<(Vec<Command>, Ref,
     let place = |i: usize| Placement {
         inside: inside[i].clone(),
         operand: a.elements[i].operand,
+        covers: a.elements[i]
+            .covers
+            .iter()
+            .map(|c| r(&resolve(c)))
+            .collect(),
         ..Placement::new(refs[i].clone())
     };
     let sequence = diagram_type.as_str() == "Sequence";

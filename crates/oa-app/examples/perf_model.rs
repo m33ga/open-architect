@@ -119,6 +119,7 @@ fn grid_diagram(
                 height: Some(110),
                 inside: None,
                 operand: None,
+                covers: Vec::new(),
             }
         })
         .collect();

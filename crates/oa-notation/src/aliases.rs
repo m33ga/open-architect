@@ -286,7 +286,8 @@ pub fn diagram_guide(diagram_type: &str) -> Option<&'static str> {
              CombinedFragment element has `operator` (alt, opt, loop, par, break, ...) and \
              `operands` (guards); messages inside it name it in `fragment` (and `operand`, 0 \
              first); a fragment inside a fragment uses `in` and `operand`. An InteractionUse \
-             goes after `after` messages. The layout spaces lifelines, messages, activations \
+             goes after `after` messages and spans the lifelines named in `covers` (every \
+             lifeline there is at its height when omitted). The layout spaces lifelines, messages, activations \
              and fragments as Enterprise Architect draws them; never give coordinates."
         }
         "Collaboration" => {
