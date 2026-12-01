@@ -29,7 +29,7 @@ New elements get a name like `Class1`; press `F2` to rename.
 - `Shift+Arrow` moves the selection by one pixel, `Ctrl+Arrow` makes it wider, narrower, taller or shorter.
 - Elements snap to a 10 pixel grid; **Diagram > Snap to Grid** switches that off.
 - With two or more elements selected, **Diagram** and the context menu offer **Align** (left, right, top, bottom, centres), **Same Width**, **Same Height** and **Same Height and Width**; with three or more, **Space Evenly Horizontally** and **Vertically**.
-- **Diagram > Layout Diagram** lays the whole diagram out automatically: no overlaps, generalizations pointing up, notes beside their elements. **Layout Selected Elements** does the same for the selection.
+- **Diagram > Layout Diagram** lays the whole diagram out automatically: no overlaps, generalizations pointing up, notes beside their elements, and several connectors between the same two elements spread apart. Use case diagrams are laid out left to right, sequence diagrams the way Enterprise Architect lays them out. **Layout Selected Elements** does the same for the selection.
 - **Z-Order** in the context menu brings elements forward or sends them back.
 
 ## Relationships
