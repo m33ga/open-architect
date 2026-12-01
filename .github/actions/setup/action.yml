@@ -17,6 +17,26 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Free disk space on Linux
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        # The hosted Linux image leaves about 14 GB free, less than the
+        # full check writes. These preinstalled toolchains are not used here.
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+          /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift \
+          /usr/local/share/boost
+        sudo docker image prune --all --force > /dev/null 2>&1 || true
+        df -h /
+
+    - name: Smaller build output
+      shell: bash
+      run: |
+        # Line tables keep file and line in panic backtraces at a fraction
+        # of the size of full debug information.
+        echo "CARGO_PROFILE_DEV_DEBUG=line-tables-only" >> "$GITHUB_ENV"
+        echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+
     - name: Linux libraries for Tauri
       if: runner.os == 'Linux'
       shell: bash
