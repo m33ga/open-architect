@@ -5,7 +5,7 @@ Thank you for helping build Open Architect. This guide covers the development se
 ## Prerequisites
 
 - **Rust.** The toolchain version is pinned in [`rust-toolchain.toml`](rust-toolchain.toml); `rustup` installs it automatically, together with `rustfmt` and `clippy`, the first time you run `cargo` in the repository.
-- **Node.js** 22.13 or later (24 recommended) with npm, for the desktop front end.
+- **Node.js** 24 or later (or 22.13 or a later 22.x) with npm, for the desktop front end.
 - **cargo-deny** for the dependency audit: `cargo install cargo-deny --locked`.
 - **Microsoft Edge** (Windows) or **Google Chrome** (macOS, Linux), already installed, for the canvas agreement test. Playwright drives the installed browser; nothing is downloaded. `OA_AGREEMENT_CHANNEL` picks another channel, for example `chromium` after `npx playwright install chromium`.
 - **Platform libraries for Tauri 2**, as listed in the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/): on Windows the MSVC build tools and WebView2 (preinstalled on Windows 10 and 11), on macOS the Xcode command line tools, on Linux WebKitGTK 4.1 and its companions.

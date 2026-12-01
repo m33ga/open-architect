@@ -10,7 +10,7 @@ By measuring. The renderer was written from scratch and calibrated against Enter
 
 ## Can I open my existing Enterprise Architect models?
 
-Yes, if they are `.qea` or `.qeax` files. Older `.eap` and `.eapx` files must be converted to `.qea` in Enterprise Architect first. What does not render yet (for example SysML or BPMN elements) is kept untouched and shown as a placeholder. See [File format](file-format.md).
+Yes, if they are `.qea` or `.qeax` files. Older `.eap` and `.eapx` files must be converted to `.qea` in Enterprise Architect first. What does not render yet (for example SysML or BPMN elements) is kept untouched and shown as a placeholder. The other direction, opening a file written by Open Architect in Enterprise Architect, has not been tested yet, because Enterprise Architect was not available to the project. See [File format](file-format.md).
 
 ## Does it cost anything? Is there an account?
 
@@ -22,7 +22,7 @@ No. Open Architect never contacts an AI service itself. When you connect an agen
 
 ## Does it make any network requests?
 
-Only the update check, and only when you ask for it (**Help > Check for Updates**) or switch on **Check for Updates at Start**. The agent server listens on the loopback interface only.
+Only the update check, and only when you ask for it (**Help > Check for Updates**) or switch on **Check for Updates at Start**. Version 0.1.0 cannot update itself, so it makes no update request at all. The agent server listens on the loopback interface only.
 
 ## Can an agent break my model?
 
@@ -34,11 +34,15 @@ Any client that speaks the Model Context Protocol. Claude Code, Claude Desktop, 
 
 ## Which systems does it run on?
 
-It is built for Windows 10 and 11, macOS 11 or later and Linux (x64, glibc 2.35 or later). Today it is developed and tested end to end on Windows; macOS and Linux builds are set up but not yet proven by users. See [Status and roadmap](status.md).
+It is built for Windows 10 and 11 (x64), macOS 11 or later (Apple silicon and Intel) and Linux (x64 and arm64, glibc 2.35 or later). Today it is developed and tested end to end on Windows; the macOS and Linux packages are built and checked automatically but have not yet been installed by people on real machines. See [Status and roadmap](status.md).
 
 ## Where do I download it?
 
-No release has been published yet. Until then, [build it from source](../CONTRIBUTING.md#setup). When releases exist, they are on the [Releases page](https://github.com/m33ga/open-architect/releases) and [Installing Open Architect](install.md) explains each installer.
+From the [Releases page](https://github.com/m33ga/open-architect/releases). [Installing Open Architect](install.md) explains each installer; you can also [build it from source](../CONTRIBUTING.md#setup).
+
+## Why do Windows and macOS warn me when I install it?
+
+Version 0.1.0 is not code signed, so Windows SmartScreen says "Windows protected your PC" and macOS refuses the app until you allow it. [Installing Open Architect](install.md) shows the safe way past each warning and how to check the download against the published checksums and build provenance first.
 
 ## How do I report a bug or a security problem?
 

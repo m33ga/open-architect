@@ -31,14 +31,14 @@ Open Architect is an open source desktop modeling tool. It opens and saves Enter
 It is a Rust core with a Tauri 2 shell, for Windows, macOS and Linux. It works on local files, needs no account and makes no network request you did not ask for.
 
 > [!NOTE]
-> Open Architect is in early development and no release has been published yet. [Status and roadmap](docs/status.md) says plainly what works and what does not.
+> Open Architect is in early development; 0.1.0 is its first release, and it is not code signed. [Status and roadmap](docs/status.md) says plainly what works and what does not.
 
 ## What it does
 
 - **Enterprise Architect compatible projects.** Projects are `.qea` and `.qeax` files with Enterprise Architect's repository schema. They open without an import step; data Open Architect does not understand is kept, and a file from another tool is backed up before the first change. See [File format](docs/file-format.md).
 - **Diagrams that look the way Enterprise Architect draws them.** A Rust renderer, calibrated against Enterprise Architect's public documentation screenshots, draws class, object, package, use case, component, deployment, composite structure, activity, state machine, sequence, communication, interaction overview and timing diagrams in four appearance profiles. The window, the SVG and PNG exports and the images agents see all come from it.
 - **A desktop editor.** Model Browser, Toolbox, direct editing (place, connect, move, resize, align, bend points, labels, copy and paste, automatic layout), Inspector, undo and redo for every change, a command palette, a Modern and an EA keymap, light and dark themes.
-- **Built for agents.** A built-in MCP server with tools to read, change, lay out and render models, and code mode, in which an agent runs one sandboxed JavaScript script as one undo step. Agent edits appear live in the window and are ordinary undo steps.
+- **Built for agents.** A built-in MCP server with tools to read, change, lay out and render models, and code mode, in which an agent runs one sandboxed JavaScript script as one undo step. Agents can build every UML diagram type, including sequence diagrams with messages, combined fragments and interaction uses laid out the way Enterprise Architect lays them out, and timing diagrams. Agent edits appear live in the window and are ordinary undo steps.
 - **A command line.** `open-architect` inspects, checks and renders projects and runs the MCP server without a window.
 
 <p align="center">
@@ -46,19 +46,19 @@ It is a Rust core with a Tauri 2 shell, for Windows, macOS and Linux. It works o
   <img src="site/src/assets/diagrams/sequence.svg" alt="A sequence diagram drawn by Open Architect" width="49%">
 </p>
 
-**Not there yet:** a published release and signed installers; use on macOS and Linux by real users (development and the end to end tests run on Windows); timing diagrams made by Enterprise Architect (their stored timelines are inferred, not yet checked against its files); XMI import and export; `.eap` files; languages beyond UML. Details in [Status and roadmap](docs/status.md).
+**Not there yet:** signed installers and in-app updates (0.1.0 is unsigned on every system); use on macOS and Linux by real users (development and the end to end tests run on Windows); a check that Enterprise Architect opens files written by Open Architect (Enterprise Architect was not available to the project); timing diagrams made by Enterprise Architect (their stored timelines are inferred, not yet checked against its files); XMI import and export; `.eap` and `.eapx` files; languages beyond UML. Details in [Status and roadmap](docs/status.md).
 
 ## Install
 
-No release has been published yet; [build from source](#building-from-source) for now. When releases exist, they are on the [Releases page](https://github.com/m33ga/open-architect/releases):
+Download the installer for your system from the [Releases page](https://github.com/m33ga/open-architect/releases):
 
 | System | Files |
 |--------|-------|
 | Windows 10 and 11, x64 | `..._windows-x86_64-setup.exe` (per user, recommended) or `.msi` (all users) |
 | macOS 11 or later, Apple silicon and Intel | `..._macos-universal.dmg` |
-| Linux x64 | `.deb`, `.rpm` or `.AppImage` |
+| Linux x64 and arm64 | `.deb`, `.rpm` or `.AppImage` (`..._linux-x86_64` or `..._linux-aarch64`) |
 
-[Installing Open Architect](docs/install.md) explains each installer, how to verify a download, and what Windows and macOS say about builds that are not code signed yet. Updates install from **Help > Check for Updates**.
+Version 0.1.0 is not code signed, so Windows SmartScreen and macOS Gatekeeper ask before the first start, and it cannot update itself. [Installing Open Architect](docs/install.md) shows what each system says and how to continue, how to verify a download with `SHA256SUMS.txt`, and what has been tested on which system.
 
 ## Quick start
 
@@ -105,7 +105,7 @@ The same documentation is published as a website from [`site/`](site/).
 
 ## Building from source
 
-With Rust (through rustup; the toolchain is pinned in `rust-toolchain.toml`), Node.js 22.13 or later and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system:
+With Rust (through rustup; the toolchain is pinned in `rust-toolchain.toml`), Node.js 24 or later (or 22.13 or a later 22.x) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system:
 
 ```sh
 git clone https://github.com/m33ga/open-architect.git

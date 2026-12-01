@@ -178,7 +178,7 @@ Or: `open-architect connect gemini --install` (add `--scope project` for the pro
 
 ### Claude Desktop bundle
 
-Claude Desktop also installs servers from an MCP Bundle (`.mcpb`). The bundle manifest is [`apps/desktop/mcpb/manifest.json`](../apps/desktop/mcpb/manifest.json); packaging it with the release executable belongs to the release build.
+Claude Desktop also installs servers from an MCP Bundle (`.mcpb`). Every release carries one per platform (`open-architect_<version>_<platform>.mcpb`, see [Installing Open Architect](install.md)): it holds the `open-architect` command line and starts `open-architect mcp --app`, so it works on the project open in the application. Double click it, or use **Settings > Extensions > Install Extension** in Claude Desktop. Its manifest is [`apps/desktop/mcpb/manifest.json`](../apps/desktop/mcpb/manifest.json).
 
 ## Checking the connection
 
