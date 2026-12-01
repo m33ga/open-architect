@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { type AppInfo, getAppInfo, getLicenceTexts, type LicenceTexts } from "../bridge";
 import { Dialog } from "./Dialog";
+import { LogoMark } from "./LogoMark";
 
 interface Props {
   onClose: () => void;
@@ -26,7 +27,10 @@ export function AboutDialog({ onClose }: Props) {
   const text = shown === "licence" ? texts?.licence : texts?.thirdParty;
   return (
     <Dialog label="About Open Architect" className="dialog--form dialog--about" onClose={onClose}>
-      <h2 className="dialog__title">Open Architect</h2>
+      <div className="about__head">
+        <LogoMark size={32} />
+        <h2 className="dialog__title">Open Architect</h2>
+      </div>
       <p className="dialog__text">
         Version {info?.version ?? "unknown"}. An open source UML modeling tool with a built-in MCP
         server, licensed under the Apache License, Version 2.0.

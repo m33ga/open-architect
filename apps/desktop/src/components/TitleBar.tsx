@@ -20,7 +20,7 @@ export function TitleBar({ menu, location, title, paletteKeys, onOpenPalette }: 
   return (
     <header className="titlebar" data-region="titlebar" tabIndex={-1}>
       <div className="titlebar__brand">
-        <LogoMark size={20} />
+        <LogoMark size={16} />
         <span className="titlebar__name">Open Architect</span>
       </div>
       {menu}
@@ -36,7 +36,7 @@ export function TitleBar({ menu, location, title, paletteKeys, onOpenPalette }: 
       </p>
       <button type="button" className="titlebar__search" onClick={onOpenPalette}>
         <SearchIcon />
-        <span>Search commands</span>
+        <span className="titlebar__search-label">Search commands</span>
         {paletteKeys ? <Keys chords={paletteKeys} /> : null}
       </button>
     </header>

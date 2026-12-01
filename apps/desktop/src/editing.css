@@ -106,7 +106,8 @@
   padding-left: 16px;
 }
 
-/* Model icons: one accent per family, readable in both themes */
+/* Model icons: one accent per family, readable in both themes. Diagrams
+   and relationships stay ink, so teal keeps meaning "selected". */
 
 .model-icon {
   flex: none;
@@ -140,8 +141,13 @@
 }
 
 .model-icon--diagram {
-  color: var(--color-accent);
-  --icon-fill: var(--color-accent-soft);
+  color: var(--color-text);
+  --icon-fill: var(--color-hover);
+}
+
+.model-icon--relation {
+  color: var(--color-text-muted);
+  --icon-fill: transparent;
 }
 
 .model-icon--feature {
@@ -195,17 +201,18 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  height: 30px;
+  height: var(--size-control);
   margin: 8px 8px 4px;
   padding: 0 4px 0 8px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
   background: var(--color-raised);
   color: var(--color-text-muted);
 }
 
 .browser__filter:focus-within {
   border-color: var(--color-focus);
+  box-shadow: inset 0 0 0 1px var(--color-focus);
 }
 
 .browser__filter-input {
@@ -231,8 +238,8 @@
 }
 
 .browser__list:focus-visible .browser__row.is-focused {
-  outline: 1px solid var(--color-focus);
-  outline-offset: -1px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
 
 .browser__spacer {
@@ -360,9 +367,9 @@
   gap: 6px;
   padding: 3px 8px;
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius);
   background: var(--color-raised);
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--shadow-float);
   pointer-events: none;
   white-space: nowrap;
 }
@@ -372,7 +379,8 @@
 .toolbox__armed {
   margin: 2px 8px 6px;
   padding: 6px 8px;
-  border-radius: var(--radius-small);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
   background: var(--color-accent-soft);
   font-size: 12px;
 }
@@ -415,11 +423,11 @@
   align-items: center;
   gap: 7px;
   width: 100%;
-  height: 28px;
+  height: 26px;
   padding: 0 8px;
   overflow: hidden;
   border: 1px solid transparent;
-  border-radius: var(--radius-small);
+  border-radius: var(--radius);
   background: transparent;
   text-align: left;
   white-space: nowrap;
@@ -468,11 +476,20 @@
   padding-bottom: 16px;
 }
 
+/* The view settings follow the item's own sections: same rule between. */
+.inspector__body:has(+ .inspector__section) {
+  padding-bottom: 4px;
+}
+
+.inspector__body + .inspector__section {
+  border-top: 1px solid var(--color-border);
+}
+
 .inspector__title {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
+  padding: 12px;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -482,7 +499,7 @@
 }
 
 .inspector__name {
-  font-size: 14px;
+  font-size: var(--text-lg);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -515,8 +532,8 @@
 
 .inspector__content {
   display: grid;
-  gap: 8px;
-  padding: 0 14px 10px;
+  gap: 10px;
+  padding: 0 12px 12px;
 }
 
 .inspector__meta,
@@ -527,7 +544,7 @@
 }
 
 .inspector__meta {
-  padding: 10px 14px 0;
+  padding: 10px 12px 0;
   overflow-wrap: anywhere;
 }
 
@@ -563,18 +580,22 @@
 
 .input {
   width: 100%;
-  height: 28px;
+  height: var(--size-control);
   padding: 0 7px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-small);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
   background: var(--color-raised);
   user-select: text;
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
 }
 
 .input:focus {
   border-color: var(--color-focus);
   outline: none;
-  box-shadow: 0 0 0 2px var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--color-focus);
 }
 
 .input[aria-invalid="true"] {
@@ -583,7 +604,8 @@
 
 .input:disabled,
 .select:disabled {
-  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  background: var(--color-sunken);
   color: var(--color-text-muted);
 }
 
@@ -630,8 +652,8 @@
   width: 34px;
   height: 24px;
   padding: 1px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-small);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
   background: var(--color-raised);
 }
 
@@ -736,8 +758,8 @@
   display: grid;
   gap: 6px;
   padding: 6px 0;
-  border-top: 1px dashed var(--color-border);
-  border-bottom: 1px dashed var(--color-border);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .iparams__head {
@@ -779,7 +801,7 @@
 .dialog--form {
   width: min(460px, 100%);
   gap: 12px;
-  padding: 20px 22px 18px;
+  padding: 20px;
 }
 
 .dialog--form form {
@@ -788,7 +810,7 @@
 }
 
 .dialog__title {
-  font-size: 16px;
+  font-size: var(--text-lg);
   font-weight: 600;
 }
 
@@ -805,15 +827,18 @@
   max-height: 160px;
   padding: 6px 10px 6px 26px;
   overflow: auto;
-  border-radius: var(--radius-small);
-  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-sunken);
   list-style: disc;
 }
 
 .dialog__buttons {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+  margin-top: 4px;
 }
 
 .dialog__buttons .button {
@@ -823,44 +848,42 @@
 .button--primary {
   border-color: var(--color-accent);
   background: var(--color-accent);
-  color: #ffffff;
+  color: var(--color-on-accent);
   font-weight: 600;
 }
 
-.button--primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-:root[data-theme="dark"] .button--primary {
-  color: #08201d;
+.button--primary:hover:not(:disabled),
+.button--primary:active:not(:disabled) {
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent-strong);
 }
 
 .button--danger {
   border-color: var(--color-error);
   background: var(--color-error);
-  color: #ffffff;
+  color: var(--color-on-error);
   font-weight: 600;
 }
 
-.button--danger:hover {
+.button--danger:hover:not(:disabled),
+.button--danger:active:not(:disabled) {
   border-color: var(--color-error);
-  filter: brightness(1.08);
-}
-
-:root[data-theme="dark"] .button--danger {
-  color: #2a0906;
+  background: var(--color-error);
+  box-shadow: inset 0 0 0 100px rgb(0 0 0 / 10%);
 }
 
 .button:disabled {
-  opacity: 0.5;
+  border-color: var(--color-border);
+  background: var(--color-sunken);
+  color: var(--color-text-muted);
   cursor: default;
 }
 
 .type-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 4px;
-  max-height: 260px;
+  gap: 2px 8px;
+  max-height: calc(8 * 28px + 7 * 2px);
   margin: 0;
   padding: 0;
   overflow: auto;
@@ -877,16 +900,20 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 30px;
+  height: 28px;
   padding: 0 8px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
+.type-grid__item:hover {
+  background: var(--color-hover);
+}
+
 .type-grid__item:has(input:checked) {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
+  background: var(--color-selected);
+  color: var(--color-accent);
+  font-weight: 600;
 }
 
 .type-grid__item input {
@@ -897,6 +924,7 @@
 
 .type-grid__item:has(input:focus-visible) {
   outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
 
 .type-grid__item.is-limited {
@@ -1109,7 +1137,7 @@
   align-items: center;
   gap: 8px;
   padding: 4px 8px;
-  border-radius: var(--radius-small);
+  border-radius: var(--radius);
   cursor: default;
 }
 
@@ -1138,9 +1166,9 @@
   gap: 6px;
   padding: 4px 6px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-large);
   background: var(--color-raised);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+  box-shadow: var(--shadow-float);
 }
 
 .find-bar .input {
@@ -1214,10 +1242,11 @@
   display: flex;
   flex-direction: column;
   width: 260px;
+  overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-large);
   background: var(--color-raised);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+  box-shadow: var(--shadow-float);
 }
 
 .panzoom__bar {

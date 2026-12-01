@@ -17,16 +17,16 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 14px;
+  padding: 0 12px;
   font-weight: 600;
 }
 
+/* State marks are small squares, the handle of the brand mark. */
 .agents-dot {
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-border-strong);
+  width: 7px;
+  height: 7px;
+  background: var(--color-control-border);
 }
 
 [data-state="idle"] > .agents-dot,
@@ -65,7 +65,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 2px 14px;
+  padding: 2px 12px;
 }
 
 .agents-row {
@@ -73,7 +73,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--agents-gap);
-  padding: 4px 14px 12px;
+  padding: 4px 12px 12px;
 }
 
 .agents-row--stack {
@@ -103,8 +103,8 @@
 }
 
 .agents-wide {
-  width: calc(100% - 28px);
-  margin: 12px 14px 4px;
+  width: calc(100% - 24px);
+  margin: 12px 12px 4px;
 }
 
 .agents-clients {
@@ -114,7 +114,7 @@
 }
 
 .agents-client {
-  padding: 4px 14px;
+  padding: 4px 12px;
 }
 
 .agents-client__head {
@@ -134,10 +134,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   margin: 4px 0 8px;
-  padding: 10px 0 4px;
+  padding: 10px 0;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
-  background: var(--color-raised);
+  border-radius: var(--radius);
+  background: var(--color-sunken);
 }
 
 .agents-connect .panel__note {
@@ -149,8 +149,8 @@
   min-width: 0;
   margin: 0 10px;
   padding: 0;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-small);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
   overflow: hidden;
 }
 
@@ -163,16 +163,21 @@
 }
 
 .agents-segment + .agents-segment {
-  border-left: 1px solid var(--color-border-strong);
+  border-left: 1px solid var(--color-control-border);
 }
 
 .agents-segment[aria-pressed="true"] {
   background: var(--color-selected);
+  color: var(--color-accent);
   font-weight: 600;
 }
 
 .agents-segment:disabled {
   color: var(--color-text-muted);
+}
+
+.agents-segment:hover:not(:disabled) {
+  background: var(--color-hover);
 }
 
 .agents-copy {
@@ -185,10 +190,11 @@
 .agents-code {
   display: block;
   padding: 6px 8px;
-  border-radius: var(--radius-small);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
   background: var(--color-surface);
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 11.5px;
+  font-family: var(--font-code);
+  font-size: var(--text-xs);
   overflow-wrap: anywhere;
   user-select: text;
 }
@@ -227,14 +233,14 @@
 }
 
 .agents-activity > .input {
-  width: calc(100% - 28px);
-  margin: 0 14px;
+  width: calc(100% - 24px);
+  margin: 0 12px;
 }
 
 .agents-filters {
   display: flex;
   gap: 14px;
-  padding: 6px 14px 8px;
+  padding: 6px 12px 8px;
 }
 
 .agents-activity__list {
@@ -281,12 +287,12 @@
 .agents-activity__meta,
 .agents-activity__client {
   color: var(--color-text-muted);
-  font-size: 11.5px;
+  font-size: var(--text-xs);
 }
 
 .agents-activity__detail {
   display: -webkit-box;
-  padding-left: 14px;
+  padding-left: 12px;
   overflow: hidden;
   color: var(--color-text-muted);
   font-size: 12px;
@@ -300,13 +306,13 @@
 }
 
 .agents-activity__client {
-  padding-left: 14px;
+  padding-left: 12px;
 }
 
 .agents-guide {
   display: grid;
   gap: 4px;
-  padding: 0 14px 8px 32px;
+  padding: 0 12px 8px 30px;
 }
 
 .agents-prompts {
@@ -319,15 +325,16 @@
 .agents-prompt {
   width: 100%;
   padding: 6px 8px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
   background: var(--color-raised);
   color: var(--color-text);
   text-align: left;
 }
 
 .agents-prompt:hover {
-  border-color: var(--color-border-strong);
+  border-color: var(--color-control-border);
+  background: var(--color-hover);
 }
 
 .status-bar__agents[data-state="busy"] .agents-dot {

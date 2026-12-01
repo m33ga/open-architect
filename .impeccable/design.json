@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T00:00:00Z",
+  "title": "Design System: Open Architect",
+  "extensions": {
+    "colorMeta": {
+      "graphite": { "role": "neutral", "displayName": "Graphite", "canonical": "#151b23", "tonalRamp": ["#0f1318", "#151b23", "#1b222c", "#252d38", "#343d49"] },
+      "slate-muted": { "role": "neutral", "displayName": "Slate Muted", "canonical": "#5a6371", "tonalRamp": ["#5a6371", "#8c949f", "#9aa3af"] },
+      "chrome-grey": { "role": "neutral", "displayName": "Chrome Grey", "canonical": "#f4f5f7", "tonalRamp": ["#ffffff", "#f4f5f7", "#e3e6ea", "#c9ced5"] },
+      "deep-teal": { "role": "primary", "displayName": "Deep Teal", "canonical": "#0a7468", "tonalRamp": ["#085e55", "#0a7468", "#0e9c8a", "#2bc4b0", "#4fd3c1"] },
+      "signal-red": { "role": "error", "displayName": "Signal Red", "canonical": "#b42318", "tonalRamp": ["#b42318", "#f97066"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The start page title only." },
+      "title": { "displayName": "Title", "purpose": "Dialog titles, the Inspector item name, editor messages." },
+      "body": { "displayName": "Body", "purpose": "All running UI text, tabular figures." },
+      "label": { "displayName": "Label", "purpose": "Panel titles, section headings, status bar." },
+      "caption": { "displayName": "Caption", "purpose": "Key caps, agent activity metadata." },
+      "code": { "displayName": "Code", "purpose": "Configuration snippets, URLs, licence texts." }
+    },
+    "shadows": [
+      { "name": "raised", "value": "0 12px 32px rgb(21 27 35 / 12%), 0 1px 3px rgb(21 27 35 / 8%)", "purpose": "Menus, context menus, dialogs, the zoom popup." },
+      { "name": "float", "value": "0 4px 12px rgb(21 27 35 / 10%), 0 1px 2px rgb(21 27 35 / 6%)", "purpose": "Find bar, Pan and Zoom window, drag ghost, zen hint." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Button and card border or background changes, 120 ms; none under reduced motion." }
+    ],
+    "breakpoints": [
+      { "name": "search-label", "value": "1100px" },
+      { "name": "brand-name", "value": "900px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action of a screen or dialog.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Create Diagram</button>",
+      "css": ".ds-btn { height: 28px; padding: 0 12px; border-radius: 4px; font: 13px system-ui, sans-serif; border: 1px solid #c9ced5; background: #fff; color: #151b23; } .ds-btn-primary { background: #0a7468; border-color: #0a7468; color: #fff; font-weight: 600; } .ds-btn-primary:hover { background: #085e55; border-color: #085e55; } .ds-btn:focus-visible { outline: 2px solid #0a7468; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Inspector and dialog fields; outline reaches 3:1.",
+      "html": "<input class=\"ds-input\" value=\"Order\">",
+      "css": ".ds-input { height: 28px; padding: 0 7px; border: 1px solid #8c949f; border-radius: 4px; background: #fff; color: #151b23; font: 13px system-ui, sans-serif; } .ds-input:focus { outline: none; border-color: #0a7468; box-shadow: inset 0 0 0 1px #0a7468; }"
+    },
+    {
+      "name": "Activity Button with Handle",
+      "kind": "nav",
+      "refersTo": "activity-button",
+      "description": "The signature: the view on show carries a 5 px teal square, the handle of the brand mark.",
+      "html": "<button class=\"ds-act\" aria-pressed=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\"><rect x=\"2.5\" y=\"2.5\" width=\"11\" height=\"11\"/></svg></button>",
+      "css": ".ds-act { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 4px; background: rgb(21 27 35 / 9%); color: #151b23; } .ds-act::after { content: \"\"; position: absolute; right: 3px; bottom: 3px; width: 5px; height: 5px; background: #0a7468; }"
+    },
+    {
+      "name": "Active Tab",
+      "kind": "nav",
+      "refersTo": "tab-active",
+      "description": "Paper tab with a 2 px teal top rule that joins the canvas.",
+      "html": "<div class=\"ds-tabs\"><div class=\"ds-tab ds-tab-active\">Domain model</div><div class=\"ds-tab\">Checkout</div></div>",
+      "css": ".ds-tabs { display: flex; height: 32px; background: #f4f5f7; border-bottom: 1px solid #e3e6ea; font: 13px system-ui, sans-serif; } .ds-tab { display: flex; align-items: center; padding: 0 12px; border-right: 1px solid #e3e6ea; color: #5a6371; } .ds-tab-active { position: relative; background: #fff; color: #151b23; margin-bottom: -1px; } .ds-tab-active::before { content: \"\"; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: #0a7468; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Specification",
+    "overview": "The shell is set like a well-made technical specification: quiet paper, one ink, ordered sections divided by hairline rules, and a single teal mark that says what is current. It serves a diagram that is drawn to match Enterprise Architect and is never restyled by the shell.",
+    "keyCharacteristics": [
+      "Neutral chrome and paper; the canvas keeps its own colours",
+      "Graphite ink at two weights, tabular figures",
+      "Hairline rules divide; shadows only lift what floats",
+      "Teal means selected, focused, primary or live",
+      "Light and dark are one system with two token sets"
+    ],
+    "rules": [
+      { "name": "The Teal Means Current Rule", "body": "Teal marks selection, focus, primary actions and live state only; never decoration, never two primary buttons on one screen.", "section": "colors" },
+      { "name": "The Canvas Is Not Ours Rule", "body": "Diagram paper, shapes, connectors, labels and the editing overlay keep their own colours; shell tokens never reach into the canvas.", "section": "colors" },
+      { "name": "The Two Weights Rule", "body": "400 and 600 only; no uppercase tracked labels or eyebrows.", "section": "typography" }
+    ],
+    "dos": [
+      "Do keep teal for selected, focused, primary and live state only.",
+      "Do divide with 1 px rules and the two neutral grounds before reaching for a shadow.",
+      "Do give every interactive element hover, pressed, focus-visible and disabled states.",
+      "Do check new screens with the screen tour in both themes."
+    ],
+    "donts": [
+      "Don't change anything the diagram canvas draws, its paper or the editing overlay colours.",
+      "Don't put the title bar or any panel on a brand colour field.",
+      "Don't add gradients, glows, glass, soft focus halos or decorative grids.",
+      "Don't use uppercase tracked labels or a third font weight.",
+      "Don't show two primary buttons on one screen."
+    ]
+  }
+}

@@ -18,6 +18,10 @@
 //!    `open-architect-desktop mcp` as an MCP client would, and checks that
 //!    the agent's calls change the open diagram live, that a deletion is
 //!    confirmed in the window, and that undoing agent changes works.
+//!    Finally `apps/desktop/e2e/screens.e2e.mjs` tours every major screen
+//!    of the shell in the light and the dark theme (decision 0012), saves
+//!    the screenshots to `target/e2e/screens/` and fails when a screen
+//!    overflows the window at 1280 by 720 or at a small window size.
 //! 4. Stops the application and checks the stored model with
 //!    `open-architect show --json`, and the captured pixels against
 //!    `open-architect export` of the same diagram at 100 percent.
@@ -280,7 +284,32 @@ pub(crate) fn build_app(root: &Path, build: Build) -> Result<()> {
     Ok(())
 }
 
-/// Builds and starts the application, runs the browser script and checks
+/// Runs one browser script of `apps/desktop/e2e` against the application
+/// listening on `port`, with its own project file. Every script gets the
+/// shared output directory, the executable and the agents directory of the
+/// run; a script uses what it needs.
+fn browser_script(
+    desktop: &Path,
+    name: &str,
+    port: u16,
+    project: &Path,
+    out: &Path,
+    exe: &Path,
+) -> Result<std::process::ExitStatus> {
+    Command::new("node")
+        .arg(desktop.join("e2e").join(name))
+        .current_dir(desktop)
+        .env("OA_E2E_PORT", port.to_string())
+        .env("OA_E2E_PROJECT", project)
+        .env("OA_E2E_OUT", out)
+        .env("OA_E2E_EXE", exe)
+        .env("OA_AGENTS_DIR", out.join("agents"))
+        .stderr(Stdio::inherit())
+        .status()
+        .context("running node; is Node.js installed?")
+}
+
+/// Builds and starts the application, runs the browser scripts and checks
 /// the results.
 pub(crate) fn run(build: Build) -> Result<()> {
     let root = workspace_root();
@@ -333,27 +362,13 @@ pub(crate) fn run(build: Build) -> Result<()> {
     }
     // The direct manipulation of decision 0008, on a project of its own.
     let features = out.join("Features.qea");
-    let second = Command::new("node")
-        .arg(desktop.join("e2e").join("features.e2e.mjs"))
-        .current_dir(&desktop)
-        .env("OA_E2E_PORT", port.to_string())
-        .env("OA_E2E_PROJECT", &features)
-        .env("OA_E2E_OUT", &out)
-        .stderr(Stdio::inherit())
-        .status()
-        .context("running node; is Node.js installed?")?;
+    let second = browser_script(&desktop, "features.e2e.mjs", port, &features, &out, &exe)?;
     // Agents in the application (decision 0010), on a third project.
-    let third = Command::new("node")
-        .arg(desktop.join("e2e").join("agents.e2e.mjs"))
-        .current_dir(&desktop)
-        .env("OA_E2E_PORT", port.to_string())
-        .env("OA_E2E_PROJECT", out.join("Agents.qea"))
-        .env("OA_E2E_OUT", &out)
-        .env("OA_E2E_EXE", &exe)
-        .env("OA_AGENTS_DIR", out.join("agents"))
-        .stderr(Stdio::inherit())
-        .status()
-        .context("running node; is Node.js installed?")?;
+    let agents = out.join("Agents.qea");
+    let third = browser_script(&desktop, "agents.e2e.mjs", port, &agents, &out, &exe)?;
+    // The screen tour of the shell (decision 0012), on a fourth project.
+    let screens = out.join("Screens.qea");
+    let fourth = browser_script(&desktop, "screens.e2e.mjs", port, &screens, &out, &exe)?;
     drop(app);
     if !third.success() {
         bail!(
@@ -365,6 +380,12 @@ pub(crate) fn run(build: Build) -> Result<()> {
         bail!(
             "the features script failed ({second}); screenshots are in {}",
             out.display()
+        );
+    }
+    if !fourth.success() {
+        bail!(
+            "the screen tour failed ({fourth}); screenshots are in {}",
+            out.join("screens").display()
         );
     }
     // Every edit and its undo left a consistent repository.
