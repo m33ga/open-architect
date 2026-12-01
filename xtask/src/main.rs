@@ -21,6 +21,8 @@
 //!   manifest, registry entry and checksums of a release; `notices`
 //!   generates the third party notices; `version` prints or sets the one
 //!   version (docs/decisions/0011).
+//! - `site` builds and checks the website in `site/`; `check` runs it
+//!   offline.
 
 mod agreement;
 mod check;
@@ -36,6 +38,7 @@ mod perf;
 mod release;
 mod setup;
 mod showcase;
+mod site;
 mod smoke;
 mod version;
 
@@ -178,6 +181,15 @@ enum Task {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// Build the website in `site/` (landing page and documentation) and
+    /// check it: content sync, type check, static build and every internal
+    /// link. Output in `site/dist/`.
+    Site {
+        /// Do not ask GitHub for the latest release; the download section
+        /// then says that no release is available.
+        #[arg(long)]
+        offline: bool,
+    },
     /// Print the version, after checking that every file repeating it
     /// agrees, or set a new version everywhere.
     Version {
@@ -231,6 +243,7 @@ fn main() -> ExitCode {
             manifests,
         } => release::run(&dir, notes.as_deref(), manifests.as_deref()),
         Task::Notices { out } => notices::run(out),
+        Task::Site { offline } => site::run(offline),
         Task::Version { new } => version::run(new.as_deref()),
     };
     match result {

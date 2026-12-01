@@ -1,0 +1,550 @@
+---
+// The landing page. Everything it shows is real: the screenshots come from
+// the desktop application (scripts/screenshots.mjs), the diagrams from the
+// command line (scripts/showcase.mjs), and the code mode example is the
+// script that drew the state machine beside it.
+import { Code } from "astro:components";
+import { LIFECYCLE_SCRIPT } from "../../scripts/showcase-script.mjs";
+import { REPO } from "../../site.config.mjs";
+import activity from "../assets/diagrams/activity.svg";
+import classDiagram from "../assets/diagrams/class.svg";
+import component from "../assets/diagrams/component.svg";
+import deployment from "../assets/diagrams/deployment.svg";
+import sequence from "../assets/diagrams/sequence.svg";
+import stateMachine from "../assets/diagrams/state-machine.svg";
+import useCase from "../assets/diagrams/use-case.svg";
+import agentsDark from "../assets/screens/agents-dark.png";
+import agentsLight from "../assets/screens/agents-light.png";
+import agentsPhoneDark from "../assets/screens/agents-phone-dark.png";
+import agentsPhoneLight from "../assets/screens/agents-phone-light.png";
+import windowDark from "../assets/screens/window-dark.png";
+import windowLight from "../assets/screens/window-light.png";
+import windowPhoneDark from "../assets/screens/window-phone-dark.png";
+import windowPhoneLight from "../assets/screens/window-phone-light.png";
+import Logo from "../components/Logo.astro";
+import Notice from "../components/Notice.astro";
+import Shot from "../components/Shot.astro";
+import Base from "../layouts/Base.astro";
+import { latestRelease } from "../lib/release";
+import "../styles/landing.css";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const docs = (path = "") => `${base}/docs/${path}`;
+const release = await latestRelease();
+
+const plates = [
+  {
+    id: "class",
+    name: "Class",
+    image: classDiagram,
+    caption:
+      "Classes with compartments, an abstract class in italics, an interface, composition, generalization, realization, multiplicities, roles and a note.",
+    source: "Built with the diagram_build tool, exported with open-architect export.",
+  },
+  {
+    id: "sequence",
+    name: "Sequence",
+    image: sequence,
+    caption:
+      "Lifelines with activations, a found message, combined fragments with guards, an interaction use and a continuation.",
+    source: "Rendered from a test scene of the repository with open-architect export --scene.",
+  },
+  {
+    id: "use-case",
+    name: "Use case",
+    image: useCase,
+    caption: "Actors, use cases, associations and an include relationship.",
+    source: "Built with diagram_build and laid out left to right.",
+  },
+  {
+    id: "activity",
+    name: "Activity",
+    image: activity,
+    caption: "Actions, a decision with guards and a merge node.",
+    source: "Built with diagram_build.",
+  },
+  {
+    id: "state-machine",
+    name: "State machine",
+    image: stateMachine,
+    caption: "States and named transitions.",
+    source: "Drawn by the code mode script further down this page.",
+  },
+  {
+    id: "component",
+    name: "Component",
+    image: component,
+    caption: "Components, provided interfaces and usage dependencies.",
+    source: "Built with diagram_build and laid out left to right.",
+  },
+  {
+    id: "deployment",
+    name: "Deployment",
+    image: deployment,
+    caption: "Nodes, a device, artifacts, deployments and communication paths.",
+    source: "Built with diagram_build and laid out left to right.",
+  },
+];
+
+const clients = [
+  ["Claude Code", "claude-code"],
+  ["Claude Desktop", "claude-desktop"],
+  ["Cursor", "cursor"],
+  ["VS Code", "vscode"],
+  ["Codex CLI", "codex"],
+  ["Gemini CLI", "gemini"],
+];
+
+const systems = [
+  { id: "windows", name: "Windows", needs: "Windows 10 and 11, x64" },
+  { id: "macos", name: "macOS", needs: "macOS 11 or later, Apple silicon and Intel" },
+  { id: "linux", name: "Linux", needs: "x64 with glibc 2.35 or later" },
+] as const;
+---
+
+<Base
+  title="Open Architect: open source UML modeling for people and AI agents"
+  description="An open source desktop modeling tool that opens Enterprise Architect compatible .qea projects, draws UML diagrams in Enterprise Architect's notation and appearance, and lets AI agents build models through a built-in MCP server."
+>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top__row">
+      <a class="top__brand" href={`${base}/`} aria-label="Open Architect home">
+        <Logo />
+      </a>
+      <nav class="top__nav" aria-label="Main">
+        <a class="hide-sm" href="#diagrams">Diagrams</a>
+        <a class="hide-sm" href="#agents">Agents</a>
+        <a class="hide-sm" href="#install">Install</a>
+        <a href={docs()}>Docs</a>
+        <a href={REPO}>GitHub</a>
+        <button class="theme" type="button" aria-label="Switch to dark theme" data-theme-toggle>
+          <svg viewBox="0 0 16 16" aria-hidden="true" class="theme__light">
+            <path
+              d="M8 1.5v1.75M8 12.75v1.75M1.5 8h1.75M12.75 8h1.75M3.4 3.4l1.24 1.24M11.36 11.36l1.24 1.24M3.4 12.6l1.24-1.24M11.36 4.64l1.24-1.24"
+            ></path>
+            <circle cx="8" cy="8" r="2.75"></circle>
+          </svg>
+          <svg viewBox="0 0 16 16" aria-hidden="true" class="theme__dark">
+            <path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1Z"></path>
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero__text">
+        <h1 id="hero-title">UML modeling in the notation you know, open to your AI agent.</h1>
+        <p class="lead">
+          Open Architect is an open source desktop tool that opens Enterprise Architect compatible{" "}
+          <code>.qea</code> projects, draws them in Enterprise Architect's notation and lets your AI
+          agent build models in them through a built-in MCP server.
+        </p>
+        <div class="actions">
+          {
+            release ? (
+              <a class="button button--primary" href="#install" data-download>
+                Download {release.version}
+              </a>
+            ) : (
+              <a class="button button--primary" href={docs("build/")}>
+                Build from source
+              </a>
+            )
+          }
+          <a class="button" href={docs()}>Read the docs</a>
+        </div>
+        <p class="hero__note">
+          {
+            release ? (
+              <>
+                Free and open source under Apache-2.0. Windows, macOS and Linux.{" "}
+                <a href={docs("status/")}>Early development</a>.
+              </>
+            ) : (
+              <>
+                Free and open source under Apache-2.0. No release has been published yet;{" "}
+                <a href={docs("status/")}>see what works today</a>.
+              </>
+            )
+          }
+        </p>
+      </div>
+      <figure class="window">
+        <Shot
+          light={windowLight}
+          dark={windowDark}
+          phoneLight={windowPhoneLight}
+          phoneDark={windowPhoneDark}
+          alt="The Open Architect window: the Browser with the packages, diagrams and elements of a shop model, a class diagram of the domain, and the Inspector showing the Order class."
+          sizes="(min-width: 1248px) 1200px, calc(100vw - 32px)"
+          eager
+        />
+      </figure>
+    </section>
+
+    <section class="band" id="diagrams" aria-labelledby="diagrams-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="diagrams-title">The diagrams look the way Enterprise Architect draws them.</h2>
+          <p>
+            Every diagram on this page was drawn by Open Architect's own renderer, the same one that
+            paints the window and the exports. It was calibrated against Enterprise Architect's
+            public documentation screenshots: text metrics, label positions, arrowheads, compartments,
+            gradients and shadows.
+          </p>
+        </div>
+        <div class="specimen" data-specimen>
+          <div class="specimen__list" role="tablist" aria-label="Diagram types" hidden>
+            {
+              plates.map((p, i) => (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`tab-${p.id}`}
+                  aria-controls={`plate-${p.id}`}
+                  aria-selected={i === 0 ? "true" : "false"}
+                  tabindex={i === 0 ? 0 : -1}
+                >
+                  {p.name}
+                </button>
+              ))
+            }
+          </div>
+          <div class="specimen__plates">
+            {
+              plates.map((p) => (
+                <figure
+                  class="plate"
+                  id={`plate-${p.id}`}
+                  role="tabpanel"
+                  aria-labelledby={`tab-${p.id}`}
+                >
+                  <div class="plate__paper">
+                    <img
+                      src={p.image.src}
+                      width={p.image.width}
+                      height={p.image.height}
+                      style={`--w: ${p.image.width}`}
+                      alt={`${p.name} diagram: ${p.caption}`}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                  <figcaption>
+                    <strong>{p.name} diagram.</strong> {p.caption} <span>{p.source}</span>
+                  </figcaption>
+                </figure>
+              ))
+            }
+          </div>
+        </div>
+        <p class="more">
+          Class, object, package, use case, component, deployment, composite structure, activity, state
+          machine, sequence, communication and interaction overview diagrams render today; timing
+          diagrams are still placeholders. <a href={docs("diagrams/")}>All diagram types</a>
+        </p>
+
+        <dl class="facts">
+          <div>
+            <dt>The same project file</dt>
+            <dd>
+              A <code>.qea</code> project opens as it is, with no import step. Tables, columns and style
+              keys Open Architect does not know are kept, and a file from another tool is backed up
+              before the first change. <a href={docs("file-format/")}>File format</a>
+            </dd>
+          </div>
+          <div>
+            <dt>The same appearance, measured</dt>
+            <dd>
+              The renderer was written from scratch and checked pixel by pixel against published
+              screenshots, in the four appearance profiles they show. No code or artwork of Enterprise
+              Architect is used.
+            </dd>
+          </div>
+          <div>
+            <dt>A calmer shell around it</dt>
+            <dd>
+              A command palette for every function, a Modern and an EA keymap, light and dark themes,
+              and agent edits that are ordinary undo steps. <a href={docs("guide/window/")}>User guide</a>
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="wrap agents" id="agents" aria-labelledby="agents-title">
+      <div class="section-head">
+        <h2 id="agents-title">Your agent edits the model while you watch.</h2>
+        <p>
+          The MCP server is built in. Switch on <strong>Allow agents to connect</strong>, press{" "}
+          <strong>Connect</strong> next to your client, and ask it to draw. Every change appears in the
+          window at once, is checked against the UML rules and is one undo step; the Agents panel lists
+          each call. Open Architect never contacts an AI service itself.
+        </p>
+      </div>
+
+      <figure class="window agents__shot">
+        <Shot
+          light={agentsLight}
+          dark={agentsDark}
+          phoneLight={agentsPhoneLight}
+          phoneDark={agentsPhoneDark}
+          alt="The Agents panel with agents switched on and a script connected, and the state machine the script drew open in a new tab."
+          sizes="(min-width: 1248px) 1200px, calc(100vw - 32px)"
+        />
+        <figcaption>
+          An agent ran the script below against the project open in the window: the state machine
+          appeared in a new tab, and the Agents panel offers to undo it as one step.
+        </figcaption>
+      </figure>
+
+      <div class="agents__grid">
+        <div class="codemode">
+          <h3>Code mode: many changes, one script, one undo step</h3>
+          <p>
+            For larger work an agent writes one JavaScript script instead of dozens of tool calls. It
+            runs in a sandbox with every modeling tool as an <code>oa.*</code> function, inside one
+            transaction: if anything fails, nothing changes. This is the script that drew the state
+            machine above, as it was run; it returned <code>"5 states, 5 transitions"</code>.
+          </p>
+          <div class="codemode__code">
+            <p class="codemode__label"><code>code_run</code></p>
+            <Code
+              code={LIFECYCLE_SCRIPT}
+              lang="js"
+              themes={{ light: "github-light", dark: "github-dark" }}
+              defaultColor={false}
+              wrap={false}
+            />
+          </div>
+          <p class="small">
+            <a href={docs("code-mode/")}>Code mode</a> · <a href={docs("tools/")}>Tool reference</a> ·{" "}
+            <a href={docs("examples/")}>Worked examples</a>
+          </p>
+        </div>
+
+        <div class="connect">
+          <h3>Connect your client</h3>
+          <p>From the Agents panel, or one command in a terminal:</p>
+          <ul class="clients">
+            {
+              clients.map(([name, id]) => (
+                <li>
+                  <span>{name}</span>
+                  <code>open-architect connect {id} --install</code>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="small">
+            Each writes the client's own settings file, keeps a backup and stores no secret. Any other
+            MCP client can start <code>open-architect mcp --app</code>.{" "}
+            <a href={docs("agents/")}>Connect your agent</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="install" aria-labelledby="install-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="install-title">Install</h2>
+          {
+            release ? (
+              <p>
+                Version {release.version}. Builds are not code signed yet, so Windows and macOS ask
+                before the first start; <a href={docs("install/#unsigned-builds")}>here is why and what
+                to do</a>. Checksums are on the <a href={release.url}>release page</a>.
+              </p>
+            ) : (
+              <p>
+                No release has been published yet. The installers below are built by the release
+                workflow and appear here with the first release; until then, build Open Architect from
+                source in a few commands.
+              </p>
+            )
+          }
+        </div>
+        <div class="systems">
+          {
+            systems.map((s) => (
+              <section class="system" data-system={s.id} aria-labelledby={`os-${s.id}`}>
+                <h3 id={`os-${s.id}`}>{s.name}</h3>
+                <p class="system__needs">{s.needs}</p>
+                {release && release[s.id].length > 0 ? (
+                  <ul class="downloads">
+                    {release[s.id].map((d) => (
+                      <li>
+                        <a href={d.url}>{d.label}</a>
+                        <span>{d.detail}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p class="system__pending">
+                    {s.id === "windows"
+                      ? "A per-user installer (.exe) and an MSI package."
+                      : s.id === "macos"
+                        ? "A universal disk image (.dmg)."
+                        : "Debian and RPM packages and an AppImage."}{" "}
+                    Available with the first release.
+                  </p>
+                )}
+              </section>
+            ))
+          }
+        </div>
+        <div class="source">
+          <h3>Build from source</h3>
+          <p>
+            With Rust (through rustup), Node.js 22.13 or later and the{" "}
+            <a href="https://v2.tauri.app/start/prerequisites/">Tauri prerequisites</a> for your system:
+          </p>
+          <Code
+            code={`git clone ${REPO}.git
+cd open-architect
+cargo xtask setup
+cd apps/desktop && npm run tauri dev`}
+            lang="sh"
+            themes={{ light: "github-light", dark: "github-dark" }}
+            defaultColor={false}
+          />
+          <p class="small">
+            <a href={docs("build/")}>Build from source</a> · <a href={docs("install/")}>Installing Open
+            Architect</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap open" aria-labelledby="open-title">
+      <h2 id="open-title">Open source, local, yours.</h2>
+      <ul class="principles">
+        <li>
+          <strong>Apache-2.0.</strong> Read the code, change it, ship it. Contributions follow one local
+          quality gate, the same one continuous integration runs.
+        </li>
+        <li>
+          <strong>Local files, no account.</strong> Your model is a file on your disk. Open Architect
+          makes no network request you did not ask for.
+        </li>
+        <li>
+          <strong>Nothing hidden from you.</strong> Agent changes are visible, checked and undoable,
+          and deletions wait for your answer.
+        </li>
+      </ul>
+      <div class="actions">
+        <a class="button button--primary" href={REPO}>View on GitHub</a>
+        <a class="button" href={docs("contributing/")}>Contribute</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot__row">
+        <a class="foot__brand" href={`${base}/`} aria-label="Open Architect home"><Logo /></a>
+        <nav aria-label="Footer">
+          <a href={docs()}>Documentation</a>
+          <a href={docs("status/")}>Status</a>
+          <a href={docs("faq/")}>FAQ</a>
+          <a href={REPO}>GitHub</a>
+          <a href={`${REPO}/releases`}>Releases</a>
+          <a href={docs("security/")}>Security</a>
+        </nav>
+      </div>
+      <Notice />
+    </div>
+  </footer>
+
+  <script>
+    // The theme toggle shares the documentation's stored preference.
+    const toggle = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+    const label = () => {
+      const dark = document.documentElement.dataset["theme"] === "dark";
+      toggle?.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    };
+    label();
+    toggle?.addEventListener("click", () => {
+      const next = document.documentElement.dataset["theme"] === "dark" ? "light" : "dark";
+      document.documentElement.dataset["theme"] = next;
+      try {
+        localStorage.setItem("starlight-theme", next);
+      } catch {
+        // Storage may be blocked; the choice then lasts for this page only.
+      }
+      label();
+    });
+
+    // The specimen: without scripts every plate is shown in turn; with them,
+    // the list switches one plate at a time, as an ARIA tab list.
+    const specimen = document.querySelector<HTMLElement>("[data-specimen]");
+    if (specimen) {
+      const list = specimen.querySelector<HTMLElement>('[role="tablist"]');
+      const tabs = [...specimen.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+      const panels = [...specimen.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+      const show = (index: number, focus: boolean) => {
+        tabs.forEach((tab, i) => {
+          const on = i === index;
+          tab.setAttribute("aria-selected", String(on));
+          tab.tabIndex = on ? 0 : -1;
+          panels[i]?.toggleAttribute("hidden", !on);
+        });
+        if (focus) {
+          tabs[index]?.focus();
+        }
+      };
+      list?.removeAttribute("hidden");
+      specimen.classList.add("specimen--tabs");
+      show(0, false);
+      const edge = () =>
+        list?.toggleAttribute("data-end", list.scrollLeft + list.clientWidth >= list.scrollWidth - 2);
+      list?.addEventListener("scroll", edge, { passive: true });
+      edge();
+      tabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => show(i, false));
+        tab.addEventListener("keydown", (event) => {
+          const last = tabs.length - 1;
+          const to =
+            event.key === "ArrowDown" || event.key === "ArrowRight"
+              ? (i + 1) % tabs.length
+              : event.key === "ArrowUp" || event.key === "ArrowLeft"
+                ? (i - 1 + tabs.length) % tabs.length
+                : event.key === "Home"
+                  ? 0
+                  : event.key === "End"
+                    ? last
+                    : null;
+          if (to !== null) {
+            event.preventDefault();
+            show(to, true);
+          }
+        });
+      });
+    }
+
+    // Put the visitor's own system first in the install section.
+    const platform =
+      (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData
+        ?.platform ?? navigator.platform;
+    const system = /win/i.test(platform)
+      ? "windows"
+      : /mac/i.test(platform)
+        ? "macos"
+        : /linux/i.test(platform)
+          ? "linux"
+          : null;
+    const card = system ? document.querySelector(`[data-system="${system}"]`) : null;
+    if (card) {
+      card.classList.add("system--yours");
+      card.parentElement?.prepend(card);
+      const note = document.createElement("p");
+      note.className = "system__yours";
+      note.textContent = "Your system";
+      card.querySelector("h3")?.after(note);
+    }
+  </script>
+</Base>

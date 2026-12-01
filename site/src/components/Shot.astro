@@ -1,0 +1,55 @@
+---
+// A screenshot of the application in the light and the dark theme, as
+// responsive WebP, with an optional crop for phones (the canvas region at
+// the application's own scale instead of the whole window shrunk).
+import type { ImageMetadata } from "astro";
+import { getImage } from "astro:assets";
+
+interface Props {
+  light: ImageMetadata;
+  dark: ImageMetadata;
+  phoneLight?: ImageMetadata;
+  phoneDark?: ImageMetadata;
+  alt: string;
+  sizes: string;
+  eager?: boolean;
+}
+const { light, dark, phoneLight, phoneDark, alt, sizes, eager = false } = Astro.props;
+const PHONE = "(max-width: 40rem)";
+
+async function variant(image: ImageMetadata, widths: number[]) {
+  const img = await getImage({ src: image, widths, format: "webp" });
+  return { src: img.src, srcset: img.srcSet.attribute, width: image.width, height: image.height };
+}
+const themes = await Promise.all(
+  (
+    [
+      ["light", light, phoneLight],
+      ["dark", dark, phoneDark],
+    ] as const
+  ).map(async ([name, main, phone]) => ({
+    name,
+    main: await variant(main, [720, 1080, 1440, 1800].filter((w) => w <= main.width)),
+    phone: phone ? await variant(phone, [400, 800, phone.width]) : null,
+  })),
+);
+---
+
+{
+  themes.map((t) => (
+    <picture class={`only-${t.name}`}>
+      {t.phone && <source media={PHONE} srcset={t.phone.srcset} sizes="calc(100vw - 32px)" />}
+      <img
+        src={t.main.src}
+        srcset={t.main.srcset}
+        sizes={sizes}
+        width={t.main.width}
+        height={t.main.height}
+        alt={alt}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        fetchpriority={eager && t.name === "light" ? "high" : "auto"}
+      />
+    </picture>
+  ))
+}

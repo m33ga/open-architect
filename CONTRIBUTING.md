@@ -27,6 +27,7 @@ cargo xtask setup
 | `crates/oa-*` | The Rust crates of the application, one responsibility each. |
 | `apps/desktop/` | The desktop application: web user interface in `src/`, Tauri shell in `src-tauri/`. |
 | `xtask/` | Developer tasks: the quality gate, hook logic and setup. |
+| `site/` | The website: landing page and documentation, built from `docs/`. |
 | `docs/` | Requirements, architecture and decision records. |
 
 ## Running the application
@@ -52,12 +53,13 @@ cargo xtask check
 It stops at the first failure and runs, in order:
 
 1. Front end (`apps/desktop`): `npm ci` when `node_modules` is missing, then type check (`tsc`, strict), lint (Biome), format check (Biome), unit tests (Vitest) and the production build that the desktop crate embeds.
-2. `cargo fmt --all --check`.
-3. `cargo clippy --workspace --all-targets --locked -- -D warnings`.
-4. `cargo test --workspace --locked`.
-5. The canvas agreement test (`cargo xtask agreement`): every fidelity scene is painted by the desktop canvas painter in a real Chromium engine and compared with the raster back end at 100, 125, 150 and 200 percent. Tolerances and measurements are in [`docs/decisions/0002-desktop-shell.md`](docs/decisions/0002-desktop-shell.md); the measurements of the last run are in `target/agreement/report.json`.
-6. The desktop end to end test (`cargo xtask e2e`): builds the debug application, starts it with the web view's DevTools protocol on a free local port, and drives it like a user through `apps/desktop/e2e/editing.e2e.mjs` (create a project, a package and a class diagram, drop and connect two classes, rename one in place, add an attribute in the Inspector, move a class, undo and redo, close and reopen). It then checks the stored model with `open-architect show --json` and the diagram's canvas pixels against `open-architect export` at the display's scale. A screen tour (`apps/desktop/e2e/screens.e2e.mjs`) then visits every major screen of the shell in the light and the dark theme, saves screenshots to `target/e2e/screens/` and fails when a screen overflows the window at 1280 by 720 or at a small window size. It takes about half a minute after the build; screenshots go to `target/e2e/`. `cargo xtask e2e --no-build` reuses the last build. It drives the WebView2 web view, so it runs on Windows only; on macOS and Linux the gate says that it skipped it.
-7. `cargo deny check` (advisories, licenses, bans and sources). The gate fails when cargo-deny is missing; `cargo xtask check --skip-deny` runs the rest and says that the audit was skipped.
+2. The website (`cargo xtask site --offline`): `npm ci` in `site/` when `node_modules` is missing, then the documentation sync, `astro check`, the static build with the documentation link validator, and a check that every internal link of the built pages resolves. See [The website](#the-website).
+3. `cargo fmt --all --check`.
+4. `cargo clippy --workspace --all-targets --locked -- -D warnings`.
+5. `cargo test --workspace --locked`. The generated parts of the documentation (the MCP tool reference, the client configurations, the diagram type table and the command line reference) are checked here; `UPDATE_DOCS=1` regenerates them, as each failing test says. The command tables of `docs/guide/shortcuts.md` are checked the same way by the front end unit tests.
+6. The canvas agreement test (`cargo xtask agreement`): every fidelity scene is painted by the desktop canvas painter in a real Chromium engine and compared with the raster back end at 100, 125, 150 and 200 percent. Tolerances and measurements are in [`docs/decisions/0002-desktop-shell.md`](docs/decisions/0002-desktop-shell.md); the measurements of the last run are in `target/agreement/report.json`.
+7. The desktop end to end test (`cargo xtask e2e`): builds the debug application, starts it with the web view's DevTools protocol on a free local port, and drives it like a user through `apps/desktop/e2e/editing.e2e.mjs` (create a project, a package and a class diagram, drop and connect two classes, rename one in place, add an attribute in the Inspector, move a class, undo and redo, close and reopen). It then checks the stored model with `open-architect show --json` and the diagram's canvas pixels against `open-architect export` at the display's scale. A screen tour (`apps/desktop/e2e/screens.e2e.mjs`) then visits every major screen of the shell in the light and the dark theme, saves screenshots to `target/e2e/screens/` and fails when a screen overflows the window at 1280 by 720 or at a small window size. It takes about half a minute after the build; screenshots go to `target/e2e/`. `cargo xtask e2e --no-build` reuses the last build. It drives the WebView2 web view, so it runs on Windows only; on macOS and Linux the gate says that it skipped it.
+8. `cargo deny check` (advisories, licenses, bans and sources). The gate fails when cargo-deny is missing; `cargo xtask check --skip-deny` runs the rest and says that the audit was skipped.
 
 The `pre-push` hook runs the same gate. GitHub Actions run it too (`.github/workflows/ci.yml`): on Linux for every pull request, and on Windows, macOS and Linux when started by hand or before a release. CI adds no checks of its own, so the gate on your machine is the gate (decision 0011).
 
@@ -67,6 +69,7 @@ Useful pieces on their own:
 cargo xtask layering                 # crate dependency direction only
 cargo xtask agreement                # canvas painter against the raster back end
 cargo xtask e2e                      # drive the built desktop application end to end
+cargo xtask site                     # build and check the website
 cd apps/desktop && npm run format    # apply Biome formatting
 cargo fmt --all                      # apply rustfmt
 ```
@@ -83,6 +86,18 @@ cargo fmt --all                      # apply rustfmt
 - Biome is the only linter and formatter.
 - The UI holds no model truth; it calls typed commands. The TypeScript types of command payloads in `apps/desktop/src/bindings/` are generated from Rust with `ts-rs` and must not be edited by hand. After changing a payload type, regenerate them with `cargo test -p open-architect-desktop -- --ignored regenerate`; a test fails while they are stale.
 - The content security policy in `tauri.conf.json` allows no remote content and no inline scripts or styles. Keep it that way.
+
+## The website
+
+`site/` holds the project website: a landing page and the documentation, built with [Astro](https://astro.build) and [Starlight](https://starlight.astro.build) into static files for GitHub Pages (`.github/workflows/pages.yml`). The documentation has one source, the Markdown files under `docs/` (plus this file and `SECURITY.md`): `site/scripts/sync-docs.mjs` turns them into pages at build time, so edit the files under `docs/`, never the generated pages. Its `PAGES` list says which file becomes which page; a new page also needs an entry in the sidebar in `site/astro.config.mjs`. Write links between documentation files as relative `.md` links; they work on GitHub and on the site.
+
+```sh
+cargo xtask site                     # build and check into site/dist/
+cd site && npm run dev               # live preview at http://localhost:4321/open-architect/
+cd site && npm run preview           # serve the last build
+```
+
+The images on the landing page come from the application, never from a drawing program: `npm run showcase` in `site/` builds the example model through the MCP server and exports its diagrams with the command line (after `cargo build -p oa-cli`), and `npm run screenshots` takes the window screenshots from the debug desktop application (Windows only; after `npm run tauri build -- --debug --no-bundle` in `apps/desktop`). Commit the results in `site/src/assets/`. For a custom domain, build with `SITE_URL` and `BASE_PATH` set (see `site/site.config.mjs`); the Pages workflow takes both from the repository's Pages settings.
 
 ## Releases and installers
 

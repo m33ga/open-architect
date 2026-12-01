@@ -1,0 +1,30 @@
+{
+  "name": "open-architect-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare-content": "node scripts/prepare.mjs",
+    "dev": "node scripts/prepare.mjs && astro dev",
+    "build": "node scripts/prepare.mjs && astro check && astro build && node scripts/check-links.mjs",
+    "preview": "astro preview",
+    "check": "astro check",
+    "showcase": "node scripts/showcase.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.2",
+    "astro": "7.4.13",
+    "github-slugger": "2.0.0",
+    "sharp": "0.35.6",
+    "starlight-links-validator": "0.27.1"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "description": "The Open Architect website: landing page and documentation.",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "6.0.3"
+  }
+}

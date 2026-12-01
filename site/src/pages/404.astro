@@ -1,0 +1,36 @@
+---
+// The page GitHub Pages shows for an address that does not exist, in the
+// documentation's layout and with links that follow the base path.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const links = [
+  ["Home page", `${base}/`],
+  ["Getting started", `${base}/docs/`],
+  ["Install", `${base}/docs/install/`],
+  ["Connect your agent", `${base}/docs/agents/`],
+];
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Page not found",
+    description: "The page you asked for does not exist on this site.",
+    template: "splash",
+    editUrl: false,
+    tableOfContents: false,
+    pagefind: false,
+  }}
+>
+  <p>The page you asked for does not exist, or it moved when the documentation was reorganised.</p>
+  <ul>
+    {
+      links.map(([label, href]) => (
+        <li>
+          <a href={href}>{label}</a>
+        </li>
+      ))
+    }
+  </ul>
+  <p>Or search the documentation with the search field at the top of the page.</p>
+</StarlightPage>
