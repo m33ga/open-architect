@@ -34,6 +34,9 @@ tauri = { version = "2.12.7", features = [] }
 tauri-build = { version = "2.7.6", features = [] }
 tauri-plugin-dialog = "2.8.4"
 ts-rs = "12.0.1"
+# Release packaging (`cargo xtask dist`, docs/decisions/0011).
+sha2 = "0.10.9"
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # Milestone M1 (model and storage).
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 rusqlite = { version = "0.43.0", features = ["bundled"] }
