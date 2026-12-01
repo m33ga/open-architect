@@ -269,12 +269,22 @@ fn macos(dmg: &Path, scratch: &Path, version: &str) -> Result<()> {
     let mount = scratch.join("dmg");
     std::fs::create_dir_all(&mount)?;
     println!("\n==> mounting {}", dmg.display());
-    let status = Command::new("hdiutil")
+    // The image carries the licence, which hdiutil pages through and then
+    // asks to accept; `cat` prints it at once and the answer comes on stdin.
+    let mut attach = Command::new("hdiutil")
         .args(["attach", "-nobrowse", "-readonly", "-mountpoint"])
         .arg(&mount)
         .arg(dmg)
-        .status()
+        .env("PAGER", "cat")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .spawn()
         .context("starting hdiutil")?;
+    if let Some(mut stdin) = attach.stdin.take() {
+        // An image without a licence never reads this.
+        let _ = stdin.write_all(b"Y\n");
+    }
+    let status = attach.wait().context("waiting for hdiutil")?;
     ensure!(status.success(), "hdiutil attach failed ({status})");
     let app = mount.join("Open Architect.app").join("Contents");
     let result = (|| {
