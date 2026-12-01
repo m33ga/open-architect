@@ -371,7 +371,7 @@ impl NativeShape for ClassifierShape {
         } else {
             ctx.profile.name_padding
         };
-        let name_top = if compartments.is_empty() && !self.name_top && !self.node {
+        let name_top = if compartments.is_empty() && !self.name_top && !self.node && !el.composite {
             // Without compartments the name is centred in the body.
             (body.top() + (body.height() - name_h) / 2.0)
                 .round()

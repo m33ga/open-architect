@@ -26,6 +26,7 @@
     reason = "geometry code names edges and points l, t, r, b, x, y, p"
 )]
 
+mod aliases;
 mod color;
 mod connectors;
 mod content;
@@ -39,6 +40,10 @@ mod shapes;
 mod toolbox;
 mod uml_shapes;
 
+pub use aliases::{
+    ELEMENT_ALIASES, ElementAlias, FRAGMENT_OPERATORS, aliases_for, diagram_guide, element_alias,
+    fragment_operator,
+};
 pub use color::{Color, ParseColorError};
 pub use connectors::{
     ConnectorOptions, ConnectorTypeDef, Direction, EndMarker, LinePattern, Navigability, marker_ops,

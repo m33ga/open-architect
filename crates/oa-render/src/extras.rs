@@ -230,8 +230,16 @@ impl Renderer {
         let style = TextStyle::new(profile.font_family, profile.font_size_pt);
         let metrics = self.fonts().line_metrics(&style);
         for (k, m) in c.messages.iter().enumerate() {
+            // Messages stack away from horizontal links, 14 px apart
+            // (`exampleofacommunicationdiagram.png`); beside vertical links
+            // their labels would overlap, so they stack along the link a
+            // line apart [inferred].
             #[expect(clippy::cast_precision_loss, reason = "few messages")]
-            let off = MESSAGE_OFFSET + MESSAGE_SPACING * k as f64;
+            let (off, along) = if horizontal {
+                (MESSAGE_OFFSET + MESSAGE_SPACING * k as f64, 0.0)
+            } else {
+                (MESSAGE_OFFSET, (metrics.height + 6.0) * k as f64)
+            };
             let color = message_color(scene, &m.label).unwrap_or(color);
             let d = if m.reverse { -dir } else { dir };
             let labelled = !m.label.is_empty() && !scene.options.suppress_connector_labels;
@@ -246,7 +254,7 @@ impl Renderer {
             } else {
                 0.0
             };
-            let centre = mid + n * off + d * shift;
+            let centre = mid + n * off + d * shift + Point::new(0.0, along);
             let a = centre - d * (MESSAGE_LENGTH / 2.0);
             let b = centre + d * (MESSAGE_LENGTH / 2.0);
             let snap = |p: Point| Point::new(p.x.floor() + 0.5, p.y.floor() + 0.5);

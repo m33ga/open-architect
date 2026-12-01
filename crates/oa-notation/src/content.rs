@@ -204,7 +204,8 @@ pub struct ElementContent {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub vertical: bool,
     /// The element decomposes into a behaviour or child diagram: a rake on
-    /// Actions and Activities, the submachine sign on States.
+    /// Actions and Activities, the submachine sign on States; a classifier
+    /// showing its Parts inside keeps its name at the top.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub composite: bool,
     /// For an element embedded in another one (Port, Pin, exposed

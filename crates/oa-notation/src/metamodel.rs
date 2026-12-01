@@ -748,7 +748,7 @@ fn builtin_connectors(m: &mut Metamodel) {
         ),
         ("Deployment", Some(K::Deployment), &[]),
         ("ERLink", Some(K::Association), &[]),
-        ("Extension", None, &[]),
+        ("Extension", Some(K::Extension), &[]),
         ("Generalization", Some(K::Generalization), &[]),
         ("InformationFlow", Some(K::InformationFlow), &[]),
         ("Instantiation", Some(K::Dependency), &[]),
@@ -844,6 +844,7 @@ fn builtin_toolboxes(m: &mut Metamodel) {
                 "Abstraction",
                 "Nesting",
                 "InformationFlow",
+                "Extension",
                 "NoteLink",
             ],
         ),
@@ -1093,9 +1094,12 @@ fn builtin_rules(m: &mut Metamodel) {
         m,
         &["ControlFlow", "InterruptFlow"],
         &[],
-        EndRule::Both(
-            TypeSet::categories(&[C::ActivityNode]).and_types(&["StateNode", "Activity"]),
-        ),
+        EndRule::Both(TypeSet::categories(&[C::ActivityNode]).and_types(&[
+            "StateNode",
+            "Activity",
+            "Interaction",
+            "InteractionOccurrence",
+        ])),
         "flows join activity nodes only",
     );
     rule(

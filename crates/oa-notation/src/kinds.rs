@@ -263,11 +263,14 @@ pub enum ConnectorKind {
     Represents,
     /// Occurrence («occurrence»).
     Occurrence,
+    /// Profile Extension: a solid line with a filled triangle at the
+    /// extended metaclass (UML 2.5.1 12.3.3).
+    Extension,
 }
 
 impl ConnectorKind {
     /// Every kind.
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 29] = [
         Self::Association,
         Self::Aggregation,
         Self::Composition,
@@ -296,6 +299,7 @@ impl ConnectorKind {
         Self::RoleBinding,
         Self::Represents,
         Self::Occurrence,
+        Self::Extension,
     ];
 
     /// The snake case name used in scene files.
@@ -329,6 +333,7 @@ impl ConnectorKind {
             Self::RoleBinding => "role_binding",
             Self::Represents => "represents",
             Self::Occurrence => "occurrence",
+            Self::Extension => "extension",
         }
     }
 }
