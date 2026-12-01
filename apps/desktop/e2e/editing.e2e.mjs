@@ -49,7 +49,9 @@ async function scenario(page, shot) {
   const expectText = (locator, text) =>
     locator.getByText(text, { exact: true }).first().waitFor({ timeout: 10_000 });
 
-  await page.waitForSelector(".shell", { timeout: 30_000 });
+  // The first start after a fresh debug build can take more than half a
+  // minute (a cold web view, the new executable scanned on first run).
+  await page.waitForSelector(".shell", { timeout: 120_000 });
   await page.evaluate(() => localStorage.clear());
 
   step("create the project");
