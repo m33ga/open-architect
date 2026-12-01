@@ -165,7 +165,30 @@ Limits: 30 s by default (up to 120 s with `timeout_seconds`), 64 MB of memory, 1
 
 ### A sequence diagram
 
-`metamodel_describe {"diagram_type": "Sequence"}` lists the types a sequence diagram offers (Lifeline, Actor, the Message connector and fragments). `diagram_build` with `"type": "Sequence"` builds one in a single call; the same checkout scenario can also be built step by step in one script:
+`metamodel_describe {"diagram_type": "Sequence"}` lists the types a sequence diagram offers (Lifeline, Actor, the Message connector and fragments) and how to build one. `diagram_build` with `"type": "Sequence"` builds it in a single call: lifelines left to right in the order given, messages in time order, a `CombinedFragment` with its `operator` and operand guards around the messages that name it in `fragment` (and `operand`), and an `InteractionUse` (a ref) placed after `after` messages and spanning the lifelines named in `covers`:
+
+```text
+> diagram_build {
+    "package": "Model/Shop", "name": "Checkout", "type": "Sequence",
+    "elements": [
+      {"name": "Customer", "type": "Actor"},
+      {"name": "web", "type": "Lifeline", "classifier": "WebShop"},
+      {"name": "Stock", "type": "Lifeline"},
+      {"name": "Payment", "type": "Lifeline"},
+      {"name": "available", "type": "CombinedFragment", "operator": "alt",
+       "operands": ["items in stock", "else"]},
+      {"name": "Authenticate", "type": "InteractionUse", "after": 1, "covers": ["Customer", "web"]}],
+    "connectors": [
+      {"type": "Message", "source": "Customer", "target": "web", "name": "checkout", "arguments": "cart"},
+      {"type": "Message", "source": "web", "target": "Stock", "name": "reserve", "fragment": "available"},
+      {"type": "Message", "source": "Stock", "target": "web", "name": "ok", "kind": "reply", "fragment": "available"},
+      {"type": "Message", "source": "web", "target": "Payment", "name": "charge", "fragment": "available"},
+      {"type": "Message", "source": "web", "target": "Customer", "name": "out of stock",
+       "kind": "asynchronous", "fragment": "available", "operand": 1}]}
+  [image/png]
+```
+
+Message kinds are `synchronous` (the default), `asynchronous`, `reply`, `create` and `delete`. The layout spaces lifelines, messages, activations and fragments the way Enterprise Architect draws them; no coordinates are needed. The same kind of scenario can also be built step by step in one script:
 
 ```js
 // code_run {"name": "Checkout sequence"}

@@ -1,7 +1,7 @@
 // The latest published release, read from GitHub when the site is built, so
-// the download links point at real files and the page says so honestly when
-// no release exists yet. OA_SITE_OFFLINE=1 skips the request (the local
-// quality gate builds the site without network access).
+// the download links point at real files; when it cannot be read, the page
+// links to the Releases page instead. OA_SITE_OFFLINE=1 skips the request
+// (the local quality gate builds the site without network access).
 
 import { REPO } from "../../site.config.mjs";
 
@@ -32,6 +32,8 @@ const KINDS: [RegExp, keyof Omit<Release, "version" | "url">, string, string][] 
   [/_linux-x86_64\.rpm$/, "linux", "RPM package (.rpm)", "Fedora, openSUSE, RHEL, x64"],
   [/_linux-x86_64\.AppImage$/, "linux", "AppImage", "Most distributions, no installation, x64"],
   [/_linux-aarch64\.deb$/, "linux", "Debian package, arm64", "Debian, Ubuntu and derivatives, arm64"],
+  [/_linux-aarch64\.rpm$/, "linux", "RPM package, arm64", "Fedora, openSUSE, RHEL, arm64"],
+  [/_linux-aarch64\.AppImage$/, "linux", "AppImage, arm64", "Most distributions, no installation, arm64"],
 ];
 
 export async function latestRelease(): Promise<Release | null> {

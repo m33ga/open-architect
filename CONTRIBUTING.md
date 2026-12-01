@@ -5,7 +5,7 @@ Thank you for helping build Open Architect. This guide covers the development se
 ## Prerequisites
 
 - **Rust.** The toolchain version is pinned in [`rust-toolchain.toml`](rust-toolchain.toml); `rustup` installs it automatically, together with `rustfmt` and `clippy`, the first time you run `cargo` in the repository.
-- **Node.js** 22.13 or later (24 recommended) with npm, for the desktop front end.
+- **Node.js** 24 or later (or 22.13 or a later 22.x) with npm, for the desktop front end.
 - **cargo-deny** for the dependency audit: `cargo install cargo-deny --locked`.
 - **Microsoft Edge** (Windows) or **Google Chrome** (macOS, Linux), already installed, for the canvas agreement test. Playwright drives the installed browser; nothing is downloaded. `OA_AGREEMENT_CHANNEL` picks another channel, for example `chromium` after `npx playwright install chromium`.
 - **Platform libraries for Tauri 2**, as listed in the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/): on Windows the MSVC build tools and WebView2 (preinstalled on Windows 10 and 11), on macOS the Xcode command line tools, on Linux WebKitGTK 4.1 and its companions.
@@ -61,7 +61,7 @@ It stops at the first failure and runs, in order:
 7. The desktop end to end test (`cargo xtask e2e`): builds the debug application, starts it with the web view's DevTools protocol on a free local port, and drives it like a user through `apps/desktop/e2e/editing.e2e.mjs` (create a project, a package and a class diagram, drop and connect two classes, rename one in place, add an attribute in the Inspector, move a class, undo and redo, close and reopen). It then checks the stored model with `open-architect show --json` and the diagram's canvas pixels against `open-architect export` at the display's scale. A screen tour (`apps/desktop/e2e/screens.e2e.mjs`) then visits every major screen of the shell in the light and the dark theme, saves screenshots to `target/e2e/screens/` and fails when a screen overflows the window at 1280 by 720 or at a small window size. It takes about half a minute after the build; screenshots go to `target/e2e/`. `cargo xtask e2e --no-build` reuses the last build. It drives the WebView2 web view, so it runs on Windows only; on macOS and Linux the gate says that it skipped it.
 8. `cargo deny check` (advisories, licenses, bans and sources). The gate fails when cargo-deny is missing; `cargo xtask check --skip-deny` runs the rest and says that the audit was skipped.
 
-The `pre-push` hook runs the same gate. GitHub Actions run it too (`.github/workflows/ci.yml`): on Linux for every pull request, and on Windows, macOS and Linux when started by hand or before a release. CI adds no checks of its own, so the gate on your machine is the gate (decision 0011).
+The `pre-push` hook runs the same gate. GitHub Actions run it too (`.github/workflows/ci.yml`): on Linux for every pull request that changes more than documentation, and on Windows, macOS and Linux when started by hand or before a release. CI adds no checks of its own, so the gate on your machine is the gate (decision 0011).
 
 Useful pieces on their own:
 

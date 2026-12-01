@@ -8,7 +8,7 @@ It runs on your machine, works on local files, needs no account and makes no net
 
 ## Install
 
-No release has been published yet. Until the first one is, [build from source](../CONTRIBUTING.md#setup). Once releases exist, [Installing Open Architect](install.md) explains the installer for each system.
+Download the installer for your system from the [Releases page](https://github.com/m33ga/open-architect/releases). Version 0.1.0 is not code signed, so Windows and macOS ask before the first start; [Installing Open Architect](install.md) explains the installer for each system and how to continue safely. You can also [build from source](../CONTRIBUTING.md#setup).
 
 ## Your first model
 

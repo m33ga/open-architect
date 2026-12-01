@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes go into the latest release. Before 1.0 only the latest minor version is supported; update through **Help > Check for Updates** or the [Releases page](https://github.com/m33ga/open-architect/releases).
+Security fixes go into the latest release. Before 1.0 only the latest minor version is supported. Update from the [Releases page](https://github.com/m33ga/open-architect/releases), or through **Help > Check for Updates** in a release signed for updates (0.1.0 is not, so it is updated by hand).
 
 ## Reporting a vulnerability
 
@@ -23,4 +23,4 @@ Of particular interest:
 
 ## Verifying releases
 
-Each release lists SHA-256 checksums in `SHA256SUMS.txt`; releases made while the repository is public also carry signed build provenance (`gh attestation verify <file> --repo m33ga/open-architect`). The in-app updater installs only files signed with the project's update key. See [docs/install.md](docs/install.md#verifying-a-download).
+Each release lists SHA-256 checksums in `SHA256SUMS.txt` and carries signed build provenance (`gh attestation verify <file> --repo m33ga/open-architect`). The installers of 0.1.0 are not code signed; the release notes of each release say which signatures it carries. When a release is signed for updates, the in-app updater installs only files signed with the project's update key. See [docs/install.md](docs/install.md#verifying-a-download).

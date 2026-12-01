@@ -37,4 +37,4 @@ Double-click a diagram in the Browser to open it in a tab. Drag tabs to reorder 
 
 ## Updates
 
-**Help > Check for Updates** looks for a newer release and installs it after you agree. **Settings > Check for Updates at Start** does that check at every start; it is off by default. See [Installing Open Architect](../install.md#updates).
+**Help > Check for Updates** looks for a newer release and installs it after you agree. **Settings > Check for Updates at Start** does that check at every start; it is off by default. Both need a build signed for updates: version 0.1.0 is not, so the check says that this build cannot update itself and points to the Releases page, where newer versions are downloaded by hand. See [Installing Open Architect](../install.md#updates).
