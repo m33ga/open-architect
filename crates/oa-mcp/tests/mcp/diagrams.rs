@@ -411,6 +411,14 @@ async fn timing_diagram() {
     );
     let value = element(&f, object(&d, "UserAccepted")).await;
     assert_eq!(value["type"], "TimeLine");
+    // An agent reads the states and transitions back.
+    let user = element(&f, object(&d, "User")).await;
+    assert_eq!(
+        user["timeline"]["states"],
+        json!(["WaitAccess", "WaitCard", "Idle"]),
+        "{user}"
+    );
+    assert_eq!(user["timeline"]["transitions"][0]["state"], "Idle");
     let messages = d["messages"].as_array().unwrap();
     assert_eq!(messages.len(), 2);
     assert_eq!(d["links"].as_array().unwrap().len(), 0);
@@ -555,12 +563,7 @@ async fn feature_defaults() {
     .await;
     let color = f.ok("element_get", json!({"item": "Model/A/Color"})).await;
     assert_eq!(color["attributes"][0]["is_literal"], true, "{color}");
-    assert!(
-        color["attributes"][0]["type"]
-            .as_str()
-            .unwrap_or("")
-            .is_empty()
-    );
+    assert_eq!(color["attributes"][0]["type"].as_str().unwrap_or(""), "");
     assert_eq!(color["attributes"][1]["type"], "String", "{color}");
     assert_ne!(color["attributes"][1]["is_literal"], true, "{color}");
     let lamp = f.ok("element_get", json!({"item": "Model/A/Lamp"})).await;

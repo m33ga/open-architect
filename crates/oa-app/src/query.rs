@@ -185,7 +185,7 @@ pub struct LinkedConnector {
 
 /// Everything about an element (FR-MCP-023).
 #[expect(clippy::struct_excessive_bools, reason = "mirrors the element flags")]
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ElementDetails {
     /// Summary.
     #[serde(flatten)]
@@ -240,6 +240,8 @@ pub struct ElementDetails {
     pub diagrams: Vec<ItemSummary>,
     /// Child diagrams.
     pub child_diagrams: Vec<ItemSummary>,
+    /// States and transitions of a timing diagram lifeline (a `TimeLine`).
+    pub timeline: Option<crate::TimelineSpec>,
     /// Creation time as stored.
     pub created: String,
     /// Modification time as stored.
@@ -426,7 +428,7 @@ pub struct RelatedElement {
 }
 
 /// What a reference resolved to, with its details.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Details {
     /// A package with its direct contents.
@@ -803,9 +805,33 @@ impl<'a> Queries<'a> {
             connectors,
             diagrams,
             child_diagrams,
+            timeline: self.timeline(e)?,
             created: e.created.clone(),
             modified: e.modified.clone(),
         })
+    }
+
+    /// The stored states and transitions of a timing diagram lifeline.
+    fn timeline(&self, e: &Element) -> AppResult<Option<crate::TimelineSpec>> {
+        if !crate::timing::is_timeline(e) {
+            return Ok(None);
+        }
+        let stored =
+            oa_repo::timeline(&self.model().cross_references(&e.guid)?).unwrap_or_default();
+        Ok(Some(crate::TimelineSpec {
+            states: stored.states,
+            transitions: stored
+                .transitions
+                .into_iter()
+                .map(|t| crate::TransitionSpec {
+                    time: t.time,
+                    state: t.state,
+                    event: t.event,
+                    time_constraint: t.time_constraint,
+                    duration_constraint: t.duration_constraint,
+                })
+                .collect(),
+        }))
     }
 
     fn end(&self, c: &Connector, end: &ConnectorEnd, source: bool) -> AppResult<EndDetails> {

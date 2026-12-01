@@ -242,7 +242,7 @@ pub(crate) struct LinkedView {
 
 /// Everything about an element (FR-MCP-023).
 #[expect(clippy::struct_excessive_bools, reason = "mirrors the element flags")]
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub(crate) struct ElementView {
     /// GUID.
     pub id: String,
@@ -327,6 +327,37 @@ pub(crate) struct ElementView {
     /// Diagrams owned by the element.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub child_diagrams: Vec<ItemView>,
+    /// A timing diagram lifeline: its states (or values) top to bottom
+    /// and its changes of state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeline: Option<TimelineView>,
+}
+
+/// The states and transitions of a timing diagram lifeline.
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
+pub(crate) struct TimelineView {
+    /// States, or values, top to bottom.
+    pub states: Vec<String>,
+    /// Changes of state in time order.
+    pub transitions: Vec<TransitionView>,
+}
+
+/// A change of state of a timing diagram lifeline.
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
+pub(crate) struct TransitionView {
+    /// When it happens.
+    pub time: f64,
+    /// The state it changes to.
+    pub state: String,
+    /// The event that causes it.
+    #[serde(default, skip_serializing_if = "empty")]
+    pub event: String,
+    /// Time constraint.
+    #[serde(default, skip_serializing_if = "empty")]
+    pub time_constraint: String,
+    /// Duration constraint on the state entered.
+    #[serde(default, skip_serializing_if = "empty")]
+    pub duration_constraint: String,
 }
 
 impl From<&ElementDetails> for ElementView {
@@ -371,6 +402,20 @@ impl From<&ElementDetails> for ElementView {
                 .collect(),
             diagrams: e.diagrams.iter().map(Into::into).collect(),
             child_diagrams: e.child_diagrams.iter().map(Into::into).collect(),
+            timeline: e.timeline.as_ref().map(|t| TimelineView {
+                states: t.states.clone(),
+                transitions: t
+                    .transitions
+                    .iter()
+                    .map(|tr| TransitionView {
+                        time: tr.time,
+                        state: tr.state.clone(),
+                        event: tr.event.clone(),
+                        time_constraint: tr.time_constraint.clone(),
+                        duration_constraint: tr.duration_constraint.clone(),
+                    })
+                    .collect(),
+            }),
         }
     }
 }
