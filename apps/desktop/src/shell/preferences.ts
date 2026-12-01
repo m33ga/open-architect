@@ -23,6 +23,12 @@ export interface Preferences {
   hidePasteAsNewDialog: boolean;
   /** Toolbox pages pinned for every diagram type (FR-DGM-227). */
   pinnedToolboxPages: string[];
+  /**
+   * Look for a new version when the application starts (NFR-125). Off by
+   * default: the application makes no network request the user did not ask
+   * for (NFR-080).
+   */
+  checkForUpdatesAtStart: boolean;
 }
 
 /** Grid pitches offered; 10 px is the default (FR-VIS-044). */
@@ -35,6 +41,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   gridSize: 10,
   hidePasteAsNewDialog: false,
   pinnedToolboxPages: [],
+  checkForUpdatesAtStart: false,
 };
 
 const STORAGE_KEY = "oa.preferences.v1";
@@ -57,6 +64,7 @@ export function parsePreferences(value: unknown): Preferences | null {
     pinnedToolboxPages: Array.isArray(value["pinnedToolboxPages"])
       ? value["pinnedToolboxPages"].filter((p): p is string => typeof p === "string")
       : [],
+    checkForUpdatesAtStart: value["checkForUpdatesAtStart"] === true,
   };
 }
 

@@ -1,6 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Open Architect",
+  "mainBinaryName": "open-architect-desktop",
   "identifier": "org.openarchitect.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -30,14 +31,75 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "Open Architect contributors",
+    "copyright": "Copyright Open Architect contributors. Licensed under the Apache License, Version 2.0.",
+    "license": "Apache-2.0",
+    "homepage": "https://github.com/m33ga/open-architect",
     "category": "DeveloperTool",
-    "shortDescription": "Open source modeling tool",
+    "shortDescription": "Open source UML modeling tool with a built-in MCP server",
+    "longDescription": "Open Architect is an open source desktop modeling tool for UML, compatible with Enterprise Architect project files, with a built-in Model Context Protocol server so that AI assistants can read and build models.",
+    "useLocalToolsDir": true,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["qea", "qeax"],
+        "name": "Open Architect project",
+        "description": "Open Architect project",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "application/x-open-architect-project",
+        "contentTypes": ["org.openarchitect.qea"],
+        "exportedType": {
+          "identifier": "org.openarchitect.qea",
+          "conformsTo": ["public.database", "public.data"]
+        }
+      }
+    ],
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper", "silent": true },
+      "allowDowngrades": false,
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "packaging/windows/installer-hooks.nsh",
+        "compression": "lzma"
+      },
+      "wix": {
+        "upgradeCode": "6f0c3a52-8d1e-4b7a-9a43-2e5c1d7b8f10",
+        "fragmentPaths": ["packaging/windows/path.wxs"],
+        "componentRefs": ["OpenArchitectCliPath"]
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "hardenedRuntime": true
+    },
+    "linux": {
+      "deb": {
+        "section": "devel",
+        "files": {
+          "/usr/share/mime/packages/open-architect.xml": "packaging/linux/open-architect.xml"
+        }
+      },
+      "rpm": {
+        "files": {
+          "/usr/share/mime/packages/open-architect.xml": "packaging/linux/open-architect.xml"
+        }
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": ["https://github.com/m33ga/open-architect/releases/latest/download/latest.json"],
+      "requireSignedVersion": true,
+      "windows": { "installMode": "passive" }
+    }
   }
 }

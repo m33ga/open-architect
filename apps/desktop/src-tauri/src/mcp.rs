@@ -1065,13 +1065,12 @@ fn scope_of(scope: &str) -> Scope {
 /// front (`mcp --app`); the project scope is bound to the window's project
 /// and works headless while the application is closed.
 fn launch(scope: Scope, project: Option<&Path>) -> BridgeResult<Launch> {
-    let exe = std::env::current_exe().map_err(|e| {
+    let exe = oa_mcp::launch::own_executable().map_err(|e| {
         BridgeError::new(
             BridgeErrorKind::Internal,
             format!("The application's own location is unknown: {e}."),
         )
     })?;
-    let exe = oa_mcp::launch::absolute(&exe);
     Ok(match (scope, project) {
         (Scope::Project, Some(project)) => Launch::mcp(exe, project, &[]),
         _ => Launch::app(exe, &[]),

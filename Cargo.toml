@@ -33,7 +33,12 @@ serde_json = "1.0.154"
 tauri = { version = "2.12.7", features = [] }
 tauri-build = { version = "2.7.6", features = [] }
 tauri-plugin-dialog = "2.8.4"
+# In-app updates from GitHub Releases (docs/decisions/0011-distribution-and-hosted-ci.md).
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["rustls-tls"] }
 ts-rs = "12.0.1"
+# Release packaging (`cargo xtask dist`, docs/decisions/0011).
+sha2 = "0.10.9"
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # Milestone M1 (model and storage).
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 rusqlite = { version = "0.43.0", features = ["bundled"] }
@@ -86,3 +91,14 @@ undocumented_unsafe_blocks = "deny"
 # unoptimised it makes the debug gate several times slower than needed.
 [profile.dev.package.libsqlite3-sys]
 opt-level = 3
+
+# Release builds are what the installers ship (docs/decisions/0011). One
+# code generation unit with full link time optimisation gives the smallest
+# and fastest binary at the cost of a slower build. `panic` stays `unwind`:
+# the command layer catches a panic at the command boundary (NFR-026), which
+# `abort` would turn into a crash. Symbols are stripped from the shipped
+# executables.
+[profile.release]
+codegen-units = 1
+lto = "fat"
+strip = "symbols"

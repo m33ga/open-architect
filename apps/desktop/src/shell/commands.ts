@@ -108,6 +108,10 @@ export interface ShellContext {
   setPreferences(preferences: Preferences): void;
   openPalette(): void;
   openShortcuts(): void;
+  /** Opens the About dialog with the version and licences. */
+  openAbout(): void;
+  /** Opens the update dialog, which checks for a new version. */
+  openUpdates(): void;
   /** Opens the Find in Model dialog. */
   openFindInModel(): void;
   /** Opens another window. */
@@ -817,6 +821,35 @@ export function shellCommands(): ShellCommand[] {
       keywords: ["Keyboard Accelerator Map", "Key Bindings"],
       menu: { menu: "Help", group: 0 },
       run: (c) => c.openShortcuts(),
+    },
+    {
+      id: "help.checkForUpdates",
+      title: "Check for Updates...",
+      category: "Help",
+      keywords: ["Update", "New Version"],
+      menu: { menu: "Help", group: 1 },
+      run: (c) => c.openUpdates(),
+    },
+    {
+      id: "preferences.checkForUpdatesAtStart",
+      title: "Check for Updates at Start",
+      category: "Preferences",
+      keywords: ["Update", "Automatic Updates"],
+      menu: { menu: "Settings", group: 3 },
+      checked: (c) => c.preferences.checkForUpdatesAtStart,
+      run: (c) =>
+        c.setPreferences({
+          ...c.preferences,
+          checkForUpdatesAtStart: !c.preferences.checkForUpdatesAtStart,
+        }),
+    },
+    {
+      id: "help.about",
+      title: "About Open Architect",
+      category: "Help",
+      keywords: ["Version", "License", "Third Party Notices"],
+      menu: { menu: "Help", group: 2 },
+      run: (c) => c.openAbout(),
     },
   ];
 }

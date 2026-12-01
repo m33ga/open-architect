@@ -4,7 +4,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { AppInfo } from "./bindings/AppInfo";
+import type { AppInfo, LicenceTexts } from "./bindings/AppInfo";
 import type {
   Box2,
   CanvasHit,
@@ -34,8 +34,9 @@ import type {
   TreeItem,
   TreeMatch,
 } from "./bindings/project";
+import type { UpdateCheck, UpdateProgress } from "./bindings/update";
 
-export type { AppInfo };
+export type { AppInfo, LicenceTexts, UpdateCheck, UpdateProgress };
 
 /** Returns the product name and version reported by the Rust side. */
 export function getAppInfo(): Promise<AppInfo> {
@@ -161,4 +162,27 @@ export function openWindow(): Promise<void> {
 export async function setWindowTitle(title: string): Promise<void> {
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
   await getCurrentWindow().setTitle(title);
+}
+
+/** The licence texts the installation ships, for the About dialog. */
+export function getLicenceTexts(): Promise<LicenceTexts> {
+  return invoke<LicenceTexts>("licence_texts");
+}
+
+/** Looks for a newer version on the release server (NFR-125). */
+export function checkForUpdate(): Promise<UpdateCheck> {
+  return invoke<UpdateCheck>("update_check");
+}
+
+/**
+ * Downloads, verifies and installs the update the last check found, then
+ * restarts the application; the promise settles only when that fails.
+ */
+export function installUpdate(): Promise<void> {
+  return invoke<void>("update_install");
+}
+
+/** Download progress while an update is installed. */
+export function onUpdateProgress(handler: (progress: UpdateProgress) => void): Promise<UnlistenFn> {
+  return listen<UpdateProgress>("update-progress", (event) => handler(event.payload));
 }

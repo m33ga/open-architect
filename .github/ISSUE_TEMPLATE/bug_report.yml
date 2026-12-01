@@ -1,0 +1,62 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. Security problems go to SECURITY.md instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead. Error messages verbatim.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Help > About Open Architect, or `open-architect --version`.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux (deb or rpm)
+        - Linux (AppImage)
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Diagram drawing or fidelity
+        - Diagram editing
+        - Browser, Inspector or other panels
+        - Agents and MCP server
+        - Command line
+        - Installer or updates
+        - Other
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, models or logs
+      description: A small project file that shows the problem helps most. Remove anything confidential first.

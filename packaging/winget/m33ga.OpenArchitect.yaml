@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.10.0.schema.json
+# Rendered by `cargo xtask release-assets` (packaging/README.md); do not
+# submit this template itself.
+PackageIdentifier: m33ga.OpenArchitect
+PackageVersion: "@VERSION@"
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.10.0

@@ -16,18 +16,28 @@
 //!   Inspector CLI against the MCP server.
 //! - `mcp-eval` runs the MCP evaluation suite against a live model through
 //!   Claude Code, when it is installed.
+//! - `dist` builds the installers of one platform as a release does;
+//!   `smoke` installs and checks them; `release-assets` writes the updater
+//!   manifest, registry entry and checksums of a release; `notices`
+//!   generates the third party notices; `version` prints or sets the one
+//!   version (docs/decisions/0011).
 
 mod agreement;
 mod check;
 mod commit_msg;
+mod dist;
 mod e2e;
 mod fuzz;
 mod layering;
 mod mcp_conformance;
 mod mcp_eval;
+mod notices;
 mod perf;
+mod release;
 mod setup;
 mod showcase;
+mod smoke;
+mod version;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -126,6 +136,54 @@ enum Task {
         #[arg(long, default_value_t = 40)]
         max_turns: u32,
     },
+    /// Build the installers of one platform as a release does, into
+    /// `target/dist/out/` with release names, the MCP Bundle and
+    /// `SHA256SUMS.txt`. Signs only when the signing variables are set
+    /// (docs/releasing.md).
+    Dist {
+        /// Rust target triple, or `universal-apple-darwin`; this machine's
+        /// when omitted.
+        #[arg(long)]
+        target: Option<String>,
+        /// Comma separated Tauri bundle types; all of the platform's when
+        /// omitted (Windows `nsis,msi`, macOS `app,dmg`, Linux
+        /// `appimage,deb,rpm`).
+        #[arg(long)]
+        bundles: Option<String>,
+    },
+    /// Install the bundles `dist` built and check the installed program:
+    /// `--version`, an MCP handshake with both executables and, on Windows,
+    /// a clean uninstall.
+    Smoke {
+        /// Directory holding the bundles; `target/dist/out` when omitted.
+        #[arg(long)]
+        dir: Option<PathBuf>,
+    },
+    /// Write `latest.json`, `server.json` and `SHA256SUMS.txt` for the
+    /// installers of every platform collected in DIR.
+    ReleaseAssets {
+        /// Directory holding every platform's `dist` output.
+        dir: PathBuf,
+        /// Release notes for the updater manifest.
+        #[arg(long)]
+        notes: Option<PathBuf>,
+        /// Also render the package manager manifests of `packaging/` here.
+        #[arg(long)]
+        manifests: Option<PathBuf>,
+    },
+    /// Write the third party notices (fonts, JavaScript packages, Rust
+    /// crates); needs cargo-about.
+    Notices {
+        /// Output file; `target/THIRD-PARTY-NOTICES.txt` when omitted.
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Print the version, after checking that every file repeating it
+    /// agrees, or set a new version everywhere.
+    Version {
+        /// The new version, such as 1.2.0 or 1.2.0-beta.1.
+        new: Option<String>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -165,6 +223,15 @@ fn main() -> ExitCode {
             steps,
             seed,
         ),
+        Task::Dist { target, bundles } => dist::run(target.as_deref(), bundles.as_deref()),
+        Task::Smoke { dir } => smoke::run(dir),
+        Task::ReleaseAssets {
+            dir,
+            notes,
+            manifests,
+        } => release::run(&dir, notes.as_deref(), manifests.as_deref()),
+        Task::Notices { out } => notices::run(out),
+        Task::Version { new } => version::run(new.as_deref()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

@@ -15,6 +15,7 @@
 //! Layering: the top layer. It is the only crate allowed to depend on the web
 //! view (NFR-141).
 
+pub mod about;
 pub mod canvas;
 mod diagram;
 pub mod edit;
@@ -28,7 +29,11 @@ use mcp::{
     agents_status,
 };
 mod samples;
+pub mod update;
 mod wire;
+
+use about::licence_texts;
+use update::{update_check, update_install};
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -739,6 +744,8 @@ fn startup_path() -> Option<PathBuf> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(update::Updates::default())
         .manage(DiagramService::new(FontSelection::Installed))
         .manage(Hosts::with_startup(startup_path()))
         .manage(mcp::Agents::new())
@@ -792,6 +799,9 @@ pub fn run() {
             agents_reset_token,
             agents_connect_info,
             agents_connect,
+            update_check,
+            update_install,
+            licence_texts,
         ])
         .build(tauri::generate_context!())
         .expect("the Open Architect window starts")
@@ -828,7 +838,20 @@ mod tests {
     fn bindings() -> Vec<(&'static str, Vec<String>)> {
         let cfg = ts_rs::Config::default();
         vec![
-            ("../src/bindings/AppInfo.ts", vec![AppInfoDto::decl(&cfg)]),
+            (
+                "../src/bindings/AppInfo.ts",
+                vec![
+                    AppInfoDto::decl(&cfg),
+                    crate::about::LicenceTexts::decl(&cfg),
+                ],
+            ),
+            (
+                "../src/bindings/update.ts",
+                vec![
+                    crate::update::UpdateCheck::decl(&cfg),
+                    crate::update::UpdateProgress::decl(&cfg),
+                ],
+            ),
             (
                 "../src/bindings/agents.ts",
                 vec![

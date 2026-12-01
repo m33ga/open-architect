@@ -10,6 +10,10 @@ Status: early development. The [Software Requirements Specification](docs/srs/RE
 
 Open Architect is an independent project. It is not affiliated with, endorsed by, or derived from the source code of Sparx Systems Pty Ltd. "Enterprise Architect" is a trademark of Sparx Systems Pty Ltd.
 
+## Install
+
+Installers for Windows (per user `-setup.exe`, per machine `.msi`), macOS (universal `.dmg`) and Linux (`.AppImage`, `.deb`, `.rpm`) are on the [Releases page](https://github.com/m33ga/open-architect/releases). [docs/install.md](docs/install.md) explains each one, how to verify a download and what the operating system says about builds that are not code signed yet. Updates install from **Help > Check for Updates**.
+
 ## Using it with an AI agent
 
 Claude Code, Claude Desktop, Cursor, VS Code, Codex CLI, Gemini CLI and any other MCP client can read a model and build UML diagrams in it. Open the project, switch on **Allow agents to connect** in the Agents panel and press **Connect** next to your client; or from a terminal:
@@ -35,7 +39,7 @@ cargo xtask check                   # the complete local quality gate
 cd apps/desktop && npm run tauri dev  # run the desktop application
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the quality gate, the commit rules and the crate layering rule.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the quality gate, the commit rules and the crate layering rule. Releases are made as described in [docs/releasing.md](docs/releasing.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

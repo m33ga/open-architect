@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adds the directory of the `open-architect` command line executable to the
+  system PATH in the per-machine MSI (NFR-121, docs/decisions/0011). Windows
+  Installer removes exactly this entry again on uninstall.
+
+  `msiexec /i Open-Architect.msi ADD_TO_PATH=0` installs without it.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <Property Id="ADD_TO_PATH" Value="1" Secure="yes" />
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="OpenArchitectCliPath" Guid="7C3E5B0A-2F7D-4C8E-9B61-5A0D3E4F8A21">
+        <Condition><![CDATA[ADD_TO_PATH = "1"]]></Condition>
+        <Environment
+          Id="OpenArchitectCliPathEntry"
+          Name="PATH"
+          Value="[INSTALLDIR]bin"
+          Part="last"
+          Action="set"
+          System="yes"
+          Permanent="no" />
+        <RegistryValue
+          Root="HKLM"
+          Key="Software\Open Architect\Installer"
+          Name="CliOnPath"
+          Type="integer"
+          Value="1"
+          KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

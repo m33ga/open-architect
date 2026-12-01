@@ -1326,3 +1326,36 @@ kbd {
     animation: none;
   }
 }
+
+/* About and Check for Updates (docs/decisions/0011) */
+
+/* Wide enough for the 80 column licence texts; `.dialog` raises the
+   specificity over `.dialog--form`, which editing.css loads later. */
+.dialog.dialog--about {
+  width: min(720px, 100%);
+}
+
+.dialog.dialog--update {
+  width: min(560px, 100%);
+}
+
+.about__source,
+.about__note {
+  color: var(--color-text-muted);
+  user-select: text;
+}
+
+.about__licence,
+.update__notes {
+  max-height: 280px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

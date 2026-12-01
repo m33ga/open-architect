@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MIME types of Open Architect project files, installed to
+  /usr/share/mime/packages/ by the deb and rpm packages. The files are
+  SQLite databases, so the name pattern decides; its weight ranks it above
+  the generic SQLite magic.
+-->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-open-architect-project">
+    <comment>Open Architect project</comment>
+    <sub-class-of type="application/vnd.sqlite3"/>
+    <generic-icon name="application-x-generic"/>
+    <glob pattern="*.qea" weight="60"/>
+    <glob pattern="*.qeax" weight="60"/>
+  </mime-type>
+</mime-info>

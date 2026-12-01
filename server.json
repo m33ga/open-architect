@@ -1,13 +1,33 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.open-architect/open-architect",
+  "name": "io.github.m33ga/open-architect",
   "title": "Open Architect",
   "description": "Build and inspect UML models and diagrams in Open Architect projects, with a sandboxed code mode.",
+  "repository": {
+    "url": "https://github.com/m33ga/open-architect",
+    "source": "github"
+  },
   "version": "0.1.0",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/open-architect/open-architect/releases/download/v0.1.0/open-architect.mcpb",
+      "identifier": "https://github.com/m33ga/open-architect/releases/download/v0.1.0/open-architect_0.1.0_windows-x86_64.mcpb",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/m33ga/open-architect/releases/download/v0.1.0/open-architect_0.1.0_macos-universal.mcpb",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/m33ga/open-architect/releases/download/v0.1.0/open-architect_0.1.0_linux-x86_64.mcpb",
       "version": "0.1.0",
       "transport": {
         "type": "stdio"
