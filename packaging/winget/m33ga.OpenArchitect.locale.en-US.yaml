@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: m33ga.OpenArchitect
+PackageVersion: "@VERSION@"
+PackageLocale: en-US
+Publisher: Open Architect contributors
+PublisherUrl: https://github.com/m33ga/open-architect
+PublisherSupportUrl: https://github.com/m33ga/open-architect/issues
+PackageName: Open Architect
+PackageUrl: https://github.com/m33ga/open-architect
+License: Apache-2.0
+LicenseUrl: https://github.com/m33ga/open-architect/blob/v@VERSION@/LICENSE
+ShortDescription: Open source UML modeling tool with a built-in MCP server.
+Description: >-
+  Open Architect is an open source desktop modeling tool for UML, compatible with
+  Enterprise Architect project files, with a built-in Model Context Protocol server
+  so that AI assistants can read and build models.
+Moniker: open-architect
+Tags:
+  - uml
+  - modeling
+  - diagrams
+  - mcp
+ReleaseNotesUrl: https://github.com/m33ga/open-architect/releases/tag/v@VERSION@
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

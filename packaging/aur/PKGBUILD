@@ -1,0 +1,26 @@
+# Maintainer: Open Architect contributors <https://github.com/m33ga/open-architect>
+#
+# AUR package open-architect-bin, rendered by `cargo xtask release-assets`
+# (packaging/README.md). Repackages the release's .deb; generate .SRCINFO
+# with `makepkg --printsrcinfo > .SRCINFO` before pushing to the AUR.
+pkgname=open-architect-bin
+pkgver=@PKGVER@
+_tag=v@VERSION@
+pkgrel=1
+pkgdesc="Open source UML modeling tool with a built-in MCP server"
+arch=('x86_64')
+url="https://github.com/m33ga/open-architect"
+license=('Apache-2.0')
+depends=('webkit2gtk-4.1' 'gtk3' 'shared-mime-info' 'desktop-file-utils' 'hicolor-icon-theme')
+provides=('open-architect')
+conflicts=('open-architect')
+options=('!strip' '!debug')
+source=("LICENSE-${_tag}::https://raw.githubusercontent.com/m33ga/open-architect/${_tag}/LICENSE")
+source_x86_64=("https://github.com/m33ga/open-architect/releases/download/${_tag}/open-architect_@VERSION@_linux-x86_64.deb")
+sha256sums=('@SHA256:LICENSE@')
+sha256sums_x86_64=('@SHA256:linux-x86_64.deb@')
+
+package() {
+  bsdtar -xf data.tar.* -C "${pkgdir}"
+  install -Dm644 "LICENSE-${_tag}" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

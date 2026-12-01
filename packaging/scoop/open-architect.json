@@ -1,0 +1,32 @@
+{
+    "##": "Scoop manifest, rendered by `cargo xtask release-assets` (packaging/README.md). Scoop extracts the MSI without running it.",
+    "version": "@VERSION@",
+    "description": "Open source UML modeling tool with a built-in MCP server",
+    "homepage": "https://github.com/m33ga/open-architect",
+    "license": "Apache-2.0",
+    "notes": "Connect an AI agent from the Agents panel, or run `open-architect connect <client>`.",
+    "architecture": {
+        "64bit": {
+            "url": "@URL:windows-x86_64.msi@",
+            "hash": "@SHA256:windows-x86_64.msi@"
+        }
+    },
+    "extract_dir": "PFiles\\Open Architect",
+    "bin": "bin\\open-architect.exe",
+    "shortcuts": [
+        [
+            "open-architect-desktop.exe",
+            "Open Architect"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/m33ga/open-architect"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/m33ga/open-architect/releases/download/v$version/open-architect_$version_windows-x86_64.msi"
+            }
+        }
+    }
+}
