@@ -348,7 +348,9 @@ fn question(name: &str, args: &Value) -> String {
         args.get("operations").and_then(Value::as_array),
     ) {
         (Some(item), _, _) => item.to_owned(),
-        (_, Some(features), _) => format!("{} attributes, operations or parameters", features.len()),
+        (_, Some(features), _) => {
+            format!("{} attributes, operations or parameters", features.len())
+        }
         (_, _, Some(ops)) => format!("items in a batch of {} changes", ops.len()),
         _ => "items".to_owned(),
     };
@@ -359,7 +361,10 @@ fn question(name: &str, args: &Value) -> String {
         "diagram_delete" => "the diagram ",
         _ => "",
     };
-    format!("Allow the agent to delete {kind}{what}? ({})", name.replace('_', " "))
+    format!(
+        "Allow the agent to delete {kind}{what}? ({})",
+        name.replace('_', " ")
+    )
 }
 
 fn confirmed(args: &Value) -> bool {
