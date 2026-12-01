@@ -453,6 +453,12 @@ mod tests {
             ..TimeAxis::default()
         };
         assert!((axis.tick_step(461.0) - 10.0).abs() < 1e-9);
+        // A short axis keeps whole units.
+        let short = TimeAxis {
+            end: 10.0,
+            ..TimeAxis::default()
+        };
+        assert!((short.tick_step(570.0) - 1.0).abs() < 1e-9);
         assert_eq!(format_time(20.0), "20");
         assert_eq!(format_time(2.5), "2.5");
     }

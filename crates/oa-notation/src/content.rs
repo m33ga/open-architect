@@ -334,7 +334,8 @@ impl TimeAxis {
     }
 
     /// The time between two labelled ticks: a 1, 2 or 5 times a power of
-    /// ten that leaves at least 20 px between labels.
+    /// ten that leaves at least 20 px between labels, and whole units on
+    /// an axis of 5 units or more, whose fractional labels would crowd.
     pub fn tick_step(&self, width: f64) -> f64 {
         if let Some(s) = self.step.filter(|s| *s > 0.0) {
             return s;
@@ -342,6 +343,7 @@ impl TimeAxis {
         let span = (self.end - self.start).max(f64::EPSILON);
         let per_px = span / width.max(1.0);
         let wanted = per_px * 20.0;
+        let wanted = if span >= 5.0 { wanted.max(1.0) } else { wanted };
         let mut base = 10f64.powf(wanted.log10().floor());
         loop {
             for m in [1.0, 2.0, 5.0] {
