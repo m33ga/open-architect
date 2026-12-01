@@ -27,6 +27,7 @@ fn fixture() -> Session {
         height: None,
         inside: None,
         operand: None,
+        covers: Vec::new(),
     };
     s.execute_batch(
         "fixture",
@@ -501,6 +502,7 @@ fn dropped_lifelines_take_their_diagram_layout() {
         height: None,
         inside: None,
         operand: None,
+        covers: Vec::new(),
     };
     let mut timeline = ElementSpec::new(ElementType::parse("TimeLine"), "T2");
     timeline.timeline = Some(oa_app::TimelineSpec {

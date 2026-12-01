@@ -52,6 +52,7 @@ fn place(element: &str, x: i64, y: i64, width: i64, height: i64) -> Placement {
         height: Some(height),
         inside: None,
         operand: None,
+        covers: Vec::new(),
     }
 }
 

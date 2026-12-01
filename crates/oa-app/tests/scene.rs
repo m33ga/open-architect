@@ -24,6 +24,7 @@ fn placement(element: &str, x: i64, y: i64, size: Option<(i64, i64)>) -> Placeme
         height: size.map(|s| s.1),
         inside: None,
         operand: None,
+        covers: Vec::new(),
     }
 }
 

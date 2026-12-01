@@ -308,7 +308,79 @@ async fn sequence_diagram() {
     // The ref comes after the first message.
     let reference = object(&d, "Authenticate");
     assert!(n(reference, "y") > ys[0] && bottom(reference) < n(alt, "y"));
+    // It covers the lifelines there are at its height, not Receipt,
+    // which is created below it, and is drawn in front of them.
+    assert!(
+        right(reference) < n(receipt, "x"),
+        "{reference} spans {receipt}"
+    );
+    for lane in lanes {
+        assert!(n(reference, "z") < n(object(&d, lane), "z"), "{lane}");
+    }
     golden(&f, &d, "sequence").await;
+}
+
+/// A ref spans just the lifelines it is said to cover, with the border
+/// fragments have, in front of them.
+#[tokio::test]
+async fn sequence_ref_covers_its_lifelines() {
+    let f = fixture().await;
+    let result = f
+        .call(
+            "diagram_build",
+            json!({
+                "package": "Model/A",
+                "name": "Covers",
+                "type": "Sequence",
+                "image": "none",
+                "elements": [
+                    {"name": "A", "type": "Actor"},
+                    {"name": "B", "type": "Lifeline"},
+                    {"name": "C", "type": "Lifeline"},
+                    {"name": "D", "type": "Lifeline"},
+                    {"name": "Login", "type": "InteractionUse", "after": 1, "covers": ["B", "C"]}
+                ],
+                "connectors": [
+                    {"type": "Message", "source": "A", "target": "B", "name": "start"},
+                    {"type": "Message", "source": "B", "target": "D", "name": "go"}
+                ]
+            }),
+        )
+        .await;
+    assert_eq!(result.is_error, Some(false), "{}", text(&result));
+    let id = result.structured_content.unwrap()["diagram"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let d = f.ok("diagram_get", json!({"item": id})).await;
+    let login = object(&d, "Login");
+    assert_eq!(n(login, "x"), n(object(&d, "B"), "x") - 10);
+    assert_eq!(right(login), right(object(&d, "C")) + 10);
+    for lane in ["A", "B", "C", "D"] {
+        assert!(n(login, "z") < n(object(&d, lane), "z"), "{lane}");
+    }
+    // Something that is not a lifeline of the diagram cannot be covered.
+    let result = f
+        .call(
+            "diagram_build",
+            json!({
+                "package": "Model/A",
+                "name": "Bad covers",
+                "type": "Sequence",
+                "image": "none",
+                "elements": [
+                    {"name": "E", "type": "Lifeline"},
+                    {"name": "Logout", "type": "InteractionUse", "covers": ["Logout"]}
+                ]
+            }),
+        )
+        .await;
+    assert_eq!(result.is_error, Some(true));
+    assert!(
+        text(&result).contains("not a lifeline"),
+        "{}",
+        text(&result)
+    );
 }
 
 #[tokio::test]

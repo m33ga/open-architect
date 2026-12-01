@@ -111,6 +111,7 @@ fn sample(dir: &Path) -> PathBuf {
                             height: None,
                             inside: None,
                             operand: None,
+                            covers: Vec::new(),
                         },
                         Placement {
                             element: Ref::parse("$customer"),
@@ -120,6 +121,7 @@ fn sample(dir: &Path) -> PathBuf {
                             height: None,
                             inside: None,
                             operand: None,
+                            covers: Vec::new(),
                         },
                     ],
                 },

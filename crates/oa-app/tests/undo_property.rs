@@ -206,6 +206,7 @@ fn command(op: &Op, k: &Known) -> Option<Command> {
                 height: None,
                 inside: None,
                 operand: None,
+                covers: Vec::new(),
             }],
         },
         Op::Tag(i, v) => Command::SetTaggedValue {

@@ -170,7 +170,7 @@ await oa.call("diagram_build", {
     { name: "Orders", type: "Lifeline" },
     { name: "Payments", type: "Lifeline" },
     { name: "paid", type: "CombinedFragment", operator: "alt", operands: ["card accepted", "else"] },
-    { name: "Authenticate", type: "InteractionUse", after: 1 },
+    { name: "Authenticate", type: "InteractionUse", after: 1, covers: ["Shopper", "web"] },
     { name: "Receipt", type: "Lifeline" },
   ],
   connectors: [
@@ -181,7 +181,7 @@ await oa.call("diagram_build", {
     { type: "Message", source: "Orders", target: "Receipt", name: "new", kind: "create", fragment: "paid" },
     { type: "Message", source: "Orders", target: "Orders", name: "cancel", fragment: "paid", operand: 1 },
     { type: "Message", source: "Orders", target: "web", name: "order", kind: "reply" },
-    { type: "Message", source: "web", target: "Shopper", name: "confirmation", kind: "asynchronous" },
+    { type: "Message", source: "web", target: "Shopper", name: "confirmation", kind: "reply" },
   ],
 });
 
