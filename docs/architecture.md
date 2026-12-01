@@ -15,7 +15,7 @@ Open Architect replicates the functions and the exact diagram appearance of Spar
 
 | Approach | Description | Verdict |
 |----------|-------------|---------|
-| A. Tauri shell, Rust core, web UI with a Rust owned renderer | Rust crates own model, storage, layout and rendering. A web view shows the shell (panels, inspector, palette) and paints the diagram from a display list produced by Rust. | **Chosen.** Best shell quality per effort, mature installer tooling, and the same structure as the reference project (openidea). The renderer stays in Rust so fidelity does not depend on the web view. |
+| A. Tauri shell, Rust core, web UI with a Rust owned renderer | Rust crates own model, storage, layout and rendering. A web view shows the shell (panels, inspector, palette) and paints the diagram from a display list produced by Rust. | **Chosen.** Best shell quality per effort, and mature installer tooling. The renderer stays in Rust so fidelity does not depend on the web view. |
 | B. Pure Rust GUI (egui, Iced or Slint) | Everything native, no web view. | Rejected. Rich text editing, docking, accessibility and complex forms (hundreds of property pages) are far more work and lower quality than in web technology today. |
 | C. Web application with Rust compiled to WebAssembly | Browser first, desktop as a wrapper. | Rejected for now. File based repositories, local code engineering, debugging and a local MCP server need native access. The core crates are kept free of UI dependencies so a WebAssembly build stays possible later. |
 
