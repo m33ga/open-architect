@@ -34,7 +34,7 @@ open-architect connect claude-code --install         # add the server for every 
 open-architect connect cursor models/shop.qea --scope project --install   # .cursor/mcp.json here
 ```
 
-`--scope user` (the default) changes your own configuration; `--scope project` writes the client's project file into the current directory (or `--dir DIR`) so you can check it in. Without a project file the entry uses `--app`. `--config FILE` merges into another file, `--read-only` makes the agent read only, and nothing is written without `--install`. Every install keeps the previous file as `<file>.bak` (`.bak.1`, ... when a backup exists) and refuses to touch a file it cannot parse.
+`--scope user` (the default) changes your own configuration; `--scope project` writes the client's project file into the current directory (or `--dir DIR`) so you can check it in. Without a project file the entry uses `--app`; a project file that does not exist yet gets `--create`, so the agent's first start creates it. `--config FILE` merges into another file, `--read-only` makes the agent read only, and nothing is written without `--install`. Every install keeps the previous file as `<file>.bak` (`.bak.1`, ... when a backup exists) and refuses to touch a file it cannot parse.
 
 ## Clients
 
@@ -197,8 +197,8 @@ The Agents panel sets, per project, what agents may do:
 
 | Setting | Meaning |
 |---------|---------|
-| Read and change, ask before deleting (default) | Deletions wait for your answer in Open Architect. |
-| Read and change | Changes without asking; every change is still one undo step. |
+| Change, ask before deleting (default) | Deletions wait for your answer in Open Architect. |
+| Change without asking | Changes without asking; every change is still one undo step. |
 | Read only | Agents see the model but every change is refused. |
 | Off | Agents see nothing of this project. |
 

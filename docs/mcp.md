@@ -223,7 +223,9 @@ Prompts: `model_from_description`, `class_diagram_from_code`, `review_diagram`, 
 
 `cargo xtask mcp-conformance` runs the official MCP conformance suite against the server over Streamable HTTP and the MCP Inspector CLI against `open-architect mcp` over stdio; see [Conformance](#conformance) for what it runs and what it found.
 
-`cargo xtask mcp-eval` runs the evaluation suite (30 modeling tasks, FR-MCP-092) end to end against a live model through the Claude Code command line when `ANTHROPIC_API_KEY` or a logged-in `claude` is available, and skips cleanly otherwise; `cargo run -p oa-mcp --example mcp_eval -- list` prints the tasks and `score-all <dir>` scores finished projects from 0 to 1. Open Architect itself never calls a model.
+`cargo xtask mcp-eval` runs the evaluation suite (33 modeling tasks, three of them sized for code mode; FR-MCP-092) end to end against a live model through the Claude Code command line when `ANTHROPIC_API_KEY` or a logged-in `claude` is available, and skips cleanly otherwise; `cargo run -p oa-mcp --example mcp_eval -- list` prints the tasks and `score-all <dir>` scores finished projects from 0 to 1. Open Architect itself never calls a model.
+
+The last run (2026-12-01, Claude Code 2.1.333 with `--model sonnet`, `--tasks shapes,bulk-catalogue`): both tasks scored 1.00 in 4 turns each (about 20 s and USD 0.15 per task); `bulk-catalogue` asks for 30 classes with two attributes each on one diagram. The full suite has not been run against a live model yet.
 
 ### Conformance
 

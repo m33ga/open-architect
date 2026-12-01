@@ -17,7 +17,7 @@ Tests drive the real server through the `rmcp` client (D-12) and are named after
 
 | ID | Status | Verified by |
 |----|--------|-------------|
-| FR-MCP-001 | Full: the SDK's lifecycle, negotiation and framing; tools, resources and prompts listed. Not yet run against the MCP Inspector | `fr_mcp_001_lifecycle_and_fr_mcp_010_identity`, `fr_mcp_002_stdio_server_speaks_only_json_rpc` |
+| FR-MCP-001 | Full: the SDK's lifecycle, negotiation (2026-07-28 and 2025-11-25 down to 2024-11-05) and framing; the MCP Inspector CLI lists tools (strict), resources and prompts and calls tools; the official conformance suite passes outside its fixture scenarios (`cargo xtask mcp-conformance`) | `fr_mcp_001_lifecycle_and_fr_mcp_010_identity`, `fr_mcp_002_stdio_server_speaks_only_json_rpc` |
 | FR-MCP-002 | Full: `open-architect mcp PROJECT` (also `--project PROJECT`); only protocol messages on stdout, the activity log on stderr | `fr_mcp_002_stdio_server_speaks_only_json_rpc`, `mcp_fails_clearly_for_a_missing_project` |
 | FR-MCP-003 | Full: the desktop application hosts the server at `http://127.0.0.1:7421/mcp` (port setting) while agents are switched on; calls run on the open project's session (decision 0010) | `fr_mcp_006_token_origin_and_a_tool_call_over_http`, desktop end to end `agents.e2e.mjs` |
 | FR-MCP-004 | Full: `open-architect mcp PROJECT` forwards to the application when it has PROJECT open; `--app` follows the open project | desktop end to end `agents.e2e.mjs` (an agent over stdio changes the open diagram) |
@@ -82,7 +82,7 @@ Tests drive the real server through the `rmcp` client (D-12) and are named after
 | FR-MCP-050 (P2) | Partial: `undo`, `redo`, `changes_list` over the session history (one client per headless server) |
 | FR-MCP-051 (P2) | Partial: `model_validate` runs the integrity check |
 | FR-MCP-090 (P2) | Five prompts (`fr_mcp_090_prompts`) |
-| FR-MCP-092 (P2) | Skeleton: 30 tasks, scorer, `mcp_eval` example (`fr_mcp_092_suite_has_thirty_valid_tasks`, `fr_mcp_092_scorer_rates_reference_solutions`) |
+| FR-MCP-092 (P2) | Full: 33 tasks (three for code mode), scorer, `cargo xtask mcp-eval` runs them end to end through Claude Code with its own credentials and skips without it; two tasks run against a live model scored 1.00 (`fr_mcp_092_suite_has_thirty_valid_tasks`, `fr_mcp_092_scorer_rates_reference_solutions`) |
 | FR-DGM-626, FR-DGM-637, FR-DGM-638 | The layered layout and its options (`crates/oa-layout/src/layered.rs`) |
 
 ## Not done in M3
@@ -92,5 +92,4 @@ Tests drive the real server through the `rmcp` client (D-12) and are named after
 | FR-MCP-104 (persistent highlight) | The canvas has no highlight layer for "changed by an agent" yet | UI design pass |
 | FR-MCP-069 | Sequence diagram notation and editing rules | M5 |
 | FR-MCP-008 (P2) | Subscriptions moved to `subscriptions/listen` in the SDK; needs live change events | M4 |
-| NFR-064 | The MCP conformance suite has not been run | M6 |
 | NFR-009 | Read latency not benchmarked | M6 |
