@@ -37,6 +37,18 @@ runs:
         echo "CARGO_PROFILE_DEV_DEBUG=line-tables-only" >> "$GITHUB_ENV"
         echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
 
+    - name: Web view debugging port on Windows
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        # The runner is elevated, and an elevated WebView2 host ignores the
+        # environment variable the end to end test sets. A machine policy
+        # is still honoured, so the port is fixed here and named to xtask.
+        $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+        New-Item -Path $key -Force | Out-Null
+        New-ItemProperty -Path $key -Name 'open-architect-desktop.exe' -Value '--remote-debugging-port=9333' -PropertyType String -Force | Out-Null
+        "OA_E2E_DEBUG_PORT=9333" >> $env:GITHUB_ENV
+
     - name: Linux libraries for Tauri
       if: runner.os == 'Linux'
       shell: bash

@@ -67,6 +67,14 @@ impl Drop for App {
 }
 
 pub(crate) fn free_port() -> Result<u16> {
+    // An elevated process, as on the hosted Windows runners, makes WebView2
+    // ignore WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS. There the port comes
+    // from a machine policy written before the run, and is named here.
+    if let Ok(port) = std::env::var("OA_E2E_DEBUG_PORT") {
+        return port
+            .parse()
+            .with_context(|| format!("OA_E2E_DEBUG_PORT is not a port: {port}"));
+    }
     let listener = TcpListener::bind("127.0.0.1:0").context("finding a free local port")?;
     Ok(listener.local_addr()?.port())
 }
@@ -331,6 +339,7 @@ pub(crate) fn run(build: Build) -> Result<()> {
     let project = out.join("E2E.qea");
     let port = free_port()?;
     println!("\n==> desktop end to end test on port {port}");
+    let app_log = std::fs::File::create(out.join("app.log")).context("creating app.log")?;
     let app = App(Command::new(&exe)
         .env(
             "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
@@ -339,8 +348,9 @@ pub(crate) fn run(build: Build) -> Result<()> {
         .env("WEBVIEW2_USER_DATA_FOLDER", out.join("webview"))
         // The agent settings, token and endpoint record of this run only.
         .env("OA_AGENTS_DIR", out.join("agents"))
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        // What the application prints, kept as evidence when a run fails.
+        .stdout(app_log.try_clone()?)
+        .stderr(app_log)
         .spawn()
         .with_context(|| format!("starting {}", exe.display()))?);
     let script = desktop.join("e2e").join("editing.e2e.mjs");

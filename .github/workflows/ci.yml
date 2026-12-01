@@ -89,5 +89,6 @@ jobs:
             target/agreement/report.json
             target/agreement/attachments/
             target/e2e/*.png
+            target/e2e/*.log
           if-no-files-found: ignore
           retention-days: 7
