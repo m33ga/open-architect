@@ -233,12 +233,16 @@ impl Renderer {
             // Messages stack away from horizontal links, 14 px apart
             // (`exampleofacommunicationdiagram.png`); beside vertical links
             // their labels would overlap, so they stack along the link a
-            // line apart [inferred].
+            // line apart, and never closer than an arrow's length plus a
+            // gap so that opposite arrows do not cross, centred on the
+            // middle of the link [inferred].
             #[expect(clippy::cast_precision_loss, reason = "few messages")]
             let (off, along) = if horizontal {
                 (MESSAGE_OFFSET + MESSAGE_SPACING * k as f64, 0.0)
             } else {
-                (MESSAGE_OFFSET, (metrics.height + 6.0) * k as f64)
+                let pitch = (metrics.height + 6.0).max(MESSAGE_LENGTH + 6.0);
+                let first = (c.messages.len() - 1) as f64 / 2.0;
+                (MESSAGE_OFFSET, pitch * (k as f64 - first))
             };
             let color = message_color(scene, &m.label).unwrap_or(color);
             let d = if m.reverse { -dir } else { dir };

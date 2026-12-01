@@ -31,14 +31,14 @@
   </g>
   <g id="message-link-1">
     <path d="M51.5 56.5 L51.5 126.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M66.5 80.5 L66.5 103.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M66.5 103.5 L61 94.5 L72 94.5 Z" fill="#5A5A5A"/>
-    <path d="M66.5 103.5 L61 94.5 L72 94.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="75" y="95" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">1: place()</text>
-    <path d="M66.5 125.5 L66.5 102.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M66.5 102.5 L72 111.5 L61 111.5 Z" fill="#5A5A5A"/>
-    <path d="M66.5 102.5 L72 111.5 L61 111.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="75" y="117" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">3: ok</text>
+    <path d="M66.5 65.5 L66.5 88.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M66.5 88.5 L61 79.5 L72 79.5 Z" fill="#5A5A5A"/>
+    <path d="M66.5 88.5 L61 79.5 L72 79.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="75" y="80" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">1: place()</text>
+    <path d="M66.5 117.5 L66.5 94.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M66.5 94.5 L72 103.5 L61 103.5 Z" fill="#5A5A5A"/>
+    <path d="M66.5 94.5 L72 103.5 L61 103.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="75" y="109" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">3: ok</text>
   </g>
   <g id="message-link-2">
     <path d="M51.5 176.5 L51.5 246.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
