@@ -1,23 +1,19 @@
 // The Open Architect mark, the same geometry as assets/brand/logo-mark.svg.
 // Colors come from the --color-brand-* tokens so it follows the theme.
 
-/** The brand mark: an A whose counter is an open aggregation diamond, standing on two nodes. */
+/** The brand mark: a model element's frame, open at one corner, where its resize handle sits. */
 export function LogoMark({ size = 64 }: { size?: number }) {
   return (
     <svg
       className="logo-mark"
-      viewBox="0 0 64 64"
+      viewBox="0 0 256 256"
       width={size}
       height={size}
       aria-hidden="true"
       focusable="false"
     >
-      <path
-        className="logo-mark__ink"
-        fillRule="evenodd"
-        d="M32 5 58.24 46h-9L40 31.56 32 44.06 24 31.56 14.76 46h-9zM32 19.06 25.6 29.06 32 39.06 38.4 29.06z"
-      />
-      <path className="logo-mark__node" d="M3 46h18v13H3zM43 46h18v13H43z" />
+      <path className="logo-mark__ink" d="M32 32H208V144H176V64H64V176H144V208H32z" />
+      <path className="logo-mark__handle" d="M160 160h64v64h-64z" />
     </svg>
   );
 }

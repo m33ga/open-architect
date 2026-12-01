@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Open Architect</title>
+  <path fill="#F2F4F7" d="M32 32H208V144H178V62H62V178H144V208H32z"/>
+  <path fill="#2BC4B0" d="M160 160h64v64h-64z"/>
+</svg>
