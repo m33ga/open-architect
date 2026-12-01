@@ -288,13 +288,10 @@ impl Renderer {
             let mut heads = profile.clone();
             heads.arrow_length = MESSAGE_ARROW_LENGTH;
             heads.arrow_half_width = MESSAGE_ARROW_HALF_WIDTH;
-            let marker = if m.synchronous && matches!(m.sort, MessageSort::Call) {
-                EndMarker::FilledArrow
-            } else {
-                EndMarker::OpenArrow
-            };
+            // Timing messages have open arrowheads whatever their kind
+            // (`exampleofatimingdiagram.png`).
             ops.extend(marker_ops(
-                marker,
+                EndMarker::OpenArrow,
                 b,
                 (b - a).normalize(),
                 color,

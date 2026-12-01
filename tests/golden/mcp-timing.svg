@@ -50,14 +50,12 @@
   </g>
   <g id="message-1">
     <path d="M169.5 136.5 L204.5 203.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M204.5 203.5 L195.418 195.834 L203.395 191.667 Z" fill="#5A5A5A"/>
-    <path d="M204.5 203.5 L195.418 195.834 L203.395 191.667 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M195.418 195.834 L204.5 203.5 L203.395 191.667" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
     <text x="191" y="167" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">card</text>
   </g>
   <g id="message-2">
     <path d="M265.5 233.5 L451.5 50.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M451.5 50.5 L446.815 61.422 L440.503 55.007 Z" fill="#5A5A5A"/>
-    <path d="M451.5 50.5 L446.815 61.422 L440.503 55.007 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M446.815 61.422 L451.5 50.5 L440.503 55.007" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
     <text x="363" y="139" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">granted</text>
   </g>
 </svg>
