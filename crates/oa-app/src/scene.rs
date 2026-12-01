@@ -34,6 +34,8 @@ use oa_repo::{ChangeKind, ItemRef, ModelChange, ModelRead};
 use crate::error::AppResult;
 mod uml;
 
+pub(crate) use uml::without_lifeline;
+
 use crate::format::{
     self, AttributeDetail, FeatureOptions, ParameterDetail, attribute_line, literal_line,
     operation_line, plain_notes,

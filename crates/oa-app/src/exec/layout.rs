@@ -26,7 +26,7 @@ use oa_model::codec::{
     DiagramPoint, DiagramRect, LabelBox, LabelSlot, LineStyle, LinkGeometry, LinkPath,
 };
 use oa_model::{Aggregation, ConnectorType, DiagramObject, ElementId};
-use oa_notation::ElementCategory;
+use oa_notation::{ElementCategory, ElementKind};
 
 use super::Exec;
 use super::diagrams::{auto_sizes, edge_towards};
@@ -85,6 +85,107 @@ fn options(spec: &LayoutSpec, origin: Point) -> AppResult<LayeredOptions> {
     })
 }
 
+/// Width of the name band of a horizontal swimlane (FR-VIS-186: one line
+/// plus 6 px, rounded up).
+const LANE_BAND: i64 = 24;
+
+/// Partitions of the top level become adjacent swimlanes, in the order
+/// the layout gave them: horizontal lanes one above the other with one
+/// width, vertical lanes side by side with one height.
+fn stack_lanes(
+    nodes_of: &[usize],
+    kinds: &[ElementKind],
+    elements: &[oa_model::Element],
+    rects: &mut [DiagramRect],
+) {
+    for vertical in [false, true] {
+        let mut lanes: Vec<usize> = nodes_of
+            .iter()
+            .copied()
+            .filter(|&i| {
+                kinds[i] == ElementKind::Partition && (elements[i].subtype == 1) == vertical
+            })
+            .collect();
+        if lanes.len() < 2 {
+            continue;
+        }
+        if vertical {
+            lanes.sort_by_key(|&i| (rects[i].left, i));
+            let top = lanes.iter().map(|&i| rects[i].top).min().unwrap_or(0);
+            let height = lanes.iter().map(|&i| rects[i].height()).max().unwrap_or(0);
+            let mut left = lanes.iter().map(|&i| rects[i].left).min().unwrap_or(0);
+            for &i in &lanes {
+                let w = rects[i].width();
+                rects[i] = DiagramRect::from_xywh(left, top, w, height);
+                left += w;
+            }
+        } else {
+            lanes.sort_by_key(|&i| (rects[i].top, i));
+            let left = lanes.iter().map(|&i| rects[i].left).min().unwrap_or(0);
+            let width = lanes.iter().map(|&i| rects[i].width()).max().unwrap_or(0);
+            let mut top = lanes.iter().map(|&i| rects[i].top).min().unwrap_or(0);
+            for &i in &lanes {
+                let h = rects[i].height();
+                rects[i] = DiagramRect::from_xywh(left, top, width, h);
+                top += h;
+            }
+        }
+    }
+}
+
+/// Puts each embedded element back on the side of its owner it was on,
+/// spread evenly along that side in its previous order.
+fn snap_to_borders(
+    objects: &[DiagramObject],
+    owner_of: &HashMap<usize, usize>,
+    border: &[bool],
+    prefer: &HashMap<usize, u8>,
+    rects: &mut [DiagramRect],
+) {
+    // (owner, side) -> embedded elements with their old position along it.
+    let mut sides: HashMap<(usize, u8), Vec<(i64, usize)>> = HashMap::new();
+    for (i, &is_border) in border.iter().enumerate() {
+        let Some(&p) = owner_of.get(&i).filter(|_| is_border) else {
+            continue;
+        };
+        let o = objects[p].rect;
+        let r = objects[i].rect;
+        let (cx, cy) = (
+            i64::midpoint(r.left, r.right),
+            i64::midpoint(r.top, r.bottom),
+        );
+        let candidates = [
+            ((cx - o.left).abs(), 0u8, cy),
+            ((cx - o.right).abs(), 1, cy),
+            ((cy - o.top).abs(), 2, cx),
+            ((cy - o.bottom).abs(), 3, cx),
+        ];
+        let Some(&(_, mut side, along)) = candidates.iter().min_by_key(|c| c.0) else {
+            continue;
+        };
+        if let Some(&s) = prefer.get(&i) {
+            side = s;
+        }
+        sides.entry((p, side)).or_default().push((along, i));
+    }
+    for ((p, side), mut items) in sides {
+        items.sort_unstable();
+        let o = rects[p];
+        let count = i64::try_from(items.len()).unwrap_or(1);
+        for (k, &(_, i)) in items.iter().enumerate() {
+            let k = i64::try_from(k).unwrap_or(0) + 1;
+            let (w, h) = (rects[i].width(), rects[i].height());
+            let (cx, cy) = match side {
+                0 => (o.left, o.top + o.height() * k / (count + 1)),
+                1 => (o.right, o.top + o.height() * k / (count + 1)),
+                2 => (o.left + o.width() * k / (count + 1), o.top),
+                _ => (o.left + o.width() * k / (count + 1), o.bottom),
+            };
+            rects[i] = DiagramRect::from_xywh(cx - w / 2, cy - h / 2, w, h);
+        }
+    }
+}
+
 /// What an edge of the layout stands for.
 struct LaidEdge {
     link: usize,
@@ -108,6 +209,11 @@ pub(super) fn run(
     spec: &LayoutSpec,
 ) -> AppResult<()> {
     let d = x.resolver().diagram(diagram)?;
+    if d.diagram_type.as_str() == "Sequence" {
+        // Sequence diagrams are laid out by their own rules: lifelines side
+        // by side, messages top down (FR-UML-181).
+        return super::sequence::layout(x, &d);
+    }
     let objects = x.model().diagram_objects(d.id)?;
     if objects.is_empty() {
         return Ok(());
@@ -122,13 +228,43 @@ pub(super) fn run(
         .map(|o| x.model().element(o.element))
         .collect::<Result<_, _>>()?;
 
-    // Elements nested inside a placed owner move with it (FR-DGM-357).
+    // Elements inside a placed container move with it (FR-DGM-357): an
+    // element on its owner's border (a Port, a Pin), and an element lying
+    // inside its model owner or inside a System Boundary, Partition,
+    // region or fragment. The smallest container is the owner.
+    let n = objects.len();
+    let kinds: Vec<ElementKind> = elements
+        .iter()
+        .map(|e| super::containers::kind_of(x, e))
+        .collect();
+    let border: Vec<bool> = kinds
+        .iter()
+        .map(|&k| super::containers::on_border(k))
+        .collect();
+    let area = |i: usize| objects[i].rect.width() * objects[i].rect.height();
     let mut owner_of: HashMap<usize, usize> = HashMap::new();
     for (i, e) in elements.iter().enumerate() {
-        if let Some(&p) = e.parent.and_then(|p| index_of.get(&p))
-            && contains(objects[p].rect, objects[i].rect)
-        {
-            owner_of.insert(i, p);
+        if border[i] {
+            if let Some(&p) = e.parent.and_then(|p| index_of.get(&p)) {
+                owner_of.insert(i, p);
+            }
+            continue;
+        }
+        let mut best: Option<usize> = None;
+        for p in 0..n {
+            if p == i || border[p] || objects[p].rect == objects[i].rect {
+                continue;
+            }
+            let model_parent = e.parent == Some(elements[p].id);
+            if (model_parent || super::containers::visual_container(kinds[p]))
+                && contains(objects[p].rect, objects[i].rect)
+                && best.is_none_or(|b| area(p) < area(b))
+            {
+                best = Some(p);
+            }
+        }
+        if let Some(b) = best {
+            owner_of.insert(i, b);
         }
     }
     let top = |mut i: usize| {
@@ -180,12 +316,155 @@ pub(super) fn run(
         .iter()
         .map(|o| (o.rect.width().max(1), o.rect.height().max(1)))
         .collect();
+    let entire = chosen.is_none();
+    // The size a container would have empty: its fitted size, not the
+    // stored one, which held the content before.
+    let empty_sizes: Vec<(i64, i64)> = match &measured {
+        Some(m) => m.clone(),
+        None => objects
+            .iter()
+            .map(|o| {
+                let s = x.notation.type_default_size(
+                    x.model()
+                        .element(o.element)
+                        .map_or_else(|_| String::new(), |e| e.element_type.to_string())
+                        .as_str(),
+                );
+                (whole(s.width).max(1), whole(s.height).max(1))
+            })
+            .collect(),
+    };
     if let Some(measured) = measured {
         for (i, (w, h)) in measured.into_iter().enumerate() {
-            // Nested elements keep their size: their owner fixes the room.
-            if !owner_of.contains_key(&i) {
+            // Nested elements keep their size when only a selection moves:
+            // their owner fixes the room.
+            if !owner_of.contains_key(&i) || (entire && !border[i]) {
                 sizes[i] = (sizes[i].0.max(w), sizes[i].1.max(h));
             }
+        }
+    }
+
+    // Containers, innermost first: their content is laid out on its own
+    // and the container sized around it (whole diagram layouts only).
+    let links = x.model().diagram_links(d.id)?;
+    let mut offsets: HashMap<usize, (i64, i64)> = HashMap::new();
+    if entire {
+        let mut children: HashMap<usize, Vec<usize>> = HashMap::new();
+        for (&i, &p) in &owner_of {
+            if !border[i] {
+                children.entry(p).or_default().push(i);
+            }
+        }
+        let depth = |mut i: usize| {
+            let mut k = 0;
+            while let Some(&p) = owner_of.get(&i) {
+                i = p;
+                k += 1;
+                if k > n {
+                    break;
+                }
+            }
+            k
+        };
+        let mut order: Vec<usize> = children.keys().copied().collect();
+        order.sort_by_key(|&c| (std::cmp::Reverse(depth(c)), c));
+        for c in order {
+            let mut inner_nodes = children[&c].clone();
+            inner_nodes.sort_unstable();
+            let kid_index: HashMap<usize, usize> = inner_nodes
+                .iter()
+                .enumerate()
+                .map(|(k, &i)| (i, k))
+                .collect();
+            // The direct child of `c` an element lies in, if any.
+            let under = |mut i: usize| {
+                let mut guard = 0;
+                loop {
+                    if let Some(&k) = kid_index.get(&i) {
+                        return Some(k);
+                    }
+                    i = *owner_of.get(&i)?;
+                    guard += 1;
+                    if guard > n {
+                        return None;
+                    }
+                }
+            };
+            let mut inner = Vec::new();
+            for link in &links {
+                if link.hidden {
+                    continue;
+                }
+                let con = x.model().connector(link.connector)?;
+                let (Some(&s), Some(&t)) = (
+                    index_of.get(&con.source.element),
+                    index_of.get(&con.target.element),
+                ) else {
+                    continue;
+                };
+                let (Some(s), Some(t)) = (under(s), under(t)) else {
+                    continue;
+                };
+                if s == t {
+                    continue;
+                }
+                let upper_is_target = matches!(
+                    con.connector_type,
+                    ConnectorType::Generalization
+                        | ConnectorType::Realisation
+                        | ConnectorType::Extension
+                ) || !matches!(con.target.aggregation, Aggregation::None);
+                let rank = if con.connector_type == ConnectorType::NoteLink {
+                    EdgeRank::Flexible
+                } else {
+                    EdgeRank::Layered
+                };
+                let (upper, lower) = if upper_is_target { (t, s) } else { (s, t) };
+                inner.push(LayoutEdge { upper, lower, rank });
+            }
+            let lane = kinds[c] == ElementKind::Partition && elements[c].subtype != 1;
+            let mut inner_options = options(spec, Point::new(0.0, 0.0))?;
+            if lane {
+                // Horizontal swimlanes read left to right.
+                inner_options.direction = oa_layout::LayoutDirection::Left;
+            }
+            let nodes: Vec<LayoutNode> = inner_nodes
+                .iter()
+                .map(|&i| LayoutNode {
+                    width: px(sizes[i].0),
+                    height: px(sizes[i].1),
+                })
+                .collect();
+            let laid_out = layered(&nodes, &inner, &inner_options);
+            let min_x = laid_out
+                .nodes
+                .iter()
+                .map(oa_geom::Rect::left)
+                .fold(f64::MAX, f64::min);
+            let min_y = laid_out
+                .nodes
+                .iter()
+                .map(oa_geom::Rect::top)
+                .fold(f64::MAX, f64::min);
+            let (left_pad, top_pad) = if lane {
+                (super::containers::PAD + LANE_BAND, super::containers::PAD)
+            } else {
+                (super::containers::PAD, super::containers::HEADER)
+            };
+            let mut right = 0;
+            let mut bottom = 0;
+            for (k, &i) in inner_nodes.iter().enumerate() {
+                let r = laid_out.nodes[k];
+                let ox = whole(r.left() - min_x) + left_pad;
+                let oy = whole(r.top() - min_y) + top_pad;
+                offsets.insert(i, (ox, oy));
+                right = right.max(ox + sizes[i].0);
+                bottom = bottom.max(oy + sizes[i].1);
+            }
+            sizes[c] = (
+                empty_sizes[c].0.max(right + super::containers::PAD),
+                empty_sizes[c].1.max(bottom + super::containers::PAD),
+            );
         }
     }
     let nodes: Vec<LayoutNode> = nodes_of
@@ -197,9 +476,8 @@ pub(super) fn run(
         .collect();
 
     // Edges from the shown connectors between laid out elements.
-    let links = x.model().diagram_links(d.id)?;
     let meta = x.notation.metamodel();
-    let mut laid = Vec::new();
+    let mut laid: Vec<LaidEdge> = Vec::new();
     let mut edges = Vec::new();
     for (l, link) in links.iter().enumerate() {
         if link.hidden {
@@ -221,7 +499,7 @@ pub(super) fn run(
         let aggregate = |a: Aggregation| !matches!(a, Aggregation::None);
         let hierarchy = matches!(
             c.connector_type,
-            ConnectorType::Generalization | ConnectorType::Realisation
+            ConnectorType::Generalization | ConnectorType::Realisation | ConnectorType::Extension
         );
         let (upper_is_target, rank) = if hierarchy {
             (true, EdgeRank::Layered)
@@ -244,6 +522,40 @@ pub(super) fn run(
             upper,
             lower,
         });
+    }
+
+    // Communication Messages bound to the diagram join their ends like
+    // links (they have no link of their own when no link joins the ends).
+    let mut seen = HashSet::new();
+    for e in &elements {
+        for c in x.model().element_connectors(e.id)? {
+            if c.diagram != Some(d.id)
+                || c.connector_type != ConnectorType::Collaboration
+                || !seen.insert(c.id)
+            {
+                continue;
+            }
+            let (Some(&s), Some(&t)) = (
+                index_of.get(&c.source.element),
+                index_of.get(&c.target.element),
+            ) else {
+                continue;
+            };
+            let (Some(&s), Some(&t)) = (node_index.get(&top(s)), node_index.get(&top(t))) else {
+                continue;
+            };
+            if s != t
+                && !edges.iter().any(|e: &LayoutEdge| {
+                    (e.upper == s && e.lower == t) || (e.upper == t && e.lower == s)
+                })
+            {
+                edges.push(LayoutEdge {
+                    upper: s,
+                    lower: t,
+                    rank: EdgeRank::Layered,
+                });
+            }
+        }
     }
 
     // A selection keeps its top left corner; a whole diagram starts at the
@@ -274,14 +586,75 @@ pub(super) fn run(
         );
         rects[i] = rect;
     }
-    for i in 0..objects.len() {
-        if owner_of.contains_key(&i)
-            && let Some(&(dx, dy)) = delta.get(&top(i))
-        {
-            let o = objects[i].rect;
-            rects[i] = DiagramRect::from_xywh(o.left + dx, o.top + dy, o.width(), o.height());
+    if entire {
+        stack_lanes(&nodes_of, &kinds, &elements, &mut rects);
+        // Content follows its container, outermost first.
+        let mut nested: Vec<usize> = offsets.keys().copied().collect();
+        let depth = |mut i: usize| {
+            let mut k = 0;
+            while let Some(&p) = owner_of.get(&i) {
+                i = p;
+                k += 1;
+                if k > n {
+                    break;
+                }
+            }
+            k
+        };
+        nested.sort_by_key(|&i| (depth(i), i));
+        for i in nested {
+            if let (Some(&p), Some(&(ox, oy))) = (owner_of.get(&i), offsets.get(&i)) {
+                let base = rects[p];
+                rects[i] =
+                    DiagramRect::from_xywh(base.left + ox, base.top + oy, sizes[i].0, sizes[i].1);
+            }
+        }
+    } else {
+        for i in 0..objects.len() {
+            if owner_of.contains_key(&i)
+                && !border[i]
+                && let Some(&(dx, dy)) = delta.get(&top(i))
+            {
+                let o = objects[i].rect;
+                rects[i] = DiagramRect::from_xywh(o.left + dx, o.top + dy, o.width(), o.height());
+            }
         }
     }
+    // Embedded elements stay on the side of their owner they were on,
+    // spread evenly along it; after a whole layout, Pins and parameters
+    // go to the side their flows leave or enter by.
+    let mut prefer: HashMap<usize, u8> = HashMap::new();
+    if entire {
+        for i in 0..n {
+            if !border[i] || kinds[i] == ElementKind::Port {
+                continue;
+            }
+            let Some(&p) = owner_of.get(&i) else {
+                continue;
+            };
+            let (mut outgoing, mut incoming) = (0, 0);
+            for link in &links {
+                let c = x.model().connector(link.connector)?;
+                if c.source.element == elements[i].id {
+                    outgoing += 1;
+                } else if c.target.element == elements[i].id {
+                    incoming += 1;
+                }
+            }
+            let horizontal = owner_of.get(&p).is_some_and(|&lane| {
+                kinds[lane] == ElementKind::Partition && elements[lane].subtype != 1
+            }) || !vertical;
+            let side = match (outgoing > 0, incoming > 0, horizontal) {
+                (true, false, true) => 1,
+                (false, true, true) => 0,
+                (true, false, false) => 3,
+                (false, true, false) => 2,
+                _ => continue,
+            };
+            prefer.insert(i, side);
+        }
+    }
+    snap_to_borders(&objects, &owner_of, &border, &prefer, &mut rects);
     for (i, object) in objects.iter().enumerate() {
         if rects[i] != object.rect {
             let mut moved: DiagramObject = object.clone();
@@ -303,6 +676,36 @@ pub(super) fn run(
     for (i, e) in laid.iter().enumerate() {
         if tree_candidate(i, e) {
             *tree_children.entry(e.upper).or_default() += 1;
+        }
+    }
+
+    // Links inside containers, and links to embedded elements, lose their
+    // stored route: the layout moved their ends.
+    let laid_links: HashSet<usize> = laid.iter().map(|e| e.link).collect();
+    for (l, link) in links.iter().enumerate() {
+        if laid_links.contains(&l) || link.hidden {
+            continue;
+        }
+        let c = x.model().connector(link.connector)?;
+        let (Some(&s), Some(&t)) = (
+            index_of.get(&c.source.element),
+            index_of.get(&c.target.element),
+        ) else {
+            continue;
+        };
+        if rects[s] == objects[s].rect && rects[t] == objects[t].rect {
+            continue;
+        }
+        if chosen.is_some() && !(owner_of.contains_key(&s) || owner_of.contains_key(&t)) {
+            continue;
+        }
+        let mut reset = link.clone();
+        reset.geometry = LinkGeometry::new(edge_towards(rects[s], rects[t]));
+        reset.style.set_line_style(LineStyle::Custom);
+        reset.style.0.remove("TREE");
+        reset.path = LinkPath::default();
+        if reset != *link {
+            x.w.update_diagram_link(&reset)?;
         }
     }
 

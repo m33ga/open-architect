@@ -85,9 +85,55 @@ pub fn partitions(refs: &[CrossReference]) -> Vec<StoredPartition> {
         .collect()
 }
 
+/// The `Partitions` payload of `parts`, in the grammar [`partitions`]
+/// reads: one `@PAR;Name=..;Size=..;@ENDPAR;` block per partition
+/// [inferred encoding]. Characters of the grammar in a name (`;`, `=`,
+/// `@`) are replaced by spaces, since the encoding has no escape.
+pub fn partitions_text(parts: &[StoredPartition]) -> String {
+    use std::fmt::Write as _;
+    let clean = |s: &str| s.replace([';', '=', '@'], " ");
+    let mut out = String::new();
+    for p in parts {
+        let _ = write!(out, "@PAR;Name={};", clean(&p.name));
+        if let Some(size) = p.size {
+            let _ = write!(out, "Size={};", size.round());
+        }
+        if !p.operator.is_empty() {
+            let _ = write!(out, "Operator={};", clean(&p.operator));
+        }
+        if !p.note.is_empty() {
+            let _ = write!(out, "Note={};", clean(&p.note));
+        }
+        out.push_str("@ENDPAR;");
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{CrossReference, PARTITIONS, partitions};
+    use super::{CrossReference, PARTITIONS, StoredPartition, partitions, partitions_text};
+
+    /// What [`partitions_text`] writes, [`partitions`] reads back.
+    #[test]
+    fn partitions_round_trip() {
+        let parts = vec![
+            StoredPartition {
+                name: "x > 0".to_owned(),
+                size: Some(60.0),
+                ..StoredPartition::default()
+            },
+            StoredPartition {
+                name: "else; really".to_owned(),
+                ..StoredPartition::default()
+            },
+        ];
+        let text = partitions_text(&parts);
+        let back = partitions(&[record(&text)]);
+        assert_eq!(back.len(), 2);
+        assert_eq!(back[0], parts[0]);
+        assert_eq!(back[1].name, "else  really");
+        assert_eq!(back[1].size, None);
+    }
 
     fn record(description: &str) -> CrossReference {
         CrossReference {

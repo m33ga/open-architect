@@ -109,6 +109,8 @@ fn sample(dir: &Path) -> PathBuf {
                             y: Some(100),
                             width: None,
                             height: None,
+                            inside: None,
+                            operand: None,
                         },
                         Placement {
                             element: Ref::parse("$customer"),
@@ -116,6 +118,8 @@ fn sample(dir: &Path) -> PathBuf {
                             y: None,
                             width: None,
                             height: None,
+                            inside: None,
+                            operand: None,
                         },
                     ],
                 },

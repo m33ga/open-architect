@@ -362,6 +362,26 @@ pub struct DiagramDetails {
     pub objects: Vec<ObjectDetails>,
     /// Shown connectors.
     pub links: Vec<LinkDetails>,
+    /// Messages bound to the diagram (sequence, communication and timing
+    /// diagrams), in order.
+    pub messages: Vec<MessageDetails>,
+}
+
+/// A Message bound to a diagram.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct MessageDetails {
+    /// Connector GUID.
+    pub connector: Guid,
+    /// Name.
+    pub name: String,
+    /// `synchronous`, `asynchronous`, `reply`, `create` or `delete`.
+    pub kind: String,
+    /// Sender element GUID.
+    pub source: Guid,
+    /// Receiver element GUID.
+    pub target: Guid,
+    /// Vertical position on a sequence diagram.
+    pub y: Option<i64>,
 }
 
 /// A diagram without its contents (see [`Queries::diagram_overview`]).
@@ -888,6 +908,39 @@ impl<'a> Queries<'a> {
                 })
             })
             .collect::<AppResult<_>>()?;
+        let mut bound: Vec<Connector> = Vec::new();
+        let mut seen = HashSet::new();
+        for o in m.diagram_objects(d.id)? {
+            for c in m.element_connectors(o.element)? {
+                if c.diagram == Some(d.id)
+                    && crate::is_message_type(&c.connector_type)
+                    && seen.insert(c.id)
+                {
+                    bound.push(c);
+                }
+            }
+        }
+        bound.sort_by_key(|c| (c.sequence, c.id.0));
+        let messages = bound
+            .iter()
+            .map(|c| {
+                let kind = match crate::exec::message_kind(c) {
+                    crate::MessageKind::Synchronous => "synchronous",
+                    crate::MessageKind::Asynchronous => "asynchronous",
+                    crate::MessageKind::Reply => "reply",
+                    crate::MessageKind::Create => "create",
+                    crate::MessageKind::Delete => "delete",
+                };
+                Ok(MessageDetails {
+                    connector: c.guid.clone(),
+                    name: c.name.clone(),
+                    kind: kind.to_owned(),
+                    source: m.element(c.source.element)?.guid,
+                    target: m.element(c.target.element)?.guid,
+                    y: (c.start_point.1 != 0).then_some(-c.start_point.1),
+                })
+            })
+            .collect::<AppResult<_>>()?;
         Ok(DiagramDetails {
             summary: self.diagram_summary(d)?,
             extended_type: d.extended_type().map(str::to_owned),
@@ -900,6 +953,7 @@ impl<'a> Queries<'a> {
             orientation: d.orientation.clone(),
             objects,
             links,
+            messages,
         })
     }
 

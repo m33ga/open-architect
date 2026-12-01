@@ -1158,6 +1158,55 @@ impl ModelWrite for Writer<'_> {
         Ok(())
     }
 
+    fn set_partitions(
+        &mut self,
+        element: ElementId,
+        partitions: &[crate::StoredPartition],
+    ) -> Result<()> {
+        let guid = self.element(element)?.guid;
+        let row = one(
+            self.conn,
+            "SELECT XrefID, Description FROM t_xref WHERE Client = ?1 AND Name = ?2 \
+             ORDER BY rowid LIMIT 1",
+            [guid.as_str(), crate::xref::PARTITIONS],
+            |r| Ok((text(r, "XrefID")?, text(r, "Description")?)),
+        )?;
+        let description = crate::xref::partitions_text(partitions);
+        match (row, partitions.is_empty()) {
+            (Some((xref, _)), true) => {
+                self.delete("t_xref", "XrefID = ?", params![xref])?;
+            }
+            (Some((xref, old)), false) => {
+                if old != description {
+                    self.update(
+                        "t_xref",
+                        "Description = ?",
+                        params![description],
+                        "XrefID = ?",
+                        params![xref],
+                    )?;
+                }
+            }
+            (None, false) => {
+                self.insert(
+                    "t_xref",
+                    &[
+                        ("XrefID", t(Guid::new_random().as_str())),
+                        ("Name", t(crate::xref::PARTITIONS)),
+                        ("Type", t("element property")),
+                        ("Visibility", t("Public")),
+                        ("Partition", t("0")),
+                        ("Description", t(&description)),
+                        ("Client", t(guid.as_str())),
+                        ("Supplier", t("<none>")),
+                    ],
+                )?;
+            }
+            (None, true) => {}
+        }
+        Ok(())
+    }
+
     fn put_constraint(&mut self, constraint: &Constraint) -> Result<()> {
         let c = constraint;
         match c.owner {

@@ -1,0 +1,1288 @@
+//! Messages and the geometry of sequence diagrams (FR-UML-181 to
+//! FR-UML-192, research section 9.1, decision 0006).
+//!
+//! A Message is stored the way EA stores it: a `t_connector` row of type
+//! `Sequence` (or `Collaboration` on a communication diagram) bound to its
+//! diagram by `DiagramID`, ordered by `SeqNo`, with no `t_diagramlinks`
+//! row; on a sequence diagram `PtStartY`/`PtEndY` hold the line's y
+//! (negative) and `PtStartX`/`PtEndX` the x of the activation edges.
+//!
+//! The vertical structure of a sequence diagram lives only in geometry: a
+//! Message belongs to a Combined Fragment because its y lies inside the
+//! fragment's rectangle, to an operand because it lies between the
+//! operand's dividers. New Messages and interaction elements are appended
+//! below what is there (inside a fragment when asked to), and the layout
+//! ([`layout`]) reads the structure back from the geometry and spaces it
+//! the way the baseline's screenshots show (`exampleofasequencediagram.png`
+//! and decision 0007): lifelines side by side with their heads at one
+//! height, messages 35 px apart, fragments around the messages they hold.
+
+#![allow(
+    clippy::many_single_char_names,
+    reason = "geometry code names elements, rectangles and coordinates x, d, c, e, r, y as the other executors do"
+)]
+
+use std::collections::HashMap;
+
+use oa_model::codec::DiagramRect;
+use oa_model::{
+    Connector, ConnectorType, Diagram, DiagramId, DiagramObject, DiagramType, Direction, Element,
+    ElementId, StereotypeOwner,
+};
+use oa_notation::ElementKind;
+use oa_repo::StoredPartition;
+
+use super::Exec;
+use super::diagrams::auto_sizes;
+use crate::command::{MessageKind, MessageSpec, Placement};
+use crate::error::{AppError, AppResult};
+use crate::refs::Ref;
+
+/// Left margin of a laid out sequence diagram.
+const LEFT: i64 = 30;
+/// Top of the lifeline heads.
+const TOP: i64 = 30;
+/// Height of a lifeline head (`d-lifeline.png`, the renderer's default).
+pub(crate) const HEAD: i64 = 50;
+/// Gap between the heads and the first message.
+const FIRST_GAP: i64 = 45;
+/// Gap between two messages (`exampleofasequencediagram.png`).
+const PITCH: i64 = 35;
+/// Gap after a create message: the created head is centred on it.
+const AFTER_CREATE: i64 = HEAD / 2 + 20;
+/// Gap after a delete message: room for the cross 30 px below.
+const AFTER_DELETE: i64 = 55;
+/// Gap between something and a fragment, ref or continuation below it.
+const BEFORE_BLOCK: i64 = 25;
+/// First message below a fragment's top or an operand divider.
+const INSIDE_FIRST: i64 = 35;
+/// Last message to the operand divider below it.
+const BEFORE_DIVIDER: i64 = 25;
+/// Last message to the bottom of its fragment.
+const FRAGMENT_TAIL: i64 = 25;
+/// Bottom of a fragment, ref or continuation to the message below it.
+const AFTER_BLOCK: i64 = 35;
+/// Bottom of a fragment, ref or continuation to the next one.
+const BLOCK_TO_BLOCK: i64 = 10;
+/// Height of a ref (Interaction Use) and of a Continuation.
+const USE_HEIGHT: i64 = 40;
+const CONTINUATION_HEIGHT: i64 = 26;
+/// Lifeline stems end this far below the last message or fragment.
+const TAIL: i64 = 40;
+/// Shortest lifeline (head and stem) of a diagram without messages.
+const MIN_LIFELINE: i64 = 200;
+/// Smallest gap between two lifeline heads.
+const LANE_GAP: i64 = 40;
+/// Room around a message label between two lifelines.
+const LABEL_ROOM: f64 = 30.0;
+/// Fragment border beyond the lifelines it covers, per nesting level.
+const FRAGMENT_PAD: i64 = 10;
+/// Half the width of an activation bar.
+const HALF_BAR: i64 = 5;
+
+/// What an element is on a sequence diagram.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Role {
+    /// A participant with a lifeline.
+    Lane,
+    /// A Combined Fragment: holds messages, divided into operands.
+    Fragment,
+    /// An Interaction Use (`ref`).
+    Use,
+    /// A Continuation.
+    Continuation,
+    /// A lost or found message's end or a gate.
+    Endpoint,
+    /// Notes and everything else, kept beside the interaction.
+    Other,
+}
+
+impl Role {
+    const fn is_block(self) -> bool {
+        matches!(self, Self::Fragment | Self::Use | Self::Continuation)
+    }
+}
+
+/// The role of an element on a sequence diagram.
+pub(crate) fn role(x: &Exec<'_>, e: &Element) -> Role {
+    match e.element_type.as_str() {
+        "InteractionFragment" => Role::Fragment,
+        "InteractionOccurrence" => Role::Use,
+        "InteractionState" => Role::Continuation,
+        "MessageEndpoint" => Role::Endpoint,
+        t => {
+            let kind = x.notation.metamodel().element_kind_for(t, e.subtype);
+            if crate::scene::without_lifeline(kind) || kind == ElementKind::Placeholder {
+                Role::Other
+            } else {
+                Role::Lane
+            }
+        }
+    }
+}
+
+/// The connector type of Messages on a diagram type, if it has Messages.
+pub(crate) fn message_type(diagram_type: &DiagramType) -> Option<ConnectorType> {
+    match diagram_type.as_str() {
+        "Sequence" | "Timing" => Some(ConnectorType::Sequence),
+        "Collaboration" | "Analysis" => Some(ConnectorType::Collaboration),
+        _ => None,
+    }
+}
+
+pub(crate) use crate::is_message_type;
+
+/// The width of an element's head on a sequence diagram: Actors and the
+/// analysis icons are narrower than rectangle heads (the screenshot's
+/// 40 px actor, 50 px icons).
+fn lane_width(x: &Exec<'_>, e: &Element, default: i64) -> i64 {
+    let kind = x
+        .notation
+        .metamodel()
+        .element_kind_for(e.element_type.as_str(), e.subtype);
+    let icon = ["boundary", "control", "entity"]
+        .iter()
+        .any(|s| e.stereotype.eq_ignore_ascii_case(s));
+    if kind == ElementKind::Actor {
+        40
+    } else if icon {
+        50
+    } else {
+        default
+    }
+}
+
+/// The y of a stored Message (`PtStartY` is negative, y down).
+const fn message_y(c: &Connector) -> Option<i64> {
+    if c.start_point.1 == 0 {
+        None
+    } else {
+        Some(-c.start_point.1)
+    }
+}
+
+/// What a sequence diagram holds, read from the model.
+struct Interaction {
+    objects: Vec<DiagramObject>,
+    elements: Vec<Element>,
+    roles: Vec<Role>,
+    /// Messages in `SeqNo` order.
+    messages: Vec<Connector>,
+}
+
+impl Interaction {
+    fn read(x: &Exec<'_>, d: &Diagram) -> AppResult<Self> {
+        let objects = x.model().diagram_objects(d.id)?;
+        let elements: Vec<Element> = objects
+            .iter()
+            .map(|o| x.model().element(o.element))
+            .collect::<Result<_, _>>()?;
+        let roles = elements.iter().map(|e| role(x, e)).collect();
+        let messages = bound_messages(x, d.id, &elements)?;
+        Ok(Self {
+            objects,
+            elements,
+            roles,
+            messages,
+        })
+    }
+
+    fn index_of(&self, element: ElementId) -> Option<usize> {
+        self.objects.iter().position(|o| o.element == element)
+    }
+
+    fn lanes(&self) -> impl Iterator<Item = usize> + '_ {
+        (0..self.objects.len()).filter(|&i| self.roles[i] == Role::Lane)
+    }
+
+    /// Bottom of the heads of the lifelines that start at the top.
+    fn head_bottom(&self) -> i64 {
+        self.lanes()
+            .map(|i| self.objects[i].rect.top + HEAD)
+            .min()
+            .unwrap_or(TOP + HEAD)
+    }
+
+    /// The y of every message, in order; missing ones 40 px apart as the
+    /// projection draws them.
+    fn message_ys(&self) -> Vec<i64> {
+        let mut last = None;
+        self.messages
+            .iter()
+            .map(|c| {
+                let y = message_y(c).unwrap_or_else(|| last.map_or(100, |y| y + 40));
+                last = Some(y);
+                y
+            })
+            .collect()
+    }
+}
+
+/// The Messages bound to diagram `d` between the given elements.
+fn bound_messages(x: &Exec<'_>, d: DiagramId, elements: &[Element]) -> AppResult<Vec<Connector>> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for e in elements {
+        for c in x.model().element_connectors(e.id)? {
+            if c.diagram == Some(d) && is_message_type(&c.connector_type) && seen.insert(c.id) {
+                out.push(c);
+            }
+        }
+    }
+    out.sort_by_key(|c| (c.sequence, c.id.0));
+    Ok(out)
+}
+
+/// The operand dividers of a fragment, as offsets below its top.
+fn dividers(parts: &[StoredPartition], height: i64) -> Vec<i64> {
+    let mut out = Vec::new();
+    let mut at = 0.0;
+    let n = parts.len();
+    for (i, p) in parts.iter().enumerate() {
+        if i + 1 == n {
+            break;
+        }
+        #[expect(clippy::cast_precision_loss, reason = "pixel sizes are small")]
+        let share = (height as f64 - at) / (n - i) as f64;
+        at += p.size.unwrap_or(share);
+        #[expect(clippy::cast_possible_truncation, reason = "whole pixels")]
+        out.push(at.round() as i64);
+    }
+    out
+}
+
+fn partitions_of(x: &Exec<'_>, e: &Element) -> AppResult<Vec<StoredPartition>> {
+    Ok(oa_repo::partitions(&x.model().cross_references(&e.guid)?))
+}
+
+/// The y below which something new goes when it is appended at the top
+/// level: below the last message and below every block.
+fn append_y(it: &Interaction, ys: &[i64], block: bool, skip: &[usize]) -> i64 {
+    let mut y = it.head_bottom() + if block { BEFORE_BLOCK } else { FIRST_GAP };
+    if let (Some(&last), Some(c)) = (ys.last(), it.messages.last()) {
+        let gap = if block {
+            BEFORE_BLOCK
+        } else {
+            pitch_after(message_kind(c))
+        };
+        y = y.max(last + gap);
+    }
+    for i in 0..it.objects.len() {
+        if it.roles[i].is_block() && !skip.contains(&i) {
+            let gap = if block { BLOCK_TO_BLOCK } else { AFTER_BLOCK };
+            y = y.max(it.objects[i].rect.bottom + gap);
+        }
+    }
+    y
+}
+
+const fn pitch_after(kind: MessageKind) -> i64 {
+    match kind {
+        MessageKind::Create => AFTER_CREATE,
+        MessageKind::Delete => AFTER_DELETE,
+        _ => PITCH,
+    }
+}
+
+/// What a stored Message does, as [`crate::scene`] draws it.
+pub(crate) fn message_kind(c: &Connector) -> MessageKind {
+    if c.pdata[3].trim() == "1" {
+        return MessageKind::Reply;
+    }
+    match c.subtype.trim().to_ascii_lowercase().as_str() {
+        "new" | "create" => MessageKind::Create,
+        "delete" | "destroy" => MessageKind::Delete,
+        _ if c.pdata[0] == "Asynchronous" => MessageKind::Asynchronous,
+        _ => MessageKind::Synchronous,
+    }
+}
+
+/// The fragments (by object index) whose rectangles contain `inner`'s,
+/// innermost last.
+fn enclosing(it: &Interaction, inner: usize) -> Vec<usize> {
+    let r = it.objects[inner].rect;
+    let mut out: Vec<usize> = (0..it.objects.len())
+        .filter(|&i| i != inner && it.roles[i] == Role::Fragment)
+        .filter(|&i| {
+            let o = it.objects[i].rect;
+            o.top <= r.top && o.bottom >= r.bottom && o.left <= r.left && o.right >= r.right
+        })
+        .collect();
+    out.sort_by_key(|&i| std::cmp::Reverse(it.objects[i].rect.height()));
+    out
+}
+
+/// Makes room in fragment `f` (object index) for something at `y` that
+/// needs `below` pixels under it, in operand `operand`: adds operands up
+/// to it, grows the fragment and the fragments around it. Returns the y
+/// at which the new item goes.
+fn room_in_fragment(
+    x: &mut Exec<'_>,
+    it: &Interaction,
+    ys: &[i64],
+    f: usize,
+    operand: usize,
+    block: bool,
+    height: i64,
+) -> AppResult<i64> {
+    let mut rect = it.objects[f].rect;
+    let e = &it.elements[f];
+    let mut parts = partitions_of(x, e)?;
+    while parts.len() <= operand {
+        parts.push(StoredPartition::default());
+    }
+    let divs = dividers(&parts, rect.height());
+    // Content already in the fragment: messages and blocks inside it.
+    let inside = |y: i64| y > rect.top && y < rect.bottom;
+    let mut last_in_operand: Option<i64> = None;
+    let op_top = |k: usize| {
+        if k == 0 {
+            rect.top
+        } else {
+            rect.top + divs.get(k - 1).copied().unwrap_or(rect.height())
+        }
+    };
+    let op_bottom = |k: usize| divs.get(k).map_or(rect.bottom, |d| rect.top + d);
+    for (m, &y) in ys.iter().enumerate() {
+        let _ = m;
+        if inside(y) {
+            let k = divs.iter().filter(|&&d| rect.top + d < y).count();
+            if k == operand {
+                last_in_operand = Some(last_in_operand.map_or(y, |l: i64| l.max(y)));
+            }
+        }
+    }
+    for i in 0..it.objects.len() {
+        if i != f && it.roles[i].is_block() {
+            let r = it.objects[i].rect;
+            if r.top > rect.top && r.bottom < rect.bottom {
+                let k = divs.iter().filter(|&&d| rect.top + d < r.top).count();
+                if k == operand {
+                    last_in_operand =
+                        Some(last_in_operand.map_or(r.bottom, |l: i64| l.max(r.bottom)));
+                }
+            }
+        }
+    }
+    let start = op_top(operand);
+    let first = INSIDE_FIRST;
+    let y = match last_in_operand {
+        Some(l) => l + if block { BEFORE_BLOCK } else { PITCH },
+        None => start + if block { BEFORE_BLOCK } else { first },
+    };
+    // The operand must reach below the new item.
+    let needed_bottom = y
+        + height
+        + if operand + 1 < parts.len() {
+            BEFORE_DIVIDER
+        } else {
+            FRAGMENT_TAIL
+        };
+    let grow = (needed_bottom - op_bottom(operand)).max(0);
+    if grow > 0 {
+        // Operands below move down; this one grows.
+        let mut sizes: Vec<i64> = Vec::new();
+        let mut prev = 0;
+        for k in 0..parts.len() {
+            let end = divs.get(k).copied().unwrap_or(rect.height());
+            sizes.push(end - prev);
+            prev = end;
+        }
+        sizes[operand] += grow;
+        rect.bottom += grow;
+        set_sizes(&mut parts, &sizes);
+        x.w.set_partitions(e.id, &parts)?;
+        move_object(x, &it.objects[f], rect)?;
+        // Enclosing fragments grow by the same amount.
+        for g in enclosing(it, f) {
+            let mut outer = it.objects[g].rect;
+            if outer.bottom < rect.bottom + FRAGMENT_PAD {
+                outer.bottom = rect.bottom + FRAGMENT_TAIL;
+                move_object(x, &it.objects[g], outer)?;
+            }
+        }
+    } else if parts.len() != partitions_of(x, e)?.len() {
+        let mut sizes: Vec<i64> = Vec::new();
+        let mut prev = 0;
+        for k in 0..parts.len() {
+            let end = divs.get(k).copied().unwrap_or(rect.height());
+            sizes.push(end - prev);
+            prev = end;
+        }
+        set_sizes(&mut parts, &sizes);
+        x.w.set_partitions(e.id, &parts)?;
+    }
+    Ok(y)
+}
+
+/// Stores operand sizes; the last operand takes the rest, as EA leaves it.
+#[expect(clippy::cast_precision_loss, reason = "pixel sizes are small")]
+fn set_sizes(parts: &mut [StoredPartition], sizes: &[i64]) {
+    let n = parts.len();
+    for (k, p) in parts.iter_mut().enumerate() {
+        p.size = if k + 1 == n {
+            None
+        } else {
+            sizes.get(k).map(|&s| s as f64)
+        };
+    }
+}
+
+fn move_object(x: &mut Exec<'_>, o: &DiagramObject, rect: DiagramRect) -> AppResult<()> {
+    if o.rect != rect {
+        let mut moved = o.clone();
+        moved.rect = rect;
+        x.w.update_diagram_object(&moved)?;
+    }
+    Ok(())
+}
+
+/// Grows every lifeline so its stem reaches `bottom`.
+fn stretch_lanes(x: &mut Exec<'_>, it: &Interaction, bottom: i64) -> AppResult<()> {
+    for i in it.lanes() {
+        let o = &it.objects[i];
+        if o.rect.bottom < bottom {
+            let mut r = o.rect;
+            r.bottom = bottom;
+            move_object(x, o, r)?;
+        }
+    }
+    Ok(())
+}
+
+/// Where a new element goes on a sequence diagram, or `None` when the
+/// ordinary placement applies (an explicit position, or an element that
+/// is not part of the interaction).
+pub(crate) fn placement_rect(
+    x: &mut Exec<'_>,
+    d: &Diagram,
+    element: &Element,
+    placement: &Placement,
+    (width, height): (i64, i64),
+) -> AppResult<Option<DiagramRect>> {
+    if d.diagram_type.as_str() != "Sequence" || (placement.x.is_some() && placement.y.is_some()) {
+        return Ok(None);
+    }
+    let it = Interaction::read(x, d)?;
+    let ys = it.message_ys();
+    let lanes: Vec<usize> = it.lanes().collect();
+    let lowest = ys
+        .iter()
+        .copied()
+        .chain(
+            (0..it.objects.len())
+                .filter(|&i| it.roles[i].is_block())
+                .map(|i| it.objects[i].rect.bottom),
+        )
+        .max();
+    match role(x, element) {
+        Role::Lane => {
+            let left = lanes
+                .iter()
+                .map(|&i| it.objects[i].rect.right + LANE_GAP)
+                .max()
+                .unwrap_or(LEFT);
+            let width = placement
+                .width
+                .unwrap_or_else(|| lane_width(x, element, width));
+            let bottom = lowest.map_or(TOP + MIN_LIFELINE.max(height), |l| l + TAIL);
+            let top = TOP;
+            Ok(Some(DiagramRect {
+                left: placement.x.unwrap_or(left),
+                top: placement.y.unwrap_or(top),
+                right: placement.x.unwrap_or(left) + width,
+                bottom: bottom.max(top + height),
+            }))
+        }
+        r @ (Role::Fragment | Role::Use | Role::Continuation) => {
+            let h = match r {
+                Role::Use => USE_HEIGHT,
+                Role::Continuation => CONTINUATION_HEIGHT,
+                _ => INSIDE_FIRST + FRAGMENT_TAIL,
+            };
+            let container = match &placement.inside {
+                Some(inside) => {
+                    let target = x.resolver().element(inside)?;
+                    let Some(f) = it
+                        .index_of(target.id)
+                        .filter(|&i| it.roles[i] == Role::Fragment)
+                    else {
+                        return Err(AppError::invalid(format!(
+                            "{} is not a Combined Fragment on diagram {}; a sequence diagram \
+                             element can only be put inside a fragment",
+                            target.name, d.name
+                        )));
+                    };
+                    Some(f)
+                }
+                None => None,
+            };
+            let (top, left, right) = if let Some(f) = container {
+                let top =
+                    room_in_fragment(x, &it, &ys, f, placement.operand.unwrap_or(0), true, h)?;
+                let fr = x
+                    .model()
+                    .diagram_objects(d.id)?
+                    .into_iter()
+                    .find(|o| o.element == it.objects[f].element)
+                    .map_or(it.objects[f].rect, |o| o.rect);
+                (top, fr.left + FRAGMENT_PAD, fr.right - FRAGMENT_PAD)
+            } else {
+                let top = append_y(&it, &ys, true, &[]);
+                let left = lanes
+                    .iter()
+                    .map(|&i| it.objects[i].rect.left)
+                    .min()
+                    .map_or(LEFT, |l| l - FRAGMENT_PAD);
+                let right = lanes
+                    .iter()
+                    .map(|&i| it.objects[i].rect.right)
+                    .max()
+                    .map_or(LEFT + width, |r| r + FRAGMENT_PAD);
+                (top, left, right)
+            };
+            let rect = DiagramRect {
+                left: placement.x.unwrap_or(left),
+                top: placement.y.unwrap_or(top),
+                right: placement.x.unwrap_or(left) + placement.width.unwrap_or(right - left),
+                bottom: placement.y.unwrap_or(top) + placement.height.unwrap_or(h),
+            };
+            let it = Interaction::read(x, d)?;
+            stretch_lanes(x, &it, rect.bottom + TAIL)?;
+            Ok(Some(rect))
+        }
+        Role::Endpoint | Role::Other => Ok(None),
+    }
+}
+
+/// Picks the diagram a Message between `source` and `target` belongs to.
+fn message_diagram(
+    x: &Exec<'_>,
+    connector_type: &ConnectorType,
+    spec: &MessageSpec,
+    source: &Element,
+    target: &Element,
+) -> AppResult<Option<Diagram>> {
+    if let Some(r) = &spec.diagram {
+        let d = x.resolver().diagram(r)?;
+        let objects = x.model().diagram_objects(d.id)?;
+        for e in [source, target] {
+            if !objects.iter().any(|o| o.element == e.id) {
+                return Err(AppError::invalid(format!(
+                    "{} is not on diagram {}; place both ends of a message on its diagram first",
+                    e.name, d.name
+                )));
+            }
+        }
+        if message_type(&d.diagram_type).is_none() {
+            return Err(AppError::invalid(format!(
+                "{} is a {} diagram; messages belong to sequence, communication and timing \
+                 diagrams",
+                d.name, d.diagram_type
+            )));
+        }
+        return Ok(Some(d));
+    }
+    let on_source: Vec<DiagramId> = x.model().diagrams_showing(source.id)?;
+    let on_target: Vec<DiagramId> = x.model().diagrams_showing(target.id)?;
+    let mut best: Option<Diagram> = None;
+    for id in on_source.iter().filter(|id| on_target.contains(id)) {
+        let d = x.model().diagram(*id)?;
+        let _ = connector_type;
+        if message_type(&d.diagram_type).is_some() && best.as_ref().is_none_or(|b| b.id.0 < d.id.0)
+        {
+            best = Some(d);
+        }
+    }
+    Ok(best)
+}
+
+/// The text EA keeps in `PDATA2` for a message's return value and
+/// arguments.
+fn call_text(spec: &MessageSpec) -> String {
+    format!(
+        "retval={};params={};paramsDlg={};",
+        if spec.return_value.is_empty() {
+            "void"
+        } else {
+            spec.return_value.as_str()
+        },
+        spec.arguments,
+        spec.arguments
+    )
+}
+
+/// Creates a Message (see [`crate::Command::CreateMessage`]).
+#[expect(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "the fields of one command, stored as EA stores them"
+)]
+pub(crate) fn create_message(
+    x: &mut Exec<'_>,
+    connector_type: &ConnectorType,
+    source: &Ref,
+    target: &Ref,
+    name: &str,
+    stereotypes: &[String],
+    notes: &str,
+    spec: &MessageSpec,
+    local: Option<&String>,
+) -> AppResult<()> {
+    if !is_message_type(connector_type) {
+        return Err(AppError::invalid(format!(
+            "a message is a Sequence (sequence and timing diagrams) or Collaboration \
+             (communication diagrams) connector, not {connector_type}"
+        )));
+    }
+    let s = x.resolver().element(source)?;
+    let t = x.resolver().element(target)?;
+    let first = stereotypes.first().map_or_else(String::new, |n| {
+        oa_model::codec::Stereotype::new(n).name().to_owned()
+    });
+    super::relations::check(
+        x.notation,
+        x.options.strict_syntax,
+        connector_type,
+        &first,
+        &s,
+        &t,
+    )?;
+    let diagram = message_diagram(x, connector_type, spec, &s, &t)?;
+    // A message takes the kind its diagram uses: `Sequence` on sequence
+    // and timing diagrams, `Collaboration` on communication diagrams.
+    let connector_type = diagram
+        .as_ref()
+        .and_then(|d| message_type(&d.diagram_type))
+        .unwrap_or_else(|| connector_type.clone());
+    let mut c = Connector::new(connector_type.clone(), s.id, t.id);
+    name.clone_into(&mut c.name);
+    notes.clone_into(&mut c.notes);
+    c.stereotype = first;
+    c.direction = Direction::SourceToDestination;
+    c.route_style = 1;
+    match spec.kind {
+        MessageKind::Asynchronous | MessageKind::Create => "Asynchronous",
+        _ => "Synchronous",
+    }
+    .clone_into(&mut c.pdata[0]);
+    c.pdata[1] = call_text(spec);
+    "Call".clone_into(&mut c.pdata[2]);
+    match spec.kind {
+        MessageKind::Reply => "1".clone_into(&mut c.pdata[3]),
+        MessageKind::Create => "New".clone_into(&mut c.subtype),
+        MessageKind::Delete => "Delete".clone_into(&mut c.subtype),
+        _ => {}
+    }
+    if !spec.arguments.is_empty() {
+        c.style_ex.set("paramvalues", &spec.arguments);
+    }
+    "Activation=0;ExtendActivationUp=0;EndActivation=0;StopActivation=0;EndCoregionHead=0;\
+     StartCoregionHead=0;"
+        .clone_into(&mut c.state_flags);
+    let mut grow_to = None;
+    if let Some(d) = &diagram {
+        c.diagram = Some(d.id);
+        let it = Interaction::read(x, d)?;
+        c.sequence = it.messages.iter().map(|m| m.sequence).max().unwrap_or(0) + 1;
+        if d.diagram_type.as_str() == "Sequence" {
+            let ys = it.message_ys();
+            let y = match (spec.y, &spec.fragment) {
+                (Some(y), _) => y,
+                (None, Some(fragment)) => {
+                    let fe = x.resolver().element(fragment)?;
+                    let Some(f) = it
+                        .index_of(fe.id)
+                        .filter(|&i| it.roles[i] == Role::Fragment)
+                    else {
+                        return Err(AppError::invalid(format!(
+                            "{} is not a Combined Fragment on diagram {}",
+                            fe.name, d.name
+                        )));
+                    };
+                    room_in_fragment(x, &it, &ys, f, spec.operand.unwrap_or(0), false, 0)?
+                }
+                (None, None) => append_y(&it, &ys, false, &[]),
+            };
+            let it = Interaction::read(x, d)?;
+            let centre = |e: ElementId| {
+                it.index_of(e).map_or(0, |i| {
+                    i64::midpoint(it.objects[i].rect.left, it.objects[i].rect.right)
+                })
+            };
+            let (sx, tx) = (centre(s.id), centre(t.id));
+            let towards = if tx >= sx { HALF_BAR } else { -HALF_BAR };
+            c.start_point = (sx + towards, -y);
+            c.end_point = (tx - towards, -y);
+            c.start_edge = 0;
+            c.end_edge = 0;
+            grow_to = Some((y, spec.kind, t.id));
+        }
+    }
+    c.refresh_labels();
+    let id = x.w.insert_connector(&c)?;
+    if !stereotypes.is_empty() {
+        let list: Vec<oa_model::codec::Stereotype> = stereotypes
+            .iter()
+            .map(|n| oa_model::codec::Stereotype::new(n))
+            .collect();
+        x.w.set_stereotypes(StereotypeOwner::Connector(id), &list)?;
+    }
+    super::sync_links(x, id)?;
+    if let (Some(d), Some((y, kind, target))) = (&diagram, grow_to) {
+        let it = Interaction::read(x, d)?;
+        if kind == MessageKind::Create
+            && let Some(i) = it.index_of(target)
+            && it.roles[i] == Role::Lane
+        {
+            // The created lifeline's head is centred on the message.
+            let o = &it.objects[i];
+            let mut r = o.rect;
+            r.top = y - HEAD / 2;
+            r.bottom = r.bottom.max(r.top + HEAD + TAIL);
+            move_object(x, o, r)?;
+        }
+        let it = Interaction::read(x, d)?;
+        stretch_lanes(x, &it, y + TAIL)?;
+    }
+    x.created(local, "connector", &c.guid, &c.name)
+}
+
+/// The label of a Message as the projection draws it, for spacing.
+fn label_text(c: &Connector) -> String {
+    if c.name.trim().is_empty() {
+        return String::new();
+    }
+    let args = c.style_ex.get("paramvalues").unwrap_or_default();
+    if c.name.contains('(') || message_kind(c) == MessageKind::Reply {
+        c.name.clone()
+    } else {
+        format!("{}({args})", c.name)
+    }
+}
+
+/// Measures label widths with the renderer's fonts, or estimates them.
+fn label_width(x: &Exec<'_>, text: &str) -> f64 {
+    if text.is_empty() {
+        return 0.0;
+    }
+    match x.renderer {
+        Some(r) => {
+            let profile = oa_notation::VisualProfile::get(oa_notation::ProfileId::default());
+            let style = oa_text::TextStyle::new(profile.font_family, profile.font_size_pt);
+            r.fonts().measure(text, &style)
+        }
+        #[expect(clippy::cast_precision_loss, reason = "short labels")]
+        None => text.chars().count() as f64 * 6.5,
+    }
+}
+
+/// One step of the vertical structure, read from the geometry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Event {
+    /// A block (fragment, ref, continuation) starts: object index.
+    Open(usize),
+    /// An operand divider: object index, divider number.
+    Divider(usize, usize),
+    /// A message: message index.
+    Message(usize),
+    /// A block ends.
+    Close(usize),
+}
+
+/// What the cursor passed last.
+#[derive(Debug, Clone, Copy)]
+enum Last {
+    Heads,
+    Message(MessageKind),
+    Open(Role),
+    Divider,
+    Close,
+}
+
+/// The y of the next event after `last` at `y`.
+const fn next_y(last: Last, y: i64, next: Event) -> i64 {
+    let gap = match (last, next) {
+        (Last::Heads, Event::Message(_)) => FIRST_GAP,
+        (Last::Message(k), Event::Message(_)) => pitch_after(k),
+        (Last::Message(MessageKind::Delete), Event::Close(_)) => AFTER_DELETE - 15,
+        (Last::Message(MessageKind::Create), _) => AFTER_CREATE - 10,
+        (Last::Message(_), Event::Divider(..)) => BEFORE_DIVIDER,
+        (Last::Message(_), Event::Close(_)) => FRAGMENT_TAIL,
+        (Last::Open(Role::Fragment) | Last::Divider | Last::Close, Event::Message(_)) => {
+            INSIDE_FIRST
+        }
+        (Last::Open(Role::Fragment), Event::Close(_)) => INSIDE_FIRST + FRAGMENT_TAIL,
+        (Last::Open(Role::Fragment) | Last::Divider, _) => BEFORE_BLOCK + 5,
+        (Last::Open(Role::Continuation), _) => CONTINUATION_HEIGHT,
+        (Last::Open(_), _) => USE_HEIGHT,
+        (Last::Close, Event::Divider(..)) => FRAGMENT_TAIL - 10,
+        (Last::Close, Event::Close(_)) => FRAGMENT_PAD,
+        (Last::Close, _) => BLOCK_TO_BLOCK,
+        (Last::Heads | Last::Message(_), _) => BEFORE_BLOCK,
+    };
+    y + gap
+}
+
+/// Lays a sequence diagram out (see the module documentation).
+#[expect(clippy::too_many_lines, reason = "the steps of one layout")]
+pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
+    let it = Interaction::read(x, d)?;
+    if it.objects.is_empty() {
+        return Ok(());
+    }
+    let ys = it.message_ys();
+    let n = it.objects.len();
+    let mut parts: HashMap<usize, Vec<StoredPartition>> = HashMap::new();
+    for i in 0..n {
+        if it.roles[i] == Role::Fragment {
+            parts.insert(i, partitions_of(x, &it.elements[i])?);
+        }
+    }
+
+    // The vertical structure, in the stored order.
+    let mut events: Vec<(i64, u8, Event)> = Vec::new();
+    for i in 0..n {
+        if !it.roles[i].is_block() {
+            continue;
+        }
+        let r = it.objects[i].rect;
+        events.push((r.top, 0, Event::Open(i)));
+        if let Some(p) = parts.get(&i) {
+            for (k, dy) in dividers(p, r.height()).into_iter().enumerate() {
+                events.push((r.top + dy, 1, Event::Divider(i, k)));
+            }
+        }
+        events.push((r.bottom, 3, Event::Close(i)));
+    }
+    for (m, &y) in ys.iter().enumerate() {
+        events.push((y, 2, Event::Message(m)));
+    }
+    // Opens before messages at the same y, closes after; outer blocks open
+    // first and close last.
+    events.sort_by_key(|&(y, rank, e)| {
+        let size = match e {
+            Event::Open(i) | Event::Close(i) | Event::Divider(i, _) => it.objects[i].rect.height(),
+            Event::Message(m) => i64::try_from(m).unwrap_or(0),
+        };
+        let order = if matches!(e, Event::Open(_)) {
+            -size
+        } else {
+            size
+        };
+        (y, rank, order)
+    });
+
+    // Created lifelines: those whose first message is a create message.
+    let mut first_message: HashMap<ElementId, usize> = HashMap::new();
+    for (m, c) in it.messages.iter().enumerate() {
+        for e in [c.source.element, c.target.element] {
+            first_message.entry(e).or_insert(m);
+        }
+    }
+    let created: HashMap<ElementId, usize> = it
+        .messages
+        .iter()
+        .enumerate()
+        .filter(|(m, c)| {
+            message_kind(c) == MessageKind::Create
+                && first_message.get(&c.target.element) == Some(m)
+        })
+        .map(|(m, c)| (c.target.element, m))
+        .collect();
+
+    // Walk the events and give each a new y.
+    let mut new_ys = vec![0i64; ys.len()];
+    let mut tops: HashMap<usize, i64> = HashMap::new();
+    let mut bottoms: HashMap<usize, i64> = HashMap::new();
+    let mut divider_ys: HashMap<(usize, usize), i64> = HashMap::new();
+    let mut last = Last::Heads;
+    let mut y = TOP + HEAD;
+    let mut open_blocks: Vec<usize> = Vec::new();
+    for &(_, _, e) in &events {
+        // A ref or continuation is closed by its fixed height.
+        if let Event::Close(i) = e
+            && matches!(it.roles[i], Role::Use | Role::Continuation)
+        {
+            let top = tops.get(&i).copied().unwrap_or(y);
+            let h = if it.roles[i] == Role::Use {
+                USE_HEIGHT
+            } else {
+                CONTINUATION_HEIGHT
+            };
+            y = y.max(top + h);
+            bottoms.insert(i, y);
+            open_blocks.retain(|&b| b != i);
+            last = Last::Close;
+            continue;
+        }
+        y = next_y(last, y, e);
+        match e {
+            Event::Open(i) => {
+                tops.insert(i, y);
+                open_blocks.push(i);
+                last = Last::Open(it.roles[i]);
+                if matches!(it.roles[i], Role::Use | Role::Continuation) {
+                    // Its close follows with the fixed height.
+                }
+            }
+            Event::Divider(i, k) => {
+                divider_ys.insert((i, k), y);
+                last = Last::Divider;
+            }
+            Event::Message(m) => {
+                new_ys[m] = y;
+                last = Last::Message(message_kind(&it.messages[m]));
+            }
+            Event::Close(i) => {
+                bottoms.insert(i, y);
+                open_blocks.retain(|&b| b != i);
+                last = Last::Close;
+            }
+        }
+    }
+    let content_bottom = y;
+
+    // Lifelines left to right in their current order.
+    let mut lanes: Vec<usize> = it.lanes().collect();
+    lanes.sort_by_key(|&i| (it.objects[i].rect.left + it.objects[i].rect.right, i));
+    let lane_pos: HashMap<ElementId, usize> = lanes
+        .iter()
+        .enumerate()
+        .map(|(p, &i)| (it.objects[i].element, p))
+        .collect();
+    let measured = auto_sizes(x, d, &it.objects)?;
+    let widths: Vec<i64> = lanes
+        .iter()
+        .map(|&i| {
+            let stored = it.objects[i].rect.width().max(1);
+            let fit = measured.as_ref().map_or(stored, |m| m[i].0);
+            let default = x
+                .notation
+                .type_default_size(it.elements[i].element_type.as_str());
+            #[expect(clippy::cast_possible_truncation, reason = "whole pixels")]
+            let default = default.width.round() as i64;
+            let base = lane_width(x, &it.elements[i], default.max(fit));
+            if base == default.max(fit) {
+                base.max(stored.min(base * 2)).max(fit)
+            } else {
+                base
+            }
+        })
+        .collect();
+    // Gaps between neighbouring centres: the heads apart, and room for
+    // the labels of the messages between them.
+    let mut gaps: Vec<f64> = (1..lanes.len())
+        .map(|p| {
+            #[expect(clippy::cast_precision_loss, reason = "pixel sizes are small")]
+            let g = (widths[p - 1] + widths[p]) as f64 / 2.0 + LANE_GAP as f64;
+            g
+        })
+        .collect();
+    // The messages inside every block.
+    let mut members: HashMap<usize, Vec<usize>> = HashMap::new();
+    let mut stack: Vec<usize> = Vec::new();
+    for &(_, _, e) in &events {
+        match e {
+            Event::Open(i) => stack.push(i),
+            Event::Close(i) => stack.retain(|&b| b != i),
+            Event::Message(m) => {
+                for &b in &stack {
+                    members.entry(b).or_default().push(m);
+                }
+            }
+            Event::Divider(..) => {}
+        }
+    }
+    // A fragment's tab and guards sit left of the first lifeline it
+    // covers, so they need room before that lifeline's stem.
+    let mut text_widths: HashMap<usize, f64> = HashMap::new();
+    for (&i, p) in &parts {
+        let e = &it.elements[i];
+        let operator = usize::try_from(e.subtype)
+            .ok()
+            .and_then(|k| oa_notation::FRAGMENT_OPERATORS.get(k))
+            .copied()
+            .unwrap_or("alt");
+        let tab = label_width(x, &format!("{operator} {}", e.name)) * 1.1 + 20.0;
+        let guards = p
+            .iter()
+            .map(|g| label_width(x, &format!("[{}]", g.name)))
+            .fold(0.0, f64::max);
+        text_widths.insert(i, tab.max(guards));
+    }
+    let first_lane = |i: usize| {
+        members
+            .get(&i)
+            .into_iter()
+            .flatten()
+            .flat_map(|&m| {
+                let c = &it.messages[m];
+                [c.source.element, c.target.element]
+            })
+            .filter_map(|e| lane_pos.get(&e).copied())
+            .min()
+    };
+    let mut spans: Vec<(usize, usize, f64)> = Vec::new();
+    let mut left_need = 0.0f64;
+    for (&i, &w) in &text_widths {
+        if let Some(lo) = first_lane(i) {
+            let need = w + 30.0;
+            if lo == 0 {
+                left_need = left_need.max(need);
+            } else {
+                spans.push((lo - 1, lo, need + 15.0));
+            }
+        }
+    }
+    for c in &it.messages {
+        let (Some(&a), Some(&b)) = (
+            lane_pos.get(&c.source.element),
+            lane_pos.get(&c.target.element),
+        ) else {
+            continue;
+        };
+        let w = label_width(x, &label_text(c));
+        if a == b {
+            // A self message: its loop and label sit right of the bar.
+            if a + 1 < lanes.len() {
+                spans.push((a, a + 1, (w + 8.0).max(45.0) + LABEL_ROOM));
+            }
+        } else {
+            spans.push((a.min(b), a.max(b), w + LABEL_ROOM));
+        }
+    }
+    spans.sort_by_key(|&(a, b, _)| b - a);
+    for (a, b, need) in spans {
+        let have: f64 = gaps[a..b].iter().sum();
+        if have < need {
+            gaps[b - 1] += need - have;
+        }
+    }
+    let mut centres: Vec<i64> = Vec::with_capacity(lanes.len());
+    #[expect(clippy::cast_precision_loss, reason = "pixel sizes are small")]
+    let mut c = (LEFT as f64 + widths.first().copied().unwrap_or(0) as f64 / 2.0)
+        .max(LEFT as f64 + left_need);
+    for p in 0..lanes.len() {
+        if p > 0 {
+            c += gaps[p - 1];
+        }
+        #[expect(clippy::cast_possible_truncation, reason = "whole pixels")]
+        centres.push(c.round() as i64);
+    }
+    let lane_bottom = content_bottom + TAIL;
+    let mut rects: Vec<DiagramRect> = it.objects.iter().map(|o| o.rect).collect();
+    for (p, &i) in lanes.iter().enumerate() {
+        let w = widths[p];
+        let left = centres[p] - w / 2;
+        let top = created
+            .get(&it.objects[i].element)
+            .map_or(TOP, |&m| new_ys[m] - HEAD / 2);
+        rects[i] = DiagramRect {
+            left,
+            top,
+            right: left + w,
+            bottom: lane_bottom.max(top + HEAD + TAIL),
+        };
+    }
+    let extents: Vec<(i64, i64)> = lanes
+        .iter()
+        .map(|&i| (rects[i].left, rects[i].right))
+        .collect();
+    let lane_extent = |p: usize| extents[p];
+
+    // Blocks: across the lifelines their messages touch (or that they
+    // covered before), wider by a border per nested block inside.
+    let depth_inside = |i: usize| -> i64 {
+        let (t, b) = (tops.get(&i).copied(), bottoms.get(&i).copied());
+        let (Some(t), Some(b)) = (t, b) else { return 0 };
+        let mut deepest = 0;
+        for j in 0..n {
+            if j != i
+                && it.roles[j] == Role::Fragment
+                && let (Some(tj), Some(bj)) = (tops.get(&j), bottoms.get(&j))
+                && *tj > t
+                && *bj < b
+            {
+                deepest = deepest.max(1 + enclosing_depth(&tops, &bottoms, &it.roles, j, i));
+            }
+        }
+        deepest
+    };
+    for i in 0..n {
+        if !it.roles[i].is_block() {
+            continue;
+        }
+        let old = it.objects[i].rect;
+        // A fragment spans the lifelines its messages join; a block
+        // without messages keeps the lifelines it spans.
+        let has_members = members.get(&i).is_some_and(|m| !m.is_empty());
+        let mut covered: Vec<usize> = if has_members {
+            Vec::new()
+        } else {
+            (0..lanes.len())
+                .filter(|&p| {
+                    let o = it.objects[lanes[p]].rect;
+                    let c = i64::midpoint(o.left, o.right);
+                    c >= old.left && c <= old.right
+                })
+                .collect()
+        };
+        let mut right_extra = 0;
+        for &m in members.get(&i).into_iter().flatten() {
+            let c = &it.messages[m];
+            for e in [c.source.element, c.target.element] {
+                if let Some(&p) = lane_pos.get(&e) {
+                    covered.push(p);
+                }
+            }
+            if c.source.element == c.target.element
+                && let Some(&p) = lane_pos.get(&c.source.element)
+            {
+                #[expect(clippy::cast_possible_truncation, reason = "whole pixels")]
+                let reach = HALF_BAR + 50 + label_width(x, &label_text(c)).round() as i64;
+                right_extra = right_extra.max(centres[p] + reach - lane_extent(p).1);
+            }
+        }
+        if covered.is_empty() {
+            covered = (0..lanes.len()).collect();
+        }
+        let (Some(&lo), Some(&hi)) = (covered.iter().min(), covered.iter().max()) else {
+            continue;
+        };
+        let pad = FRAGMENT_PAD * (1 + depth_inside(i));
+        let top = tops.get(&i).copied().unwrap_or(old.top);
+        let bottom = bottoms.get(&i).copied().unwrap_or(old.bottom);
+        #[expect(clippy::cast_possible_truncation, reason = "whole pixels")]
+        let text_left = text_widths
+            .get(&i)
+            .filter(|_| has_members)
+            .map_or(i64::MAX, |w| centres[lo] - 20 - w.round() as i64 - pad);
+        rects[i] = DiagramRect {
+            left: (lane_extent(lo).0 - pad).min(text_left),
+            top,
+            right: lane_extent(hi).1 + pad + right_extra.max(0),
+            bottom: bottom.max(top + 20),
+        };
+        if let Some(p) = parts.get_mut(&i)
+            && p.len() > 1
+        {
+            let mut sizes = Vec::new();
+            let mut prev = top;
+            for k in 0..p.len() - 1 {
+                let at = divider_ys.get(&(i, k)).copied().unwrap_or(prev);
+                sizes.push(at - prev);
+                prev = at;
+            }
+            sizes.push(bottom - prev);
+            set_sizes(p, &sizes);
+            x.w.set_partitions(it.elements[i].id, p)?;
+        }
+    }
+
+    // Endpoints beside the interaction at their message's height; notes
+    // and the rest to the right, one under the other.
+    let right = (0..n)
+        .filter(|&i| it.roles[i] != Role::Other && it.roles[i] != Role::Endpoint)
+        .map(|i| rects[i].right)
+        .max()
+        .unwrap_or(LEFT);
+    for (m, c) in it.messages.iter().enumerate() {
+        for (e, other) in [
+            (c.source.element, c.target.element),
+            (c.target.element, c.source.element),
+        ] {
+            if let Some(i) = it.index_of(e)
+                && it.roles[i] == Role::Endpoint
+            {
+                let r = it.objects[i].rect;
+                let left = if lane_pos.get(&other).is_some_and(|&p| p == 0) && e == c.source.element
+                {
+                    LEFT - 20
+                } else {
+                    right + 30
+                };
+                rects[i] =
+                    DiagramRect::from_xywh(left, new_ys[m] - r.height() / 2, r.width(), r.height());
+            }
+        }
+    }
+    let mut next_top = TOP;
+    for i in 0..n {
+        if it.roles[i] == Role::Other {
+            let r = it.objects[i].rect;
+            rects[i] = DiagramRect::from_xywh(right + 40, next_top, r.width(), r.height());
+            next_top += r.height() + 20;
+        }
+    }
+    for (i, o) in it.objects.iter().enumerate() {
+        move_object(x, o, rects[i])?;
+    }
+
+    // Messages at their new heights, from activation edge to edge.
+    let centre_of = |e: ElementId| {
+        it.index_of(e)
+            .map(|i| i64::midpoint(rects[i].left, rects[i].right))
+    };
+    for (m, c) in it.messages.iter().enumerate() {
+        let (Some(sx), Some(tx)) = (centre_of(c.source.element), centre_of(c.target.element))
+        else {
+            continue;
+        };
+        let towards = if tx >= sx { HALF_BAR } else { -HALF_BAR };
+        let mut moved = c.clone();
+        moved.start_point = (sx + towards, -new_ys[m]);
+        moved.end_point = (tx - towards, -new_ys[m]);
+        if moved != *c {
+            x.w.update_connector(&moved)?;
+        }
+    }
+    Ok(())
+}
+
+/// How many fragments enclose `j` below `outer` (for the border widths).
+fn enclosing_depth(
+    tops: &HashMap<usize, i64>,
+    bottoms: &HashMap<usize, i64>,
+    roles: &[Role],
+    j: usize,
+    outer: usize,
+) -> i64 {
+    let (Some(&t), Some(&b)) = (tops.get(&j), bottoms.get(&j)) else {
+        return 0;
+    };
+    let _ = outer;
+    let mut deepest = 0;
+    for (k, role) in roles.iter().enumerate() {
+        if k != j
+            && *role == Role::Fragment
+            && let (Some(&tk), Some(&bk)) = (tops.get(&k), bottoms.get(&k))
+            && tk > t
+            && bk < b
+        {
+            deepest = deepest.max(1 + enclosing_depth(tops, bottoms, roles, k, j));
+        }
+    }
+    deepest
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{dividers, set_sizes};
+    use oa_repo::StoredPartition;
+
+    #[test]
+    fn dividers_split_the_rest_evenly() {
+        let p = |size: Option<f64>| StoredPartition {
+            size,
+            ..StoredPartition::default()
+        };
+        assert_eq!(dividers(&[p(Some(60.0)), p(None)], 100), [60]);
+        assert_eq!(dividers(&[p(None), p(None)], 100), [50]);
+        assert_eq!(dividers(&[p(None)], 100), Vec::<i64>::new());
+        let mut parts = vec![p(None), p(None), p(None)];
+        set_sizes(&mut parts, &[40, 30, 20]);
+        assert_eq!(parts[0].size, Some(40.0));
+        assert_eq!(parts[2].size, None);
+    }
+}

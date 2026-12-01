@@ -140,6 +140,29 @@ pub struct ElementSpec {
     /// Tagged values.
     #[serde(default)]
     pub tags: Vec<TagSpec>,
+    /// Stored subtype (`t_object.NType`): the kind of a pseudostate, the
+    /// operator of a Combined Fragment, the orientation of a Partition.
+    #[serde(default)]
+    pub subtype: Option<i64>,
+    /// Classifier of an instance (an Object's or Lifeline's class, a call
+    /// behaviour Action's Activity).
+    #[serde(default)]
+    pub classifier: Option<Ref>,
+    /// Partitions: Combined Fragment operands (their guards), State
+    /// regions, Loop and Conditional node partitions.
+    #[serde(default)]
+    pub partitions: Vec<PartitionSpec>,
+}
+
+/// A partition of an element: a Combined Fragment operand, a State region.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PartitionSpec {
+    /// Name: the operand guard (without brackets) or region name.
+    pub name: String,
+    /// Extent in pixels across the dividing direction; chosen by the
+    /// layout when absent.
+    pub size: Option<i64>,
 }
 
 impl ElementSpec {
@@ -157,6 +180,9 @@ impl ElementSpec {
             attributes: Vec::new(),
             operations: Vec::new(),
             tags: Vec::new(),
+            subtype: None,
+            classifier: None,
+            partitions: Vec::new(),
         }
     }
 }
@@ -401,6 +427,68 @@ pub struct Placement {
     /// Height; the type's default size when absent.
     #[serde(default)]
     pub height: Option<i64>,
+    /// A placed element to put the new one inside (a System Boundary, a
+    /// Partition, a Combined Fragment, a composite State or Class); the
+    /// position is chosen within it, and the container grows to fit.
+    #[serde(default)]
+    pub inside: Option<Ref>,
+    /// The operand (0 first) of a Combined Fragment named by `inside`.
+    #[serde(default)]
+    pub operand: Option<usize>,
+}
+
+impl Placement {
+    /// A placement of `element` at a free position with its default size.
+    pub const fn new(element: Ref) -> Self {
+        Self {
+            element,
+            x: None,
+            y: None,
+            width: None,
+            height: None,
+            inside: None,
+            operand: None,
+        }
+    }
+}
+
+/// What a sequence diagram Message does (FR-UML-181, FR-UML-186).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MessageKind {
+    /// A synchronous call: filled arrowhead, the receiver activates.
+    #[default]
+    Synchronous,
+    /// An asynchronous call or signal: open arrowhead.
+    Asynchronous,
+    /// A reply (return) to an earlier call: dashed with an open arrowhead.
+    Reply,
+    /// Creates the target lifeline, whose head moves down to the message.
+    Create,
+    /// Destroys the target lifeline, which ends with a cross.
+    Delete,
+}
+
+/// The diagram bound properties of a Message (FR-UML-181 to FR-UML-192).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MessageSpec {
+    /// The sequence, communication or timing diagram the Message belongs
+    /// to; the only one of those showing both ends when absent.
+    pub diagram: Option<Ref>,
+    /// What the Message does.
+    pub kind: MessageKind,
+    /// Arguments shown in brackets after the name.
+    pub arguments: String,
+    /// Return value (of a reply).
+    pub return_value: String,
+    /// A Combined Fragment of the diagram that contains the Message.
+    pub fragment: Option<Ref>,
+    /// The operand of `fragment` (0 first).
+    pub operand: Option<usize>,
+    /// Vertical position on a sequence diagram; below everything else
+    /// when absent.
+    pub y: Option<i64>,
 }
 
 /// An element to paste onto a diagram (FR-DGM-389 to FR-DGM-391).
@@ -622,6 +710,35 @@ pub enum Command {
         /// Notes.
         #[serde(default)]
         notes: String,
+        /// Local alias.
+        #[serde(default, rename = "as")]
+        local: Option<String>,
+    },
+    /// Creates a Message bound to a sequence, communication or timing
+    /// diagram (FR-UML-181, research section 9.1): stored like EA stores
+    /// it, ordered after the diagram's other Messages and placed below
+    /// them.
+    CreateMessage {
+        /// Connector type: `Sequence` (sequence and timing diagrams) or
+        /// `Collaboration` (communication diagrams).
+        #[serde(rename = "type")]
+        connector_type: ConnectorType,
+        /// Sender.
+        source: Ref,
+        /// Receiver.
+        target: Ref,
+        /// Name (the operation or signal).
+        #[serde(default)]
+        name: String,
+        /// Stereotypes.
+        #[serde(default)]
+        stereotypes: Vec<String>,
+        /// Notes.
+        #[serde(default)]
+        notes: String,
+        /// Message properties.
+        #[serde(default, flatten)]
+        spec: MessageSpec,
         /// Local alias.
         #[serde(default, rename = "as")]
         local: Option<String>,
@@ -1025,6 +1142,7 @@ impl Command {
             Self::ReorderFeature { .. } => "Reorder feature".to_owned(),
             Self::MoveFeature { .. } => "Move feature".to_owned(),
             Self::CreateConnector { connector_type, .. } => format!("Create {connector_type}"),
+            Self::CreateMessage { name, .. } => format!("Create message {name}"),
             Self::UpdateConnector { .. } => "Update connector".to_owned(),
             Self::ReverseConnector { .. } => "Reverse connector".to_owned(),
             Self::ChangeConnectorType { connector_type, .. } => {

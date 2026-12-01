@@ -90,7 +90,7 @@ const fn embedded_on_border(kind: ElementKind) -> bool {
 }
 
 /// Kinds that never get a lifeline on a Sequence diagram.
-const fn without_lifeline(kind: ElementKind) -> bool {
+pub(crate) const fn without_lifeline(kind: ElementKind) -> bool {
     matches!(
         kind,
         ElementKind::Note
@@ -288,6 +288,7 @@ impl Projector<'_> {
 
     /// Notation details that depend on the subtype, the owner, the diagram
     /// type or other placements.
+    #[expect(clippy::too_many_lines, reason = "one match arm per notation")]
     pub(super) fn decorate(
         &self,
         ctx: &ElementContext<'_>,
@@ -354,6 +355,37 @@ impl Projector<'_> {
                 });
                 if contains && content.regions.is_empty() {
                     content.regions.push(oa_notation::Region::default());
+                }
+            }
+            ElementKind::Class | ElementKind::Component | ElementKind::Node
+                if placed.iter().any(|p| {
+                    ctx.elements.get(&p.object.element).is_some_and(|c| {
+                        c.parent == Some(e.id)
+                            && !embedded_on_border(
+                                self.registry
+                                    .metamodel()
+                                    .element_kind_for(c.element_type.as_str(), c.subtype),
+                            )
+                    })
+                }) =>
+            {
+                // A structured classifier shows its Parts inside, under
+                // its name; empty feature compartments would cut through
+                // them.
+                content.composite = true;
+                if !content
+                    .compartments
+                    .iter()
+                    .any(|c| c.kind == CompartmentKind::Attributes)
+                {
+                    content.show_attributes = Some(false);
+                }
+                if !content
+                    .compartments
+                    .iter()
+                    .any(|c| c.kind == CompartmentKind::Operations)
+                {
+                    content.show_operations = Some(false);
                 }
             }
             ElementKind::Object => {
@@ -442,19 +474,28 @@ impl Projector<'_> {
                     (sc.source == source && sc.target == target)
                         || (sc.source == target && sc.target == source)
                 });
-                match found {
-                    Some(sc) => {
-                        let reverse = sc.source == target;
-                        sc.messages.push(LinkMessage {
-                            label,
-                            reverse,
-                            synchronous: c.pdata[0] == "Synchronous",
-                        });
-                    }
-                    None => approximations.push(format!(
-                        "communication message `{}` is not drawn: no link joins its ends on the diagram",
-                        c.name
-                    )),
+                if let Some(sc) = found {
+                    let reverse = sc.source == target;
+                    sc.messages.push(LinkMessage {
+                        label,
+                        reverse,
+                        synchronous: c.pdata[0] == "Synchronous",
+                    });
+                } else {
+                    // No link joins the ends: the baseline draws the
+                    // Message's own line between them.
+                    let mut sc = SceneConnector::new(
+                        oa_notation::ConnectorKind::Association,
+                        source.to_owned(),
+                        target.to_owned(),
+                    );
+                    sc.id = format!("message-link-{}", c.id.0);
+                    sc.messages.push(LinkMessage {
+                        label,
+                        reverse: false,
+                        synchronous: c.pdata[0] == "Synchronous",
+                    });
+                    scene.connectors.push(sc);
                 }
                 continue;
             }
@@ -546,7 +587,9 @@ fn message_label(c: &Connector) -> String {
         return String::new();
     }
     let args = c.style_ex.get("paramvalues").unwrap_or_default();
-    if c.name.contains('(') {
+    // A reply shows its name (the returned value) without brackets, as
+    // `exampleofasequencediagram.png` shows "cost".
+    if c.name.contains('(') || message_sort(c) == MessageSort::Reply {
         c.name.clone()
     } else {
         format!("{}({args})", c.name)

@@ -25,6 +25,8 @@ fn fixture() -> Session {
         y: Some(y),
         width: None,
         height: None,
+        inside: None,
+        operand: None,
     };
     s.execute_batch(
         "fixture",
