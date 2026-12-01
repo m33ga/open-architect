@@ -342,10 +342,24 @@ fn question(name: &str, args: &Value) -> String {
                 undo step."
             .to_owned();
     }
-    format!(
-        "Allow {name} to delete from the model? {}",
-        crate::activity::summarize(args)
-    )
+    let what = match (
+        args.get("item").and_then(Value::as_str),
+        args.get("features").and_then(Value::as_array),
+        args.get("operations").and_then(Value::as_array),
+    ) {
+        (Some(item), _, _) => item.to_owned(),
+        (_, Some(features), _) => format!("{} attributes, operations or parameters", features.len()),
+        (_, _, Some(ops)) => format!("items in a batch of {} changes", ops.len()),
+        _ => "items".to_owned(),
+    };
+    let kind = match name {
+        "package_delete" => "the package ",
+        "element_delete" => "the element ",
+        "connector_delete" => "the connector ",
+        "diagram_delete" => "the diagram ",
+        _ => "",
+    };
+    format!("Allow the agent to delete {kind}{what}? ({})", name.replace('_', " "))
 }
 
 fn confirmed(args: &Value) -> bool {

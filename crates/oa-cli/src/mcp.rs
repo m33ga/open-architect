@@ -228,11 +228,15 @@ pub fn run_connect(args: &ConnectArgs, out: &mut dyn Write) -> Result<(), String
             .map(|e| absolute(&e))
             .map_err(|e| format!("cannot find this executable: {e}"))?,
     };
-    let extra: Vec<String> = if args.read_only {
-        vec!["--read-only".to_owned()]
-    } else {
-        Vec::new()
-    };
+    let mut extra: Vec<String> = Vec::new();
+    if args.read_only {
+        extra.push("--read-only".to_owned());
+    }
+    // A project that does not exist yet is created by the agent's first
+    // start, instead of the server failing to start.
+    if args.project.as_ref().is_some_and(|p| !p.exists()) && !args.read_only {
+        extra.push("--create".to_owned());
+    }
     let launch = match &args.project {
         Some(project) => Launch::mcp(executable, &absolute(project), &extra),
         None => Launch::app(executable, &extra),
