@@ -6,7 +6,7 @@ Where it comes from:
 
 - **Windows** installers put it in `<install folder>\bin\open-architect.exe` and add that folder to `PATH`.
 - **macOS** keeps it inside the app; link it once as shown in [Installing Open Architect](install.md#macos).
-- **Linux** packages install `/usr/bin/open-architect`; the AppImage runs the same commands as `./open-architect_<version>_linux-x86_64.AppImage <command>`.
+- **Linux** packages install `/usr/bin/open-architect`. The AppImage has no separate command line: it runs the application, and the MCP server as `./open-architect_<version>_linux-x86_64.AppImage mcp ...`; install a package for the other commands.
 - **From source**: `cargo run -p oa-cli -- <command>`, or `target/debug/open-architect` after `cargo build -p oa-cli`.
 
 ## Examples
