@@ -271,7 +271,9 @@ mod tests {
     #[test]
     fn own_executable_inside_an_appimage_is_the_appimage() {
         let found = own_executable_from(Some("/home/u/Open_Architect.AppImage".into()), || {
-            Ok(PathBuf::from("/tmp/.mount_OpenAr1/usr/bin/open-architect-desktop"))
+            Ok(PathBuf::from(
+                "/tmp/.mount_OpenAr1/usr/bin/open-architect-desktop",
+            ))
         })
         .unwrap();
         if cfg!(target_os = "linux") {
