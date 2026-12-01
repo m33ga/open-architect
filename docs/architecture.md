@@ -105,11 +105,11 @@ The fidelity tests compare the raster back end against baseline references; a se
 
 ### D-10 One executable
 
-`open-architect` starts the desktop application by default, and `open-architect mcp`, `open-architect export`, `open-architect import` and similar subcommands run headless (NFR-127). The headless paths do not initialise the web view.
+`open-architect` starts the desktop application by default, and `open-architect mcp`, `open-architect export`, `open-architect import` and similar subcommands run headless (NFR-127). The headless paths do not initialise the web view. Decision 0011 refines this: on Windows a program is either a console or a windowed program, so installations carry the desktop executable and the `open-architect` command line executable side by side, and `open-architect open` starts the application.
 
-### D-11 Quality gate without a hosted pipeline
+### D-11 One local quality gate, also run by hosted CI
 
-All checks run locally through `cargo xtask check` (format, clippy with warnings denied, tests, front end type check, lint and tests, dependency audit, fidelity tests) and through git hooks installed by `cargo xtask setup` (commit message check, pre-push gate). There are no hosted pipeline definitions in the repository for now (NFR-145, NFR-146).
+All checks run locally through `cargo xtask check` (format, clippy with warnings denied, tests, front end type check, lint and tests, dependency audit, fidelity tests) and through git hooks installed by `cargo xtask setup` (commit message check, pre-push gate) (NFR-145, NFR-146). Superseded in part by [decision 0011](decisions/0011-distribution-and-hosted-ci.md): GitHub Actions now run the same command on Windows, macOS and Linux and build the release installers, because macOS and Linux installers cannot be built on one Windows machine. The local gate stays the definition; CI adds no checks of its own.
 
 ### D-12 Test strategy
 
@@ -143,6 +143,8 @@ crates/
 apps/
   desktop/                 Tauri shell (src-tauri) and web UI (src)
 xtask/                     local quality gate and developer tasks
+packaging/                 package manager manifests, notices configuration
+.github/                   CI and release workflows (decision 0011)
 docs/
   srs/                     requirements
   architecture.md          this document
