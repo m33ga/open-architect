@@ -104,6 +104,10 @@ fn exe(target: &Path, name: &str) -> PathBuf {
     target.join("debug").join(file)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "the steps of the run, read top to bottom"
+)]
 pub(crate) fn run() -> Result<()> {
     let root = workspace_root();
     let target = target_dir(&root)?;

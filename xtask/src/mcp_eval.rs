@@ -56,6 +56,10 @@ fn tasks(root: &Path, only: Option<&str>) -> Result<Vec<(String, String)>> {
     Ok(out)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one task after another, read top to bottom"
+)]
 pub(crate) fn run(only: Option<&str>, model: Option<&str>, max_turns: u32) -> Result<()> {
     if !claude_available() {
         println!(
@@ -136,12 +140,12 @@ pub(crate) fn run(only: Option<&str>, model: Option<&str>, max_turns: u32) -> Re
             out.join(format!("{id}.transcript.json")),
             serde_json::to_string_pretty(&report)?,
         )?;
-        let scored = Command::new(&scorer)
+        let scoring = Command::new(&scorer)
             .args(["score", id])
             .arg(&project)
             .output()
             .context("scoring")?;
-        let score_text = String::from_utf8_lossy(&scored.stdout).into_owned();
+        let score_text = String::from_utf8_lossy(&scoring.stdout).into_owned();
         let scored_json: Value = serde_json::from_str(&score_text).unwrap_or(Value::Null);
         let score = scored_json["score"].as_f64().unwrap_or(0.0);
         println!(
