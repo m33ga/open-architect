@@ -185,7 +185,7 @@ for (const [from, to, name] of steps) {
 return oa.diagram_get({item: d}).objects.length;
 ```
 
-Then `diagram_render {"diagram": "Model/Checkout/Checkout"}` shows the result. The exact element and connector type names come from `metamodel_describe`; the declarative `sequence_build` of FR-MCP-069 is planned.
+The exact element and connector type names come from `metamodel_describe`. A known limitation: the script stores the lifelines and messages, but the diagram does not draw them as a sequence diagram yet (`diagram_render` shows the lifelines as plain boxes and no messages). The declarative `sequence_build` of FR-MCP-069, which is planned, is meant to close that gap; see [Status and roadmap](status.md).
 
 ### Reviewing a model
 
