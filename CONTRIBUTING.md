@@ -13,7 +13,7 @@ Thank you for helping build Open Architect. This guide covers the development se
 ## Setup
 
 ```sh
-git clone <repository url> open-architect
+git clone https://github.com/m33ga/open-architect.git
 cd open-architect
 cargo xtask setup
 ```
@@ -56,10 +56,10 @@ It stops at the first failure and runs, in order:
 3. `cargo clippy --workspace --all-targets --locked -- -D warnings`.
 4. `cargo test --workspace --locked`.
 5. The canvas agreement test (`cargo xtask agreement`): every fidelity scene is painted by the desktop canvas painter in a real Chromium engine and compared with the raster back end at 100, 125, 150 and 200 percent. Tolerances and measurements are in [`docs/decisions/0002-desktop-shell.md`](docs/decisions/0002-desktop-shell.md); the measurements of the last run are in `target/agreement/report.json`.
-6. The desktop end to end test (`cargo xtask e2e`): builds the debug application, starts it with the web view's DevTools protocol on a free local port, and drives it like a user through `apps/desktop/e2e/editing.e2e.mjs` (create a project, a package and a class diagram, drop and connect two classes, rename one in place, add an attribute in the Inspector, move a class, undo and redo, close and reopen). It then checks the stored model with `open-architect show --json` and the diagram's canvas pixels against `open-architect export` at the display's scale. It takes about half a minute after the build; screenshots go to `target/e2e/`. `cargo xtask e2e --no-build` reuses the last build.
+6. The desktop end to end test (`cargo xtask e2e`): builds the debug application, starts it with the web view's DevTools protocol on a free local port, and drives it like a user through `apps/desktop/e2e/editing.e2e.mjs` (create a project, a package and a class diagram, drop and connect two classes, rename one in place, add an attribute in the Inspector, move a class, undo and redo, close and reopen). It then checks the stored model with `open-architect show --json` and the diagram's canvas pixels against `open-architect export` at the display's scale. It takes about half a minute after the build; screenshots go to `target/e2e/`. `cargo xtask e2e --no-build` reuses the last build. It drives the WebView2 web view, so it runs on Windows only; on macOS and Linux the gate says that it skipped it.
 7. `cargo deny check` (advisories, licenses, bans and sources). The gate fails when cargo-deny is missing; `cargo xtask check --skip-deny` runs the rest and says that the audit was skipped.
 
-The `pre-push` hook runs the same gate. There is no hosted pipeline: the gate on your machine is the gate.
+The `pre-push` hook runs the same gate. GitHub Actions run it too (`.github/workflows/ci.yml`): on Linux for every pull request, and on Windows, macOS and Linux when started by hand or before a release. CI adds no checks of its own, so the gate on your machine is the gate (decision 0011).
 
 Useful pieces on their own:
 
@@ -83,6 +83,10 @@ cargo fmt --all                      # apply rustfmt
 - Biome is the only linter and formatter.
 - The UI holds no model truth; it calls typed commands. The TypeScript types of command payloads in `apps/desktop/src/bindings/` are generated from Rust with `ts-rs` and must not be edited by hand. After changing a payload type, regenerate them with `cargo test -p open-architect-desktop -- --ignored regenerate`; a test fails while they are stale.
 - The content security policy in `tauri.conf.json` allows no remote content and no inline scripts or styles. Keep it that way.
+
+## Releases and installers
+
+`cargo xtask dist` builds the installers of your platform the way a release does, and `cargo xtask smoke` installs and checks them. The release procedure, the versioning policy and the signing secrets are in [`docs/releasing.md`](docs/releasing.md); installation for users in [`docs/install.md`](docs/install.md).
 
 ## Commit rules
 
