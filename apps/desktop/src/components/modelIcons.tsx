@@ -6,7 +6,15 @@
 import type { ReactNode } from "react";
 
 /** Accent families: structure, behaviour, deployment, annotation, link. */
-type Family = "structure" | "behavior" | "deploy" | "note" | "package" | "diagram" | "feature";
+type Family =
+  | "structure"
+  | "behavior"
+  | "deploy"
+  | "note"
+  | "package"
+  | "diagram"
+  | "relation"
+  | "feature";
 
 function Glyph({ family, children }: { family: Family; children: ReactNode }) {
   return (
@@ -213,37 +221,37 @@ const SHAPES: Readonly<Record<string, { family: Family; draw: ReactNode }>> = {
     draw: <rect x="3" y="3" width="10" height="10" rx="1" fill={fill} />,
   },
   // Connector tools.
-  association: { family: "diagram", draw: <path d="M2.5 13.5L13.5 2.5" /> },
+  association: { family: "relation", draw: <path d="M2.5 13.5L13.5 2.5" /> },
   directed_association: {
-    family: "diagram",
+    family: "relation",
     draw: <path d="M2.5 13.5L13.5 2.5M8.5 2.5H13.5V7.5" />,
   },
   aggregation: {
-    family: "diagram",
+    family: "relation",
     draw: <path d="M2.5 13.5L9 7M9 7L9.5 3.5L13 3L12.5 6.5Z" />,
   },
   composition: {
-    family: "diagram",
+    family: "relation",
     draw: <path d="M2.5 13.5L9 7M9 7L9.5 3.5L13 3L12.5 6.5Z" fill="currentColor" />,
   },
   generalization: {
-    family: "diagram",
+    family: "relation",
     draw: <path d="M8 14V7M4 7H12L8 2Z" />,
   },
   realization: {
-    family: "diagram",
+    family: "relation",
     draw: <path d="M8 14V7M4 7H12L8 2Z" strokeDasharray="2 1.5" />,
   },
   dependency: {
-    family: "diagram",
+    family: "relation",
     draw: <path d="M2.5 13.5L13.5 2.5M8.5 2.5H13.5V7.5" strokeDasharray="2 1.5" />,
   },
   usage: {
-    family: "diagram",
+    family: "relation",
     draw: <path d="M2.5 13.5L13.5 2.5M8.5 2.5H13.5V7.5M3 6.5H7" strokeDasharray="2 1.5" />,
   },
   nesting: {
-    family: "diagram",
+    family: "relation",
     draw: (
       <>
         <path d="M2.5 13.5L9 7" />
@@ -253,10 +261,10 @@ const SHAPES: Readonly<Record<string, { family: Family; draw: ReactNode }>> = {
     ),
   },
   trace: {
-    family: "diagram",
+    family: "relation",
     draw: <path d="M2.5 13.5L13.5 2.5M8.5 2.5H13.5V7.5M3 4H7" strokeDasharray="2 1.5" />,
   },
-  note_link: { family: "diagram", draw: <path d="M2.5 13.5L13.5 2.5" strokeDasharray="1 2" /> },
+  note_link: { family: "relation", draw: <path d="M2.5 13.5L13.5 2.5" strokeDasharray="1 2" /> },
 };
 
 const ALIASES: Readonly<Record<string, string>> = {

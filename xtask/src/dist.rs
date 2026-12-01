@@ -463,20 +463,15 @@ pub(crate) fn files_below(dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(files)
 }
 
+/// The bundle icon, next to the manifest that names it.
+const MCPB_ICON: &str = "icon.png";
+
 /// The MCP Bundle for one platform: the manifest of `apps/desktop/mcpb`,
-/// limited to that platform, and the command line executable as
+/// limited to that platform, its icon, and the command line executable as
 /// `server/open-architect`.
 fn write_mcpb(root: &Path, cli: &Path, cli_name: &str, target: &Target, out: &Path) -> Result<()> {
-    let manifest = mcpb_manifest(
-        &version::json(
-            &root
-                .join("apps")
-                .join("desktop")
-                .join("mcpb")
-                .join("manifest.json"),
-        )?,
-        target.os,
-    );
+    let dir = root.join("apps").join("desktop").join("mcpb");
+    let manifest = mcpb_manifest(&version::json(&dir.join("manifest.json"))?, target.os);
     let file = std::fs::File::create(out).with_context(|| format!("creating {}", out.display()))?;
     let mut zip = zip::ZipWriter::new(file);
     let text = zip::write::SimpleFileOptions::default()
@@ -484,6 +479,9 @@ fn write_mcpb(root: &Path, cli: &Path, cli_name: &str, target: &Target, out: &Pa
         .unix_permissions(0o644);
     zip.start_file("manifest.json", text)?;
     zip.write_all(serde_json::to_string_pretty(&manifest)?.as_bytes())?;
+    let icon = dir.join(MCPB_ICON);
+    zip.start_file(MCPB_ICON, text)?;
+    zip.write_all(&std::fs::read(&icon).with_context(|| format!("reading {}", icon.display()))?)?;
     zip.start_file(format!("server/{cli_name}"), text.unix_permissions(0o755))?;
     zip.write_all(&std::fs::read(cli).with_context(|| format!("reading {}", cli.display()))?)?;
     zip.start_file("LICENSE.txt", text)?;
@@ -670,6 +668,13 @@ mod tests {
         assert_eq!(
             windows["server"]["mcp_config"]["platform_overrides"]["win32"]["command"],
             "${__dirname}/server/open-architect.exe"
+        );
+        assert_eq!(windows["icon"], super::MCPB_ICON);
+        assert!(
+            crate::workspace_root()
+                .join("apps/desktop/mcpb")
+                .join(super::MCPB_ICON)
+                .is_file()
         );
         let linux = mcpb_manifest(&template, Os::Linux);
         assert_eq!(linux["server"]["entry_point"], "server/open-architect");

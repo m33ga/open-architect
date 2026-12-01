@@ -37,7 +37,14 @@ export function ProjectStart({
 }: Props) {
   const actions = (
     <div className={compact ? "project-actions project-actions--compact" : "project-actions"}>
-      <button type="button" className="button button--primary" disabled={busy} onClick={onNew}>
+      {/* The compact actions sit beside the start page, which carries the
+          primary one; here both stay secondary so one screen has one. */}
+      <button
+        type="button"
+        className={compact ? "button" : "button button--primary"}
+        disabled={busy}
+        onClick={onNew}
+      >
         New Project
       </button>
       <button type="button" className="button" disabled={busy} onClick={() => onOpen(false)}>

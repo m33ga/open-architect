@@ -6,6 +6,7 @@
   "version": "0.1.0",
   "description": "Build and inspect UML models and diagrams in Open Architect projects.",
   "long_description": "Connects Claude to Open Architect, an open source UML modeling tool. Claude reads the model open in the Open Architect window, builds whole class, sequence and other UML diagrams in one step, checks its work from rendered images and can run short scripts that make many changes as one undo step. Every change appears live in the window and can be undone there. Open Architect must be running with agent connections switched on in its Agents panel.",
+  "icon": "icon.png",
   "author": {
     "name": "Open Architect contributors"
   },

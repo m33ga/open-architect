@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
   <title>Open Architect</title>
-  <style>.ink{fill:#16233B}.node{fill:#14A89C}@media (prefers-color-scheme:dark){.ink{fill:#EEF2F8}.node{fill:#2EC4B6}}</style>
-  <path class="ink" fill-rule="evenodd" d="M32 5 58.24 46h-9L40 31.56 32 44.06 24 31.56 14.76 46h-9zM32 19.06 25.6 29.06 32 39.06 38.4 29.06z"/>
-  <path class="node" d="M3 46h18v13H3zM43 46h18v13H43z"/>
+  <style>.ink{fill:#151B23}.handle{fill:#0E9C8A}@media (prefers-color-scheme:dark){.ink{fill:#F2F4F7}.handle{fill:#2BC4B0}}</style>
+  <path class="ink" d="M32 32H208V144H176V64H64V176H144V208H32z"/>
+  <path class="handle" d="M160 160h64v64h-64z"/>
 </svg>

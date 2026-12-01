@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Open Architect</title>
+  <style>.ink{fill:#151B23}.handle{fill:#0E9C8A}@media (prefers-color-scheme:dark){.ink{fill:#F2F4F7}.handle{fill:#2BC4B0}}</style>
+  <path class="ink" d="M32 32H208V144H176V64H64V176H144V208H32z"/>
+  <path class="handle" d="M160 160h64v64h-64z"/>
+</svg>

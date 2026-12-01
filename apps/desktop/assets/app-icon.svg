@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <!-- Open Architect application icon: the brand mark (assets/brand/) on a
-       blueprint field. Original artwork (D-13). Regenerate the icon set with
+       graphite tile. Regenerate the icon set with
        `npm run tauri icon assets/app-icon.svg` in apps/desktop. -->
   <title>Open Architect</title>
-  <rect x="72" y="72" width="880" height="880" rx="200" fill="#1F3F73"/>
-  <g transform="translate(192 192) scale(10)">
-    <path fill="#EEF2F8" fill-rule="evenodd" d="M32 5 58.24 46h-9L40 31.56 32 44.06 24 31.56 14.76 46h-9zM32 19.06 25.6 29.06 32 39.06 38.4 29.06z"/>
-    <path fill="#2EC4B6" d="M3 46h18v13H3zM43 46h18v13H43z"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#151B23"/>
+  <g transform="translate(224 224) scale(2.25)">
+    <path fill="#F2F4F7" d="M32 32H208V144H178V62H62V178H144V208H32z"/>
+    <path fill="#2BC4B0" d="M160 160h64v64h-64z"/>
   </g>
 </svg>

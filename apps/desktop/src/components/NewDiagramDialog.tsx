@@ -6,7 +6,6 @@ import { useEffect, useId, useState } from "react";
 import type { DiagramTypeInfo } from "../bindings/project";
 import { projectApi } from "../bridge";
 import { Dialog } from "./Dialog";
-import { ModelIcon } from "./modelIcons";
 
 interface Props {
   /** The owner's name, the default diagram name (FR-DGM-006). */
@@ -70,7 +69,6 @@ export function NewDiagramDialog({ ownerName, onCreate, onClose }: Props) {
                 checked={type === t.name}
                 onChange={() => setType(t.name)}
               />
-              <ModelIcon type="diagram" />
               <span>{t.label}</span>
             </label>
           ))}

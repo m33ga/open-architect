@@ -371,7 +371,7 @@ function StartPage({
   return (
     <div className="start">
       <div className="start__intro">
-        <LogoMark size={56} />
+        <LogoMark size={48} />
         <h1 className="start__title">Open Architect</h1>
         <p className="start__lead">
           Open source UML modelling, with diagrams that look exactly as Enterprise Architect draws
