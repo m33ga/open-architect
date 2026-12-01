@@ -571,7 +571,12 @@ pub(super) fn run(
     } else {
         Point::new(ORIGIN, ORIGIN)
     };
-    let layered_options = options(spec, origin)?;
+    let mut layered_options = options(spec, origin)?;
+    if spec.direction.is_none() && d.diagram_type.as_str() == "Use Case" {
+        // Use case diagrams read left to right: the primary actors on the
+        // left of the system boundary, secondary ones on its right.
+        layered_options.direction = oa_layout::LayoutDirection::Left;
+    }
     let vertical = layered_options.direction.is_vertical();
     let result = layered(&nodes, &edges, &layered_options);
 
