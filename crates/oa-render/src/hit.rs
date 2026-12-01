@@ -216,10 +216,10 @@ impl SceneLayout {
 
     /// The front most element whose bounds contain `p`.
     pub fn element_at(&self, p: Point) -> Option<&ElementBox> {
-        self.elements
-            .iter()
-            .rev()
-            .find(|e| contains_inclusive(e.rect, p, 0.0))
+        self.elements.iter().rev().find(|e| {
+            contains_inclusive(e.rect, p, 0.0)
+                || e.stem.is_some_and(|s| contains_inclusive(s, p, 0.0))
+        })
     }
 
     /// The front most element whose bounds contain `p`, ignoring the
@@ -229,7 +229,10 @@ impl SceneLayout {
             .iter()
             .rev()
             .filter(|e| !except.contains(&e.id))
-            .find(|e| contains_inclusive(e.rect, p, 0.0))
+            .find(|e| {
+                contains_inclusive(e.rect, p, 0.0)
+                    || e.stem.is_some_and(|s| contains_inclusive(s, p, 0.0))
+            })
     }
 
     fn hit_handle(&self, p: Point, options: &HitOptions<'_>) -> Option<Hit> {
@@ -340,6 +343,7 @@ mod tests {
             rect,
             outline: Outline::Rect(rect),
             min_size: Size::new(10.0, 10.0),
+            stem: None,
         }
     }
 
@@ -505,5 +509,23 @@ mod tests {
             Point::new(10.0, 0.0),
         );
         assert!((end - 5.0).abs() < 1e-9);
+    }
+
+    /// A lifeline is picked on its stem as well as its head, but not
+    /// beside the stem.
+    #[test]
+    fn lifeline_stem_picks_the_lifeline() {
+        let mut l = layout();
+        let mut lifeline = element("ll", Rect::new(400.0, 0.0, 90.0, 50.0));
+        lifeline.stem = Some(Rect::new(439.0, 50.0, 12.0, 300.0));
+        l.elements.push(lifeline);
+        assert_eq!(l.element_at(Point::new(445.0, 200.0)).unwrap().id, "ll");
+        assert_eq!(
+            l.element_at_except(Point::new(441.0, 340.0), &[])
+                .unwrap()
+                .id,
+            "ll"
+        );
+        assert!(l.element_at(Point::new(470.0, 200.0)).is_none());
     }
 }

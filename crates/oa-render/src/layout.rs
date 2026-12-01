@@ -39,6 +39,10 @@ pub struct ElementBox {
     pub outline: Outline,
     /// The smallest size the element may be resized to (FR-VIS-151).
     pub min_size: Size,
+    /// A lifeline's stem, which picks the lifeline too: Messages are
+    /// drawn from stem to stem.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stem: Option<Rect>,
 }
 
 /// A drawn connector.
