@@ -46,7 +46,7 @@ It is a Rust core with a Tauri 2 shell, for Windows, macOS and Linux. It works o
   <img src="site/src/assets/diagrams/sequence.svg" alt="A sequence diagram drawn by Open Architect" width="49%">
 </p>
 
-**Not there yet:** signed installers and in-app updates (0.1.0 is unsigned on every system); use on macOS and Linux by real users (development and the end to end tests run on Windows); a check that Enterprise Architect opens files written by Open Architect (Enterprise Architect was not available to the project); XMI import and export; `.eap` and `.eapx` files; languages beyond UML. Details in [Status and roadmap](docs/status.md).
+**Not there yet:** signed installers and in-app updates (0.1.0 is unsigned on every system); use on macOS and Linux by real users (development and the end to end tests run on Windows); every stored form identical to Enterprise Architect's (Enterprise Architect opens and saves Open Architect's files, but some columns still differ); XMI import and export; `.eap` and `.eapx` files; languages beyond UML. Details in [Status and roadmap](docs/status.md).
 
 ## Install
 
