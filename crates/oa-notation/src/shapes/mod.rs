@@ -267,32 +267,48 @@ pub struct ShapeContext<'a> {
 impl ShapeContext<'_> {
     /// The text style of element names.
     pub fn name_style(&self, el: &ElementContent) -> TextStyle {
-        // Sequence heads in the classic profile (FR-VIS-182,
-        // `exampleofasequencediagram.png`, `d-message.png`): Lifeline
-        // rectangles and Actors are regular and not underlined; instances
+        // Sequence heads (FR-VIS-182; Enterprise Architect 17.2 and
+        // `exampleofasequencediagram.png`): rectangle heads (Lifelines and
+        // Objects) and Actors are regular and not underlined; instances
         // drawn as analysis icons keep the bold name and are underlined.
-        // Node instances are underlined like Objects, every wrapped line
+        // On a communication diagram the participants are lifelines too:
+        // not underlined, bold except an instance of an Actor. Node
+        // instances are underlined like Objects, every wrapped line
         // (`exampleofadeploymentdiagram.png` "Web Server :Dell PowerEdge").
         let node_instance = el.classifier.is_some()
             && matches!(
                 el.kind,
                 ElementKind::Node | ElementKind::Device | ElementKind::ExecutionEnvironment
             );
-        let regular = self.classic()
-            && (el.kind == ElementKind::Lifeline || (el.head && el.kind == ElementKind::Actor));
-        let instance_icon = el.head
-            && matches!(
-                el.kind,
-                ElementKind::AnalysisBoundary
-                    | ElementKind::AnalysisControl
-                    | ElementKind::AnalysisEntity
-            );
+        let ea = self.classic() || self.profile.id == ProfileId::Standard;
+        let instance_actor = el.kind == ElementKind::Actor && el.classifier.is_some();
+        let regular = ea
+            && ((el.head
+                && matches!(
+                    el.kind,
+                    ElementKind::Lifeline | ElementKind::Object | ElementKind::Actor
+                ))
+                || instance_actor
+                || (self.classic() && el.kind == ElementKind::Lifeline));
+        let icon = matches!(
+            el.kind,
+            ElementKind::AnalysisBoundary
+                | ElementKind::AnalysisControl
+                | ElementKind::AnalysisEntity
+        );
+        let underline = if el.participant {
+            false
+        } else if el.head {
+            icon || (!ea && el.kind == ElementKind::Object)
+        } else {
+            el.kind == ElementKind::Object || node_instance
+        };
         self.style
             .font
             .clone()
             .with_bold(self.options.bold_names && !regular)
             .with_italic(el.is_abstract)
-            .with_underline(el.kind == ElementKind::Object || instance_icon || node_instance)
+            .with_underline(underline)
     }
 
     /// Line pitch of the regular element font.
@@ -568,7 +584,12 @@ pub(crate) fn display_name(ctx: &ShapeContext<'_>, el: &ElementContent) -> Strin
     // Enterprise Architect 17.2 writes `acc1: Account`, the colon on the
     // instance name.
     if let Some(classifier) = &el.classifier {
-        name = format!("{name}: {classifier}");
+        // `:Account` without an instance name.
+        name = if name.is_empty() {
+            format!(":{classifier}")
+        } else {
+            format!("{name}: {classifier}")
+        };
     }
     name
 }

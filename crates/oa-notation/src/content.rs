@@ -247,6 +247,14 @@ pub struct ElementContent {
     /// renderer for scene elements with a lifeline.
     #[serde(skip)]
     pub head: bool,
+    /// Named as a lifeline (a Lifeline element, or an instance on a
+    /// communication diagram): `name: Classifier`, never underlined
+    /// (Enterprise Architect 17.2).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub participant: bool,
+    /// The style of a Note.
+    #[serde(skip_serializing_if = "NoteStyle::is_folded")]
+    pub note_style: NoteStyle,
     /// The states and timeline of a timing diagram lifeline.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timeline: Option<Timeline>,
@@ -409,6 +417,43 @@ impl Region {
     }
 }
 
+/// The style of a Note: the element's `StyleEx` `NS` key in Enterprise
+/// Architect 17.2 (`docs/research/vis-measurements.md`, "Note styles").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NoteStyle {
+    /// `NS=0` or none: the folded top right corner.
+    #[default]
+    Folded,
+    /// `NS=3`: a rectangle with a pin at the middle of its top edge.
+    Pinned,
+    /// `NS=4`: a rectangle with a shaded band under its top edge.
+    Banded,
+    /// `NS=5`: a rectangle with a paper clip at its top left.
+    Clipped,
+}
+
+impl NoteStyle {
+    /// The style stored as `NS=<n>`; styles without a drawing of their
+    /// own (`NS=1` and `NS=2`, which show the modification date) are
+    /// drawn folded.
+    #[must_use]
+    pub fn from_stored(n: i64) -> Self {
+        match n {
+            3 => Self::Pinned,
+            4 => Self::Banded,
+            5 => Self::Clipped,
+            _ => Self::Folded,
+        }
+    }
+
+    /// `true` for the default style.
+    #[must_use]
+    pub fn is_folded(&self) -> bool {
+        *self == Self::Folded
+    }
+}
+
 /// A side of an owning element.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -467,6 +512,8 @@ impl ElementContent {
             label_offset: None,
             label_hidden: false,
             head: false,
+            participant: false,
+            note_style: NoteStyle::Folded,
             timeline: None,
         }
     }

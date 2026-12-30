@@ -426,3 +426,57 @@ fn fr_uml_209_stored_operands_project_to_regions() {
         .collect();
     assert_eq!(regions, [("ok", Some(70.0)), ("else", Some(50.0))]);
 }
+
+/// Enterprise Architect 17.2 (`docs/research/sequence-storage.md`, section
+/// 5): a framed sequence diagram (`SF=1`) hides its own Interaction; a
+/// Lifeline classified by an Actor is drawn as an Actor; a Note keeps its
+/// stored style (`NS`).
+#[test]
+fn enterprise_architect_sequence_heads_frames_and_note_styles() {
+    use oa_model::codec::{DiagramRect, KvList};
+    use oa_model::{Diagram, DiagramObject, Element};
+    use oa_notation::NoteStyle;
+    use oa_repo::{ModelRead, ModelWrite, Repository, SqliteRepository};
+
+    let mut repo = SqliteRepository::create_in_memory().unwrap();
+    let model = repo.root_packages().unwrap()[0].id;
+    repo.transact(&mut |w: &mut dyn ModelWrite| {
+        let own = w.insert_element(&Element::new(
+            ElementType::parse("Interaction"),
+            "Own",
+            model,
+        ))?;
+        let mut diagram = Diagram::new(DiagramType::Sequence, "Flow", model);
+        diagram.parent = Some(own);
+        diagram.style_ex = KvList::parse("SF=1;");
+        let d = w.insert_diagram(&diagram)?;
+        let person = w.insert_element(&Element::new(ElementType::Actor, "Person", model))?;
+        let mut user = Element::new(ElementType::Sequence, "user", model);
+        user.classifier = Some(person);
+        let user = w.insert_element(&user)?;
+        let mut note = Element::new(ElementType::Note, "", model);
+        note.notes = "pinned".into();
+        note.style_ex = KvList::parse("NS=3;");
+        let note = w.insert_element(&note)?;
+        for (e, rect) in [
+            (own, DiagramRect::from_xywh(10, 10, 500, 400)),
+            (user, DiagramRect::from_xywh(50, 50, 90, 300)),
+            (note, DiagramRect::from_xywh(200, 100, 100, 50)),
+        ] {
+            w.insert_diagram_object(&DiagramObject::new(d, e, rect))?;
+        }
+        Ok(())
+    })
+    .unwrap();
+    let s = Session::new(Box::new(repo));
+    let p = s
+        .query()
+        .diagram_scene(&Ref::parse("Model/Own/Flow"))
+        .unwrap();
+    let kinds: Vec<ElementKind> = p.scene.elements.iter().map(|e| e.content.kind).collect();
+    assert_eq!(kinds, [ElementKind::Actor, ElementKind::Note]);
+    let user = &p.scene.elements[0];
+    assert!(user.lifeline.is_some());
+    assert_eq!(user.content.classifier.as_deref(), Some("Person"));
+    assert_eq!(p.scene.elements[1].content.note_style, NoteStyle::Pinned);
+}

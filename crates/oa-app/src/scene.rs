@@ -301,6 +301,16 @@ struct Placed<'d> {
     id: String,
 }
 
+/// The element a diagram frame stands for, which Enterprise Architect does
+/// not draw: a sequence diagram's own Interaction when the diagram is
+/// framed (`StyleEx` `SF=1`; `docs/research/sequence-storage.md`,
+/// section 5).
+fn framed_owner(d: &Diagram) -> Option<ElementId> {
+    (d.diagram_type.as_str() == "Sequence" && d.style_ex.get_int("SF") == Some(1))
+        .then_some(d.parent)
+        .flatten()
+}
+
 impl<'a> Projector<'a> {
     pub(crate) fn new(model: &'a dyn ModelRead, registry: &'a NotationRegistry) -> Self {
         Self { model, registry }
@@ -322,7 +332,10 @@ impl<'a> Projector<'a> {
             connectors: Vec::new(),
             messages: Vec::new(),
         };
-        let objects = m.diagram_objects(d.id)?;
+        let mut objects = m.diagram_objects(d.id)?;
+        if let Some(owner) = framed_owner(d) {
+            objects.retain(|o| o.element != owner);
+        }
         let mut elements: HashMap<ElementId, Element> = HashMap::new();
         for o in &objects {
             if let std::collections::hash_map::Entry::Vacant(slot) = elements.entry(o.element) {
@@ -565,6 +578,31 @@ impl<'a> Projector<'a> {
         Ok(list)
     }
 
+    /// The stereotypes of an element that Enterprise Architect may draw as
+    /// its built-in icons: those applied without a profile or from its own
+    /// `EAUML` profile. A stereotype of the same name from another profile (`ICONIX::boundary`,
+    /// `VHDL::entity`) is drawn as a keyword on the rectangle
+    /// (`docs/research/sequence-storage.md`, section 5).
+    fn icon_stereotypes(&self, e: &Element) -> AppResult<Vec<String>> {
+        let list = self.model.stereotypes(StereotypeOwner::Element(e.id))?;
+        if list.is_empty() {
+            let name = e
+                .stereotype
+                .strip_prefix("EAUML::")
+                .unwrap_or(&e.stereotype);
+            return Ok(if name.contains("::") || name.is_empty() {
+                Vec::new()
+            } else {
+                vec![name.to_owned()]
+            });
+        }
+        Ok(list
+            .iter()
+            .filter(|s| s.fq_name().is_none_or(|fq| fq.starts_with("EAUML::")))
+            .map(|s| s.name().to_owned())
+            .collect())
+    }
+
     fn package_name(
         &self,
         id: PackageId,
@@ -588,7 +626,7 @@ impl<'a> Projector<'a> {
         let options = ctx.options;
         let object = placed.object;
         let stereotypes = self.stereotypes(StereotypeOwner::Element(e.id), &e.stereotype)?;
-        let kind = self.notation(ctx.diagram, e, &stereotypes);
+        let kind = self.notation(ctx, e, &self.icon_stereotypes(e)?);
         let name = if options.use_alias && !e.alias.is_empty() {
             e.alias.clone()
         } else {
@@ -609,7 +647,7 @@ impl<'a> Projector<'a> {
         // Enterprise Architect stores every interface as abstract but draws
         // its name upright; only other abstract classifiers are italic.
         content.is_abstract = e.is_abstract && e.element_type != oa_model::ElementType::Interface;
-        if uml::shows_classifier(kind)
+        if (uml::shows_classifier(kind) || uml::is_instance(e))
             && let Some(name) = self.classifier_name(ctx.elements, e)?
         {
             // A Part's multiplicity follows its type: `stock: Book[0..*]`.
@@ -634,6 +672,10 @@ impl<'a> Projector<'a> {
             // Formatted notes keep their formatting (FR-VIS-189).
             if kind == ElementKind::Note && oa_notation::has_markup(&e.notes) {
                 content.notes_rich = oa_notation::parse_rich(&e.notes);
+            }
+            if kind == ElementKind::Note {
+                content.note_style =
+                    oa_notation::NoteStyle::from_stored(e.style_ex.get_int("NS").unwrap_or(0));
             }
             if kind == ElementKind::Text && content.notes.is_empty() {
                 content.notes.clone_from(&e.name);

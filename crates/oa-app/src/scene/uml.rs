@@ -52,6 +52,12 @@ pub(super) const fn shows_classifier(kind: ElementKind) -> bool {
     )
 }
 
+/// `true` for an instance (an Object or a Lifeline), which shows its
+/// classifier whatever notation draws it.
+pub(super) fn is_instance(e: &Element) -> bool {
+    matches!(e.element_type.as_str(), "Object" | "Sequence")
+}
+
 /// Kinds that list attributes, operations, tags and constraints in
 /// compartments (FR-VIS-119).
 pub(super) const fn has_feature_compartments(kind: ElementKind) -> bool {
@@ -168,17 +174,44 @@ fn run_state_lines(text: &str) -> Vec<Feature> {
 impl Projector<'_> {
     /// The notation of an element: by stored type and subtype, with the
     /// analysis stereotypes drawn as their icons (FR-VIS-166) on instances,
-    /// and on Classes when the diagram uses stereotype icons (`ShowIcons`).
-    pub(super) fn notation(&self, d: &Diagram, e: &Element, stereotypes: &[String]) -> ElementKind {
+    /// and on Classes when the diagram uses stereotype icons (`ShowIcons`),
+    /// and an instance of an Actor drawn as an Actor. `icons` are the
+    /// stereotypes Enterprise Architect draws as icons (see
+    /// `Projector::icon_stereotypes`).
+    pub(super) fn notation(
+        &self,
+        ctx: &ElementContext<'_>,
+        e: &Element,
+        icons: &[String],
+    ) -> ElementKind {
+        let d = ctx.diagram;
         let meta = self.registry.metamodel();
         let kind = meta.element_kind_for(e.element_type.as_str(), e.subtype);
+        // An Object or Lifeline whose classifier is an Actor is drawn as
+        // an Actor figure with its `name :Actor` label below, on every
+        // diagram (Enterprise Architect's "Close Account" sequence and
+        // "Customer Order" communication diagrams).
+        if matches!(kind, ElementKind::Object | ElementKind::Lifeline)
+            && let Some(c) = e.classifier
+        {
+            let actor = match ctx.elements.get(&c) {
+                Some(el) => el.element_type.as_str() == "Actor",
+                None => self
+                    .model
+                    .element(c)
+                    .is_ok_and(|el| el.element_type.as_str() == "Actor"),
+            };
+            if actor {
+                return ElementKind::Actor;
+            }
+        }
         let honours = match kind {
             ElementKind::Object | ElementKind::Lifeline => true,
             ElementKind::Class => d.options.get_bool("ShowIcons").unwrap_or(true),
             _ => false,
         };
         if honours {
-            for s in stereotypes {
+            for s in icons {
                 match s.to_ascii_lowercase().as_str() {
                     "boundary" => return ElementKind::AnalysisBoundary,
                     "control" => return ElementKind::AnalysisControl,
@@ -447,6 +480,13 @@ impl Projector<'_> {
         {
             el.owner = Some(owner.id.clone());
             el.content.side = Some(nearest_side(owner.object.rect, me.object.rect));
+        }
+        // A Lifeline element, and every instance on a communication
+        // diagram, is named as a lifeline (not underlined).
+        if e.element_type.as_str() == "Sequence"
+            || (ctx.diagram.diagram_type.as_str() == "Collaboration" && is_instance(e))
+        {
+            el.content.participant = true;
         }
         if ctx.diagram.diagram_type.as_str() == "Sequence" && !without_lifeline(kind) {
             el.lifeline = Some(Lifeline::default());
