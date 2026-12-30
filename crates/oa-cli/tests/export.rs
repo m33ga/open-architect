@@ -304,9 +304,6 @@ fn class_diagram_matches_the_golden_svg() {
     }
 }
 
-/// `--all` writes one file per diagram with sanitised, unique names,
-/// `diagrams` lists them, a GUID selects a diagram, and the project file is
-/// never written (NFR-024).
 /// `--background` replaces the paper colour of the export, which the
 /// Enterprise Architect reference harness uses to tell content from paper.
 #[test]
@@ -353,6 +350,9 @@ fn the_paper_colour_can_be_chosen() {
     );
 }
 
+/// `--all` writes one file per diagram with sanitised, unique names,
+/// `diagrams` lists them, a GUID selects a diagram, and the project file is
+/// never written (NFR-024).
 #[test]
 fn all_diagrams_export_and_the_project_stays_untouched() {
     let dir = tempfile::tempdir().unwrap();

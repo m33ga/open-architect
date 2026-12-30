@@ -61,24 +61,38 @@ pub(crate) fn run(
     std::fs::create_dir_all(&projects)
         .with_context(|| format!("creating {}", projects.display()))?;
     let session = compare::Session::start(ea, &out.join("watermark"), export, scale, timeout)?;
+    let mut failed: Vec<&str> = Vec::new();
     let mut reports = Vec::new();
     for name in PROJECTS
         .iter()
         .filter(|n| only.is_empty() || only.iter().any(|o| o == *n))
     {
         let project = projects.join(format!("{name}.qea"));
-        build(ea, name, &project, session.exe())?;
-        let report = compare::run(
-            ea,
-            &session,
-            &project,
-            select,
-            &out.join("compare").join(name),
-            timeout,
-        )?;
-        reports.push((*name, report));
+        // One project that fails (to build, or in Enterprise Architect)
+        // does not stop the others.
+        let outcome = build(ea, name, &project, session.exe()).and_then(|()| {
+            compare::run(
+                ea,
+                &session,
+                &project,
+                select,
+                &out.join("compare").join(name),
+                timeout,
+            )
+        });
+        match outcome {
+            Ok(report) => reports.push((*name, report)),
+            Err(e) => {
+                println!("corpus: {name} failed: {e:#}");
+                failed.push(*name);
+            }
+        }
     }
-    write_summary(&out.join("compare"), &reports)
+    write_summary(&out.join("compare"), &reports)?;
+    if !failed.is_empty() {
+        bail!("corpus projects failed: {}", failed.join(", "));
+    }
+    Ok(())
 }
 
 /// Builds one corpus project at `project`.
