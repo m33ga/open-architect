@@ -255,6 +255,57 @@ fn give_up(lines: &[Value]) -> Result<Rendering> {
     parse(&all)
 }
 
+/// The diagrams an earlier [`run`] exported into `out`, as its
+/// `index.json` lists them, limited to those `select` picks by GUID and
+/// type (`--sample` is not applied again). Fails when the earlier run used
+/// other export `settings`.
+pub(crate) fn read_index(
+    out: &Path,
+    select: &Selection,
+    settings: ExportSettings,
+) -> Result<Rendering> {
+    let file = out.join("index.json");
+    let text = std::fs::read_to_string(&file).with_context(|| {
+        format!(
+            "reading {}; run once without --reuse-ea first",
+            file.display()
+        )
+    })?;
+    let index: Value = serde_json::from_str(text.trim_start_matches('\u{feff}'))
+        .with_context(|| format!("parsing {}", file.display()))?;
+    ensure!(
+        index["exportSettings"] == settings.to_json(),
+        "the images in {} were exported with other settings ({}); run without --reuse-ea",
+        out.display(),
+        index["exportSettings"]
+    );
+    let picked = |d: &Value| {
+        let guid = d["guid"].as_str().unwrap_or_default();
+        let kind = d["type"].as_str().unwrap_or_default();
+        (select.diagrams.is_empty() || select.diagrams.iter().any(|g| g.eq_ignore_ascii_case(guid)))
+            && (select.types.is_empty()
+                || select.types.iter().any(|t| t.eq_ignore_ascii_case(kind)))
+    };
+    // The progress format, with the image named by its full path.
+    let mut lines = vec![json!({})];
+    for d in index["diagrams"].as_array().into_iter().flatten() {
+        if !picked(d) {
+            continue;
+        }
+        let mut line = d.clone();
+        if let Some(image) = d["file"].as_str() {
+            line["file"] = out.join(image).to_string_lossy().into_owned().into();
+        }
+        lines.push(line);
+    }
+    println!(
+        "\n==> Enterprise Architect: reusing {} images from {}",
+        lines.len() - 1,
+        file.display()
+    );
+    parse(&lines)
+}
+
 /// The lines of the progress file (none when it does not exist).
 fn read_progress(file: &Path) -> Result<Vec<Value>> {
     let Ok(text) = std::fs::read_to_string(file) else {
@@ -328,4 +379,73 @@ fn parse(lines: &[Value]) -> Result<Rendering> {
         });
     }
     Ok(rendering)
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{Selection, read_index};
+    use crate::ea::image::Image;
+    use crate::ea::settings::ExportSettings;
+
+    /// An index as `run` writes it, with two images.
+    fn earlier_run(dir: &std::path::Path, settings: ExportSettings) {
+        Image::filled(30, 20, [255; 3])
+            .write(&dir.join("d1.png"))
+            .unwrap();
+        Image::filled(40, 10, [255; 3])
+            .write(&dir.join("d2.png"))
+            .unwrap();
+        let index = json!({
+            "exportSettings": settings.to_json(),
+            "diagrams": [
+                { "id": 1, "guid": "{A}", "path": "M/One", "name": "One", "type": "Logical",
+                  "file": "d1.png", "width": 30, "height": 20, "extent": [0, 0, 10, 10] },
+                { "id": 2, "guid": "{B}", "path": "M/Two", "name": "Two", "type": "Component",
+                  "file": "d2.png", "width": 40, "height": 10, "extent": null },
+                { "id": 3, "guid": "{C}", "type": "Sequence", "path": "M/Three", "error": "broke off" },
+            ],
+        });
+        std::fs::write(dir.join("index.json"), index.to_string()).unwrap();
+    }
+
+    #[test]
+    fn an_earlier_render_is_read_back_from_its_index() {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = ExportSettings::default();
+        earlier_run(dir.path(), settings);
+        let all = read_index(dir.path(), &Selection::default(), settings).unwrap();
+        assert_eq!(all.rendered.len(), 2);
+        assert_eq!(all.failed.len(), 1);
+        let one = &all.rendered[0];
+        assert_eq!(
+            (one.id, one.guid.as_str(), one.width, one.height),
+            (1, "{A}", 30, 20)
+        );
+        assert_eq!(one.file, dir.path().join("d1.png"));
+        assert_eq!(one.extent, Some([0, 0, 10, 10]));
+        assert_eq!(all.rendered[1].extent, None);
+
+        let picked = Selection {
+            types: vec!["component".to_owned()],
+            ..Selection::default()
+        };
+        let some = read_index(dir.path(), &picked, settings).unwrap();
+        assert_eq!(some.rendered.len(), 1);
+        assert_eq!(some.rendered[0].guid, "{B}");
+        assert!(some.failed.is_empty());
+    }
+
+    #[test]
+    fn images_exported_with_other_settings_are_not_reused() {
+        let dir = tempfile::tempdir().unwrap();
+        earlier_run(dir.path(), ExportSettings::default());
+        let other = ExportSettings {
+            scale_percent: 100,
+            frame: true,
+        };
+        let error = read_index(dir.path(), &Selection::default(), other).unwrap_err();
+        assert!(error.to_string().contains("other settings"), "{error}");
+    }
 }

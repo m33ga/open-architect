@@ -26,7 +26,7 @@ use std::ffi::OsString;
 use std::path::Path;
 use std::time::Duration;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 
 use super::compare::PAPER;
 use super::image::Image;
@@ -390,6 +390,21 @@ pub(crate) fn composite(on_white: &Image, on_black: &Image, layer: &Image) -> Im
         }
     }
     out
+}
+
+/// The watermark an earlier [`capture`] saved into `dir`.
+pub(crate) fn read(dir: &Path) -> Result<Option<Watermark>> {
+    let file = dir.join("capture.png");
+    ensure!(
+        file.is_file(),
+        "{} does not exist; run once without --reuse-ea first",
+        file.display()
+    );
+    println!(
+        "\n==> Enterprise Architect: reusing the watermark capture {}",
+        file.display()
+    );
+    Watermark::from_capture(&Image::read(&file)?)
 }
 
 /// Captures the watermark with Enterprise Architect, from a scratch
