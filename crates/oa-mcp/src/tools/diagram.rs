@@ -20,7 +20,8 @@ use oa_model::ElementType;
 use oa_model::codec::{Appearance, Colorref, DiagramPoint, LineStyle};
 use oa_notation::ProfileId;
 use oa_render::{
-    DiagramScene, RasterOptions, Renderer, SvgOptions, SvgText, base64_encode, to_png_with, to_svg,
+    DiagramScene, RasterOptions, Renderer, SvgOptions, SvgText, base64_encode, to_png_hinted,
+    to_svg,
 };
 
 use super::args::{AttributeArg, DiagramTypeName, ElementTypeName, OperationArg, TagArg};
@@ -924,7 +925,7 @@ pub(crate) fn render(
             let scaled = renderer
                 .render_at(&projection.scene, profile, scale)
                 .map_err(failed)?;
-            let bytes = to_png_with(&scaled, 1.0, &RasterOptions::default())
+            let bytes = to_png_hinted(&scaled, 1.0, &RasterOptions::default(), renderer.fonts())
                 .map_err(|e| ToolError::new(format!("rendering failed: {e}")))?;
             let (w, h) = png_size(&bytes);
             (bytes, w, h)

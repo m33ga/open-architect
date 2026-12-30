@@ -26,15 +26,15 @@ End labels keep 8 px beside vertical lines and 5 px beside horizontal ones; an e
 
 ## ClearType text
 
-The screenshots show GDI ClearType text. The raster back end can now reproduce it (`TextSmoothing::ClearType`): glyphs are covered at three times the horizontal resolution, the stripe coverage is spread with the 1-2-3-2-1 ClearType filter, and each channel blends by its own coverage with a slight contrast boost. Alternatives considered:
+The screenshots show GDI ClearType text, and so do Enterprise Architect 17.2's own saved images (M6). The raster back end reproduces GDI's model (`TextSmoothing::ClearType`, FR-VIS-008): a glyph is sampled six times per pixel across and once down, a sample being in or out, each colour stripe counts the samples of a one pixel window centred on it, and each channel blends by its stripe's level (0 to 6 sixths) in a space of gamma 1.2, with the levels' weights taken from the values black text on white has in Enterprise Architect's images. Until M6 the back end covered glyphs at three times the horizontal resolution with analytic coverage, spread it with the 1-2-3-2-1 filter and blended with a contrast exponent of 0.8; Enterprise Architect's images showed that GDI's output has only seven levels per channel and no partial rows, and the model above gives them exactly. Alternatives considered:
 
 | Option | Verdict |
 |---|---|
 | Keep grey-scale text everywhere | Rejected: every glyph edge differs from the screenshots in colour. |
 | ClearType through the operating system (DirectWrite, GDI) | Rejected: platform dependent output and a text engine outside Rust (D-05, D-06). |
-| Hinted outlines as well as sub-pixel coverage | Deferred: the display list stores glyph outlines once per face in em units, while hinting depends on the pixel size; GDI hints Tahoma's stems onto whole pixels, so our stems still spread over two pixel columns more often than the baseline's. |
+| Hinted outlines as well as sub-pixel coverage | Adopted in M6: the display list keeps one unhinted outline per glyph in em units, and the raster back end asks the fonts the list was laid out with (`rasterize_hinted`, `to_png_hinted`) for each glyph hinted at the run's size in image pixels when that size is whole, running the font's TrueType instructions for a sub-pixel target without vertical supersampling (`skrifa`). Heights, the baseline and horizontal stems then fall on whole pixels as in GDI. GDI also runs the instructions that move points across, which this target ignores as FreeType's does, so a few glyphs still differ by a sample or two across: most visibly the 15 px frame title at 137 percent, whose stems GDI draws 10 samples wide where the outline gives 7 or 8. |
 
-`open-architect export` writes PNG files with ClearType text by default (`--text-smoothing grayscale` gives the previous output). `rasterize` and `to_png` keep grey-scale text, which is what the desktop canvas draws: a web canvas fills glyph outlines with grey-scale anti-aliasing and offers no sub-pixel rendering of paths, so the canvas agreement test and the end to end pixel check compare grey-scale images on both sides. MCP rendering is unchanged in this round.
+`open-architect export` writes PNG files with ClearType text by default (`--text-smoothing grayscale` gives the previous output). `rasterize` and `to_png` keep grey-scale text, which is what the desktop canvas draws: a web canvas fills glyph outlines with grey-scale anti-aliasing and offers no sub-pixel rendering of paths, so the canvas agreement test and the end to end pixel check compare grey-scale images on both sides. MCP's `render_diagram` PNG output uses the same hinted ClearType text since M6.
 
 ## Sequence diagrams
 

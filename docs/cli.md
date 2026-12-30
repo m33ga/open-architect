@@ -360,7 +360,7 @@ Options:
           PNG text smoothing
 
           Possible values:
-          - cleartype: Sub-pixel (ClearType style) smoothing, as in the baseline's images
+          - cleartype: Sub-pixel ClearType smoothing with hinted glyphs, as in Enterprise Architect's images
           - grayscale: Grey-scale anti-aliasing, as the desktop canvas draws
 
           [default: cleartype]

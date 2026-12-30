@@ -5,8 +5,8 @@ use oa_geom::Rect;
 use oa_notation::{Color, ConnectorKind, ElementContent, ElementKind, ProfileId};
 use oa_render::{
     DiagramScene, DisplayList, Item, RasterOptions, RenderError, RenderMode, Renderer,
-    SceneConnector, SceneElement, SvgOptions, base64_encode, rasterize, rasterize_with, to_png,
-    to_svg,
+    SceneConnector, SceneElement, SvgOptions, base64_encode, rasterize, rasterize_hinted,
+    rasterize_with, to_png, to_svg,
 };
 use oa_text::FontDb;
 
@@ -465,4 +465,40 @@ fn fr_vis_008_cleartype_text_has_coloured_fringes() {
     assert!(coloured > 20, "{coloured}");
     assert_eq!(gray.width, clear.width);
     assert_eq!(rasterize(&list, 1.0).unwrap(), gray);
+}
+
+/// FR-VIS-008: hinted ClearType text puts the baseline and the tops of
+/// flat letters on whole pixels, so a row of "H" has no partly covered row
+/// at its top or bottom, and every channel value of black text on white is
+/// one of GDI's seven levels.
+#[test]
+fn fr_vis_008_hinted_text_has_sharp_horizontal_edges() {
+    let mut scene = DiagramScene::default();
+    scene.options.background = Some(Color::WHITE);
+    scene.elements.push(
+        SceneElement::new("n", 0.0, 0.0, ElementContent::new(ElementKind::Text, ""))
+            .sized(200.0, 40.0),
+    );
+    scene.elements[0].content.notes = "HHHH".into();
+    let renderer = Renderer::new(FontDb::bundled());
+    // Upright text: the default profile draws text elements in italics.
+    let list = renderer.render(&scene, Some(ProfileId::Classic)).unwrap();
+    let img = rasterize_hinted(&list, 1.0, &RasterOptions::default(), renderer.fonts()).unwrap();
+    let levels = [0x00, 0x3A, 0x66, 0x90, 0xB6, 0xDB, 0xFF];
+    let mut ink_rows = Vec::new();
+    for y in 0..img.height {
+        let row: Vec<Color> = (0..img.width).map(|x| img.pixel(x, y)).collect();
+        for c in &row {
+            for v in [c.r, c.g, c.b] {
+                assert!(levels.contains(&v), "{v:02X} at row {y}");
+            }
+        }
+        // Stems run through every inked row at five sixths or more: no row
+        // is lighter for being partly covered.
+        if row.iter().any(|c| c.g < 0xFF) {
+            ink_rows.push(row.iter().map(|c| c.g).min().unwrap_or(0xFF));
+        }
+    }
+    assert!(ink_rows.len() >= 5, "{ink_rows:?}");
+    assert!(ink_rows.iter().all(|&g| g <= 0x3A), "{ink_rows:?}");
 }

@@ -9,7 +9,8 @@ use clap::{Args, ValueEnum};
 use oa_app::{OpenMode, Ref, Session};
 use oa_notation::{Color, ProfileId};
 use oa_render::{
-    DiagramScene, RasterOptions, Renderer, SvgOptions, SvgText, TextSmoothing, to_png_with, to_svg,
+    DiagramScene, RasterOptions, Renderer, SvgOptions, SvgText, TextSmoothing, to_png_hinted,
+    to_svg,
 };
 use oa_text::FontDb;
 
@@ -58,7 +59,8 @@ pub enum SvgTextChoice {
 /// How PNG text is smoothed (FR-VIS-008).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, ValueEnum)]
 pub enum TextSmoothingChoice {
-    /// Sub-pixel (ClearType style) smoothing, as in the baseline's images.
+    /// Sub-pixel ClearType smoothing with hinted glyphs, as in Enterprise
+    /// Architect's images.
     #[default]
     Cleartype,
     /// Grey-scale anti-aliasing, as the desktop canvas draws.
@@ -204,7 +206,7 @@ impl<'a> Exporter<'a> {
                 };
                 to_svg(&list, &SvgOptions { text }).into_bytes()
             }
-            ExportFormat::Png => to_png_with(
+            ExportFormat::Png => to_png_hinted(
                 &list,
                 1.0,
                 &RasterOptions {
@@ -213,6 +215,7 @@ impl<'a> Exporter<'a> {
                         TextSmoothingChoice::Grayscale => TextSmoothing::Grayscale,
                     },
                 },
+                self.renderer.fonts(),
             )
             .map_err(|e| e.to_string())?,
             ExportFormat::DisplayList => list.to_json().map_err(|e| e.to_string())?.into_bytes(),

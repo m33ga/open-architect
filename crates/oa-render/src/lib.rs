@@ -46,8 +46,8 @@ pub use hit::{
 pub use layout::{ConnectorPath, ElementBox, LabelBox, SceneLayout};
 pub use page::content_scale;
 pub use raster::{
-    IMAGE_MEMORY_LIMIT, RasterOptions, RgbImage, TextSmoothing, rasterize, rasterize_with, to_png,
-    to_png_with,
+    IMAGE_MEMORY_LIMIT, RasterOptions, RgbImage, TextSmoothing, rasterize, rasterize_hinted,
+    rasterize_with, to_png, to_png_hinted, to_png_with,
 };
 pub use scene::{
     ConnectorAppearance, ConnectorEnd, DiagramOptions, DiagramScene, Lifeline, LinkMessage,
