@@ -263,10 +263,12 @@ impl ClassifierShape {
                 } else {
                     item.text.clone()
                 };
+                // The element's own font may already be italic or
+                // underlined (FR-VIS-015).
                 let style = regular
                     .clone()
-                    .with_underline(item.is_static)
-                    .with_italic(item.is_abstract);
+                    .with_underline(regular.underline || item.is_static)
+                    .with_italic(regular.italic || item.is_abstract);
                 items.push(ItemLine {
                     symbol: item.visibility.map(crate::Visibility::symbol),
                     line: TextLine::new(text, style, color, Align::Left),

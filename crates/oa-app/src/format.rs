@@ -292,7 +292,10 @@ pub(crate) fn plain_notes(notes: &str) -> String {
             .is_some_and(|c| c.is_ascii_alphabetic() || c == '/');
         if let Some(end) = after.find('>').filter(|_| opens_tag) {
             let tag = after[1..end].trim().to_ascii_lowercase();
-            if tag == "br" || tag == "br/" || tag == "/p" || tag == "li" {
+            if tag.trim_matches('/').trim() == "br" {
+                // Enterprise Architect 17.2 shows break tags as text.
+                out.push_str(&after[..=end]);
+            } else if tag == "/p" || tag == "li" {
                 out.push('\n');
             }
             rest = &after[end + 1..];
@@ -533,7 +536,7 @@ mod tests {
             plain_notes("<b>Bold</b> &amp; <i>more</i>\r\nline&#33; &lt;x&gt; a & b"),
             "Bold & more\nline! <x> a & b"
         );
-        assert_eq!(plain_notes("a<br/>b"), "a\nb");
+        assert_eq!(plain_notes("a<br/>b<br>c"), "a<br/>b<br>c");
         assert_eq!(plain_notes("3 < 4"), "3 < 4");
         assert_eq!(plain_notes("x < y and y > z"), "x < y and y > z");
     }

@@ -58,6 +58,15 @@ pub struct Appearance {
     /// Font size in points (FR-VIS-015).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font_size_pt: Option<f64>,
+    /// Bold names, `Some(false)` to draw them regular (FR-VIS-015).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font_bold: Option<bool>,
+    /// Italic text (FR-VIS-015).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font_italic: Option<bool>,
+    /// Underlined text (FR-VIS-015).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font_underline: Option<bool>,
 }
 
 /// The resolved appearance of one element.
@@ -89,6 +98,9 @@ pub struct ElementStyle {
     pub shadow: Option<Shadow>,
     /// Regular text style of the element.
     pub font: TextStyle,
+    /// Whether names may be bold: `false` when the element's own font
+    /// says regular (FR-VIS-015).
+    pub bold_names: bool,
     /// Corner radius of rectangular outlines.
     pub corner_radius: f64,
     /// Paper colour behind the element.
@@ -180,7 +192,9 @@ impl ElementStyle {
                 .clone()
                 .unwrap_or_else(|| profile.font_family.to_owned()),
             overrides.font_size_pt.unwrap_or(profile.font_size_pt),
-        );
+        )
+        .with_italic(overrides.font_italic == Some(true))
+        .with_underline(overrides.font_underline == Some(true));
         Self {
             fill_start: start,
             fill_end: end,
@@ -199,6 +213,7 @@ impl ElementStyle {
             },
             shadow,
             font,
+            bold_names: overrides.font_bold != Some(false),
             corner_radius: profile.corner_radius,
             paper: profile.paper,
         }
@@ -314,9 +329,9 @@ impl ShapeContext<'_> {
         self.style
             .font
             .clone()
-            .with_bold(self.options.bold_names && !regular)
-            .with_italic(el.is_abstract)
-            .with_underline(underline)
+            .with_bold(self.options.bold_names && self.style.bold_names && !regular)
+            .with_italic(self.style.font.italic || el.is_abstract)
+            .with_underline(self.style.font.underline || underline)
     }
 
     /// Line pitch of the regular element font.

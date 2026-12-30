@@ -1,13 +1,15 @@
 //! Formatted notes: the HTML-like markup the baseline stores in notes
 //! fields (`<b>`, `<i>`, `<u>`, `<font color="...">`, `<sup>`, `<sub>`,
-//! `<ul>`, `<ol>`, `<li>`, `<br>`, character entities), as paragraphs of
-//! styled spans (FR-VIS-189).
+//! `<ul>`, `<ol>`, `<li>`, character entities), as paragraphs of styled
+//! spans (FR-VIS-189). Line breaks are stored as line breaks: Enterprise
+//! Architect 17.2 shows `<br>` and `<br/>` as text, and so does this
+//! parser.
 //!
 //! The tags are observed in the sample files (`ea-idl_nafv4.qea` "This is
 //! formatted note." with bulleted and numbered lists, `pymdg_sample.qea`
-//! bold underlined headings and superscript numbers). How the baseline
-//! indents lists and raises superscripts is inferred: no public screenshot
-//! shows a formatted note.
+//! bold underlined headings and superscript numbers). How lists are laid
+//! out is measured in Enterprise Architect 17.2's images; how superscripts
+//! are raised is inferred.
 
 use serde::{Deserialize, Serialize};
 
@@ -128,6 +130,11 @@ fn tokens(text: &str) -> Vec<Token<'_>> {
             .is_some_and(|c| c.is_ascii_alphabetic() || c == '/');
         if let Some(end) = rest.find('>').filter(|_| opens) {
             let raw = rest[1..end].trim();
+            if is_break_tag(raw) {
+                out.push(Token::Text(&rest[..=end]));
+                rest = &rest[end + 1..];
+                continue;
+            }
             let closing = raw.starts_with('/');
             let body = raw.trim_start_matches('/').trim_end_matches('/').trim();
             let name = body
@@ -254,12 +261,6 @@ pub fn parse_rich(markup: &str) -> Vec<RichParagraph> {
                         let inherited = colors.last().copied().flatten();
                         colors.push(font_color(body).or(inherited));
                     }
-                    "br" => {
-                        out.push(RichParagraph {
-                            depth: depth(&lists),
-                            ..RichParagraph::default()
-                        });
-                    }
                     "ul" | "ol" if closing => {
                         lists.pop();
                         pending = true;
@@ -301,6 +302,11 @@ pub fn parse_rich(markup: &str) -> Vec<RichParagraph> {
         out.pop();
     }
     out
+}
+
+/// `true` for `br`, `br/` and `/br` in any case.
+fn is_break_tag(raw: &str) -> bool {
+    raw.trim_matches('/').trim().eq_ignore_ascii_case("br")
 }
 
 fn depth(lists: &[List]) -> u8 {
@@ -362,7 +368,7 @@ fn decode_entities(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{has_markup, parse_rich};
+    use super::{RichParagraph, has_markup, parse_rich};
     use crate::Color;
 
     /// FR-VIS-189: the formatted note of `ea-idl_nafv4.qea`.
@@ -403,5 +409,14 @@ mod tests {
         assert_eq!(p[1].spans[3].text, " 3 < 4");
         assert!(has_markup("<b>x</b>"));
         assert!(!has_markup("plain\r\ntext &amp; more"));
+    }
+
+    /// FR-VIS-189: Enterprise Architect 17.2 shows break tags as text.
+    #[test]
+    fn fr_vis_189_break_tags_stay_text() {
+        let p = parse_rich("one<br/>two<BR>three\r\n<b>four</b>");
+        let plain: Vec<String> = p.iter().map(RichParagraph::plain).collect();
+        assert_eq!(plain, ["one<br/>two<BR>three", "four"]);
+        assert!(!has_markup("a<br>b"));
     }
 }
