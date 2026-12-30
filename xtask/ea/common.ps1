@@ -76,9 +76,8 @@ function Invoke-EaRepository {
 function Get-EaRows {
   param([Parameter(Mandatory)]$Repository, [Parameter(Mandatory)][string]$Sql)
   $xml = [xml]$Repository.SQLQuery($Sql)
-  $data = $xml.EADATA.Dataset_0.Data
-  if ($null -eq $data -or $data -is [string]) { return @() }
-  return @($data.Row)
+  # A query without rows has no Dataset_0 element at all.
+  return @($xml.SelectNodes('/EADATA/Dataset_0/Data/Row'))
 }
 
 # Writes $Value as JSON to $Path.
