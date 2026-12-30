@@ -100,14 +100,14 @@
       <text x="111" y="62" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Customer</text>
       <path d="M35 70.5 L225 70.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
       <text x="40" y="84" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
-      <text x="57" y="84" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">name: String</text>
+      <text x="57" y="84" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">email: String [0..1]</text>
       <text x="40" y="97" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
-      <text x="57" y="97" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">email: String [0..1]</text>
+      <text x="57" y="97" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">name: String</text>
       <path d="M35 104.5 L225 104.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
       <text x="40" y="118" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">+</text>
-      <text x="57" y="118" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">placeOrder(int): Order</text>
+      <text x="57" y="118" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">getName(): String</text>
       <text x="40" y="131" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">+</text>
-      <text x="57" y="131" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">getName(): String</text>
+      <text x="57" y="131" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">placeOrder(int): Order</text>
     </g>
     <path d="M35.5 43.5 L224.5 43.5 L224.5 152.5 L35.5 152.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>

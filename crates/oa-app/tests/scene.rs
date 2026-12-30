@@ -173,9 +173,10 @@ fn elements_keep_their_stored_geometry() {
     assert!(customer.z < order.z);
 }
 
-/// FR-VIS-124 to FR-VIS-129: compartments with formatted features,
-/// literals for enumerations, the abstract flag and the placeholder for
-/// types without a shape, and `(from Package)` for foreign elements.
+/// FR-VIS-124 to FR-VIS-129: compartments with formatted features listed
+/// by name, literals for enumerations, the abstract flag and the
+/// placeholder for types without a shape, and `(from Package)` for
+/// foreign elements.
 #[test]
 fn compartments_and_content() {
     let s = session();
@@ -197,9 +198,10 @@ fn compartments_and_content() {
     let attributes = &order.compartments[0];
     assert_eq!(attributes.kind, CompartmentKind::Attributes);
     let texts: Vec<&str> = attributes.items.iter().map(|f| f.text.as_str()).collect();
-    assert_eq!(texts, ["total: double = 0", "secret: int"]);
-    assert_eq!(attributes.items[1].visibility, Some(Visibility::Private));
-    assert!(attributes.items[1].is_static);
+    // Listed by name, as Enterprise Architect lists them (F10).
+    assert_eq!(texts, ["secret: int", "total: double = 0"]);
+    assert_eq!(attributes.items[0].visibility, Some(Visibility::Private));
+    assert!(attributes.items[0].is_static);
     assert_eq!(order.compartments[1].items[0].text, "add(Line): void");
 
     let colour = &by_name("Colour").content;

@@ -214,7 +214,7 @@ Each `t_diagramobjects` row has `DUID=XXXXXXXX;` (8 upper-case hex digits) in `O
 | Complexity `'1'`, Status `'Proposed'`, Phase `'1.0'`, Scope `'Public'`, Version `'1.0'`, Abstract `'0'`, GenType (project default language, `'Java'` in samples) | as EA writes them | [F][C] |
 
 * Renaming a package must update both rows; deleting must delete both. [C][I]
-* **Ordering**: browser order among siblings uses `TPos` ascending (packages via `t_package.TPos`, elements via `t_object.TPos`, diagrams via `t_diagram.TPos`), then name. NULL behaves as 0. Features order by `Pos` (0-based). [F values][C ordering rule]
+* **Ordering**: browser order among siblings uses `TPos` ascending (packages via `t_package.TPos`, elements via `t_object.TPos`, diagrams via `t_diagram.TPos`), then name. NULL behaves as 0. Features order by `Pos` (0-based). [F values][C ordering rule] Enterprise Architect's diagrams list attributes and operations by name, not by `Pos` (its "Sort Features Alphabetically" preference, on by default and kept in the registry, not the file); enumeration literals keep `Pos` order. [E]
 
 ## 7. Elements (t_object)
 

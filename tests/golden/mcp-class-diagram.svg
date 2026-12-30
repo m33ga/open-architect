@@ -133,11 +133,11 @@
       <text x="386" y="511" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Product</text>
       <path d="M356 519.5 L446 519.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
       <text x="361" y="533" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
-      <text x="378" y="533" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">sku: String</text>
+      <text x="378" y="533" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">price: Money</text>
       <text x="361" y="546" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
-      <text x="378" y="546" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">title: String</text>
+      <text x="378" y="546" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">sku: String</text>
       <text x="361" y="559" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
-      <text x="378" y="559" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">price: Money</text>
+      <text x="378" y="559" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">title: String</text>
     </g>
     <path d="M356.5 492.5 L445.5 492.5 L445.5 565.5 L356.5 565.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
@@ -148,9 +148,9 @@
       <text x="333" y="359" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">OrderLine</text>
       <path d="M308 367.5 L398 367.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
       <text x="313" y="381" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
-      <text x="330" y="381" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">quantity: int</text>
+      <text x="330" y="381" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">price: Money</text>
       <text x="313" y="394" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
-      <text x="330" y="394" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">price: Money</text>
+      <text x="330" y="394" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">quantity: int</text>
     </g>
     <path d="M308.5 340.5 L397.5 340.5 L397.5 409.5 L308.5 409.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
@@ -168,9 +168,9 @@
       <text x="173" y="229" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">status: OrderStatus</text>
       <path d="M151 236.5 L258 236.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
       <text x="156" y="250" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">+</text>
-      <text x="173" y="250" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">total(): Money</text>
+      <text x="173" y="250" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">cancel(): void</text>
       <text x="156" y="263" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">+</text>
-      <text x="173" y="263" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">cancel(): void</text>
+      <text x="173" y="263" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">total(): Money</text>
     </g>
     <path d="M151.5 162.5 L257.5 162.5 L257.5 269.5 L151.5 269.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
@@ -181,9 +181,9 @@
       <text x="265" y="29" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Customer</text>
       <path d="M223 37.5 L345 37.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
       <text x="228" y="51" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
-      <text x="245" y="51" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">name: String</text>
+      <text x="245" y="51" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">email: String</text>
       <text x="228" y="64" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
-      <text x="245" y="64" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">email: String</text>
+      <text x="245" y="64" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">name: String</text>
       <path d="M223 71.5 L345 71.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
       <text x="228" y="85" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">+</text>
       <text x="245" y="85" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">placeOrder(Cart): Order</text>
