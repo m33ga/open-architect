@@ -729,7 +729,7 @@ fn diagram_package(cx: &Ctx<'_>, diagram: &str) -> ToolResult<Ref> {
 fn note_commands(owner: Ref, diagram: &Ref, a: &AddNoteArgs, local: String) -> Vec<Command> {
     let (element_type, name, notes) = match a.kind {
         NoteKind::Note => (ElementType::Note, String::new(), a.text.clone()),
-        NoteKind::Text => (ElementType::Text, a.text.clone(), a.text.clone()),
+        NoteKind::Text => (ElementType::Text, String::new(), a.text.clone()),
         NoteKind::Boundary => (ElementType::Boundary, a.text.clone(), String::new()),
     };
     let mut spec = ElementSpec::new(element_type, name);

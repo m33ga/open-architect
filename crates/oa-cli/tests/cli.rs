@@ -307,7 +307,7 @@ fn fr_mcp_022_tree_prints_the_package_tree() {
         .iter()
         .map(|n| n["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names, ["Overview", "Order", "Customer"]);
+    assert_eq!(names, ["Overview", "Customer", "Order"]);
     let shallow = json(&run(&["tree", arg(&path), "--depth", "1", "--json"]));
     assert!(shallow[0]["children"][0].get("children").is_none());
     assert_eq!(shallow[0]["children"][0]["child_count"], 3);

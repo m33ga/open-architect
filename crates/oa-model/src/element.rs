@@ -124,28 +124,101 @@ pub struct Element {
     pub modified: String,
 }
 
+/// The `GenType` Enterprise Architect writes for an element without a code
+/// language.
+pub const NO_LANGUAGE: &str = "<none>";
+
+/// The stereotype that makes an Object a datastore.
+pub const DATASTORE_STEREOTYPE: &str = "datastore";
+
+fn mirrors_status(element_type: &ElementType) -> bool {
+    matches!(
+        element_type,
+        ElementType::Requirement
+            | ElementType::Change
+            | ElementType::Defect
+            | ElementType::Feature
+            | ElementType::Issue
+            | ElementType::Risk
+            | ElementType::Task
+    )
+}
+
+/// The type specific values of a new element, as Enterprise Architect
+/// writes them (research section 7.4).
+struct TypeDefaults {
+    subtype: i64,
+    is_abstract: bool,
+    border_style: i64,
+    pdata: [String; 4],
+    stereotype: &'static str,
+}
+
+impl TypeDefaults {
+    fn of(element_type: &ElementType, status: &str) -> Self {
+        let pdata = |values: [&str; 4]| values.map(str::to_owned);
+        let mut d = Self {
+            subtype: 0,
+            is_abstract: false,
+            border_style: 0,
+            pdata: Default::default(),
+            stereotype: "",
+        };
+        match element_type {
+            ElementType::Class => d.pdata = pdata(["", "", "", "0"]),
+            ElementType::Interface | ElementType::DeploymentSpecification => d.is_abstract = true,
+            ElementType::RequiredInterface => d.subtype = 1,
+            // Enterprise Architect stores a datastore as an Object with
+            // `NType` 5 and the `datastore` stereotype.
+            ElementType::DataStore => {
+                d.subtype = 5;
+                d.stereotype = DATASTORE_STEREOTYPE;
+            }
+            ElementType::Boundary => {
+                d.border_style = 3;
+                d.pdata = pdata(["1", "1", "0", ""]);
+            }
+            ElementType::ActivityPartition => d.border_style = 3,
+            ElementType::Interaction
+            | ElementType::InteractionFragment
+            | ElementType::InteractionOccurrence => {
+                d.border_style = 3;
+                d.pdata = pdata(["0", "", "", ""]);
+            }
+            ElementType::State => d.pdata = pdata(["0", "0", "", ""]),
+            ElementType::Text => d.pdata = pdata(["0", "", "0", ""]),
+            t if mirrors_status(t) => d.pdata = pdata([status, "Medium", "Medium", ""]),
+            _ => {}
+        }
+        d
+    }
+}
+
 impl Element {
-    /// A new element with the values EA writes for a new element (research
-    /// section 7.4): version and phase `1.0`, complexity `1`, status
-    /// `Proposed`, scope `Public`, default colours. The id is assigned when
-    /// the element is stored.
+    /// A new element with the values Enterprise Architect writes for a new
+    /// element of its type (research section 7.4, decision 0014): version
+    /// and phase `1.0`, complexity `1`, status `Proposed`, scope `Public`,
+    /// language `<none>`, default colours and border width, plus the
+    /// type specific `NType`, `Abstract`, `BorderStyle` and `PDATA`
+    /// values. The id is assigned when the element is stored.
     pub fn new(element_type: ElementType, name: impl Into<String>, package: PackageId) -> Self {
-        let is_class = element_type == ElementType::Class;
+        let status = "Proposed".to_owned();
+        let defaults = TypeDefaults::of(&element_type, &status);
         Self {
             id: ElementId(0),
             guid: Guid::new_random(),
             element_type,
-            subtype: 0,
+            subtype: defaults.subtype,
             name: name.into(),
             alias: String::new(),
             notes: String::new(),
             package,
             parent: None,
-            stereotype: String::new(),
+            stereotype: defaults.stereotype.to_owned(),
             author: String::new(),
             version: "1.0".to_owned(),
             phase: "1.0".to_owned(),
-            status: "Proposed".to_owned(),
+            status,
             complexity: "1".to_owned(),
             scope: "Public".to_owned(),
             visibility: String::new(),
@@ -153,7 +226,7 @@ impl Element {
             concurrency: String::new(),
             multiplicity: String::new(),
             cardinality: String::new(),
-            is_abstract: false,
+            is_abstract: defaults.is_abstract,
             is_root: false,
             is_leaf: false,
             is_spec: false,
@@ -161,31 +234,22 @@ impl Element {
             classifier: None,
             classifier_guid: String::new(),
             position: None,
-            language: String::new(),
+            language: NO_LANGUAGE.to_owned(),
             gen_file: String::new(),
             gen_option: String::new(),
             gen_links: String::new(),
             header1: String::new(),
             header2: String::new(),
             keywords: String::new(),
-            pdata: [
-                String::new(),
-                String::new(),
-                String::new(),
-                if is_class {
-                    "0".to_owned()
-                } else {
-                    String::new()
-                },
-            ],
+            pdata: defaults.pdata,
             style: KvList::default(),
             style_ex: KvList::default(),
             run_state: String::new(),
             fill_color: Colorref::DEFAULT,
             font_color: Colorref::DEFAULT,
             border_color: Colorref::DEFAULT,
-            border_width: if is_class { 1 } else { -1 },
-            border_style: 0,
+            border_width: -1,
+            border_style: defaults.border_style,
             effort: 0,
             tagged: 0,
             diagram: None,
@@ -195,6 +259,22 @@ impl Element {
             event_flags: String::new(),
             created: String::new(),
             modified: String::new(),
+        }
+    }
+
+    /// `true` for the types whose `PDATA1` repeats the status, with
+    /// priority and difficulty `Medium` in `PDATA2` and `PDATA3`
+    /// (requirements and the other project management items).
+    pub fn mirrors_status(&self) -> bool {
+        mirrors_status(&self.element_type)
+    }
+
+    /// Sets the status, and its copy in `PDATA1` for the types that keep
+    /// one (see [`Element::mirrors_status`]).
+    pub fn set_status(&mut self, status: &str) {
+        status.clone_into(&mut self.status);
+        if self.mirrors_status() {
+            status.clone_into(&mut self.pdata[0]);
         }
     }
 

@@ -256,10 +256,17 @@ fn place(x: &mut Exec<'_>, diagram: &Diagram, placement: &Placement) -> AppResul
             super::sequence::role(x, &element),
             super::sequence::Role::Use | super::sequence::Role::Continuation
         );
+    // An element whose parent is on the diagram (a Port, Pin, Parameter,
+    // Entry or Exit Point, exposed interface or Part) goes directly in
+    // front of its parent, where Enterprise Architect puts an embedded
+    // element when it saves the diagram.
+    let parent = element
+        .parent
+        .and_then(|p| objects.iter().find(|o| o.element == p));
     let container = if in_front {
         objects.iter().min_by_key(|o| o.z_order)
     } else {
-        container
+        parent.or(container)
     };
     match container {
         Some(c) => {
@@ -412,14 +419,12 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
             d.parent = owner.element();
             d.position = None;
             if let Owner::Package(p) = &owner {
-                d.position = Some(
+                d.position = Some(oa_model::next_position(
                     x.model()
                         .package_diagrams(p.id)?
                         .iter()
-                        .filter_map(|s| s.position)
-                        .max()
-                        .map_or(0, |m| m + 1),
-                );
+                        .filter_map(|s| s.position),
+                ));
             }
             Ok(x.w.update_diagram(&d)?)
         }

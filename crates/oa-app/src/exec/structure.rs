@@ -91,13 +91,9 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
             p.parent = Some(target.id);
             p.position = None;
             let siblings = x.model().child_packages(target.id)?;
-            p.position = Some(
-                siblings
-                    .iter()
-                    .filter_map(|s| s.position)
-                    .max()
-                    .map_or(0, |m| m + 1),
-            );
+            p.position = Some(oa_model::next_position(
+                siblings.iter().filter_map(|s| s.position),
+            ));
             Ok(x.w.update_package(&p)?)
         }
         Command::DeletePackage { package } => {
@@ -261,9 +257,12 @@ fn create_element(
     }
     element.alias.clone_from(&spec.alias);
     element.notes.clone_from(&spec.notes);
-    set(&mut element.status, spec.status.as_ref());
+    if let Some(status) = &spec.status {
+        element.set_status(status);
+    }
     set(&mut element.scope, spec.scope.as_ref());
-    element.is_abstract = spec.is_abstract;
+    // Interfaces and deployment specifications are always abstract.
+    element.is_abstract |= spec.is_abstract;
     element.author.clone_from(&x.options.author);
     if let Some(first) = spec.stereotypes.first() {
         Stereotype::new(first)
@@ -304,11 +303,15 @@ fn create_element(
     if let Some(t) = &spec.timeline {
         store_timeline(x, id, t)?;
     }
-    if !spec.stereotypes.is_empty() {
-        x.w.set_stereotypes(
-            StereotypeOwner::Element(id),
-            &stereotypes(&spec.stereotypes),
-        )?;
+    // A type that comes with its stereotype (a `DataStore` is an Object
+    // with `datastore`) lists it the way Enterprise Architect does.
+    let list = if spec.stereotypes.is_empty() && !element.stereotype.is_empty() {
+        vec![Stereotype::new(&element.stereotype)]
+    } else {
+        stereotypes(&spec.stereotypes)
+    };
+    if !list.is_empty() {
+        x.w.set_stereotypes(StereotypeOwner::Element(id), &list)?;
     }
     x.created(local, "element", &element.guid, &element.name)?;
     let stored = x.model().element(id)?;
@@ -329,7 +332,9 @@ fn update_element(x: &mut Exec<'_>, element: &Ref, patch: &ElementPatch) -> AppR
     set(&mut e.name, patch.name.as_ref());
     set(&mut e.alias, patch.alias.as_ref());
     set(&mut e.notes, patch.notes.as_ref());
-    set(&mut e.status, patch.status.as_ref());
+    if let Some(status) = &patch.status {
+        e.set_status(status);
+    }
     set(&mut e.version, patch.version.as_ref());
     set(&mut e.phase, patch.phase.as_ref());
     set(&mut e.author, patch.author.as_ref());
@@ -406,14 +411,12 @@ fn move_element(x: &mut Exec<'_>, element: &Ref, owner: &Ref) -> AppResult<()> {
         Some(parent) => x.model().child_elements(parent)?,
         None => x.model().package_elements(e.package)?,
     };
-    e.position = Some(
+    e.position = Some(oa_model::next_position(
         siblings
             .iter()
             .filter(|s| s.id != e.id)
-            .filter_map(|s| s.position)
-            .max()
-            .map_or(0, |m| m + 1),
-    );
+            .filter_map(|s| s.position),
+    ));
     Ok(x.w.update_element(&e)?)
 }
 
@@ -480,6 +483,10 @@ fn add_attribute(
     if is_literal {
         a.set_literal(true);
         "enum".clone_into(&mut a.stereotype);
+        if spec.scope.is_none() {
+            // Enterprise Architect makes enumeration literals public.
+            "Public".clone_into(&mut a.scope);
+        }
     }
     if let Some(m) = &spec.multiplicity {
         (a.lower_bound, a.upper_bound) = bounds(m);
@@ -492,6 +499,10 @@ fn add_attribute(
             StereotypeOwner::Attribute(id),
             &stereotypes(&spec.stereotypes),
         )?;
+    } else if is_literal {
+        // A literal lists its `enum` stereotype the way Enterprise
+        // Architect does.
+        x.w.set_stereotypes(StereotypeOwner::Attribute(id), &[Stereotype::new("enum")])?;
     }
     x.created(spec.local.as_ref(), "attribute", &a.guid, &a.name)
 }

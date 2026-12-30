@@ -20,11 +20,6 @@
     <clipPath id="clip2"><path d="M30 40 L120 40 L120 70 L30 70 Z"/></clipPath>
   </defs>
   <rect width="160" height="200" fill="#FFFFFF"/>
-  <g id="object-4">
-    <path d="M133 93 L148 93 L148 108 L133 108 Z" fill="#FCF2E3"/>
-    <path d="M133.5 93.5 L147.5 93.5 L147.5 107.5 L133.5 107.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="144.5" y="85" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">p</text>
-  </g>
   <g id="object-1">
     <path d="M13 13 L142 13 L142 192 L13 192 Z" fill="#AEAEAE"/>
     <path d="M10 10 L140 10 L140 190 L10 190 Z" fill="url(#lg0)"/>
@@ -32,6 +27,11 @@
       <text x="68" y="28" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Car</text>
     </g>
     <path d="M10.5 10.5 L139.5 10.5 L139.5 189.5 L10.5 189.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+  <g id="object-4">
+    <path d="M133 93 L148 93 L148 108 L133 108 Z" fill="#FCF2E3"/>
+    <path d="M133.5 93.5 L147.5 93.5 L147.5 107.5 L133.5 107.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="144.5" y="85" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">p</text>
   </g>
   <g id="object-3">
     <path d="M33 143 L122 143 L122 172 L33 172 Z" fill="#AEAEAE"/>
