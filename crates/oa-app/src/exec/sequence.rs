@@ -40,12 +40,17 @@ use crate::refs::Ref;
 
 /// Left margin of a laid out sequence diagram.
 const LEFT: i64 = 30;
-/// Top of the lifeline heads.
-const TOP: i64 = 30;
+/// Top of the lifeline heads: Enterprise Architect's top margin of a
+/// sequence diagram (`SeqTopMargin`) when the diagram does not set one.
+const TOP: i64 = 50;
 /// Height of a lifeline head (`d-lifeline.png`, the renderer's default).
 pub(crate) const HEAD: i64 = 50;
-/// Gap between the heads and the first message.
-const FIRST_GAP: i64 = 45;
+/// Gap between the heads and the first message: Enterprise Architect
+/// draws the first Message 85 px below the top margin.
+const FIRST_GAP: i64 = FIRST_MESSAGE - HEAD;
+/// Where Enterprise Architect draws the first Message, below the top
+/// margin, when it is not moved (`docs/research/sequence-storage.md`).
+const FIRST_MESSAGE: i64 = 85;
 /// Gap between two messages (`exampleofasequencediagram.png`).
 const PITCH: i64 = 35;
 /// Drop of a self message from where it leaves to where it returns
@@ -158,13 +163,29 @@ fn lane_width(x: &Exec<'_>, e: &Element, default: i64) -> i64 {
     }
 }
 
-/// The y of a stored Message (`PtStartY` is negative, y down).
-const fn message_y(c: &Connector) -> Option<i64> {
-    if c.start_point.1 == 0 {
-        None
-    } else {
-        Some(-c.start_point.1)
-    }
+/// The top margin of a sequence diagram: its `StyleEx` `SeqTopMargin`,
+/// 50 px when absent. Enterprise Architect draws the lifeline heads there.
+pub(crate) fn top_margin(d: &Diagram) -> i64 {
+    d.style_ex.get_int("SeqTopMargin").unwrap_or(TOP)
+}
+
+/// The y at which Enterprise Architect 17.2 draws each Message of a
+/// sequence diagram, given in `SeqNo` order: the first at the top margin
+/// plus 85, each next one 35 px below the one before, each moved by its
+/// `PDATA5` `SY` (positive is up). The stored `PtStartY` is only a cache
+/// that Enterprise Architect rewrites; fragments and other elements do not
+/// move Messages (`docs/research/sequence-storage.md`, section 4).
+pub(crate) fn drawn_ys(messages: &[Connector], margin: i64) -> Vec<i64> {
+    let mut previous: Option<i64> = None;
+    messages
+        .iter()
+        .map(|c| {
+            let offset = LinkGeometry::parse(&c.default_geometry).sequence_offset();
+            let y = previous.map_or(margin + FIRST_MESSAGE, |p| p + PITCH) - offset;
+            previous = Some(y);
+            y
+        })
+        .collect()
 }
 
 /// What a sequence diagram holds, read from the model.
@@ -174,6 +195,8 @@ struct Interaction {
     roles: Vec<Role>,
     /// Messages in `SeqNo` order.
     messages: Vec<Connector>,
+    /// The top margin (see [`top_margin`]).
+    margin: i64,
 }
 
 impl Interaction {
@@ -190,6 +213,7 @@ impl Interaction {
             elements,
             roles,
             messages,
+            margin: top_margin(d),
         })
     }
 
@@ -206,21 +230,13 @@ impl Interaction {
         self.lanes()
             .map(|i| self.objects[i].rect.top + HEAD)
             .min()
-            .unwrap_or(TOP + HEAD)
+            .unwrap_or(self.margin + HEAD)
     }
 
     /// The y of every message, in order; missing ones 40 px apart as the
     /// projection draws them.
     fn message_ys(&self) -> Vec<i64> {
-        let mut last = None;
-        self.messages
-            .iter()
-            .map(|c| {
-                let y = message_y(c).unwrap_or_else(|| last.map_or(100, |y| y + 40));
-                last = Some(y);
-                y
-            })
-            .collect()
+        drawn_ys(&self.messages, self.margin)
     }
 }
 
@@ -613,15 +629,15 @@ fn lane_rect(
     let width = placement
         .width
         .unwrap_or_else(|| lane_width(x, element, width));
-    let bottom = lowest.map_or(TOP + MIN_LIFELINE.max(height), |l| l + TAIL);
+    let bottom = lowest.map_or(it.margin + MIN_LIFELINE.max(height), |l| l + TAIL);
     let top = if placement.x.is_some() && placement.y.is_some() {
         lanes
             .iter()
             .map(|&i| it.objects[i].rect.top)
             .min()
-            .unwrap_or(TOP)
+            .unwrap_or(it.margin)
     } else {
-        placement.y.unwrap_or(TOP)
+        placement.y.unwrap_or(it.margin)
     };
     DiagramRect {
         left: placement.x.unwrap_or(left),
@@ -992,21 +1008,54 @@ pub(crate) fn create_message(
     super::sync_links(x, id)?;
     if let (Some(d), Some((y, kind, target))) = (&diagram, grow_to) {
         let it = Interaction::read(x, d)?;
-        if kind == MessageKind::Create
-            && let Some(i) = it.index_of(target)
-            && it.roles[i] == Role::Lane
-        {
-            // The created lifeline's head is centred on the message.
-            let o = &it.objects[i];
-            let mut r = o.rect;
-            r.top = y - HEAD / 2;
-            r.bottom = r.bottom.max(r.top + HEAD + TAIL);
-            move_object(x, o, r)?;
-        }
-        let it = Interaction::read(x, d)?;
+        // A created lifeline keeps its head at the top margin, where
+        // Enterprise Architect stores it; both programs draw the head
+        // centred on the create message.
+        let _ = (kind, target);
         stretch_lanes(x, &it, y + TAIL)?;
+        // Every Message at the height it was given, as Enterprise
+        // Architect computes it from the order and the offsets.
+        // The new Message is the last in `SeqNo` order.
+        let earlier = &it.messages[..it.messages.len().saturating_sub(1)];
+        let mut ys = drawn_ys(earlier, it.margin);
+        ys.push(y);
+        store_ys(x, &it, &ys)?;
     }
     x.created(local, "connector", &c.guid, &c.name)
+}
+
+/// Stores the heights of a sequence diagram's Messages (`ys`, in the
+/// order of `it.messages`) so that Enterprise Architect draws them there
+/// (see [`drawn_ys`]): the Messages are numbered (`SeqNo`) top to bottom,
+/// each gets the `SY` offset from where Enterprise Architect would put it
+/// otherwise, and the line caches (`PtStartY`, `PtEndY`, ...) it writes
+/// when it saves the diagram. A Message drawn 35 px below the one before
+/// has no offset, as Enterprise Architect stores it.
+fn store_ys(x: &mut Exec<'_>, it: &Interaction, ys: &[i64]) -> AppResult<()> {
+    let mut order: Vec<usize> = (0..it.messages.len().min(ys.len())).collect();
+    order.sort_by_key(|&m| (ys[m], m));
+    let mut numbers: Vec<i64> = order.iter().map(|&m| it.messages[m].sequence).collect();
+    numbers.sort_unstable();
+    let rect = |e: ElementId| it.index_of(e).map(|i| it.objects[i].rect);
+    let mut previous: Option<i64> = None;
+    for (k, &m) in order.iter().enumerate() {
+        let old = &it.messages[m];
+        let y = ys[m];
+        let expected = previous.map_or(it.margin + FIRST_MESSAGE, |p| p + PITCH);
+        let mut c = old.clone();
+        c.sequence = numbers[k];
+        let mut geometry = LinkGeometry::parse(&c.default_geometry);
+        geometry.set_sequence_offset(expected - y);
+        c.default_geometry = geometry.to_string();
+        if let (Some(source), Some(target)) = (rect(old.source.element), rect(old.target.element)) {
+            set_message_line(&mut c, source, target, y);
+        }
+        if c != *old {
+            x.w.update_connector(&c)?;
+        }
+        previous = Some(y);
+    }
+    Ok(())
 }
 
 /// Height of a Message label's line box as Enterprise Architect caches it.
@@ -1175,7 +1224,7 @@ pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
     let mut bottoms: HashMap<usize, i64> = HashMap::new();
     let mut divider_ys: HashMap<(usize, usize), i64> = HashMap::new();
     let mut last = Last::Heads;
-    let mut y = TOP + HEAD;
+    let mut y = it.margin + HEAD;
     let mut open_blocks: Vec<usize> = Vec::new();
     for &(_, _, e) in &events {
         // A ref or continuation is closed by its fixed height.
@@ -1361,14 +1410,17 @@ pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
     for (p, &i) in lanes.iter().enumerate() {
         let w = widths[p];
         let left = centres[p] - w / 2;
-        let top = created
+        // Created lifelines too: Enterprise Architect keeps every head at
+        // the top margin and draws a created one on its create message.
+        let top = it.margin;
+        let top_of_stem = created
             .get(&it.objects[i].element)
-            .map_or(TOP, |&m| new_ys[m] - HEAD / 2);
+            .map_or(top, |&m| new_ys[m] - HEAD / 2);
         rects[i] = DiagramRect {
             left,
             top,
             right: left + w,
-            bottom: lane_bottom.max(top + HEAD + TAIL),
+            bottom: lane_bottom.max(top_of_stem + HEAD + TAIL),
         };
     }
     let extents: Vec<(i64, i64)> = lanes
@@ -1522,19 +1574,8 @@ pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
     }
 
     // Messages at their new heights, from activation edge to edge.
-    let rect_of = |e: ElementId| it.index_of(e).map(|i| rects[i]);
-    for (m, c) in it.messages.iter().enumerate() {
-        let (Some(source), Some(target)) = (rect_of(c.source.element), rect_of(c.target.element))
-        else {
-            continue;
-        };
-        let mut moved = c.clone();
-        set_message_line(&mut moved, source, target, new_ys[m]);
-        if moved != *c {
-            x.w.update_connector(&moved)?;
-        }
-    }
-    Ok(())
+    let moved = Interaction::read(x, d)?;
+    store_ys(x, &moved, &new_ys)
 }
 
 /// How many fragments enclose `j` below `outer` (for the border widths).
