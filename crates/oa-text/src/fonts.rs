@@ -63,6 +63,10 @@ pub struct Font {
     /// whole-pixel advances GDI lays text out with.
     device_widths: Vec<(u8, Vec<u8>)>,
     outlines: Mutex<HashMap<u16, Path>>,
+    /// Hinted outlines by pixel size and glyph, in em units.
+    hinted: Mutex<HashMap<(u16, u16), Path>>,
+    /// Hinting scalers by pixel size.
+    hinters: Mutex<HashMap<u16, skrifa::ScalerFont>>,
     model: ModelFont,
     scaler: skrifa::ScalerFont,
 }
@@ -163,6 +167,8 @@ impl Font {
             underline_thickness,
             device_widths,
             outlines: Mutex::new(HashMap::new()),
+            hinted: Mutex::new(HashMap::new()),
+            hinters: Mutex::new(HashMap::new()),
         })
     }
 
@@ -289,6 +295,45 @@ impl Font {
             path = path.transform(Affine::skew_x(-SYNTHETIC_ITALIC_SKEW));
         }
         cache.insert(glyph, path.clone());
+        path
+    }
+
+    /// The outline of glyph `glyph` hinted for a pixel size of `ppem` by
+    /// the font's own instructions, as GDI ClearType text runs them: for a
+    /// sub-pixel target without vertical supersampling, so that heights and
+    /// horizontal stems fall on whole pixels (FR-VIS-008). In em units like
+    /// [`Font::glyph_outline`]: drawn `ppem` pixels tall from a whole pixel
+    /// origin it lands on the grid it was hinted for.
+    pub fn hinted_outline(&self, glyph: u16, ppem: u16) -> Path {
+        let mut cache = self.hinted.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(path) = cache.get(&(ppem, glyph)) {
+            return path.clone();
+        }
+        let mut hinters = self.hinters.lock().unwrap_or_else(PoisonError::into_inner);
+        let scaler = hinters.entry(ppem).or_insert_with(|| {
+            skrifa::ScalerFont::hinted(
+                self.model.0.clone(),
+                f32::from(ppem),
+                skrifa::HintOptions::interpreter()
+                    .with_target(skrifa::RasterTarget::Lcd)
+                    .with_symmetric_rendering(false),
+            )
+        });
+        let mut builder = OutlineBuilder {
+            path: Path::new(),
+            scale: 1.0 / f64::from(ppem),
+        };
+        // A glyph that fails to draw is left empty rather than partial.
+        if let Some(outline) = scaler.outline(skrifa::GlyphId::new(u32::from(glyph)))
+            && outline.draw(DrawMemory::Scratch, &mut builder).is_err()
+        {
+            builder.path = Path::new();
+        }
+        let mut path = builder.path;
+        if self.synthetic_italic {
+            path = path.transform(Affine::skew_x(-SYNTHETIC_ITALIC_SKEW));
+        }
+        cache.insert((ppem, glyph), path.clone());
         path
     }
 }
@@ -504,5 +549,27 @@ mod tests {
         assert!(bounds.bottom().abs() < 0.01);
         let space = font.glyph_for(' ').unwrap();
         assert!(font.glyph_outline(space).is_empty());
+    }
+
+    #[test]
+    fn fr_vis_008_hinted_outlines_put_heights_on_whole_pixels() {
+        let db = FontDb::bundled();
+        let font = db.font(&TextStyle::default());
+        let gid = font.glyph_for('H').unwrap();
+        for ppem in [11u16, 14, 15, 20] {
+            let px = f64::from(ppem);
+            let hinted = font.hinted_outline(gid, ppem).bounds().unwrap();
+            let top = hinted.top() * px;
+            assert!(
+                (top - top.round()).abs() < 1e-6,
+                "cap height {top} at {ppem}"
+            );
+            assert!((hinted.bottom() * px).abs() < 1e-6, "baseline at {ppem}");
+            // Still the same glyph: within a pixel of the outline.
+            let plain = font.glyph_outline(gid).bounds().unwrap();
+            assert!((plain.top() * px - top).abs() < 1.0);
+        }
+        let space = font.glyph_for(' ').unwrap();
+        assert!(font.hinted_outline(space, 11).is_empty());
     }
 }

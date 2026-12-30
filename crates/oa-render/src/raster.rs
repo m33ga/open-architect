@@ -6,9 +6,10 @@
 
 use oa_geom::{Affine, Path, PathEl};
 use oa_notation::{Color, LineCap, LineJoin, Paint, Stroke};
+use oa_text::{FontDb, TextStyle};
 
 use crate::RenderError;
-use crate::display_list::{DisplayList, Item, base64_decode};
+use crate::display_list::{DisplayList, GlyphRun, Item, base64_decode};
 
 /// Largest image in bytes of RGB data (FR-VIS-306: 48 MB image memory
 /// limit). Larger images are scaled down to fit.
@@ -17,8 +18,8 @@ pub const IMAGE_MEMORY_LIMIT: f64 = 48.0 * 1024.0 * 1024.0;
 /// How the raster back end smooths text (FR-VIS-008).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TextSmoothing {
-    /// Sub-pixel smoothing like GDI ClearType on an RGB panel, as in the
-    /// baseline's screenshots. The default for exported images.
+    /// GDI ClearType sub-pixel smoothing on an RGB panel, as in Enterprise
+    /// Architect's saved images. The default for exported images.
     #[default]
     ClearType,
     /// Grey-scale anti-aliasing, as the desktop canvas draws text.
@@ -186,19 +187,47 @@ pub fn rasterize(list: &DisplayList, scale: f64) -> Result<RgbImage, RenderError
 }
 
 /// Rasterizes a display list at `scale` with the given options; see
-/// [`rasterize`].
+/// [`rasterize`]. Text is drawn from its unhinted outlines; see
+/// [`rasterize_hinted`].
 ///
 /// # Errors
 ///
 /// Fails when the image would be empty.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one dispatch over the primitive kinds"
-)]
 pub fn rasterize_with(
     list: &DisplayList,
     scale: f64,
     options: &RasterOptions,
+) -> Result<RgbImage, RenderError> {
+    rasterize_inner(list, scale, *options, None)
+}
+
+/// Rasterizes a display list at `scale` with the given options, drawing
+/// ClearType text from outlines that `fonts` hints for each text size in
+/// whole image pixels, as GDI does (FR-VIS-008). The fonts must be the ones
+/// the display list was laid out with ([`crate::Renderer::fonts`]); a run
+/// whose font `fonts` resolves differently keeps its unhinted outlines.
+///
+/// # Errors
+///
+/// Fails when the image would be empty.
+pub fn rasterize_hinted(
+    list: &DisplayList,
+    scale: f64,
+    options: &RasterOptions,
+    fonts: &FontDb,
+) -> Result<RgbImage, RenderError> {
+    rasterize_inner(list, scale, *options, Some(fonts))
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one dispatch over the primitive kinds"
+)]
+fn rasterize_inner(
+    list: &DisplayList,
+    scale: f64,
+    options: RasterOptions,
+    fonts: Option<&FontDb>,
 ) -> Result<RgbImage, RenderError> {
     let mut scale = if scale.is_finite() && scale > 0.0 {
         scale
@@ -253,20 +282,21 @@ pub fn rasterize_with(
                 }
             }
             Item::Glyphs(run) => {
-                let paths: Vec<tiny_skia::Path> = run
-                    .glyphs
-                    .iter()
-                    .filter_map(|g| {
-                        let def = list.glyphs.get(g.glyph as usize)?;
-                        let gt = Affine::scale(run.size, run.size)
-                            .then(Affine::translate(run.origin.x + g.x, run.origin.y + g.y))
-                            .then(t);
-                        sk_path(&def.outline, gt)
-                    })
-                    .collect();
                 if aa && options.text == TextSmoothing::ClearType {
+                    let paths = cleartype_paths(list, run, scale, fonts);
                     crate::lcd::fill_text(&mut pixmap, &paths, run.color, mask);
                 } else {
+                    let paths: Vec<tiny_skia::Path> = run
+                        .glyphs
+                        .iter()
+                        .filter_map(|g| {
+                            let def = list.glyphs.get(g.glyph as usize)?;
+                            let gt = Affine::scale(run.size, run.size)
+                                .then(Affine::translate(run.origin.x + g.x, run.origin.y + g.y))
+                                .then(t);
+                            sk_path(&def.outline, gt)
+                        })
+                        .collect();
                     let paint = sk_paint(&Paint::Solid(run.color), t, aa);
                     for p in &paths {
                         pixmap.fill_path(p, &paint, tiny_skia::FillRule::Winding, id, mask);
@@ -350,6 +380,68 @@ pub fn to_png_with(
     options: &RasterOptions,
 ) -> Result<Vec<u8>, RenderError> {
     rasterize_with(list, scale, options)?.to_png()
+}
+
+/// Renders a display list to PNG bytes with the given options and hinted
+/// ClearType text; see [`rasterize_hinted`].
+///
+/// # Errors
+///
+/// Fails when the image would be empty or encoding fails.
+pub fn to_png_hinted(
+    list: &DisplayList,
+    scale: f64,
+    options: &RasterOptions,
+    fonts: &FontDb,
+) -> Result<Vec<u8>, RenderError> {
+    rasterize_hinted(list, scale, options, fonts)?.to_png()
+}
+
+/// The glyph outlines of a text run in image pixels for ClearType text. GDI
+/// draws text from a whole pixel origin at whole pixel glyph positions, so
+/// both are rounded; at a whole pixel size and with `fonts` given, each
+/// glyph is hinted for that size.
+fn cleartype_paths(
+    list: &DisplayList,
+    run: &GlyphRun,
+    scale: f64,
+    fonts: Option<&FontDb>,
+) -> Vec<tiny_skia::Path> {
+    let size = run.size * scale;
+    let ppem = (size - size.round()).abs() < 1e-6 && size >= 1.0 && size <= f64::from(u16::MAX);
+    let font = fonts.filter(|_| ppem).map(|db| {
+        db.font(&TextStyle {
+            family: run.family.clone(),
+            bold: run.bold,
+            italic: run.italic,
+            ..TextStyle::default()
+        })
+    });
+    let key = font.as_ref().map(|f| f.key());
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "checked to be a whole number within u16"
+    )]
+    let px = size.round() as u16;
+    let (ox, oy) = (
+        (run.origin.x * scale).round(),
+        (run.origin.y * scale).round(),
+    );
+    run.glyphs
+        .iter()
+        .filter_map(|g| {
+            let def = list.glyphs.get(g.glyph as usize)?;
+            let at = Affine::translate(ox + (g.x * scale).round(), oy + (g.y * scale).round());
+            match (&font, &key) {
+                (Some(font), Some(key)) if *key == def.font => {
+                    let hinted = font.hinted_outline(def.id, px);
+                    sk_path(&hinted, Affine::scale(size.round(), size.round()).then(at))
+                }
+                _ => sk_path(&def.outline, Affine::scale(size, size).then(at)),
+            }
+        })
+        .collect()
 }
 
 fn decode_png(data: &str) -> Option<tiny_skia::Pixmap> {

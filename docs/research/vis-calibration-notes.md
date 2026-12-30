@@ -146,3 +146,14 @@ With Enterprise Architect installed, its exports replace the documentation scree
 | Node faces (FR-VIS-160) | top: fill 60 percent towards white; right: gradient middle times 0.92 | the fill plus and minus 35 per channel (#FFFFFF and #D9CFC0 for #FCF2E3) | as measured, every profile |
 | Frame keywords (FR-VIS-298) | dep, obj, cmp for composite structures | deployment, object, composite structure, custom | as measured |
 | Text in saved images (FR-VIS-304) | the 100 percent layout scaled (13.67 px em at 137 percent) | laid out again at the em rounded (14 px), whole pixel origins | as measured |
+| Text smoothing (FR-VIS-008) | ClearType: analytic coverage at three samples per pixel, 1-2-3-2-1 filter, contrast exponent 0.8; unhinted outlines | GDI ClearType: six bilevel samples per pixel across, one down; each stripe counts a one pixel window (seven levels); blend at gamma 1.2; black on white levels 00, 3A, 66, 90, B6, DB, FF; glyphs hinted by the font | as measured; hinted for the sub-pixel target without vertical supersampling |
+
+### Remaining differences in text
+
+Measured on the showcase model at 137 percent (`cargo xtask ea compare`). Where a string sits at the same place in both images, most of its text pixels are now identical: 97 percent of the bold "Order" name's, 78 percent of the Order class's attribute and operation text (the rest mostly the visibility marks' different places). The remaining text differences have three causes.
+
+| Difference | Enterprise Architect | Open Architect | Why not matched |
+|------------|----------------------|----------------|-----------------|
+| Glyph shapes across | GDI runs the font's instructions that move points across: some stems come out wider or shifted by one or two of the six samples, most visibly in the 15 px frame title at 137 percent, whose stems are 10 samples wide | the hinting target ignores those instructions, as FreeType's sub-pixel hinting does; title stems 7 or 8 samples | an interpreter that runs them as GDI does is not available in Rust; the title row's pixels differ by a sample at stem edges, not in placement |
+| Frame title glyph positions | glyphs of the title drift up to 2 px left of Open Architect's over "class Domain model", the run starting 1 px further right | positions from the title's whole pixel advances | the tab width (the advance total) matches; GDI's per glyph rounding for this run is not identified yet |
+| Strings placed differently | visibility marks, stereotype lines and some connector labels sit a pixel or more away | | layout, not rasterization: see the notation differences per family |
