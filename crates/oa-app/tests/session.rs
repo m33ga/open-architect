@@ -562,6 +562,11 @@ fn fr_uml_305_reverse_connector() {
         &[
             class("Model", "A", "a"),
             class("Model", "B", "b"),
+            Command::CreateElement {
+                owner: Ref::parse("Model"),
+                spec: ElementSpec::new(ElementType::Note, ""),
+                local: Some("note".into()),
+            },
             connector_with(
                 ConnectorType::Association,
                 "$a",
@@ -590,4 +595,84 @@ fn fr_uml_305_reverse_connector() {
     let c = s.query().connector(&Ref::Guid(guid)).unwrap();
     assert_eq!(c.source.element.name, "B");
     assert_eq!(c.target.role, "from");
+}
+
+/// A use case relationship names its kind in `SubType`, an extend gets
+/// the `MOFProps` cross reference, and an association navigable to its
+/// target points there, as Enterprise Architect stores them.
+#[test]
+fn connectors_are_stored_as_enterprise_architect_writes_them() {
+    let mut s = session();
+    let usecase = |name: &str, local: &str| Command::CreateElement {
+        owner: Ref::parse("Model"),
+        spec: ElementSpec::new(ElementType::UseCase, name),
+        local: Some(local.into()),
+    };
+    let mut extend = connector(ConnectorType::UseCase, "$voucher", "$pay");
+    if let Command::CreateConnector { stereotypes, .. } = &mut extend {
+        *stereotypes = vec!["extend".into()];
+    }
+    s.execute_batch(
+        "Build",
+        &[
+            usecase("Pay", "pay"),
+            usecase("Apply voucher", "voucher"),
+            extend,
+            class("Model", "A", "a"),
+            class("Model", "B", "b"),
+            Command::CreateElement {
+                owner: Ref::parse("Model"),
+                spec: ElementSpec::new(ElementType::Note, "Remark"),
+                local: Some("note".into()),
+            },
+            connector_with(
+                ConnectorType::Association,
+                "$a",
+                "$b",
+                EndSpec::default(),
+                EndSpec {
+                    navigability: Some(oa_model::Navigability::Navigable),
+                    ..Default::default()
+                },
+                None,
+            ),
+            connector(ConnectorType::NoteLink, "$note", "$a"),
+        ],
+    )
+    .unwrap();
+    let model = s.model();
+    let root = model.root_packages().unwrap()[0].id;
+    let elements = model.package_elements(root).unwrap();
+    let id = |name: &str| elements.iter().find(|e| e.name == name).unwrap().id;
+    let uc = model
+        .element_connectors(id("Apply voucher"))
+        .unwrap()
+        .remove(0);
+    assert_eq!(
+        (uc.subtype.as_str(), uc.stereotype.as_str()),
+        ("Extends", "extend")
+    );
+    let xrefs = model.cross_references(&uc.guid).unwrap();
+    let mof = xrefs.iter().find(|x| x.name == "MOFProps").unwrap();
+    assert_eq!(
+        (
+            mof.kind.as_str(),
+            mof.behavior.as_str(),
+            mof.description.as_str()
+        ),
+        ("connector property", "extensionLocation", "-1;0;0")
+    );
+    let links = model.element_connectors(id("A")).unwrap();
+    let assoc = links
+        .iter()
+        .find(|c| c.connector_type == ConnectorType::Association)
+        .unwrap();
+    assert_eq!(assoc.direction.as_str(), "Source -> Destination");
+    assert_eq!(assoc.target.navigable_flag, Some(0));
+    let note = links
+        .iter()
+        .find(|c| c.connector_type == ConnectorType::NoteLink)
+        .unwrap();
+    assert_eq!(note.source.style.to_string(), "Navigable=Non-Navigable;");
+    assert!(note.target.changeable.is_empty() && note.target.scope.is_empty());
 }
