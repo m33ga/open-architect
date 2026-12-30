@@ -44,10 +44,15 @@
 mod compare;
 mod corpus;
 mod diff;
+mod dump;
 mod geometry;
 mod image;
+mod mcp;
+mod reference;
 mod render;
 mod report;
+mod roundtrip;
+mod rows;
 mod settings;
 mod watermark;
 
@@ -141,6 +146,53 @@ pub(crate) enum Command {
         #[arg(long, default_value_t = 1800)]
         timeout: u64,
     },
+    /// Read a project with Enterprise Architect's automation interface and
+    /// with Open Architect, and list every property the two read
+    /// differently. Writes `ea.json`, `oa.json` and `differences.md`.
+    /// Works on a copy of the project.
+    Dump {
+        /// The project file (`.qea` or `.qeax`).
+        project: PathBuf,
+        /// Output directory [default: target/ea/dump].
+        #[arg(long, short)]
+        out: Option<PathBuf>,
+        /// Read at most this many elements with Enterprise Architect, for
+        /// large models (the automation interface reads about 25 elements a
+        /// second); 0 reads them all.
+        #[arg(long, default_value_t = 0)]
+        max_elements: u32,
+        /// Longest time Enterprise Architect may take, in seconds.
+        #[arg(long, default_value_t = 3600)]
+        timeout: u64,
+    },
+    /// Build one of every construct Open Architect supports
+    /// (`xtask/ea/reference.json`) with Enterprise Architect and with Open
+    /// Architect and compare the two projects table by table, row by row
+    /// and column by column; also compare `open-architect new` with
+    /// Enterprise Architect's base project.
+    Reference {
+        /// Output directory [default: target/ea/reference].
+        #[arg(long, short)]
+        out: Option<PathBuf>,
+        /// Longest time Enterprise Architect may take, in seconds.
+        #[arg(long, default_value_t = 900)]
+        timeout: u64,
+    },
+    /// Let Enterprise Architect open, check, touch and save a copy of a
+    /// project, then read the saved copy back with Open Architect; report
+    /// every row Enterprise Architect changed and everything Open
+    /// Architect failed to read.
+    Roundtrip {
+        /// The project file (`.qea` or `.qeax`), normally one Open
+        /// Architect wrote.
+        project: PathBuf,
+        /// Output directory [default: target/ea/roundtrip].
+        #[arg(long, short)]
+        out: Option<PathBuf>,
+        /// Longest time Enterprise Architect may take, in seconds.
+        #[arg(long, default_value_t = 1800)]
+        timeout: u64,
+    },
 }
 
 /// Runs an `ea` command.
@@ -207,7 +259,54 @@ pub(crate) fn run(command: Command) -> Result<()> {
                 Duration::from_secs(timeout),
             )
         }
+        Command::Dump {
+            project,
+            out,
+            max_elements,
+            timeout,
+        } => dump::run(
+            &ea,
+            &project,
+            &output_dir(out, "dump")?,
+            max_elements,
+            Duration::from_secs(timeout),
+        )
+        .map(|_| ()),
+        Command::Reference { out, timeout } => reference::run(
+            &ea,
+            &compare::build_cli()?,
+            &output_dir(out, "reference")?,
+            Duration::from_secs(timeout),
+        ),
+        Command::Roundtrip {
+            project,
+            out,
+            timeout,
+        } => roundtrip::run(
+            &ea,
+            &compare::build_cli()?,
+            &project,
+            &output_dir(out, "roundtrip")?,
+            Duration::from_secs(timeout),
+        ),
     }
+}
+
+/// `out`, or `target/ea/<command>` when it is not given, as an absolute
+/// path: the scripts hand it to Enterprise Architect, which runs in its own
+/// folder.
+fn output_dir(out: Option<PathBuf>, command: &str) -> Result<PathBuf> {
+    let out = match out {
+        Some(out) => out,
+        None => corpus::default_out()?.join(command),
+    };
+    std::path::absolute(&out).with_context(|| format!("resolving {}", out.display()))
+}
+
+/// Writes `value` to `path` as indented JSON.
+pub(crate) fn write_json(path: &Path, value: &Value) -> Result<()> {
+    let text = serde_json::to_string_pretty(value).context("serializing JSON")?;
+    std::fs::write(path, text).with_context(|| format!("writing {}", path.display()))
 }
 
 /// A located Enterprise Architect installation.

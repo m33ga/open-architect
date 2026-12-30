@@ -60,6 +60,31 @@ Per diagram the harness writes Enterprise Architect's image, Open Architect's im
 
 `cargo xtask ea corpus` builds the standard corpus into `target/ea/projects/` and compares all of it: Enterprise Architect's example model (`EAExample.qea`, every diagram type) and base project (`EABase.qea`) copied from its installation folder, the website's showcase model built through Open Architect's MCP server (`site/scripts/showcase.mjs --model`), and every diagram type the MCP golden tests build (`xtask/ea/mcp-diagrams.mjs` from `crates/oa-mcp/tests/mcp/diagrams.json`). `target/ea/compare/summary.html` sums the numbers up per diagram type.
 
+### The compatibility commands
+
+`ea dump`, `ea reference` and `ea roundtrip` compare what the two programs store and how they read it.
+
+- **Three views of a file.**
+  - The rows, which `xtask/src/ea/rows.rs` reads with SQLite.
+  - Enterprise Architect's reading, through its automation interface: this is how the program itself interprets the rows.
+  - Open Architect's reading, through `oa-repo`, which every front end uses. It is preferred to `show --json` because it carries styles, geometry and the cross references.
+  - A row difference shows what is stored differently. A reading difference shows whether it matters. For example, the automation interface lists combined fragment operands in the opposite order to the rows, which shows that the rows store them bottom first.
+- **Masking.**
+  - Integer keys are replaced by the natural key of the row they point at: the package path, the element type and name, the owner and name of a feature, the type, ends and name of a connector, and the diagram and item of a diagram object or link.
+  - GUIDs inside text are replaced by the key of the item they name.
+  - Values that are new on every write are left out: `ea_guid`, creation and modification dates, the author, package owners, save tags and diagram object unique ids (`DUID`).
+  - What remains is a difference that a user or Enterprise Architect could notice.
+- **What the automation interface builds differently.**
+  - A construct built through COM is not always what the program's own editor writes. COM leaves the connector label caches and most message details empty, writes the short connector end styles, and lays out sequence messages itself.
+  - So every difference in `reference.md` is checked against `EAExample.qea`, which Enterprise Architect's editor wrote, before it counts as an Open Architect error.
+  - `reference.ps1` logs the constructs it cannot create through COM (timing lifeline states and transitions, message arguments, asynchronous and reply message kinds, link line styles, and diagram objects embedded on a border, such as entry and exit points and activity parameters). Those are compared against the example model instead.
+- **Integrity check.**
+  - The automation interface has no call for the Project Integrity Check: `Repository` and `Project` have no member for it.
+  - The nearest calls are the model validator (`Project.ValidatePackage`, `ValidateElement`, `ValidateDiagram`). `roundtrip.ps1` runs it on the root package and reports its result. It returned false on both projects tried, and its messages go to the program's output window, which automation cannot read.
+  - Running the integrity check stays a manual step in Enterprise Architect.
+- **Settings outside the file.** Besides the export options above, Enterprise Architect lists attributes and operations alphabetically by default, which no row of the project records; Open Architect must draw them in that order to match.
+- **Reports are measurements.** The fixes come with Open Architect tests that build their own inputs, and observed stored forms are recorded in [`docs/file-format.md`](../file-format.md).
+
 ### Third party material (D-12)
 
 Enterprise Architect's example model, the images it exports and the projects it writes are third party material. They stay under `target/` or outside the repository and are never committed. The repository holds the scripts, the measurements and findings (in research notes and pull requests) and tests that build their own inputs.
@@ -74,3 +99,5 @@ Enterprise Architect's example model, the images it exports and the projects it 
 
 - **The watermark is reproduced exactly.** Painting the captured watermark, at the grid found in the capture itself, under plain white paper reproduces Enterprise Architect's capture image pixel for pixel apart from the frame, its title and the two placeholder text elements (99.7 percent of the pixels more than 60 pixels from the edges are equal, the rest being one placeholder; agreement 0.9996). On the showcase model's seven diagrams the agreement is 0.87 to 0.99; the rest is the text hidden under shapes.
 - **Identical images compare equal**, a wrong fill is a colour mismatch and not a shape mismatch, a missing line is a shape region, a shifted image is reported with its offset and a size difference is reported (unit tests in `xtask/src/ea/diff.rs`); the watermark's stamp and grid are found in a synthetic image whose grid steps are not whole pixels, and compositing keeps content and shows the watermark on paper (`xtask/src/ea/watermark.rs`).
+- **The row comparison masks only what changes on every write.** Two projects made independently by `open-architect new` compare equal, and a changed column is reported with its table, row and both values (`xtask/src/ea/rows.rs`); the view comparison treats flags reported as numbers and GUIDs in another case as equal and leaves out items a sampled dump did not reach (`xtask/src/ea/dump.rs`).
+- **The commands run end to end** on this machine with Enterprise Architect 17.2 (build 1722): `ea reference` builds all 15 diagrams of the specification (three embedded diagram objects cannot be placed through COM and are logged), `ea roundtrip` of the showcase model reports no Enterprise Architect error and no Open Architect command failure, and `ea dump` reads the showcase model and a 200 element sample of the example model.
