@@ -59,6 +59,8 @@ pub(crate) fn package_from_row(row: &Row<'_>) -> R<Package> {
         log_xml: flag(row, "LogXML")?,
         batch_save: opt_int(row, "BatchSave")?,
         batch_load: opt_int(row, "BatchLoad")?,
+        last_load: text(row, "LastLoadDate")?,
+        last_save: text(row, "LastSaveDate")?,
         element: None,
     })
 }
@@ -85,6 +87,8 @@ pub(crate) fn package_columns(p: &Package) -> Vec<Column> {
         ("LogXML", bi(p.log_xml)),
         ("BatchSave", oi(p.batch_save)),
         ("BatchLoad", oi(p.batch_load)),
+        ("LastLoadDate", t(&p.last_load)),
+        ("LastSaveDate", t(&p.last_save)),
     ]
 }
 

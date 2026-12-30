@@ -53,6 +53,7 @@ mod render;
 mod report;
 mod roundtrip;
 mod rows;
+mod seed;
 mod settings;
 mod watermark;
 
@@ -177,6 +178,13 @@ pub(crate) enum Command {
         /// Longest time Enterprise Architect may take, in seconds.
         #[arg(long, default_value_t = 900)]
         timeout: u64,
+        /// Reuse Enterprise Architect's build (`ea.qea`, `ea-log.json`) from an
+        /// earlier run in the output directory instead of building it again:
+        /// Enterprise Architect's side changes only with the specification,
+        /// so iterating on Open Architect's writer needs no Enterprise
+        /// Architect run.
+        #[arg(long)]
+        reuse_ea: bool,
     },
     /// Let Enterprise Architect open, check, touch and save a copy of a
     /// project, then read the saved copy back with Open Architect; report
@@ -193,6 +201,10 @@ pub(crate) enum Command {
         #[arg(long, default_value_t = 1800)]
         timeout: u64,
     },
+    /// Write `crates/oa-repo/schema/seed.sql`, the rows a new Open
+    /// Architect project starts with, from Enterprise Architect's base
+    /// project (`EABase.qea`; decision 0014).
+    Seed,
 }
 
 /// Runs an `ea` command.
@@ -209,6 +221,7 @@ pub(crate) fn run(command: Command) -> Result<()> {
     }
     match command {
         Command::Locate => Ok(()),
+        Command::Seed => seed::run(&ea),
         Command::Render {
             project,
             out,
@@ -272,11 +285,16 @@ pub(crate) fn run(command: Command) -> Result<()> {
             Duration::from_secs(timeout),
         )
         .map(|_| ()),
-        Command::Reference { out, timeout } => reference::run(
+        Command::Reference {
+            out,
+            timeout,
+            reuse_ea,
+        } => reference::run(
             &ea,
             &compare::build_cli()?,
             &output_dir(out, "reference")?,
             Duration::from_secs(timeout),
+            reuse_ea,
         ),
         Command::Roundtrip {
             project,

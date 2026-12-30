@@ -13,9 +13,10 @@ Every non-obvious fact carries one of four confidence tags:
 | **confirmed from file** (short: [F]) | Observed directly in one or more EA-created `.qea` files listed in section 1, by SQL queries run with Node 24 `node:sqlite`. |
 | **confirmed from Sparx script** (short: [S]) | Stated in a Sparx-published artefact: the EASchema/EABase DBMS scripts, the Sparx "DBMS Repository Scripts" page, or the Sparx EA 17.2 "Enterprise Architect Object Model" guide PDF. |
 | **community documented** ([C]) | Stated by an open source project or public write-up that reads or writes EA repositories (section 1.3), not contradicted by the files. |
+| **observed in Enterprise Architect** ([E]) | Measured with Enterprise Architect 17.2 (build 1722) itself, through the reference harness (`cargo xtask ea`, decision 0013): its base project `EABase.qea` and example model `EAExample.qea` read with SQLite, the rows it writes for constructs built through its automation interface (`ea reference`), and the rows it rewrites when it saves a project Open Architect wrote (`ea roundtrip`). The strongest tag: it replaces [F], [S], [C] and [I] where they disagree. |
 | **inferred** ([I]) | My conclusion from patterns in the evidence; not stated anywhere and not proven. Treat as a hypothesis to test against EA. |
 
-Where sources disagree, the disagreement is stated in place. Nothing here comes from decompiling EA. EA was not available, so no statement about what EA *requires* (as opposed to what EA *writes*) has been tested; those statements are tagged [I].
+Where sources disagree, the disagreement is stated in place. Nothing here comes from decompiling EA. The document was first written without EA; statements measured since with Enterprise Architect 17.2 carry [E] (section 1.4), and the remaining [I] statements are still untested.
 
 ## 1. Sources
 
@@ -55,6 +56,10 @@ All seven files have a byte-identical schema text (same `sqlite_master` DDL hash
 | `community/lutaml_qea-structure.adoc`, `lutaml_diagram_builder.rb`, `lutaml_extension_geometry_parser.rb` | https://github.com/lutaml/lutaml, https://github.com/lutaml/ea | QEA reader and diagram renderer; label-box naming. Several statements in the `.adoc` are wrong (for example a `ConstraintID` key on `t_objectconstraint` that does not exist) and were ignored. |
 | `community/iris_schema_ref.md` | https://github.com/cgbarlow/iris `docs/reference/SparxEA/sparx-ea-schema-reference.md` | NType and PDATA summaries (cites Thomas Kilian's "Inside Enterprise Architect"). Some claims are contradicted by the files (it lists columns that do not exist, such as `t_diagramlinks.SX` and `t_diagram.MetaType`, and claims `t_taggedvalue` is WSDL-only); only uncontradicted items are used and tagged [C]. |
 | `community/kds_database-schema.md`, `community/novo_sql_schema.md` | https://github.com/Klimadatastyrelsen/ea-modelling-tools-sql, https://github.com/NovoCircle/ai-power-tools-releases | Background only. |
+
+### 1.4 Enterprise Architect 17.2
+
+Enterprise Architect 17.2 (build 1722, trial edition) on Windows, available since milestone M6. Its `EABase.qea` (the base project every new EA project is copied from) and `EAExample.qea` (an example model with 11 035 elements, 4 793 connectors and 1 129 diagrams of every type, written by EA's editor) are read from copies; the reference harness (`cargo xtask ea reference`, `roundtrip`, `dump`; decision 0013) adds the rows EA writes for one of every construct and the rows it rewrites on save. None of these files is in the repository (D-12). Statements from these sources carry [E].
 
 Not obtained: newer "16xx/17xx" DDL scripts (none exist: the Sparx page lists 1558 as the newest schema), the EA 17.2 Repository guide PDF (`model-repository.pdf` returns 404 at the URL the SRS cites), and any QEA file whose last writer is known to be EA 17.x.
 
@@ -488,37 +493,40 @@ Each tag row of the integer-keyed tables also has its own `ea_guid`; `t_taggedva
 
 ## 17. Seed rows for a new empty project
 
-What EA writes into a new `.qea` (source `ea-idl_empty.qea`; `lutaml_UmlModel_template.qea` agrees except for `t_datatypes` count 645 and an extra MDG document), compared with Sparx's `EABase_1558` DBMS seed script. Tables not listed are empty. Which rows EA strictly *requires* to open a file is untested; reproducing EA's own seed is the safe default. [F][S][I]
+Enterprise Architect 17.2 makes a new project by copying its base project `EABase.qea`, so a new project holds exactly that file's rows. [E] The table below is what `EABase.qea` of EA 17.2 holds; tables not listed are empty. Open Architect's `crates/oa-repo/schema/seed.sql` is generated from it by `cargo xtask ea seed` and reproduces every row, except the values decision 0014 withholds (stereotype descriptions, the base project's company and project names); `cargo xtask ea reference` compares a project made by `open-architect new` with `EABase.qea` (`baseline.md`) and finds only those and Open Architect's own `usys_system` `OA_CreatedBy` row. [E]
 
-| Table | Rows | Content | In `repository-schema.sql` |
-|---|---|---|---|
-| t_package | 1 | Root `Model`, `Parent_ID 0`, fresh GUID, no t_object twin | yes (GUID placeholder) |
-| usys_system | 94 | 92 EABase rows + `EA1310Updates=1` + `ProjectGUID={new GUID}`. Mostly applied-upgrade flags (`310_*`, `350_*`, `EA600Updates` ... `EA1310Updates`) plus `Version=4.01`, `VersionDate=Jan-31-2004`, `LastUpdate=3B58F782F406:123456789012`, `FileDir=$EAPDIR`, `Seq_Gap=35`, `GUID=2`, `TPos=2`, `PackageControl=3`, `EA3FieldSizes=3`. EA probably runs schema/data upgrades for any flag it does not find. [F][I] | yes |
-| usysTables | 94 | One row per EA table: display name, load order, version range | yes |
-| t_xrefsystem | 1 | `{6E5FED3A-DF6C-40db-BEEC-4528AB8C8A2E}` "Model Views" `PView` row (same GUID in every file) | yes |
-| t_cardinality | 7 | `*`, `0`, `0..*`, `0..1`, `1`, `1..`, `1..*` | yes |
-| t_statustypes | 5 | Approved, Implemented, Mandatory, Proposed, Validated | yes |
-| t_complexitytypes | 6 | V.Low 1, Low 2, Medium 3, High 4, V.High 5, Extreme 6 | yes |
-| t_connectortypes | 30 | section 9.1 | yes |
-| t_constrainttypes | 4 | Invariant, Post-condition, Pre-condition, Process | yes |
-| t_diagramtypes | 15 | section 12.1 | yes |
-| t_objecttypes | 80 | section 7.1 (EABase has 78; QEA adds Defect, Test) | yes |
-| t_constants | 7 | CompanyName, ProjectName, ECF/TCF constants, HoursPerUCP | yes |
-| t_lists | 6 | Constraint status types (GUID keyed) | yes |
-| t_implement | 3 | Requirement, UseCase, Component | yes |
-| t_ocf, t_tcf, t_ecf | 2, 13, 8 | Use case point factors | yes |
-| t_efforttypes, t_metrictypes, t_problemtypes, t_requiretypes, t_scenariotypes, t_testtypes, t_projectroles | 6, 5, 5, 7, 3, 3, 9 | Pick lists | yes |
-| t_genopt | 4 | `Status`=`1` (reproduced); `class` (code generation defaults, 1236 chars), `CMACRO` (C/C++ macro list, 378 chars), `statemachine` (345 chars) | `Status` only |
-| t_stereotypes | 120 | Built-in stereotypes (section 11) | no |
-| t_datatypes | 625 | Code types for C#, C++, Delphi, Java, PHP, VBNet, Visual Basic (78 `Type='Code'` rows) and DDL types for DB2, Firebird, Informix, Ingres, InterBase, MSAccess, MySql, Oracle, PostgreSQL, SQL Server 7/2000/2005/2008/2012, SQLite, Sybase (547 `Type='DDL'` rows) | no |
-| sqlite_sequence | 2 | `t_datatypes 826`, `t_package 1` | implicit |
+| Table | Rows | Content |
+|---|---|---|
+| t_package | 1 | Root `Model`, `Parent_ID 0`, no t_object twin. `Notes`, `XMLPath`, `PkgOwner`, `UMLVersion`, `CodePath`, `Namespace` and `PackageFlags` are `''` (the only `''` texts in a model table EA ships, see section 18), `Version '1.0'`, `TPos`, `BatchSave` and `BatchLoad` NULL, and all four dates `2012-04-17 00:01:01`. A new project keeps these values; only its GUID is new. Open Architect also stamps its own creation and modification dates. [E] |
+| usys_system | 109 | Applied-upgrade flags (`310_*`, `350_*`, `EA600Updates` ... `EA1310Updates`), settings (`Version=4.01`, `VersionDate=Jan-31-2004`, `Seq_Gap=35`, `GUID=2`, `TPos=2`, `PackageControl=3`, `EA3FieldSizes=3`, `AllowRecurseDelete=1`, `CacheImageScale=137`, `TransPrimary=English`, `TranslateURL=Manual`, ...) and `ProjectGUID`, which a new project replaces with its own. EA 17.2 has 15 settings the older samples lacked (`AllowRecurseDelete`, `AutoSaveSnapshot`, `BL_RAS*`, `CacheImageScale`, `DisplayPackageNameInBody`, `IgnoreImgAlpha`, `StrutCompEnable`, `SysmlDashed`, `Trans*`, `Translate*`). [E] |
+| usysTables | 94 | One row per EA table: display name, load order, version range. [E] |
+| t_xrefsystem | 1 | `{6E5FED3A-DF6C-40db-BEEC-4528AB8C8A2E}` "Model Views" `PView` row. [E] |
+| t_cardinality | 7 | `*`, `0`, `0..*`, `0..1`, `1`, `1..`, `1..*`. [E] |
+| t_statustypes | 5 | Approved, Implemented, Mandatory, Proposed, Validated. [E] |
+| t_complexitytypes | 6 | V.Low 1, Low 2, Medium 3, High 4, V.High 5, Extreme 6. [E] |
+| t_connectortypes | 30 | Section 9.1. [E] |
+| t_constrainttypes | 4 | Invariant, Post-condition, Pre-condition, Process. [E] |
+| t_diagramtypes | 15 | Section 12.1. [E] |
+| t_objecttypes | 80 | Section 7.1. [E] |
+| t_constants | 7 | `CompanyName='Sparx Systems'`, `ProjectName='DOJ'`, ECF/TCF constants, `HoursPerUCP`. Open Architect writes both names empty (decision 0014). [E] |
+| t_lists | 6 | Constraint status types (GUID keyed). [E] |
+| t_implement | 3 | Requirement, UseCase, Component. [E] |
+| t_ocf, t_tcf, t_ecf | 2, 13, 8 | Use case point factors. [E] |
+| t_efforttypes, t_metrictypes, t_problemtypes, t_requiretypes, t_scenariotypes, t_testtypes, t_projectroles | 6, 5, 5, 7, 3, 3, 9 | Pick lists. [E] |
+| t_genopt | 4 | `Status`=`1`; `class` (code generation defaults; its collection lists are separated by the character 0x1F); `CMACRO` (C/C++ macro names); `statemachine` (state machine code generation flags). [E] |
+| t_trxtypes | 1 | `TRX='ReviewLock'`, `Description='Status'`, `NumericWeight=1.0`, `Style='Approved=0;Implemented=0;Mandatory=0;Proposed=0;Validated=0;'`. [E] |
+| t_stereotypes | 120 | Built-in stereotypes (section 11), with fixed GUIDs, `MFEnabled=0`, `MFPath=''`, `Style=''`, `VisualType='1'` and a one sentence `Description`, which Open Architect writes as NULL (decision 0014). [E] |
+| t_datatypes | 625 | Code types for C#, C++, Delphi, Java, PHP, VBNet and Visual Basic (78 `Type='Code'` rows) and DDL types for DB2, Informix, Ingres, InterBase, MSAccess, MSAccess 2007, MySql, Oracle, PostgreSQL, SQL Server 2000/2005/2008/2012, SQLite, SQLServer7, Sybase and Sybase ASE (547 `Type='DDL'` rows), with `Size`, `MaxLen`, `MaxPrec`, `MaxScale`, `DefaultLen`, `DefaultPrec`, `DefaultScale`, `HasLength`, `GenericType`, `PDATA1..4` filled and `DatatypeID` values up to 826. [E] |
+| sqlite_sequence | 3 | `t_datatypes 826`, `t_package 1`, `t_trxtypes 1`. [E] |
 
-How to obtain the three omitted sets: they are reference data authored by Sparx (also published in `EABase_1558_*.sql`). Recommended: Open Architect ships its own data file generated once from an EA-created empty project (licensing to be checked before committing Sparx-authored strings), or copies them at project creation from a user-supplied EA base model. A one-off export is a single query per table, for example with Node 24: `new (require('node:sqlite').DatabaseSync)('empty.qea').prepare('select * from t_datatypes').all()`. Whether EA opens a project with these three tables empty has not been tested; the expected effect is only missing language/DBMS type lists and built-in stereotypes in pick lists. [I]
+The earlier samples agree with this except that they lack the 15 newer settings and that one of them has 645 data types. [F] Whether EA opens a project with fewer seed rows was never needed: Open Architect writes the full set. EA 17.2 opens, updates and saves projects made by `open-architect new` without errors (`ea roundtrip`). [E]
 
 ## 18. Write checklist (rows EA itself produces)
 
-1. **New project**: create schema (`repository-schema.sql` part 1), seed (part 2 plus the omitted reference data), generate `ProjectGUID` and root package GUID.
-2. **New package** under parent P: insert `t_package` (Parent_ID=P, `Version '1.0'`, `IsControlled 0`, `Protected 0`, `UseDTD 0`, `LogXML 0`, dates now, new GUID, TPos) and `t_object` twin (section 6) with the same GUID and `PDATA1 = new Package_ID`.
+**Empty texts are NULL.** EA stores an empty text column as NULL, never as `''`: no text column of the 65 914 model rows of `EAExample.qea` (t_package, t_object, t_attribute, t_operation, t_operationparams, t_connector, t_diagram, t_diagramobjects, t_diagramlinks, t_objectproperties) holds `''`, and neither does any row EA writes through its automation interface. The root package of the base project (section 17) is the only exception, a property of that file. [E]
+
+1. **New project**: create the schema (`repository-schema.sql` part 1) and every row of EA's base project (section 17), then give it a new `ProjectGUID` and root package GUID. [E]
+2. **New package** under parent P: insert `t_package` (Parent_ID=P, `Version '1.0'`, `IsControlled 0`, `Protected 0`, `UseDTD 0`, `LogXML 0`, `BatchSave 0`, `BatchLoad 0`, `LastLoadDate` and `LastSaveDate` `'1899-12-30 00:00:00'` (EA's zero date), created and modified dates now, new GUID, TPos) and `t_object` twin (section 6) with the same GUID and `PDATA1 = new Package_ID`. EA's editor writes `Version '1.0'` (973 of 1 050 EAExample packages); its automation interface leaves it NULL. EA writes the batch flags and zero dates both when it creates a package and when it saves one Open Architect wrote without them. [E]
 3. **New element**: `t_object` with section 7.4 values, `Package_ID`, `ParentID` if nested, `TPos`; stereotypes go to `Stereotype` (first) plus a `t_xref` `Stereotypes` row.
 4. **New attribute/operation/parameter**: section 8; keep `Pos` contiguous from 0.
 5. **New connector**: section 9.2 defaults, `SourceStyle`/`DestStyle`, regenerate cached label columns.
@@ -540,8 +548,8 @@ How to obtain the three omitted sets: they are reference data authored by Sparx 
 
 ## 20. What remains uncertain
 
-1. **What EA requires vs what EA writes.** No file was opened in EA. Minimum seed set, tolerance of missing `t_xref` diagram rows, missing ObjectStyle keys, missing `SaveTag`, or upper-case GUIDs are all [I]. First thing to test once EA is available: open a file produced by `repository-schema.sql` with and without the omitted reference data, run Project Integrity Check.
-2. **EA 17.x as last writer.** The newest schema release is 1558 per Sparx (page captured January 2025); no sample file is proven to be last saved by EA 17. EA 17 could add `usys_system` flags or seed rows (`t_datatypes` grew from 625 to 645 between two samples).
+1. **What EA requires vs what EA writes.** Settled for what Open Architect writes: EA 17.2 opens, updates and saves its projects without an error, missing `t_xref` diagram rows, ObjectStyle keys and `SaveTag` included (it adds them when it saves). The minimum seed set was not explored, since Open Architect writes EA's full seed (section 17). The Project Integrity Check cannot be run through the automation interface and stays a manual step (decision 0013). [E]
+2. **EA 17.x as last writer.** Settled: EA 17.2's base project is schema 1558 with 625 data types and 109 `usys_system` rows (section 17). [E]
 3. **Undocumented keys**: Geometry `IRHS`/`ILHS`, label `DIR`, ObjectStyle `NSL`, `RzO`, `fontsz` units, `font` key name, Style `LSP`/`LEP` exact grammar, `PackageFlags` `VICON`/`VPK`/`VPKG`/`CRC`, `MOFProps` payload, `InteractionFragment.PDATA1`, Boundary PDATA1..3.
 4. **NType tables**: StateNode values other than 100 to 102, Text and UMLDiagram subtypes and InteractionFragment operators are community documented only; the Event subtype meaning conflicts between the Sparx guide and a community source.
 5. **t_xref kinds not in samples**: template parameters and bindings, diagram clones, element "parent" links, `operation property`/`diagram property`/`package property` stereotype rows.

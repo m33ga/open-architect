@@ -43,5 +43,5 @@ pub use id::{
     AttributeId, ConnectorId, DiagramId, DiagramLinkId, DiagramObjectId, ElementId, Guid,
     InvalidGuid, OperationId, PackageId, new_duid,
 };
-pub use package::Package;
+pub use package::{EA_ZERO_DATE, Package};
 pub use vocab::{ConnectorType, DiagramType, ElementType};
