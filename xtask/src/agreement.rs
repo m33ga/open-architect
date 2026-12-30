@@ -33,6 +33,7 @@ pub(crate) fn run() -> Result<()> {
 /// Writes the fixtures and runs the browser test. The front end must be
 /// built.
 pub(crate) fn check(root: &Path) -> Result<()> {
+    let _lock = crate::heavy::acquire("agreement")?;
     let desktop = root.join("apps").join("desktop");
     let out = target_dir(root)?.join("agreement");
     if out.exists() {

@@ -15,6 +15,7 @@ use crate::workspace_root;
 
 /// Runs `steps` random actions from `seed`.
 pub(crate) fn run(build: Build, steps: u32, seed: u32) -> Result<()> {
+    let _lock = crate::heavy::acquire("fuzz")?;
     let root = workspace_root();
     let desktop = root.join("apps").join("desktop");
     ensure_node_modules(&desktop)?;

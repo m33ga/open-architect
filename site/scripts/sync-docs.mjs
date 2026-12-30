@@ -76,6 +76,7 @@ export const PAGES = [
         sections: [
           "The quality gate",
           "The website",
+          "The Enterprise Architect reference harness",
           "Releases and installers",
           "Commit rules",
           "Crate layering rule",
