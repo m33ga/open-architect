@@ -7,7 +7,7 @@
   </defs>
   <rect width="60" height="60" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M33 13 L53 33 L33 53 L13 33 Z" fill="#D1D1D1"/>
+    <path d="M32.5 13 L52 32.5 L32.5 52 L13 32.5 Z" fill="#D1D1D1"/>
     <path d="M30 10 L50 30 L30 50 L10 30 Z" fill="url(#lg0)"/>
     <path d="M30 10.5 L49.5 30 L30 49.5 L10.5 30 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>

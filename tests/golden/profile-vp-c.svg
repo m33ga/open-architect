@@ -30,7 +30,7 @@
   <path d="M6.5 6.5 L464.5 6.5 L464.5 301.5 L6.5 301.5 Z M94.5 6.5 L94.5 13.5 L77.5 30.5 L6.5 30.5" fill="none" stroke="#6D6D6D" stroke-width="1" stroke-miterlimit="10"/>
   <text x="12" y="21" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">class Profiles</text>
   <g id="order">
-    <path d="M39 51 L129 51 L129 147 L39 147 Z" fill="#CACACA"/>
+    <path d="M39 51 L128 51 L128 146 L39 146 Z" fill="#CACACA"/>
     <path d="M35 47 L125 47 L125 143 L35 143 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
       <text x="66" y="66" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Order</text>
@@ -46,7 +46,7 @@
     <path d="M35.5 47.5 L124.5 47.5 L124.5 142.5 L35.5 142.5 Z" fill="none" stroke="#6D6D6D" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="line">
-    <path d="M299 51 L389 51 L389 121 L299 121 Z" fill="#CACACA"/>
+    <path d="M299 51 L388 51 L388 120 L299 120 Z" fill="#CACACA"/>
     <path d="M295 47 L385 47 L385 117 L295 117 Z" fill="url(#lg1)"/>
     <g clip-path="url(#clip1)">
       <text x="316" y="66" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">OrderLine</text>
@@ -56,7 +56,7 @@
     <path d="M295.5 47.5 L384.5 47.5 L384.5 116.5 L295.5 116.5 Z" fill="none" stroke="#6D6D6D" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="pkg">
-    <path d="M39 211 L116 211 L116 233 L129 233 L129 281 L39 281 Z" fill="#CACACA"/>
+    <path d="M39 211 L115.144 211 L115.144 232.686 L128 232.686 L128 280 L39 280 Z" fill="#CACACA"/>
     <path d="M35 207 L112 207 L112 229 L35 229 Z" fill="url(#lg2)"/>
     <path d="M35 229 L125 229 L125 277 L35 277 Z" fill="url(#lg3)"/>
     <path d="M35.5 207.5 L111.5 207.5 L111.5 228.5 L35.5 228.5 Z" fill="none" stroke="#6D6D6D" stroke-width="1" stroke-miterlimit="10"/>
@@ -72,7 +72,7 @@
     <path d="M35.5 229.5 L124.5 229.5 L124.5 276.5 L35.5 276.5 Z" fill="none" stroke="#6D6D6D" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="note">
-    <path d="M299 211 L428 211 L439 222 L439 271 L299 271 Z" fill="#CACACA"/>
+    <path d="M299 211 L427.079 211 L438 221.817 L438 270 L299 270 Z" fill="#CACACA"/>
     <path d="M295 207 L424 207 L435 218 L435 267 L295 267 Z" fill="#FFFFFF"/>
     <g clip-path="url(#clip3)">
       <text x="301" y="232" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">A note explains the</text>
@@ -88,6 +88,6 @@
     <text x="128" y="108" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">1</text>
   </g>
   <g id="connector-1">
-    <path d="M360.5 207.5 L345.5 117.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
+    <path d="M360.5 207.5 L345.5 117.5" fill="none" stroke="#6D6D6D" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
   </g>
 </svg>

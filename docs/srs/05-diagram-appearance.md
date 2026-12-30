@@ -14,10 +14,11 @@ Every numeric or colour value carries a provenance tag in the Acceptance cell or
 
 Screenshot scale: the newer guide screenshots (profile B and D below) were captured at 125 percent (120 DPI). The evidence is that a Class measures 112 x 86 px where the documented default is 90 x 70 px. Values measured on those screenshots are quoted at 100 percent (raw value divided by 1.25) and marked `measured/1.25`.
 
-Appearance profiles: the guide screenshots show four distinct appearance profiles. The guide does not say which built-in Diagram Theme produced each one. The chapter names them so that requirements can refer to them:
+Appearance profiles: the guide screenshots show four distinct appearance profiles. The guide does not say which built-in Diagram Theme produced each one. The chapter names them so that requirements can refer to them. A fifth, `EA`, is Enterprise Architect 17.2's own look when no diagram theme is chosen, measured from a local install's exports (`docs/research/vis-measurements.md`, "Default appearance"); it is the default (FR-VIS-094):
 
 | Profile | Character | Typical evidence |
 |---|---|---|
+| EA (default) | white paper, cream fill #FCF2E3 with a right-hand darkening gradient, black 1 px lines and names, #3C3C3C features, #AEAEAE 3 px shadow, #4B4B4B connectors, Calibri 8 pt text, lilac notes with italic text | Enterprise Architect 17.2 exports at 100, 137 and 200 percent |
 | VP-A Classic | cream paper with gradient, cream element fill with right-hand darkening gradient, black 1 px lines, grey 3 px shadow, Tahoma-like 8 pt text | `d-class`, `d-state.png`, `exampleofaclassdiagram.png` |
 | VP-B Group style | white paper, per-element-type fill colours with left to right gradient, brown-grey border #9A8484, slate connectors #69738C, Calibri-like 9 pt text #595959, 3 px shadow | `package-diagram-8220.png`, `hyperlinkexample-9026.png`, `take-orders-status-colors-5723.png` |
 | VP-C Grey line | white paper, cream fill with top to bottom gradient, grey border #6D6D6D, text #3C3C3C, 4 px soft shadow | `compartmented-element.png` |
@@ -50,7 +51,7 @@ Diagram text uses a font chosen at three levels: the system default, a per-user 
 
 | ID | Requirement | Acceptance | Phase |
 |----|-------------|------------|-------|
-| FR-VIS-011 | The system default diagram font shall be Calibri 9 pt for the default theme [unverified]. | Glyph shapes in `compartmented-element.png` and `package-diagram-8220.png` match Calibri; cap height of "B" in "Bodywork" is 8 px at 125 percent, consistent with 9 pt at 96 DPI. `inferred` | P1 |
+| FR-VIS-011 | The system default diagram font shall be Calibri 8 pt (a 10 px em at 100 percent). | Enterprise Architect 17.2 exports: frame titles and element names have a 10 px em at 100 percent, 15 at 137 percent and 20 at 200 percent, with Calibri's glyph shapes and advances. `measured` | P1 |
 | FR-VIS-012 | Under VP-A appearance the diagram font shall render as Tahoma 8 pt [unverified]. | Glyph shapes in `d-*.png` match Tahoma. `inferred` | P1 |
 | FR-VIS-013 | A user shall be able to set a user default Font Face and Font Size that apply to every diagram they open when no model font is defined, with a Restore Defaults action. | Change user font; all diagrams without model font re-render in it. `documented` | P1 |
 | FR-VIS-014 | A model font (face and size) shall override the user font for every user of the model. | Set model font; a second user with a different user font sees the model font. `documented` | P1 |
@@ -63,7 +64,7 @@ Diagram text uses a font chosen at three levels: the system default, a per-user 
 | FR-VIS-021 | Static attributes and operations shall be drawn underlined. | Static attribute text is underlined across its full width. `inferred` | P1 |
 | FR-VIS-022 | Abstract operations shall be drawn in italic. | Abstract operation text is italic. `inferred` | P1 |
 | FR-VIS-023 | Instance names (Object, instance-classifier display "name : Type", Lifeline when it denotes an instance) shall be underlined when shown in UML 1.x instance notation; Objects in the VP-A screenshots show the name underlined and bold. | `d-object.png` shows "Object" bold and underlined. `measured` | P1 |
-| FR-VIS-024 | When "Italic Note Element Text" is on, the text of Note elements, Text elements and Notes compartments shall be italic; the option is on by default [unverified]. | Notes compartment text in `compartmented-element.png` is italic; Note text in `take-orders-status-colors-5723.png` is upright, so the default is to be calibrated. `measured` (both forms exist) | P1 |
+| FR-VIS-024 | When "Italic Note Element Text" is on, the text of Note elements, Text elements and Notes compartments shall be italic; the option is on by default. | Enterprise Architect 17.2 with no option changed draws note text in italics. The documentation shows both forms (`compartmented-element.png` italic, `take-orders-status-colors-5723.png` upright). `measured` | P1 |
 | FR-VIS-025 | When "Fit text to element" is on, the renderer shall reduce the font size of element text until all text fits inside the element bounds. | A Class shrunk below its content size shows smaller text instead of clipping. `documented` | P1 |
 | FR-VIS-026 | Stereotype names shall be enclosed in guillemet characters « and » when "Use extended « and » characters" is on (default), and in "<<" and ">>" when it is off. | Toggle the option; stereotype text changes between «entity» and <<entity>>. `documented` | P1 |
 | FR-VIS-027 | Hand Drawn mode shall use a separate font, default Segoe Print, with an optional italic switch and a reset-to-default action. | Enable Hand Drawn; text renders in Segoe Print. `documented` | P1 |
@@ -115,18 +116,18 @@ Elements are filled with a base colour that is modified by a gradient, outlined 
 | FR-VIS-055 | A Gradient Style setting shall offer at least: a style with a fading band on the left or upper edge whose inner boundary is an angled line or a curve, a style with a band on the right or lower side fading at 90 degrees to the main direction, and none (a single band fading across the element). | Each style is distinguishable on a 200 x 100 Class. `documented` | P1 |
 | FR-VIS-056 | A Fill Amount setting from 0 to 100 percent (default 80 percent) shall set how far across the element the gradient extends; 0 percent means no visible gradient. | Set 0; the fill is uniform. Set 100; the gradient starts at one edge. `documented` | P1 |
 | FR-VIS-057 | A Tint Amount setting from -50 to +50 percent (default 0) shall darken towards black or lighten towards white at the start of the gradient. | Set -50; start of gradient is black. `documented` | P1 |
-| FR-VIS-058 | With VP-A defaults, a Class, State, Use Case and similar element shall be filled with the base colour for roughly the left half and then shade linearly to about 91 percent of each base channel at the right border. | `d-state.png` row 37: #FBF2E3 flat from x 12 to 70, then linear to #E5DBCC at x 129 (State 120 px wide). `measured` | P1 |
+| FR-VIS-058 | A Class, State, Use Case and similar element shall be filled with the base colour over a flat left part, then shade linearly to the end colour at the right border; every row is the same. In the default appearance the flat part is the left 20 percent and the end colour is the base colour with its HSL lightness lowered by 0.07 (#FCF2E3 to #F9E3C3), for user fills as well. In VP-A the flat part is about half and the end is about 91 percent of each channel. | Enterprise Architect 17.2: classes 100, 200 and 1000 px wide change colour from 20, 41 and 203 px; 16 user fills (`BCol`) end at lightness minus 0.07 with no error (#FF0000 to #DB0000, #808080 to #6E6E6E, #FFFFFF to #EDEDED). VP-A: `d-state.png` row 37, #FBF2E3 flat from x 12 to 70, then linear to #E5DBCC at x 129. `measured` | P1 |
 | FR-VIS-059 | With VP-B defaults, the fill gradient shall run horizontally across the full width from a light start colour at the left border to a darker end colour at the right border. | Class row 50 of `bi-directional-information-flow--3.png`: #FDFAF7 at left to #F6EADE at right. `measured` | P1 |
 | FR-VIS-060 | With VP-C defaults, the fill gradient shall run vertically, uniform over the upper part and shading towards the bottom. | `compartmented-element.png` col 30: #FDFAF7 to y 158, then to #F2E0CE at y 456. `measured` | P1 |
 | FR-VIS-061 | With VP-D defaults, fills shall be solid with no gradient. | `sysml-models.pdf#p42_0` block row 200 is #FDFAF7 across the width. `measured` | P1 |
 | FR-VIS-062 | "Suppress Child Gradients" (default on) shall draw embedded child elements without gradient. | Child Class inside a Package has a uniform fill. `documented` | P1 |
 | FR-VIS-063 | The element fill gradient shall be computed in RGB space by linear interpolation per channel, quantised to 8 bits, with no dithering. | Each pixel along a gradient row is monotonic per channel and changes by at most 1 step between adjacent columns. `measured` (rows cited above) | P1 |
 | FR-VIS-064 | The default element border width shall be 1 px, configurable to 1, 2 or 3 px globally and 1 to 5 px per element. | Set global width 3; all borders become 3 px. `documented` | P1 |
-| FR-VIS-065 | The default element border colour shall be the "Line" standard colour: #000000 in VP-A, #9A8484 in VP-B, #6D6D6D in VP-C and #5A5A5A in VP-D. | Border pixels in `d-state.png`, `package-diagram-8220.png`, `compartmented-element.png`, `sysml-models.pdf#p42_0`. `measured` | P1 |
+| FR-VIS-065 | The default element border colour shall be the "Line" standard colour: #000000 in the default appearance and VP-A, #9A8484 in VP-B, #6D6D6D in VP-C and #5A5A5A in VP-D. | Enterprise Architect 17.2 exports; border pixels in `d-state.png`, `package-diagram-8220.png`, `compartmented-element.png`, `sysml-models.pdf#p42_0`. `measured` | P1 |
 | FR-VIS-066 | When "Round corners" is on, all rectangular elements shall be drawn with rounded corners; the corner radius shall be about 4 px at 100 percent [unverified]. | VP-D block corner curve spans 4 px. `measured` (VP-D) | P1 |
 | FR-VIS-067 | When "Element Shadows On" is set, each element shall cast a shadow along its right and bottom edges, including Checklists, Info View elements, Constraints, Interaction Occurrences, sequence State/Continuations and instanced Actors. | Enable shadows; each listed element type shows a shadow. `documented` | P1 |
-| FR-VIS-068 | The element shadow shall be a copy of the element outline offset 3 px right and 3 px down, drawn behind the element in the "Shadows" standard colour, with the outermost pixel blended lighter. | VP-A: `d-state.png` right edge #191716 border, then #98938F, #AAA8A8, #C0BFC0. VP-B: #C6C2C2, #D1D1D1, #D1D1D1 at 125 percent. `measured` | P1 |
-| FR-VIS-069 | The default shadow colour shall be #C0C0C0 in VP-A and #D1D1D1 in VP-B [unverified exact]. | Core shadow pixels #C0BFC0 (`d-initial.png`) and #D1D1D1 (`take-orders-status-colors-5723.png`). `measured` | P1 |
+| FR-VIS-068 | The element shadow shall be a copy of the element outline offset 3 px right and 3 px down and 1 px shorter at its right and bottom ends, drawn behind the element in the "Shadows" standard colour. In the default appearance notes cast none. | Enterprise Architect 17.2 at 100 percent: a class with its right border at x 134 has shadow columns 135 and 136 from 3 px below its top; the note has no shadow. VP-A: `d-state.png` right edge #191716 border, then #98938F, #AAA8A8, #C0BFC0. `measured` | P1 |
+| FR-VIS-069 | The default shadow colour shall be #AEAEAE in the default appearance, #C0C0C0 in VP-A and #D1D1D1 in VP-B. | Enterprise Architect 17.2 exports: shadow pixels #AEAEAE (at 137 percent the pixel next to the border blends to #8E8E8E). Core shadow pixels #C0BFC0 (`d-initial.png`) and #D1D1D1 (`take-orders-status-colors-5723.png`). `measured` | P1 |
 | FR-VIS-070 | Shadows shall follow the element outline for non-rectangular shapes (ellipse, circle, rounded rectangle, diamond, stick figure strokes excluded). | Use Case and Initial node shadows are elliptical in `d-usecase.png` and `d-initial.png`. `measured` | P1 |
 | FR-VIS-071 | "Suppress shadows for child elements" (default on) shall draw no shadow for elements embedded inside a parent element on the diagram. | Class inside Package shows no shadow. `documented` | P1 |
 | FR-VIS-072 | When "Connector Shadows On" is set, each connector line and its end markers shall cast a shadow beneath them. | Enable; connectors show a light offset copy. `documented` (behaviour), `inferred` (offset 2 px) | P1 |
@@ -141,23 +142,23 @@ The Standard Colors preference page holds the global colours used for elements, 
 
 Table VIS-T1 - Standard Colors list and default values
 
-| Standard colour | Applies to | VP-A | VP-B | VP-C | VP-D | Provenance |
-|---|---|---|---|---|---|---|
-| Elements: Fill | fill of all elements except Screens and Notes | #FCF2E3 | type specific (Table VIS-T3); Class #FDFAF7 | #FDFAF7 | #FDFAF7 | measured |
-| Elements: Line | element borders | #000000 | #9A8484 | #6D6D6D | #5A5A5A | measured |
-| Elements: Text | element names and labels, Text elements | #000000 | #595959 | #3C3C3C | #3C3C3C | measured |
-| Elements: Shadows | element shadows | #C0C0C0 | #D1D1D1 | #CACACA | n/a | measured |
-| Elements: Attributes | attribute text | #000000 | #595959 [unverified] | #8C4A2C | #3C3C3C | measured (VP-A, VP-C, VP-D) |
-| Elements: Methods | operation text | #000000 | #595959 [unverified] | #375B1F | #3C3C3C | measured (VP-A, VP-C, VP-D) |
-| Elements: Behaviors | behaviour text on Activity diagrams | #000000 | inferred as Text | inferred as Text | inferred as Text | inferred |
-| Elements: Notes | Notes compartment text | #000000 | #696969 [unverified] | #696969 | #3C3C3C | measured (VP-C) |
-| Note and Constraint: Fill | Note and Constraint elements | #F7F3F6 with gradient to #E0DCE0 | none (white) | inferred white | #F7F3F7 | measured (`d-note.png`, `5723`, `sysml-models.pdf#p33_1`) |
-| Note and Constraint: Text | text | #000000 | #3C3C3C | #3C3C3C | #000000 | measured |
-| Note Line | Note borders | #000000 | #658A99 | inferred #6D6D6D | #000000 | measured |
-| Constraint Line | Constraint borders | #000000 [unverified] | #658A99 [unverified] | inferred | inferred | inferred |
-| Connector Lines | all connectors | #000000 | #69738C | inferred #5A5A5A | #5A5A5A [unverified] | measured (VP-A, VP-B) |
-| Screen Fill | Screen elements | #FFFFFF [unverified] | #FFFFFF [unverified] | inferred | inferred | inferred |
-| Hyperlinks | Hyperlink text | #0000FF [unverified] | #00578C | inferred | inferred | measured (VP-B) |
+| Standard colour | Applies to | EA | VP-A | VP-B | VP-C | VP-D | Provenance |
+|---|---|---|---|---|---|---|---|
+| Elements: Fill | fill of all elements except Screens and Notes | #FCF2E3 with gradient (FR-VIS-058) | #FCF2E3 | type specific (Table VIS-T3); Class #FDFAF7 | #FDFAF7 | #FDFAF7 | measured; EA measured locally |
+| Elements: Line | element borders | #000000 | #000000 | #9A8484 | #6D6D6D | #5A5A5A | measured; EA measured locally |
+| Elements: Text | element names and labels, Text elements | #000000 | #000000 | #595959 | #3C3C3C | #3C3C3C | measured; EA measured locally |
+| Elements: Shadows | element shadows | #AEAEAE | #C0C0C0 | #D1D1D1 | #CACACA | n/a | measured; EA measured locally |
+| Elements: Attributes | attribute text | #3C3C3C | #000000 | #595959 [unverified] | #8C4A2C | #3C3C3C | measured (VP-A, VP-C, VP-D); EA measured locally |
+| Elements: Methods | operation text | #3C3C3C | #000000 | #595959 [unverified] | #375B1F | #3C3C3C | measured (VP-A, VP-C, VP-D); EA measured locally |
+| Elements: Behaviors | behaviour text on Activity diagrams | inferred as Text | #000000 | inferred as Text | inferred as Text | inferred as Text | inferred; EA inferred |
+| Elements: Notes | Notes compartment text | #3C3C3C [unverified] | #000000 | #696969 [unverified] | #696969 | #3C3C3C | measured (VP-C); EA inferred from attributes |
+| Note and Constraint: Fill | Note and Constraint elements | #F7F3F7, folded corner #D4D0D4 | #F7F3F6 with gradient to #E0DCE0 | none (white) | inferred white | #F7F3F7 | measured (`d-note.png`, `5723`, `sysml-models.pdf#p33_1`); EA measured locally |
+| Note and Constraint: Text | text | #000000 | #000000 | #3C3C3C | #3C3C3C | #000000 | measured; EA measured locally |
+| Note Line | Note borders | #B0B0B0 | #000000 | #658A99 | inferred #6D6D6D | #000000 | measured; EA measured locally |
+| Constraint Line | Constraint borders | inferred #B0B0B0 | #000000 [unverified] | #658A99 [unverified] | inferred | inferred | inferred; EA inferred |
+| Connector Lines | all connectors | #4B4B4B | #000000 | #69738C | inferred #5A5A5A | #5A5A5A [unverified] | measured (VP-A, VP-B); EA measured locally |
+| Screen Fill | Screen elements | inferred | #FFFFFF [unverified] | #FFFFFF [unverified] | inferred | inferred | inferred; EA inferred |
+| Hyperlinks | Hyperlink text | inferred | #0000FF [unverified] | #00578C | inferred | inferred | measured (VP-B); EA inferred |
 
 | ID | Requirement | Acceptance | Phase |
 |----|-------------|------------|-------|
@@ -188,8 +189,8 @@ A Diagram Theme bundles font, colours, line thickness, gradients, background ima
 | FR-VIS-090 | A diagram theme shall apply only the aspects whose checkboxes are set on the diagram Theme tab; unchecked aspects come from the global theme. | Diagram theme with Color only keeps the global font. `documented` | P1 |
 | FR-VIS-091 | When a diagram with a named theme is imported into a model without that theme, the global theme shall be used. | Import XMI with an unknown theme; diagram renders with global theme. `documented` | P2 |
 | FR-VIS-092 | Open Architect shall provide built-in themes reproducing each EA built-in theme; the theme list and each theme's settings shall be captured from a live EA install during calibration [unverified: the guide names none]. | Theme list equals EA's list in name and order; each theme renders a reference diagram pixel equal to EA. `inferred` | P1 |
-| FR-VIS-093 | The built-in themes shall at least reproduce the four measured profiles VP-A, VP-B, VP-C and VP-D, and at least one dark theme in which "Use Dark Theme Style" is meaningful. | Each profile renders the reference set matching the Table VIS-T1 values. `measured` (profiles), `documented` (dark theme existence) | P1 |
-| FR-VIS-094 | The default global theme of a new installation shall be the profile that EA 17.2 uses for new installations, provisionally VP-D [unverified]. | Fresh install renders a new Class with the calibrated default colours. `inferred` | P1 |
+| FR-VIS-093 | The built-in themes shall at least reproduce the default appearance and the four measured profiles VP-A, VP-B, VP-C and VP-D, and at least one dark theme in which "Use Dark Theme Style" is meaningful. | Each profile renders the reference set matching the Table VIS-T1 values. `measured` (profiles), `documented` (dark theme existence) | P1 |
+| FR-VIS-094 | The default appearance shall be Enterprise Architect 17.2's look with no diagram theme chosen (profile `EA`), which is what a new installation shows. | A new class renders with the colours of the EA column of Table VIS-T1; Enterprise Architect 17.2 exports of the same diagram match. `measured` | P1 |
 | FR-VIS-095 | The Application Look dialog shall expose the diagram theme selection in addition to the Preferences dialog. | Change theme from either place; both stay in sync. `documented` | P1 |
 | FR-VIS-096 | "Document with background color" and "HTML Report with background color" options shall make generated document and HTML report images use the theme background colour instead of white. | Enable; RTF images have the theme background. `documented` | P3 |
 
@@ -495,7 +496,7 @@ Connectors have a routing style that determines their geometry. Each style must 
 | FR-VIS-233 | The default style for new connectors shall be set in the Links preferences as Direct, Routed, Custom, Square or Rounded, default Direct [unverified]. | Fresh profile creates Direct connectors. `documented` (choices), `inferred` (default) | P1 |
 | FR-VIS-234 | Keyboard shortcuts shall switch the selected connector style: Ctrl+Shift+D Direct, Ctrl+Shift+A Auto Routing, Ctrl+Shift+C Custom, Ctrl+Shift+Z Bezier. | Press each; style changes. `documented` | P1 |
 | FR-VIS-235 | Connector line width shall default to 1 px, configurable from 1 to 4 px globally (Pen Width) and 1 to 5 px per connector. | Set Pen Width 3; new connectors 3 px. `documented` | P1 |
-| FR-VIS-236 | The default connector colour shall be the Connector Lines standard colour (VP-A #000000, VP-B #69738C). | Sample connector pixels in `d-message.png` and `activity-decision-6260.png`. `measured` | P1 |
+| FR-VIS-236 | The default connector colour shall be the Connector Lines standard colour (default appearance #4B4B4B, VP-A #000000, VP-B #69738C); note links take the Note Line colour. | Enterprise Architect 17.2: connector cores #4B4B4B at 100, 137 and 200 percent, note links #B0B0B0. Connector pixels in `d-message.png` and `activity-decision-6260.png`. `measured` | P1 |
 | FR-VIS-237 | When "Enable Connector line jumps" is on (default), a solid-line connector crossing another connector shall draw a small semicircular hoop at the crossing. | `credit-card-problem.bmp.png` hoop where the [Valid] flow crosses. `documented`, `measured` | P1 |
 | FR-VIS-238 | The line jump hoop shall be drawn on the later-drawn connector, with a radius of about 4 px [unverified], bulging upwards on horizontal lines and to the left [unverified] on vertical lines; dashed connectors shall not jump. | Calibrate against EA. `documented` (solid only), `inferred` (geometry) | P1 |
 | FR-VIS-239 | Information Engineering and IDEF1X connector notations shall be selectable per diagram and shall replace UML end markers on Associations with crow's foot or IDEF1X symbols; Associations with Shape Scripts keep their scripts. | Switch notation; ends change. `documented` | P3 |
@@ -550,7 +551,7 @@ Table VIS-T5 - Connector notation
 | FR-VIS-243 | The open arrowhead shall consist of two strokes from the tip back 15 px with a half-width of 5 px (half-angle about 18 degrees), tip exactly on the element border. | `d-dependencyclass.png` x 152 to 167, y 46 to 56; VP-B 19 x 14 at 125 percent. `measured` | P1 |
 | FR-VIS-244 | The filled and hollow diamonds shall be 20 px long along the line and 11 px across, tip on the element border, the line ending at the far vertex. | `d-compose.png`. `measured` | P1 |
 | FR-VIS-245 | Hollow triangles and hollow diamonds shall be filled with the diagram paper colour (not transparent) so that the line does not show through. | Generalization triangle interior equals paper colour. `inferred` | P1 |
-| FR-VIS-246 | Dashed connectors (Dependency, Realization, Include, Extend and other dashed types in Table VIS-T5) shall use a dash of 8 px and a gap of 3 px in Basic mode at 1 px pen [VP-A], and about 8 px dash and 2 px gap at 100 percent in VP-B [unverified, measured as 8.5 and 4 at 125 percent]. | `d-realizeclass.png` row 43 "8 on, 3 off"; `package-diagram-8220.png` row 117 period 12.6 px. `measured` | P1 |
+| FR-VIS-246 | Dashed connectors (Dependency, Realization, Include, Extend and other dashed types in Table VIS-T5) shall use a dash of 7 px and a gap of 4 px at 100 percent in the default appearance, each growing by 2 px per added pen width in saved images (7.7 and 4.7 at 137 percent, 9 and 6 at 200 percent); note links use 4 and 3 px. VP-A uses 8 and 3 px, VP-B about 8 and 2 px [unverified, measured as 8.5 and 4 at 125 percent]. | Enterprise Architect 17.2: a horizontal dependency has periods 11, 12.5 and 15 px at 100, 137 and 200 percent; the note link 7, 8.4 and 11 px. `d-realizeclass.png` row 43 "8 on, 3 off"; `package-diagram-8220.png` row 117 period 12.6 px. `measured` | P1 |
 | FR-VIS-247 | Dash phase shall start at the source end with a full dash. | Calibrate against EA. `inferred` | P1 |
 | FR-VIS-248 | Lifeline dashes shall use a dash of 6 to 7 px and a gap of 4 px. | `d-lifeline.png` col 57. `measured` | P1 |
 | FR-VIS-249 | Line style "double" from Shape Scripts shall draw two parallel lines. | Script with SetLineStyle("double") renders two lines. `documented` | P2 |

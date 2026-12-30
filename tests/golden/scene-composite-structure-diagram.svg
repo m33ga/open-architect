@@ -26,13 +26,13 @@
   </defs>
   <rect width="393" height="268" fill="#FFFBF0"/>
   <g id="install">
-    <path d="M386 137 C386 205.483 302.501 261 199.5 261 C96.499 261 13 205.483 13 137 C13 68.517 96.499 13 199.5 13 C302.501 13 386 68.517 386 137 Z" fill="#C0C0C0"/>
+    <path d="M385 136.5 C385 204.707 301.725 260 199 260 C96.275 260 13 204.707 13 136.5 C13 68.293 96.275 13 199 13 C301.725 13 385 68.293 385 136.5 Z" fill="#C0C0C0"/>
     <path d="M383 134 C383 202.483 299.501 258 196.5 258 C93.499 258 10 202.483 10 134 C10 65.517 93.499 10 196.5 10 C299.501 10 383 65.517 383 134 Z" fill="url(#lg0)"/>
     <text x="182" y="137" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Install</text>
     <path d="M382.5 134 C382.5 202.207 299.225 257.5 196.5 257.5 C93.775 257.5 10.5 202.207 10.5 134 C10.5 65.793 93.775 10.5 196.5 10.5 C299.225 10.5 382.5 65.793 382.5 134 Z" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
   </g>
   <g id="computer">
-    <path d="M153 65 L243 65 L243 115 L153 115 Z" fill="#C0C0C0"/>
+    <path d="M153 65 L242 65 L242 114 L153 114 Z" fill="#C0C0C0"/>
     <path d="M150 62 L240 62 L240 112 L150 112 Z" fill="url(#lg1)"/>
     <g clip-path="url(#clip0)">
       <text x="171" y="80" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Computer</text>
@@ -41,7 +41,7 @@
     <path d="M150.5 62.5 L239.5 62.5 L239.5 111.5 L150.5 111.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="backup">
-    <path d="M75 163 L165 163 L165 213 L75 213 Z" fill="#C0C0C0"/>
+    <path d="M75 163 L164 163 L164 212 L75 212 Z" fill="#C0C0C0"/>
     <path d="M72 160 L162 160 L162 210 L72 210 Z" fill="url(#lg2)"/>
     <g clip-path="url(#clip1)">
       <text x="81" y="178" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Backup Device</text>
@@ -50,7 +50,7 @@
     <path d="M72.5 160.5 L161.5 160.5 L161.5 209.5 L72.5 209.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="software">
-    <path d="M238 163 L328 163 L328 213 L238 213 Z" fill="#C0C0C0"/>
+    <path d="M238 163 L327 163 L327 212 L238 212 Z" fill="#C0C0C0"/>
     <path d="M235 160 L325 160 L325 210 L235 210 Z" fill="url(#lg3)"/>
     <g clip-path="url(#clip2)">
       <text x="258" y="178" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Software</text>

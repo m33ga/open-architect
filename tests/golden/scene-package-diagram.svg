@@ -26,7 +26,7 @@
   <path d="M6.5 6.5 L709.5 6.5 L709.5 359.5 L6.5 359.5 Z M135.5 6.5 L135.5 13.5 L118.5 30.5 L6.5 30.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   <text x="12" y="21" font-family="Calibri" font-size="12" fill="#000000" xml:space="preserve">pkg Package Diagram</text>
   <g id="genapply">
-    <path d="M38 50.4 L160 50.4 L160 72.4 L180.4 72.4 L180.4 138.4 L38 138.4 Z" fill="#D1D1D1"/>
+    <path d="M38 50.4 L159.143 50.4 L159.143 72.15 L179.4 72.15 L179.4 137.4 L38 137.4 Z" fill="#D1D1D1"/>
     <path d="M35 47.4 L157 47.4 L157 69.4 L35 69.4 Z" fill="url(#lg0)"/>
     <path d="M35 69.4 L177.4 69.4 L177.4 135.4 L35 135.4 Z" fill="#FAF3F0"/>
     <path d="M35.5 47.9 L156.5 47.9 L156.5 68.9 L35.5 68.9 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
@@ -45,7 +45,7 @@
     <path d="M35.5 69.9 L176.9 69.9 L176.9 134.9 L35.5 134.9 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="controller">
-    <path d="M290.8 50.4 L412.8 50.4 L412.8 72.4 L434 72.4 L434 138.4 L290.8 138.4 Z" fill="#D1D1D1"/>
+    <path d="M290.8 50.4 L411.948 50.4 L411.948 72.15 L433 72.15 L433 137.4 L290.8 137.4 Z" fill="#D1D1D1"/>
     <path d="M287.8 47.4 L409.8 47.4 L409.8 69.4 L287.8 69.4 Z" fill="url(#lg1)"/>
     <path d="M287.8 69.4 L431 69.4 L431 135.4 L287.8 135.4 Z" fill="#FAF3F0"/>
     <path d="M288.3 47.9 L409.3 47.9 L409.3 68.9 L288.3 68.9 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
@@ -64,7 +64,7 @@
     <path d="M288.3 69.9 L430.5 69.9 L430.5 134.9 L288.3 134.9 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="integer">
-    <path d="M540.4 50.4 L662.4 50.4 L662.4 72.4 L682.8 72.4 L682.8 138.4 L540.4 138.4 Z" fill="#D1D1D1"/>
+    <path d="M540.4 50.4 L661.543 50.4 L661.543 72.15 L681.8 72.15 L681.8 137.4 L540.4 137.4 Z" fill="#D1D1D1"/>
     <path d="M537.4 47.4 L659.4 47.4 L659.4 69.4 L537.4 69.4 Z" fill="url(#lg2)"/>
     <path d="M537.4 69.4 L679.8 69.4 L679.8 135.4 L537.4 135.4 Z" fill="#FAF3F0"/>
     <path d="M537.9 47.9 L658.9 47.9 L658.9 68.9 L537.9 68.9 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
@@ -77,7 +77,7 @@
     <path d="M537.9 69.9 L679.3 69.9 L679.3 134.9 L537.9 134.9 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="connseg">
-    <path d="M290.8 228 L412.8 228 L412.8 250 L434 250 L434 316 L290.8 316 Z" fill="#D1D1D1"/>
+    <path d="M290.8 228 L411.948 228 L411.948 249.75 L433 249.75 L433 315 L290.8 315 Z" fill="#D1D1D1"/>
     <path d="M287.8 225 L409.8 225 L409.8 247 L287.8 247 Z" fill="url(#lg3)"/>
     <path d="M287.8 247 L431 247 L431 313 L287.8 313 Z" fill="#FAF3F0"/>
     <path d="M288.3 225.5 L409.3 225.5 L409.3 246.5 L288.3 246.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>

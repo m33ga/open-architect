@@ -8,7 +8,7 @@
   </defs>
   <rect width="130" height="60" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M13 13 L123 13 L123 53 L13 53 L33 33 Z" fill="#D1D1D1"/>
+    <path d="M13 13 L122 13 L122 52 L13 52 L32.818 32.5 Z" fill="#D1D1D1"/>
     <path d="M10 10 L120 10 L120 50 L10 50 L30 30 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
       <text x="53" y="25" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Payment</text>

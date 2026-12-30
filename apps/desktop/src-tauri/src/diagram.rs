@@ -37,6 +37,9 @@ pub enum DiagramRef {
 /// A visual profile of the diagram renderer (SRS chapter 5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub enum VisualProfile {
+    /// Enterprise Architect's appearance out of the box.
+    #[serde(rename = "EA")]
+    Standard,
     /// Classic: cream paper and fill, black lines.
     #[serde(rename = "VP-A")]
     Classic,
@@ -54,6 +57,7 @@ pub enum VisualProfile {
 impl From<VisualProfile> for ProfileId {
     fn from(profile: VisualProfile) -> Self {
         match profile {
+            VisualProfile::Standard => Self::Standard,
             VisualProfile::Classic => Self::Classic,
             VisualProfile::GroupStyle => Self::GroupStyle,
             VisualProfile::GreyLine => Self::GreyLine,
@@ -65,6 +69,7 @@ impl From<VisualProfile> for ProfileId {
 impl From<ProfileId> for VisualProfile {
     fn from(profile: ProfileId) -> Self {
         match profile {
+            ProfileId::Standard => Self::Standard,
             ProfileId::Classic => Self::Classic,
             ProfileId::GroupStyle => Self::GroupStyle,
             ProfileId::GreyLine => Self::GreyLine,

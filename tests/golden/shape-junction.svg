@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="59" height="59" viewBox="0 0 59 59">
   <rect width="59" height="59" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M42 23 C42 28.523 37.523 33 32 33 C26.477 33 22 28.523 22 23 C22 17.477 26.477 13 32 13 C37.523 13 42 17.477 42 23 Z" fill="#D1D1D1"/>
+    <path d="M41 22.5 C41 27.747 36.747 32 31.5 32 C26.253 32 22 27.747 22 22.5 C22 17.253 26.253 13 31.5 13 C36.747 13 41 17.253 41 22.5 Z" fill="#D1D1D1"/>
     <path d="M39 20 C39 25.523 34.523 30 29 30 C23.477 30 19 25.523 19 20 C19 14.477 23.477 10 29 10 C34.523 10 39 14.477 39 20 Z" fill="#9A8484"/>
     <text x="10" y="44" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">junction</text>
   </g>

@@ -829,8 +829,8 @@ pub(super) struct RenderArgs {
     /// pixels) and the connectors between them.
     #[serde(default)]
     pub region: Option<Region>,
-    /// Visual profile: `VP-A` classic, `VP-B` group style, `VP-C` grey
-    /// line, `VP-D` flat (default).
+    /// Visual profile: `EA` Enterprise Architect's own look (default),
+    /// `VP-A` classic, `VP-B` group style, `VP-C` grey line, `VP-D` flat.
     #[serde(default)]
     pub profile: Option<String>,
 }
@@ -901,7 +901,7 @@ pub(crate) fn render(
         .map(|p| {
             p.parse::<ProfileId>().map_err(|_| {
                 ToolError::new(format!(
-                    "unknown profile `{p}`; use VP-A, VP-B, VP-C or VP-D"
+                    "unknown profile `{p}`; use EA, VP-A, VP-B, VP-C or VP-D"
                 ))
             })
         })

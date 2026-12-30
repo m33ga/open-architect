@@ -185,7 +185,7 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
 }
 
 const STORAGE_KEY = "oa.workspace.v1";
-const PROFILES: readonly VisualProfile[] = ["VP-A", "VP-B", "VP-C", "VP-D"];
+const PROFILES: readonly VisualProfile[] = ["EA", "VP-A", "VP-B", "VP-C", "VP-D"];
 
 function parseView(value: unknown): Viewport | null {
   if (!isRecord(value)) {

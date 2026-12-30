@@ -7,7 +7,7 @@
   </defs>
   <rect width="110" height="70" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M103 38 C103 51.807 82.853 63 58 63 C33.147 63 13 51.807 13 38 C13 24.193 33.147 13 58 13 C82.853 13 103 24.193 103 38 Z" fill="#D1D1D1"/>
+    <path d="M102 37.5 C102 51.031 82.077 62 57.5 62 C32.923 62 13 51.031 13 37.5 C13 23.969 32.923 13 57.5 13 C82.077 13 102 23.969 102 37.5 Z" fill="#D1D1D1"/>
     <path d="M100 35 C100 48.807 79.853 60 55 60 C30.147 60 10 48.807 10 35 C10 21.193 30.147 10 55 10 C79.853 10 100 21.193 100 35 Z" fill="url(#lg0)"/>
     <text x="33" y="38" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Observer</text>
     <path d="M99.5 35 C99.5 48.531 79.577 59.5 55 59.5 C30.423 59.5 10.5 48.531 10.5 35 C10.5 21.469 30.423 10.5 55 10.5 C79.577 10.5 99.5 21.469 99.5 35 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>

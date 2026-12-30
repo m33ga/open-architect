@@ -24,7 +24,7 @@ pub struct DiagramScene {
     /// or `pkg` (FR-VIS-298).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
-    /// Visual profile; the renderer default (VP-D) when absent.
+    /// Visual profile; the renderer default (EA) when absent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub profile: Option<ProfileId>,
     /// Diagram options.

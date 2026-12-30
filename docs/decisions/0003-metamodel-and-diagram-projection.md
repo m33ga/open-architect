@@ -27,7 +27,7 @@ M1 validated commands through a small `Notation` trait with `UmlNotation` rules 
 - Role names carry their visibility symbol (`+buyer`, FR-VIS-264); `{ordered}` joins the end constraints.
 - Feature text follows FR-VIS-125 and FR-VIS-126 (`name: Type [0..*] = default {readOnly}`, `op(params): Return`); formatting lives in `oa-app` because it reads model data and diagram options, and the shapes draw the resulting lines.
 - Notes text is plain: EA's formatting tags are removed and entities decoded; the formatting itself is not reproduced yet.
-- The diagram theme (`StyleEx Theme=`) is not mapped onto the profiles VP-A to VP-D until the theme list is calibrated (FR-VIS-092), so the renderer default profile applies unless the export names one.
+- The diagram theme (`StyleEx Theme=`) is not mapped onto profiles yet (FR-VIS-092), so the renderer default profile, Enterprise Architect's own look with no theme (`EA`), applies unless the export names one.
 
 ## Export
 

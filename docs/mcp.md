@@ -851,7 +851,7 @@ Renders a diagram as a PNG image (default) or SVG text with the same renderer as
 | `format` | `png` \| `svg` | `png` (default) returns an image; `svg` returns SVG text. |
 | `scale` | number | Scale of a PNG, 0.1 to 4 (default 1); reduced so that the longer side stays within 4096 pixels. |
 | `region` | object | Render only the elements intersecting this region (diagram pixels) and the connectors between them. |
-| `profile` | string | Visual profile: `VP-A` classic, `VP-B` group style, `VP-C` grey line, `VP-D` flat (default). |
+| `profile` | string | Visual profile: `EA` Enterprise Architect's own look (default), `VP-A` classic, `VP-B` group style, `VP-C` grey line, `VP-D` flat. |
 
 ### `diagram_export`: Export diagram
 
