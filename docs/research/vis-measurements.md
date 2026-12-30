@@ -172,3 +172,26 @@ Measured from Enterprise Architect 17.2's own image export (`Project.PutDiagramI
 | Title weight | regular, in the diagram font; kind and name in one run ("class Domain model") | stem widths at 300 percent match regular Calibri |
 | Element borders at scale s | as wide as s (1.37 px at 137 percent), centred on the pixel column round(x x content scale) for widths under 2 px; a 2 px or wider pen covers its whole pixels to the left and right of that column as GDI pens do | border coverage at every scale |
 | Shadow | the element's rectangle moved 3 px right and down at 100 percent (3 s px at scale s), one pixel short at its right and bottom ends, #AEAEAE; at 137 percent the pixel next to the border is #8E8E8E where the border's anti-aliasing covers it | probe exports |
+
+## Default appearance (Enterprise Architect 17.2, measured locally)
+
+Enterprise Architect's look with no diagram theme chosen. That is the out of the box state: no theme key in `HKCU\Software\Sparx Systems\EA64\EA\OPTIONS`, and diagrams stored with `Theme=:119` or no theme in `t_diagram.StyleEx`. It is measured from its exports of the probe project's diagrams at 100 and 137 percent, of the website showcase model, and of Enterprise Architect's example model. The images are not stored (decision D-12).
+
+| What | Value | Source |
+|---|---|---|
+| Paper | #FFFFFF | every export |
+| Element fill | #FCF2E3, flat over the left 20 percent of the element, then linear to the right edge. The gradient is horizontal only; every row is the same | class 100, 200 and 1000 px wide: first change at 20, 41 and 203 px, last change 2 to 25 px before the right border |
+| Gradient end | the fill with its HSL lightness lowered by 0.07, hue and saturation kept: #FCF2E3 to #F9E3C3 | 16 classes filled #FF0000, #00FF00, #0000FF, #808080, #FFFFFF, #000000, #FCF2E3, #FAF1EC, #C0C0C0, #FFFF00, #804000, #E0E0FF, #99CCFF, #FFCC99, #F7F3F7, #DCDCDC (`BCol` in `t_diagramobjects.ObjectStyle`): every end colour within 0 of lightness minus 0.07 (white ends at #EDEDED, #808080 at #6E6E6E) |
+| User fill | the same gradient from the user's colour; a user line colour (`LCol`) colours the border | probe class with `BCol` light blue and `LCol` red |
+| Element border | #000000, as wide as the scale (1 px at 100 percent, 1.37 px at 137) | probe exports |
+| Shadow | #AEAEAE, the element's rectangle moved 3 px right and down and 1 px short at its right and bottom ends; notes have none | probe class: shadow columns 135 and 136 right of a border at 134, rows from 46; showcase note |
+| Element names | #000000, bold, Calibri 8 pt (10 px em at 100 percent) | showcase and probe |
+| Attributes, operations | #3C3C3C | showcase "email: String", probe Customer |
+| Connectors | #4B4B4B, as wide as the scale: a 1 px #4B4B4B line at 100 percent, at 137 percent #4B4B4B with #DDDDDD sides. Dashes 7 px with 4 px gaps at 100 percent, 7.7 and 4.7 at 137, 9 and 6 at 200: each grows by twice the added pen width | probe dependency at 100, 137 and 200 percent: periods 11, 12.5 and 15 px |
+| Connector labels | #000000 | showcase multiplicities |
+| Note | fill #F7F3F7 (solid), border #B0B0B0, folded corner filled #D4D0D4, text #000000 italic starting at the top left; note links #B0B0B0, dashes 4 px with 3 px gaps at 100 percent (periods 7, 8.4 and 11 px at 100, 137 and 200 percent). Text line top 14 px below the note's top, 4 px in from its left | probe and showcase notes |
+| Initial and final nodes | #000000 | example model activity diagrams (harness baseline) |
+| Large containers (composite activities and states) | the gradient's flat part is narrower: #FBEDD8 at the left edge to #F9E3C3 | example model d38 (harness baseline) |
+| Frame | black lines, title tab filled white | probe exports |
+
+The built-in diagram themes are stored in EA.exe as `<DiagramThemes>` XML (39 themes, colours as COLORREF 0x00BBGGRR). "Enterprise Architect 17", for example, is Paper #FFFFFF, fill #FAF1EC, line #9A8484, text #595959, Carlito 8 pt, `GRADSTART` 80 and `GRADLUM` 51. None of them is the default above: with no theme chosen, Enterprise Architect draws its own built-in look.

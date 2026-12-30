@@ -324,7 +324,7 @@ Options:
           Bitmap scale; 1 is 100 percent. Defaults to 1.37, the baseline's "Scale Saved Bitmaps" default (FR-VIS-304); the image, its margins and frame are the baseline's at that scale. Ignored for SVG
 
       --profile <VP-x>
-          Visual profile overriding the scene's: VP-A, VP-B, VP-C or VP-D
+          Visual profile overriding the scene's: EA (Enterprise Architect's own look, the default), VP-A, VP-B, VP-C or VP-D
 
       --frame
           Draw the diagram frame with its title tab (FR-VIS-295). Project diagrams have it by default, as the baseline's "Frame saved images" option; a scene file says itself

@@ -4,7 +4,7 @@
   </defs>
   <rect width="260" height="80" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M13 13 L242 13 L253 24 L253 73 L13 73 Z" fill="#D1D1D1"/>
+    <path d="M13 13 L241.046 13 L252 23.817 L252 72 L13 72 Z" fill="#D1D1D1"/>
     <path d="M10 10 L239 10 L250 21 L250 70 L10 70 Z" fill="#FFFFFF"/>
     <g clip-path="url(#clip0)">
       <text x="16" y="43" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">A note explains the diagram in a few words.</text>

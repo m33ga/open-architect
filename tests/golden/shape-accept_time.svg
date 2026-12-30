@@ -7,7 +7,7 @@
   </defs>
   <rect width="71" height="79" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M18 13 L58 13 L18 53 L58 53 Z" fill="#D1D1D1"/>
+    <path d="M18 13 L57 13 L18 52 L57 52 Z" fill="#D1D1D1"/>
     <path d="M15 10 L55 10 L15 50 L55 50 Z" fill="url(#lg0)"/>
     <path d="M15.5 10.5 L54.5 10.5 L15.5 49.5 L54.5 49.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <text x="10" y="64" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">Every hour</text>

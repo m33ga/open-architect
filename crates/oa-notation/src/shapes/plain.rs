@@ -9,7 +9,7 @@ use super::{
 };
 use oa_text::TextStyle;
 
-use crate::{Color, DrawOp, ElementContent, ElementKind, RichParagraph};
+use crate::{Color, DrawOp, ElementContent, ElementKind, Paint, RichParagraph};
 
 /// Size of the folded corner of a Note (FR-VIS-189).
 pub(crate) const NOTE_FOLD: f64 = 11.0;
@@ -140,7 +140,11 @@ pub(crate) struct NoteShape;
 
 impl NoteShape {
     fn lines(ctx: &ShapeContext<'_>, el: &ElementContent, width: f64) -> Vec<TextLine> {
-        let style = ctx.style.font.clone().with_italic(ctx.options.italic_notes);
+        let style = ctx
+            .style
+            .font
+            .clone()
+            .with_italic(ctx.options.italic_notes || ctx.profile.note_italic);
         wrapped(
             ctx.fonts,
             &note_text(el),
@@ -180,20 +184,28 @@ impl NativeShape for NoteShape {
             c.polygon(&Self::points(rect));
             c
         }));
-        let width = rect.width() - 2.0 * NOTE_PAD;
-        let base = ctx.style.font.clone().with_italic(ctx.options.italic_notes);
+        let inset = ctx.profile.note_inset;
+        let pad = inset.map_or(NOTE_PAD, |[left, _]| left);
+        let width = rect.width() - 2.0 * pad;
+        let base = ctx
+            .style
+            .font
+            .clone()
+            .with_italic(ctx.options.italic_notes || ctx.profile.note_italic);
         let metrics = ctx.fonts.line_metrics(&base);
-        let centred = |text_h: f64| {
-            // Text that fits is centred vertically, as in the baseline's
-            // notes.
-            (rect.top() + (rect.height() - text_h) / 2.0)
+        let centred = |text_h: f64| match inset {
+            // Enterprise Architect starts it at the top.
+            Some([_, top]) => rect.top() + top,
+            // Text that fits is centred vertically, as in the
+            // documentation's notes.
+            None => (rect.top() + (rect.height() - text_h) / 2.0)
                 .round()
-                .max(rect.top() + NOTE_PAD)
+                .max(rect.top() + NOTE_PAD),
         };
         if el.notes_rich.is_empty() {
             let lines = Self::lines(ctx, el, width);
             let top = centred(lines_height(ctx.fonts, &lines));
-            let (text, _) = layout_lines(ctx.fonts, &lines, rect.left() + NOTE_PAD, width, top);
+            let (text, _) = layout_lines(ctx.fonts, &lines, rect.left() + pad, width, top);
             ops.extend(text);
         } else {
             let lines = rich_lines(ctx, &el.notes_rich, &base, ctx.style.text, width);
@@ -201,7 +213,7 @@ impl NativeShape for NoteShape {
             let top = centred(lines.len() as f64 * metrics.height);
             ops.extend(rich_ops(
                 lines,
-                rect.left() + NOTE_PAD,
+                rect.left() + pad,
                 top,
                 metrics.height,
                 metrics.ascent,
@@ -211,6 +223,18 @@ impl NativeShape for NoteShape {
         let inner = border_rect(rect, ctx.style.line_width);
         let (l, t, r, b) = (inner.left(), inner.top(), inner.right(), inner.bottom());
         let fold = NOTE_FOLD;
+        if let Some(fill) = ctx.profile.note_fold {
+            let mut corner = Path::new();
+            corner.polygon(&[
+                Point::new(r - fold, t),
+                Point::new(r - fold, t + fold),
+                Point::new(r, t + fold),
+            ]);
+            ops.push(DrawOp::Fill {
+                path: corner,
+                paint: Paint::Solid(fill),
+            });
+        }
         let mut border = Path::new();
         border.polygon(&[
             Point::new(l, t),

@@ -59,7 +59,8 @@ pub use metamodel::{
 };
 pub use paint::{DrawOp, GradientStop, LineCap, LineJoin, Paint, Stroke};
 pub use profile::{
-    FamilyFill, FrameStyle, Gradient, GradientDirection, ProfileId, Shadow, VisualProfile,
+    FamilyFill, FrameStyle, Gradient, GradientDirection, GradientEnd, ProfileId, Shadow,
+    VisualProfile,
 };
 pub use registry::{
     ElementTypeDef, INTERFACE_CIRCLE_SHAPE, INTERFACE_CIRCLE_SIZE, NotationRegistry,

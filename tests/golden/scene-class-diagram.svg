@@ -27,7 +27,7 @@
   </defs>
   <rect width="622" height="442" fill="#FFFBF0"/>
   <g id="account">
-    <path d="M15 13 L184 13 L184 164 L15 164 Z" fill="#C0C0C0"/>
+    <path d="M15 13 L183 13 L183 163 L15 163 Z" fill="#C0C0C0"/>
     <path d="M12 10 L181 10 L181 161 L12 161 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
       <text x="77" y="28" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Account</text>
@@ -37,7 +37,7 @@
     <path d="M12.5 10.5 L180.5 10.5 L180.5 160.5 L12.5 160.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="book">
-    <path d="M434 25 L591 25 L591 152 L434 152 Z" fill="#C0C0C0"/>
+    <path d="M434 25 L590 25 L590 151 L434 151 Z" fill="#C0C0C0"/>
     <path d="M431 22 L588 22 L588 149 L431 149 Z" fill="url(#lg1)"/>
     <g clip-path="url(#clip1)">
       <text x="478" y="40" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">AddressBook</text>
@@ -59,7 +59,7 @@
     <path d="M431.5 22.5 L587.5 22.5 L587.5 148.5 L431.5 148.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="contact">
-    <path d="M13 230 L224 230 L224 435 L13 435 Z" fill="#C0C0C0"/>
+    <path d="M13 230 L223 230 L223 434 L13 434 Z" fill="#C0C0C0"/>
     <path d="M10 227 L221 227 L221 432 L10 432 Z" fill="url(#lg2)"/>
     <g clip-path="url(#clip2)">
       <text x="97" y="245" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Contact</text>
@@ -93,7 +93,7 @@
     <path d="M10.5 227.5 L220.5 227.5 L220.5 431.5 L10.5 431.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="group">
-    <path d="M439 277 L570 277 L570 365 L439 365 Z" fill="#C0C0C0"/>
+    <path d="M439 277 L569 277 L569 364 L439 364 Z" fill="#C0C0C0"/>
     <path d="M436 274 L567 274 L567 362 L436 362 Z" fill="url(#lg3)"/>
     <g clip-path="url(#clip3)">
       <text x="468" y="292" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">ContactGroup</text>

@@ -563,11 +563,23 @@ impl Renderer {
         labels: &mut Vec<LabelBox>,
     ) -> Vec<DrawOp> {
         let def = ConnectorTypeDef::of(c.kind);
-        let color = c.appearance.color.unwrap_or(profile.connector);
+        // Note links take the notes' line colour, as Enterprise Architect
+        // draws them.
+        let note_link = c.kind == oa_notation::ConnectorKind::NoteLink;
+        let base = if note_link {
+            profile.note_line
+        } else {
+            profile.connector
+        };
+        let color = c.appearance.color.unwrap_or(base);
         let mut stroke = Stroke::solid(color, width);
         if def.pattern == LinePattern::Dashed {
             // FR-VIS-246, FR-VIS-247: the dash phase starts at the source.
-            stroke = stroke.dashed(&profile.dash);
+            let dash = match profile.note_dash {
+                Some(dash) if note_link => dash,
+                _ => profile.dash,
+            };
+            stroke = stroke.dashed(&dash);
         }
         let mut ops = vec![DrawOp::Stroke {
             path: routed.path.clone(),
@@ -1033,8 +1045,10 @@ struct Emitter<'a> {
     shift: Affine,
     /// The content scale: text is scaled by it.
     scale: f64,
-    /// The scale of line widths and dash patterns: the export scale, as
-    /// Enterprise Architect's pens grow with it.
+    /// The scale of line widths: the export scale, as Enterprise
+    /// Architect's pens grow with it. Each dash and gap grows by twice the
+    /// added width instead (7 on and 4 off at 100 percent, 7.7 and 4.7 at
+    /// 137, 9 and 6 at 200; FR-VIS-246).
     stroke_scale: f64,
     items: Vec<Item>,
     glyphs: Vec<GlyphDef>,
@@ -1051,8 +1065,9 @@ impl Emitter<'_> {
             DrawOp::Stroke { path, stroke } => {
                 let mut stroke = stroke.clone();
                 stroke.width *= self.stroke_scale;
+                let grow = 2.0 * (self.stroke_scale - 1.0);
                 for d in &mut stroke.dash {
-                    *d *= self.stroke_scale;
+                    *d = (*d + grow).max(0.5);
                 }
                 self.items.push(Item::Stroke {
                     path: path.transform(self.shift),

@@ -32,7 +32,7 @@ pub use timing::{timeline_point, timeline_receive_time};
 
 use crate::{
     Color, DrawOp, ElementContent, ElementFamily, ElementKind, Gradient, GradientDirection,
-    GradientStop, Paint, ProfileId, Shadow, ShapeOptions, Stroke, VisualProfile,
+    GradientEnd, GradientStop, Paint, ProfileId, Shadow, ShapeOptions, Stroke, VisualProfile,
 };
 
 /// Per object appearance overrides: local style or Default Appearance
@@ -124,7 +124,7 @@ impl ElementStyle {
             profile.note_fill_end.map(|_| Gradient {
                 direction: GradientDirection::Horizontal,
                 flat: 0.0,
-                end_factor: 0.91,
+                end: GradientEnd::Scale(0.91),
             })
         } else if family == ElementFamily::Boundary {
             None
@@ -133,7 +133,7 @@ impl ElementStyle {
         };
         if let Some(custom) = overrides.fill {
             start = custom;
-            end = custom.scale(gradient.map_or(1.0, |g| g.end_factor));
+            end = gradient.map_or(custom, |g| g.end_of(custom));
         }
         if !options.gradients || embedded {
             gradient = None;
@@ -155,6 +155,7 @@ impl ElementStyle {
         // shadow (`d-fragment.png`, `d-forkjoinacross.png`).
         let shadow = (options.shadows
             && !embedded
+            && (profile.note_shadow || !note_like)
             && !matches!(
                 family,
                 ElementFamily::Text | ElementFamily::Boundary | ElementFamily::Interaction
@@ -306,10 +307,30 @@ impl ShapeContext<'_> {
 
     /// The shadow fill for an outline path, if the element casts one
     /// (FR-VIS-068, FR-VIS-070).
+    /// The shadow of `outline`: the outline moved right and down by the
+    /// shadow offset and one pixel shorter at its right and bottom ends, as
+    /// Enterprise Architect fills it (FR-VIS-068).
     pub fn shadow(&self, outline: &Path) -> Option<DrawOp> {
-        self.style.shadow.map(|s| DrawOp::Fill {
-            path: outline.transform(oa_geom::Affine::translate(s.offset, s.offset)),
-            paint: Paint::Solid(s.color),
+        self.style.shadow.map(|s| {
+            let moved = outline.transform(oa_geom::Affine::translate(s.offset, s.offset));
+            let path = match moved.bounds() {
+                Some(b) if b.width() > 1.0 && b.height() > 1.0 => {
+                    let (l, t) = (b.left(), b.top());
+                    moved.transform(
+                        oa_geom::Affine::translate(-l, -t)
+                            .then(oa_geom::Affine::scale(
+                                (b.width() - 1.0) / b.width(),
+                                (b.height() - 1.0) / b.height(),
+                            ))
+                            .then(oa_geom::Affine::translate(l, t)),
+                    )
+                }
+                _ => moved,
+            };
+            DrawOp::Fill {
+                path,
+                paint: Paint::Solid(s.color),
+            }
         })
     }
 

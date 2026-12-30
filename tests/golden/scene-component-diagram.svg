@@ -34,7 +34,7 @@
     <text x="54" y="98.4" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">Class Diagram</text>
   </g>
   <g id="product">
-    <path d="M421.8 50.4 L522.6 50.4 L522.6 116 L421.8 116 Z" fill="#D1D1D1"/>
+    <path d="M421.8 50.4 L521.6 50.4 L521.6 115 L421.8 115 Z" fill="#D1D1D1"/>
     <path d="M418.8 47.4 L519.6 47.4 L519.6 113 L418.8 113 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
       <text x="451" y="83" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Product</text>
@@ -48,7 +48,7 @@
     <path d="M419.3 47.9 L519.1 47.9 L519.1 112.5 L419.3 112.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="customer">
-    <path d="M421.8 169.6 L522.6 169.6 L522.6 234.4 L421.8 234.4 Z" fill="#D1D1D1"/>
+    <path d="M421.8 169.6 L521.6 169.6 L521.6 233.4 L421.8 233.4 Z" fill="#D1D1D1"/>
     <path d="M418.8 166.6 L519.6 166.6 L519.6 231.4 L418.8 231.4 Z" fill="url(#lg1)"/>
     <g clip-path="url(#clip1)">
       <text x="446" y="202" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Customer</text>
@@ -62,7 +62,7 @@
     <path d="M419.3 167.1 L519.1 167.1 L519.1 230.9 L419.3 230.9 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="account">
-    <path d="M421.8 293.6 L522.6 293.6 L522.6 359.2 L421.8 359.2 Z" fill="#D1D1D1"/>
+    <path d="M421.8 293.6 L521.6 293.6 L521.6 358.2 L421.8 358.2 Z" fill="#D1D1D1"/>
     <path d="M418.8 290.6 L519.6 290.6 L519.6 356.2 L418.8 356.2 Z" fill="url(#lg2)"/>
     <g clip-path="url(#clip2)">
       <text x="450" y="326" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Account</text>
@@ -76,7 +76,7 @@
     <path d="M419.3 291.1 L519.1 291.1 L519.1 355.7 L419.3 355.7 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="order">
-    <path d="M38.6 180 L139.4 180 L139.4 245.6 L38.6 245.6 Z" fill="#D1D1D1"/>
+    <path d="M38.6 180 L138.4 180 L138.4 244.6 L38.6 244.6 Z" fill="#D1D1D1"/>
     <path d="M35.6 177 L136.4 177 L136.4 242.6 L35.6 242.6 Z" fill="url(#lg3)"/>
     <g clip-path="url(#clip3)">
       <text x="72" y="213" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Order</text>
@@ -90,13 +90,13 @@
     <path d="M36.1 177.5 L135.9 177.5 L135.9 242.1 L36.1 242.1 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="itemcode">
-    <path d="M277.8 147.2 C277.8 151.618 274.218 155.2 269.8 155.2 C265.382 155.2 261.8 151.618 261.8 147.2 C261.8 142.782 265.382 139.2 269.8 139.2 C274.218 139.2 277.8 142.782 277.8 147.2 Z" fill="#D1D1D1"/>
+    <path d="M276.8 146.7 C276.8 150.842 273.442 154.2 269.3 154.2 C265.158 154.2 261.8 150.842 261.8 146.7 C261.8 142.558 265.158 139.2 269.3 139.2 C273.442 139.2 276.8 142.558 276.8 146.7 Z" fill="#D1D1D1"/>
     <path d="M274.8 144.2 C274.8 148.618 271.218 152.2 266.8 152.2 C262.382 152.2 258.8 148.618 258.8 144.2 C258.8 139.782 262.382 136.2 266.8 136.2 C271.218 136.2 274.8 139.782 274.8 144.2 Z" fill="#FDFAF7"/>
     <path d="M274.3 144.2 C274.3 148.342 270.942 151.7 266.8 151.7 C262.658 151.7 259.3 148.342 259.3 144.2 C259.3 140.058 262.658 136.7 266.8 136.7 C270.942 136.7 274.3 140.058 274.3 144.2 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <text x="242" y="166.2" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">Item Code</text>
   </g>
   <g id="details">
-    <path d="M277.8 205.6 C277.8 210.018 274.218 213.6 269.8 213.6 C265.382 213.6 261.8 210.018 261.8 205.6 C261.8 201.182 265.382 197.6 269.8 197.6 C274.218 197.6 277.8 201.182 277.8 205.6 Z" fill="#D1D1D1"/>
+    <path d="M276.8 205.1 C276.8 209.242 273.442 212.6 269.3 212.6 C265.158 212.6 261.8 209.242 261.8 205.1 C261.8 200.958 265.158 197.6 269.3 197.6 C273.442 197.6 276.8 200.958 276.8 205.1 Z" fill="#D1D1D1"/>
     <path d="M274.8 202.6 C274.8 207.018 271.218 210.6 266.8 210.6 C262.382 210.6 258.8 207.018 258.8 202.6 C258.8 198.182 262.382 194.6 266.8 194.6 C271.218 194.6 274.8 198.182 274.8 202.6 Z" fill="#FDFAF7"/>
     <path d="M274.3 202.6 C274.3 206.742 270.942 210.1 266.8 210.1 C262.658 210.1 259.3 206.742 259.3 202.6 C259.3 198.458 262.658 195.1 266.8 195.1 C270.942 195.1 274.3 198.458 274.3 202.6 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <text x="225" y="224.6" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">Customer Details</text>
@@ -108,7 +108,7 @@
   </g>
   <g id="accdetails">
     <path d="M418.5 331.5 L372.5 331.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M375.4 334.4 C375.4 338.818 371.818 342.4 367.4 342.4 C362.982 342.4 359.4 338.818 359.4 334.4 C359.4 329.982 362.982 326.4 367.4 326.4 C371.818 326.4 375.4 329.982 375.4 334.4 Z" fill="#D1D1D1"/>
+    <path d="M374.4 333.9 C374.4 338.042 371.042 341.4 366.9 341.4 C362.758 341.4 359.4 338.042 359.4 333.9 C359.4 329.758 362.758 326.4 366.9 326.4 C371.042 326.4 374.4 329.758 374.4 333.9 Z" fill="#D1D1D1"/>
     <path d="M372.4 331.4 C372.4 335.818 368.818 339.4 364.4 339.4 C359.982 339.4 356.4 335.818 356.4 331.4 C356.4 326.982 359.982 323.4 364.4 323.4 C368.818 323.4 372.4 326.982 372.4 331.4 Z" fill="url(#lg4)"/>
     <path d="M371.9 331.4 C371.9 335.542 368.542 338.9 364.4 338.9 C360.258 338.9 356.9 335.542 356.9 331.4 C356.9 327.258 360.258 323.9 364.4 323.9 C368.542 323.9 371.9 327.258 371.9 331.4 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <text x="285.4" y="313.4" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">Account Details</text>

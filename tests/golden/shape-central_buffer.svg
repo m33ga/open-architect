@@ -8,7 +8,7 @@
   </defs>
   <rect width="110" height="70" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M13 13 L103 13 L103 63 L13 63 Z" fill="#D1D1D1"/>
+    <path d="M13 13 L102 13 L102 62 L13 62 Z" fill="#D1D1D1"/>
     <path d="M10 10 L100 10 L100 60 L10 60 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
       <text x="17" y="30" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">«centralBuffer»</text>

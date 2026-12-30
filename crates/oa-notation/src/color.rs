@@ -66,6 +66,66 @@ impl Color {
         }
     }
 
+    /// Lowers the HSL lightness by `amount` (0 to 1), keeping hue and
+    /// saturation. Enterprise Architect ends element gradients at the fill
+    /// darkened so (FR-VIS-058).
+    #[must_use]
+    pub fn darken(self, amount: f64) -> Self {
+        let [r, g, b] = [self.r, self.g, self.b].map(|c| f64::from(c) / 255.0);
+        let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+        let l = f64::midpoint(max, min);
+        let d = max - min;
+        let (h, s) = if d == 0.0 {
+            (0.0, 0.0)
+        } else {
+            let s = if l > 0.5 {
+                d / (2.0 - max - min)
+            } else {
+                d / (max + min)
+            };
+            let h = if (max - r).abs() < f64::EPSILON {
+                (g - b) / d + if g < b { 6.0 } else { 0.0 }
+            } else if (max - g).abs() < f64::EPSILON {
+                (b - r) / d + 2.0
+            } else {
+                (r - g) / d + 4.0
+            };
+            (h / 6.0, s)
+        };
+        let l = (l - amount).clamp(0.0, 1.0);
+        let q = if l < 0.5 {
+            l * (1.0 + s)
+        } else {
+            l + s - l * s
+        };
+        let p = 2.0 * l - q;
+        let channel = |t: f64| {
+            let t = t.rem_euclid(1.0);
+            let v = if t < 1.0 / 6.0 {
+                p + (q - p) * 6.0 * t
+            } else if t < 0.5 {
+                q
+            } else if t < 2.0 / 3.0 {
+                p + (q - p) * (2.0 / 3.0 - t) * 6.0
+            } else {
+                p
+            };
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "value is clamped to 0..=255"
+            )]
+            let out = (v * 255.0).round().clamp(0.0, 255.0) as u8;
+            out
+        };
+        Self {
+            r: channel(h + 1.0 / 3.0),
+            g: channel(h),
+            b: channel(h - 1.0 / 3.0),
+            ..self
+        }
+    }
+
     /// Multiplies each colour channel by `factor` (darkens below 1).
     #[must_use]
     pub fn scale(self, factor: f64) -> Self {
@@ -159,6 +219,21 @@ mod tests {
     use proptest::prelude::*;
 
     use super::Color;
+
+    #[test]
+    fn darken_lowers_the_hsl_lightness() {
+        // End colours of Enterprise Architect's gradients for user fills
+        // (`docs/research/vis-measurements.md`, "Default appearance").
+        for (fill, end) in [
+            (0xFC_F2E3, 0xF9_E3C3),
+            (0xFF_0000, 0xDB_0000),
+            (0x80_8080, 0x6E_6E6E),
+            (0xFF_FFFF, 0xED_EDED),
+        ] {
+            assert_eq!(Color::hex(fill).darken(0.07), Color::hex(end), "{fill:06X}");
+        }
+        assert_eq!(Color::BLACK.darken(0.07), Color::BLACK);
+    }
 
     #[test]
     fn parses_and_prints_hex() {

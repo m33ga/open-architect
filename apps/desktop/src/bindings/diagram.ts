@@ -10,7 +10,7 @@ id: string, } | { "source": "project",
  */
 id: string, };
 
-export type VisualProfile = "VP-A" | "VP-B" | "VP-C" | "VP-D";
+export type VisualProfile = "EA" | "VP-A" | "VP-B" | "VP-C" | "VP-D";
 
 export type DiagramSummary = {
 /**

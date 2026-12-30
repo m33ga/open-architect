@@ -123,3 +123,20 @@ Numbers at 100 percent. "EA" is the screenshot, "ours" the mirrored scene render
 ### Timing diagrams
 
 Timing diagrams are drawn by the rules measured in Enterprise Architect 17.2 itself, recorded in [timing-diagrams.md](timing-diagrams.md). The first estimate from `exampleofatimingdiagram.png` (bands 160, 90 and 90 px, a 19 px ruler, ticks every 23.9 px) is superseded: that image is the same example diagram drawn at a different size.
+
+## Enterprise Architect 17.2 (milestone M6)
+
+With Enterprise Architect installed, its exports replace the documentation screenshots as the reference. `cargo xtask ea compare` exports the same diagram from both programs and compares them pixel by pixel; the raw values are in [vis-measurements.md](vis-measurements.md) ("Saved images" and "Default appearance"). The profile measured this way, `EA`, is the default (FR-VIS-094). VP-A to VP-D stay as they were: none of Enterprise Architect's 39 built-in diagram themes is its default look, and mapping stored themes onto profiles is FR-VIS-092.
+
+| Topic | Before (VP-D default) | Measured in Enterprise Architect 17.2 | Value used now |
+|-------|--------|----------|----------------|
+| Element fill (FR-VIS-058) | flat #FDFAF7 | #FCF2E3, flat over the left 20 percent, then linear to lightness minus 0.07 | as measured, user fills too |
+| Borders, names (FR-VIS-065) | #5A5A5A, #3C3C3C | #000000 | #000000 |
+| Attributes, operations | #3C3C3C | #3C3C3C | #3C3C3C |
+| Shadow (FR-VIS-068) | none | #AEAEAE, 3 px right and down, 1 px short at the far ends; none on notes | as measured |
+| Corners | rounded 4 px | square | square |
+| Font (FR-VIS-011) | Calibri 9 pt | Calibri 8 pt | Calibri 8 pt |
+| Connectors (FR-VIS-236) | #5A5A5A | #4B4B4B, note links #B0B0B0 | as measured |
+| Dashes (FR-VIS-246) | 7 / 3 scaled with the image | 7 / 4 at 100 percent, each growing by 2 px per added pen width; note links 4 / 3 | as measured |
+| Notes (FR-VIS-024) | upright, centred, #000000 border | italic, from the top left (14 px down, 4 px in), #B0B0B0 border, folded corner #D4D0D4 | as measured |
+| Frame and title tab | grey line, grey tab | black line, white tab, regular title | as measured |

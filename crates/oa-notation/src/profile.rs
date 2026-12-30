@@ -1,6 +1,7 @@
-//! Visual profiles VP-A to VP-D as data (SRS chapter 5, Table VIS-T1 and
-//! Table VIS-T3). Values are provisional until calibrated against a live
-//! install (FR-VIS-317); see `docs/research/vis-calibration-notes.md`.
+//! Visual profiles as data (SRS chapter 5, Table VIS-T1 and Table VIS-T3).
+//! The default, `EA`, is Enterprise Architect 17.2's own appearance,
+//! measured from its exports; VP-A to VP-D are the profiles found in its
+//! documentation's screenshots. See `docs/research/vis-calibration-notes.md`.
 
 use std::fmt;
 use std::str::FromStr;
@@ -9,9 +10,15 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Color, ElementFamily};
 
-/// One of the four measured appearance profiles.
+/// One of the measured appearance profiles.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ProfileId {
+    /// EA: Enterprise Architect 17.2's appearance out of the box (no
+    /// diagram theme): cream gradient fills, black lines and names,
+    /// shadows, Calibri 8 pt (FR-VIS-094).
+    #[default]
+    #[serde(rename = "EA")]
+    Standard,
     /// VP-A Classic: cream paper and fill, black lines, Tahoma 8 pt.
     #[serde(rename = "VP-A")]
     Classic,
@@ -21,20 +28,25 @@ pub enum ProfileId {
     /// VP-C Grey line: vertical gradient, grey borders, Calibri 9 pt.
     #[serde(rename = "VP-C")]
     GreyLine,
-    /// VP-D Flat: solid fills, no shadow, rounded corners. The provisional
-    /// default for new installations (FR-VIS-094).
-    #[default]
+    /// VP-D Flat: solid fills, no shadow, rounded corners.
     #[serde(rename = "VP-D")]
     Flat,
 }
 
 impl ProfileId {
     /// Every profile.
-    pub const ALL: [Self; 4] = [Self::Classic, Self::GroupStyle, Self::GreyLine, Self::Flat];
+    pub const ALL: [Self; 5] = [
+        Self::Standard,
+        Self::Classic,
+        Self::GroupStyle,
+        Self::GreyLine,
+        Self::Flat,
+    ];
 
-    /// The short code, `VP-A` to `VP-D`.
+    /// The short code, `EA` or `VP-A` to `VP-D`.
     pub const fn code(self) -> &'static str {
         match self {
+            Self::Standard => "EA",
             Self::Classic => "VP-A",
             Self::GroupStyle => "VP-B",
             Self::GreyLine => "VP-C",
@@ -57,7 +69,7 @@ impl FromStr for ProfileId {
             .into_iter()
             .find(|p| p.code().eq_ignore_ascii_case(s))
             .ok_or_else(|| {
-                format!("unknown visual profile `{s}`, expected VP-A, VP-B, VP-C or VP-D")
+                format!("unknown visual profile `{s}`, expected EA, VP-A, VP-B, VP-C or VP-D")
             })
     }
 }
@@ -79,9 +91,29 @@ pub struct Gradient {
     /// Fraction of the extent filled flat with the start colour before the
     /// linear ramp starts.
     pub flat: f64,
-    /// End colour as a factor of each start channel, used when no explicit
+    /// How the end colour follows from the start colour when no explicit
     /// end colour is known (custom fills).
-    pub end_factor: f64,
+    pub end: GradientEnd,
+}
+
+/// How a gradient's end colour follows from its start colour.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum GradientEnd {
+    /// Each channel multiplied by the factor.
+    Scale(f64),
+    /// The HSL lightness lowered by the amount (0 to 1), as Enterprise
+    /// Architect does: 0.07 takes #FCF2E3 to #F9E3C3.
+    Darken(f64),
+}
+
+impl Gradient {
+    /// The end colour for a fill starting at `start`.
+    pub fn end_of(&self, start: Color) -> Color {
+        match self.end {
+            GradientEnd::Scale(f) => start.scale(f),
+            GradientEnd::Darken(d) => start.darken(d),
+        }
+    }
 }
 
 /// An element shadow (FR-VIS-068).
@@ -144,6 +176,17 @@ pub struct VisualProfile {
     pub note_line: Color,
     /// Note text.
     pub note_text: Color,
+    /// Note text in italics.
+    pub note_italic: bool,
+    /// Fill of the note's folded corner, `None` for none.
+    pub note_fold: Option<Color>,
+    /// Notes cast a shadow.
+    pub note_shadow: bool,
+    /// Where note text starts, `[left, top]` from the note's corner;
+    /// `None` centres it vertically with 6 px padding.
+    pub note_inset: Option<[f64; 2]>,
+    /// Dash and gap of note links, `None` for the connectors' dash.
+    pub note_dash: Option<[f64; 2]>,
     /// Connector line colour (FR-VIS-236).
     pub connector: Color,
     /// Connector label text colour (FR-VIS-267).
@@ -254,6 +297,58 @@ impl VisualProfile {
     )]
     pub fn get(id: ProfileId) -> Self {
         match id {
+            // Measured from Enterprise Architect 17.2's exports at 100 and
+            // 137 percent with no diagram theme
+            // (`docs/research/vis-measurements.md`, "Default appearance").
+            ProfileId::Standard => Self {
+                id,
+                paper: Color::WHITE,
+                element_fill: Color::hex(0xFC_F2E3),
+                gradient: Some(Gradient {
+                    direction: GradientDirection::Horizontal,
+                    flat: 0.2,
+                    end: GradientEnd::Darken(0.07),
+                }),
+                line: Color::BLACK,
+                text: Color::BLACK,
+                attributes: Color::hex(0x3C_3C3C),
+                methods: Color::hex(0x3C_3C3C),
+                notes: Color::hex(0x3C_3C3C),
+                shadow: Some(Shadow {
+                    color: Color::hex(0xAE_AEAE),
+                    offset: 3.0,
+                }),
+                note_fill: Color::hex(0xF7_F3F7),
+                note_fill_end: None,
+                note_line: Color::hex(0xB0_B0B0),
+                note_text: Color::BLACK,
+                note_italic: true,
+                note_fold: Some(Color::hex(0xD4_D0D4)),
+                note_shadow: false,
+                note_inset: Some([4.0, 14.0]),
+                note_dash: Some([4.0, 3.0]),
+                connector: Color::hex(0x4B_4B4B),
+                label_text: Color::BLACK,
+                font_family: "Calibri",
+                font_size_pt: 8.0,
+                corner_radius: 0.0,
+                divider: None,
+                dash: [7.0, 4.0],
+                arrow_length: 15.0,
+                arrow_half_width: 5.5,
+                family_fills: &[],
+                package_tab: None,
+                frame: FrameStyle {
+                    line: Color::BLACK,
+                    tab_fill: Some(Color::WHITE),
+                    text: Color::BLACK,
+                },
+                name_padding: 8.0,
+                name_padding_below: 8.0,
+                package_tab_padding: 6.0,
+                package_tab_fraction: 0.85,
+                bar: Color::BLACK,
+            },
             ProfileId::Classic => Self {
                 id,
                 paper: Color::hex(0xFF_FBF0),
@@ -261,7 +356,7 @@ impl VisualProfile {
                 gradient: Some(Gradient {
                     direction: GradientDirection::Horizontal,
                     flat: 0.5,
-                    end_factor: 0.91,
+                    end: GradientEnd::Scale(0.91),
                 }),
                 line: Color::BLACK,
                 text: Color::BLACK,
@@ -279,6 +374,11 @@ impl VisualProfile {
                 note_fill_end: Some(Color::hex(0xE0_DCE0)),
                 note_line: Color::BLACK,
                 note_text: Color::BLACK,
+                note_italic: false,
+                note_fold: None,
+                note_shadow: true,
+                note_inset: None,
+                note_dash: None,
                 connector: Color::BLACK,
                 label_text: Color::BLACK,
                 font_family: "Tahoma",
@@ -311,7 +411,7 @@ impl VisualProfile {
                 gradient: Some(Gradient {
                     direction: GradientDirection::Horizontal,
                     flat: 0.0,
-                    end_factor: 0.95,
+                    end: GradientEnd::Scale(0.95),
                 }),
                 line: Color::hex(0x9A_8484),
                 text: Color::hex(0x59_5959),
@@ -326,6 +426,11 @@ impl VisualProfile {
                 note_fill_end: None,
                 note_line: Color::hex(0x65_8A99),
                 note_text: Color::hex(0x3C_3C3C),
+                note_italic: false,
+                note_fold: None,
+                note_shadow: true,
+                note_inset: None,
+                note_dash: None,
                 connector: Color::hex(0x69_738C),
                 label_text: Color::hex(0x59_5959),
                 font_family: "Calibri",
@@ -358,7 +463,7 @@ impl VisualProfile {
                 gradient: Some(Gradient {
                     direction: GradientDirection::Vertical,
                     flat: 0.33,
-                    end_factor: 0.93,
+                    end: GradientEnd::Scale(0.93),
                 }),
                 line: Color::hex(0x6D_6D6D),
                 text: Color::hex(0x3C_3C3C),
@@ -373,6 +478,11 @@ impl VisualProfile {
                 note_fill_end: None,
                 note_line: Color::hex(0x6D_6D6D),
                 note_text: Color::hex(0x3C_3C3C),
+                note_italic: false,
+                note_fold: None,
+                note_shadow: true,
+                note_inset: None,
+                note_dash: None,
                 connector: Color::hex(0x5A_5A5A),
                 label_text: Color::hex(0x3C_3C3C),
                 font_family: "Calibri",
@@ -410,6 +520,11 @@ impl VisualProfile {
                 note_fill_end: None,
                 note_line: Color::BLACK,
                 note_text: Color::BLACK,
+                note_italic: false,
+                note_fold: None,
+                note_shadow: true,
+                note_inset: None,
+                note_dash: None,
                 connector: Color::hex(0x5A_5A5A),
                 label_text: Color::hex(0x3C_3C3C),
                 font_family: "Calibri",
@@ -443,7 +558,7 @@ impl VisualProfile {
         }
         let end = self
             .gradient
-            .map_or(self.element_fill, |g| self.element_fill.scale(g.end_factor));
+            .map_or(self.element_fill, |g| g.end_of(self.element_fill));
         let end = match (self.id, family) {
             (ProfileId::Classic, _) => Color::hex(0xE5_DBCC),
             (ProfileId::GreyLine, _) => Color::hex(0xF2_E0CE),
@@ -462,8 +577,16 @@ mod tests {
     use crate::{Color, ElementFamily};
 
     #[test]
-    fn fr_vis_094_default_profile_is_vp_d() {
-        assert_eq!(ProfileId::default(), ProfileId::Flat);
+    fn fr_vis_094_default_profile_is_enterprise_architects() {
+        assert_eq!(ProfileId::default(), ProfileId::Standard);
+        let ea = VisualProfile::get(ProfileId::Standard);
+        assert_eq!(ea.line, Color::BLACK);
+        assert_eq!(ea.font_size_pt, 8.0);
+        // FR-VIS-058: the fill ends at the fill with its lightness 0.07
+        // lower.
+        let fill = ea.family_fill(ElementFamily::Classifier);
+        assert_eq!(fill.start, Color::hex(0xFC_F2E3));
+        assert_eq!(fill.end, Color::hex(0xF9_E3C3));
     }
 
     #[test]

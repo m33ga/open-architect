@@ -98,7 +98,8 @@ pub struct ExportArgs {
     /// and frame are the baseline's at that scale. Ignored for SVG.
     #[arg(long)]
     pub scale: Option<f64>,
-    /// Visual profile overriding the scene's: VP-A, VP-B, VP-C or VP-D.
+    /// Visual profile overriding the scene's: EA (Enterprise Architect's
+    /// own look, the default), VP-A, VP-B, VP-C or VP-D.
     #[arg(long, value_name = "VP-x")]
     pub profile: Option<String>,
     /// Draw the diagram frame with its title tab (FR-VIS-295). Project
