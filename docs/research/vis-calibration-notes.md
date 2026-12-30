@@ -19,6 +19,9 @@ Observations made while rendering the M2 showcase (`cargo xtask showcase`) and c
 | Note link and other connectors on top | not stated | All screenshots draw connectors above elements. | connectors after elements |
 | Tahoma substitute | not stated | No openly licensed metric compatible Tahoma exists. DejaVu Sans Condensed is within 2 percent on a reference string; installed Tahoma is preferred when present. | DejaVu Sans Condensed |
 | Text smoothing (FR-VIS-008) | ClearType fringes | The renderer uses grey-scale anti-aliasing; coloured fringes are not reproduced yet, so text pixels differ from the screenshots at glyph edges. | grey-scale |
+| Element fonts (FR-VIS-015) | face only; size not read (unit unknown), styles not read | `fontsz` in tenths of a point; size, `bold`, `italic`, `ul` apply only with a face, to the name and the features; a face without a size is 10 pt (with the diagram font at 8 pt) | as measured |
+| List layout in notes (FR-VIS-189) | marker 4 px into a 16 px indent per level, text at the indent | marker at the left edge plus 11 px per nested level, text 30 px in at every level | as measured |
+| Break tags in notes | `<br>` starts a line | `<br>` and `<br/>` shown as text | as measured |
 
 ## Milestone M5a (UML coverage)
 
@@ -157,3 +160,4 @@ Measured on the showcase model at 137 percent (`cargo xtask ea compare`). Where 
 | Glyph shapes across | GDI runs the font's instructions that move points across: some stems come out wider or shifted by one or two of the six samples, most visibly in the 15 px frame title at 137 percent, whose stems are 10 samples wide | the hinting target ignores those instructions, as FreeType's sub-pixel hinting does; title stems 7 or 8 samples | an interpreter that runs them as GDI does is not available in Rust; the title row's pixels differ by a sample at stem edges, not in placement |
 | Frame title glyph positions | glyphs of the title drift up to 2 px left of Open Architect's over "class Domain model", the run starting 1 px further right | positions from the title's whole pixel advances | the tab width (the advance total) matches; GDI's per glyph rounding for this run is not identified yet |
 | Strings placed differently | visibility marks, stereotype lines and some connector labels sit a pixel or more away | | layout, not rasterization: see the notation differences per family |
+| Feature indent with an element font | the feature text starts after the visibility mark at a distance that grows with the element's font: 17 px for Calibri 8 pt, 21 px for Arial 10 pt, 25 px for Arial 12 pt, 31 px for Calibri 14 pt, 28 px for Courier New 9 pt (100 percent) | 17 px whatever the font | about 3.4 to 3.9 average character widths of the font; the rule is not identified yet |

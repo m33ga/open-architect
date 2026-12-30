@@ -17,8 +17,12 @@ pub(crate) const NOTE_FOLD: f64 = 11.0;
 const NOTE_PAD: f64 = 6.0;
 /// Top padding of a boundary name.
 const BOUNDARY_TOP: f64 = 4.0;
-/// Indent of each list level of formatted notes [inferred].
-const LIST_INDENT: f64 = 16.0;
+/// Where list items' text starts in formatted notes, from the text's left
+/// edge, whatever the list level (Enterprise Architect 17.2: 30 px at 100
+/// percent, also after "10.").
+const LIST_TEXT: f64 = 30.0;
+/// How far each nested list level moves its bullet or number in (11 px).
+const LIST_NEST: f64 = 11.0;
 /// Size of superscript and subscript text relative to the font [inferred].
 const SCRIPT_SCALE: f64 = 0.7;
 
@@ -33,9 +37,10 @@ struct Run {
 }
 
 /// Lays out formatted notes (FR-VIS-189): every paragraph starts a line,
-/// list items are indented by level with their bullet or number in the
-/// indent, words wrap at spaces across differently styled runs and are
-/// never broken. Returns the lines of runs.
+/// a list item's bullet or number starts at the left edge (moved in by
+/// level) and its text at one column for every level, words wrap at spaces
+/// across differently styled runs and are never broken. Returns the lines
+/// of runs.
 fn rich_lines(
     ctx: &ShapeContext<'_>,
     paragraphs: &[RichParagraph],
@@ -46,11 +51,11 @@ fn rich_lines(
     let ascent = ctx.fonts.line_metrics(base).ascent;
     let mut lines = Vec::new();
     for p in paragraphs {
-        let indent = f64::from(p.depth) * LIST_INDENT;
+        let indent = if p.depth > 0 { LIST_TEXT } else { 0.0 };
         let mut line: Vec<Run> = Vec::new();
         if let Some(marker) = &p.marker {
             line.push(Run {
-                x: indent - LIST_INDENT + 4.0,
+                x: f64::from(p.depth.saturating_sub(1)) * LIST_NEST,
                 text: marker.clone(),
                 style: base.clone(),
                 color,

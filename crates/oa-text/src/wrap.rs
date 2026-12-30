@@ -10,8 +10,10 @@ impl FontDb {
     /// a word is never broken, and a word wider than `max_width` stands on a
     /// line of its own, wider than `max_width`, for the caller to clip
     /// (`exampleofacommunicationdiagram.png` keeps `OrderSystem` whole in a
-    /// box too narrow for it). Spaces at a break are dropped. An empty
-    /// paragraph gives an empty line.
+    /// box too narrow for it). Spaces at a break and at the start are
+    /// dropped; other spaces are kept, several in a row too, as Enterprise
+    /// Architect draws them.
+    /// An empty paragraph gives an empty line.
     pub fn wrap(&self, text: &str, style: &TextStyle, max_width: f64) -> Vec<String> {
         let mut lines = Vec::new();
         for paragraph in text.split('\n') {
@@ -22,17 +24,29 @@ impl FontDb {
     }
 
     fn wrap_paragraph(&self, text: &str, style: &TextStyle, max_width: f64, out: &mut Vec<String>) {
-        let words: Vec<&str> = text.split(' ').filter(|w| !w.is_empty()).collect();
+        // Each word with the spaces before it (none before the first).
+        let mut words: Vec<(usize, &str)> = Vec::new();
+        let mut gap = 0;
+        for piece in text.split(' ') {
+            if piece.is_empty() {
+                gap += 1;
+            } else {
+                // The separator before a word counts once in the split.
+                let spaces = if words.is_empty() { 0 } else { gap + 1 };
+                words.push((spaces, piece));
+                gap = 0;
+            }
+        }
         if words.is_empty() {
             out.push(String::new());
             return;
         }
         let mut line = String::new();
-        for word in words {
+        for (spaces, word) in words {
             let candidate = if line.is_empty() {
                 word.to_owned()
             } else {
-                format!("{line} {word}")
+                format!("{line}{}{word}", " ".repeat(spaces))
             };
             if self.measure(&candidate, style) <= max_width + 1e-9 {
                 line = candidate;
@@ -63,6 +77,18 @@ mod tests {
         let width = db.measure("REQ011 - Manage", &style);
         let lines = db.wrap(text, &style, width + 1.0);
         assert_eq!(lines, vec!["REQ011 - Manage", "User Accounts"]);
+    }
+
+    #[test]
+    fn repeated_spaces_are_kept_within_a_line() {
+        let db = FontDb::bundled();
+        let style = TextStyle::default();
+        assert_eq!(db.wrap("a  b   c", &style, 500.0), vec!["a  b   c"]);
+        let width = db.measure("aaaa", &style);
+        assert_eq!(
+            db.wrap("aaaa   bbbb", &style, width + 1.0),
+            vec!["aaaa", "bbbb"]
+        );
     }
 
     #[test]

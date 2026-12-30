@@ -422,8 +422,8 @@ Semicolon-separated `key=value;` list, starting with or containing `DUID=<8 hex>
 | LCol | border/line colour override | COLORREF, -1 default [S] |
 | LWth | border line width override | -1 default, 1..5 [S] |
 | font | font face name override (written by SetFontStyle) | name [C][I] |
-| fontsz | font size (tenths or points; 0 = default) | int [F][I] |
-| bold, italic, ul, black | font flags | 0/1 [F][I] |
+| fontsz | font size in tenths of a point (`fontsz=120` for 12 pt); 0 = default, which with a `font` key is 10 pt. Enterprise Architect 17.2 applies it only with a `font` key | int [F][E] |
+| bold, italic, ul, black | font flags; applied only with a `font` key (Enterprise Architect 17.2) | 0/1 [F][E] |
 | charset, pitch | Windows LOGFONT charset and pitch | int [F][I] |
 | NSL | unknown flag, written with the font block | 0 [F][I] |
 | HideIcon | hide the stereotype/type icon | 0/1 [F] |
@@ -581,7 +581,7 @@ The earlier samples agree with this except that they lack the 15 newer settings 
 
 1. **What EA requires vs what EA writes.** Settled for what Open Architect writes: EA 17.2 opens, updates and saves its projects without an error, missing `t_xref` diagram rows, ObjectStyle keys and `SaveTag` included (it adds them when it saves). The minimum seed set was not explored, since Open Architect writes EA's full seed (section 17). The Project Integrity Check cannot be run through the automation interface and stays a manual step (decision 0013). [E]
 2. **EA 17.x as last writer.** Settled: EA 17.2's base project is schema 1558 with 625 data types and 109 `usys_system` rows (section 17). [E]
-3. **Undocumented keys**: Geometry `IRHS`/`ILHS`, label `DIR`, ObjectStyle `NSL`, `RzO`, `fontsz` units, `font` key name, Style `LSP`/`LEP` exact grammar, `PackageFlags` `VICON`/`VPK`/`VPKG`/`CRC`, `MOFProps` payload, `InteractionFragment.PDATA1`, Boundary PDATA1..3.
+3. **Undocumented keys**: Geometry `IRHS`/`ILHS`, label `DIR`, ObjectStyle `NSL`, `RzO`, Style `LSP`/`LEP` exact grammar, `PackageFlags` `VICON`/`VPK`/`VPKG`/`CRC`, `MOFProps` payload, `InteractionFragment.PDATA1`, Boundary PDATA1..3.
 4. **NType tables**: StateNode values other than 100 to 102, Text and UMLDiagram subtypes and InteractionFragment operators are community documented only; the Event subtype meaning conflicts between the Sparx guide and a community source.
 5. **t_xref kinds not in samples**: template parameters and bindings, diagram clones, element "parent" links, `operation property`/`diagram property`/`package property` stereotype rows.
 6. **RouteStyle vs Mode equivalence** and the `TREE` values beyond the observed four.

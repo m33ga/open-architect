@@ -502,3 +502,83 @@ fn fr_vis_008_hinted_text_has_sharp_horizontal_edges() {
     assert!(ink_rows.len() >= 5, "{ink_rows:?}");
     assert!(ink_rows.iter().all(|&g| g <= 0x3A), "{ink_rows:?}");
 }
+
+/// The glyph runs of a display list: text, origin and style flags.
+fn runs(list: &DisplayList) -> Vec<(String, f64, f64, bool, bool)> {
+    list.items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Glyphs(r) => Some((r.text.clone(), r.origin.x, r.size, r.bold, r.italic)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// FR-VIS-189: list bullets start at the text's left edge, 11 px further
+/// in per nested level, and list text starts 30 px in at every level, as
+/// in Enterprise Architect 17.2.
+#[test]
+fn fr_vis_189_list_layout_is_enterprise_architects() {
+    let mut scene = DiagramScene::default();
+    let mut note = ElementContent::new(ElementKind::Note, "");
+    note.notes_rich =
+        oa_notation::parse_rich("Top<ul><li>One</li><li>Two<ul><li>Deep</li></ul></li></ul>");
+    scene
+        .elements
+        .push(SceneElement::new("n", 0.0, 0.0, note).sized(200.0, 100.0));
+    let list = Renderer::new(FontDb::bundled())
+        .render(&scene, None)
+        .unwrap();
+    let runs = runs(&list);
+    let x = |text: &str| {
+        runs.iter()
+            .find(|r| r.0.trim_end() == text)
+            .map_or_else(|| panic!("{text} in {runs:?}"), |r| r.1)
+    };
+    let left = x("Top");
+    let bullets: Vec<f64> = runs
+        .iter()
+        .filter(|r| r.0 == "\u{2022}")
+        .map(|r| r.1)
+        .collect();
+    assert_eq!(bullets.len(), 3, "{runs:?}");
+    assert!((bullets[0] - left).abs() < 1e-9 && (bullets[1] - left).abs() < 1e-9);
+    assert!((bullets[2] - left - 11.0).abs() < 1e-9);
+    for text in ["One", "Two", "Deep"] {
+        assert!((x(text) - left - 30.0).abs() < 1e-9, "{text}");
+    }
+}
+
+/// FR-VIS-015: an element's own font face brings its size (stored in
+/// tenths of a point) and styles to the name and the features; the name
+/// loses its bold when the element's font is not bold.
+#[test]
+fn fr_vis_015_element_font_applies_face_size_and_styles() {
+    let mut scene = DiagramScene::default();
+    let mut class = ElementContent::new(ElementKind::Class, "Styled");
+    class.compartments.push(oa_notation::Compartment::new(
+        oa_notation::CompartmentKind::Attributes,
+        vec![oa_notation::Feature::new(
+            Some(oa_notation::Visibility::Private),
+            "name: String",
+        )],
+    ));
+    let mut el = SceneElement::new("c", 0.0, 0.0, class).sized(160.0, 80.0);
+    el.appearance = oa_notation::Appearance {
+        font_family: Some("Carlito".into()),
+        font_size_pt: Some(12.0),
+        font_bold: Some(false),
+        font_italic: Some(true),
+        ..oa_notation::Appearance::default()
+    };
+    scene.elements.push(el);
+    let list = Renderer::new(FontDb::bundled())
+        .render(&scene, None)
+        .unwrap();
+    let runs = runs(&list);
+    assert_ne!(runs.len(), 0);
+    for (text, _, size, bold, italic) in &runs {
+        assert!((size - 16.0).abs() < 1e-9, "{text}: {size}");
+        assert!(!bold && *italic, "{text}");
+    }
+}

@@ -123,6 +123,36 @@ fn px(v: i64) -> f64 {
     v as f64
 }
 
+/// The font overrides of a placement (FR-VIS-015). Enterprise Architect
+/// 17.2 applies the size and the styles only together with a face:
+/// `fontsz`, `bold`, `italic` and `ul` on their own change nothing. A
+/// face without a size is drawn at 10 points.
+fn element_font(s: &codec::Appearance) -> Appearance {
+    let face = s.font.clone().filter(|f| !f.is_empty());
+    let with_face = face.is_some();
+    Appearance {
+        font_family: face,
+        font_size_pt: with_face.then(|| {
+            s.font_size
+                .filter(|z| *z > 0)
+                .map_or(FACE_ONLY_SIZE_PT, tenths)
+        }),
+        font_bold: s.bold.filter(|_| with_face),
+        font_italic: s.italic.filter(|_| with_face),
+        font_underline: s.underline.filter(|_| with_face),
+        ..Appearance::default()
+    }
+}
+
+/// The size of an element font stored with a face and no size.
+const FACE_ONLY_SIZE_PT: f64 = 10.0;
+
+/// A stored `fontsz` (tenths of a point) in points.
+#[expect(clippy::cast_precision_loss, reason = "font sizes are small")]
+fn tenths(v: i64) -> f64 {
+    v as f64 / 10.0
+}
+
 fn color(c: Colorref) -> Option<Color> {
     c.rgb().map(|(r, g, b)| Color::rgb(r, g, b))
 }
@@ -716,10 +746,7 @@ impl<'a> Projector<'a> {
             line: pick(s.line_color, e.border_color),
             text: pick(s.font_color, e.font_color),
             line_width: width.map(px),
-            font_family: s.font.filter(|f| !f.is_empty()),
-            // The unit of `fontsz` is not established (research section
-            // 13.2), so font sizes are not overridden yet.
-            font_size_pt: None,
+            ..element_font(&s)
         }
     }
 
@@ -985,12 +1012,31 @@ mod tests {
 
     use oa_geom::Point;
     use oa_layout::LabelSlot;
-    use oa_model::codec::{LabelSlot as StoredSlot, LinkGeometry, LinkStyle};
+    use oa_model::codec::{self, LabelSlot as StoredSlot, LinkGeometry, LinkStyle};
     use oa_notation::{ConnectorKind, Direction};
     use oa_render::SceneConnector;
     use proptest::prelude::*;
 
     use super::{LABEL_OFFSET_Y, labels, reversed};
+
+    /// FR-VIS-015: an element's font size and styles count only with a
+    /// face, as in Enterprise Architect 17.2.
+    #[test]
+    fn fr_vis_015_element_fonts_need_a_face() {
+        let font =
+            |style: &str| super::element_font(&codec::ObjectStyle::parse(style).appearance());
+        let alone = font("fontsz=140;italic=1;ul=1;bold=0;");
+        assert_eq!(alone, oa_notation::Appearance::default());
+        let arial = font("font=Arial;fontsz=120;italic=1;ul=1;bold=0;");
+        assert_eq!(arial.font_family.as_deref(), Some("Arial"));
+        assert_eq!(arial.font_size_pt, Some(12.0));
+        assert_eq!(
+            (arial.font_bold, arial.font_italic, arial.font_underline),
+            (Some(false), Some(true), Some(true))
+        );
+        let face_only = font("font=Arial;");
+        assert_eq!(face_only.font_size_pt, Some(10.0));
+    }
 
     /// FR-DGM-526: a drawn label maps back to the slot it is stored in.
     #[test]
