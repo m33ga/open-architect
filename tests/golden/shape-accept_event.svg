@@ -1,19 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="125" height="55" viewBox="0 0 125 55">
+<svg xmlns="http://www.w3.org/2000/svg" width="130" height="60" viewBox="0 0 130 60">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="116" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="120" y2="10">
       <stop offset="0" stop-color="#FDF1D9"/>
       <stop offset="1" stop-color="#FBE6BC"/>
     </linearGradient>
-    <clipPath id="clip0"><path d="M6 6 L116 6 L116 46 L6 46 L26 26 Z"/></clipPath>
+    <clipPath id="clip0"><path d="M10 10 L120 10 L120 50 L10 50 L30 30 Z"/></clipPath>
   </defs>
-  <rect width="125" height="55" fill="#FFFFFF"/>
+  <rect width="130" height="60" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M9 9 L119 9 L119 49 L9 49 L29 29 Z" fill="#D1D1D1"/>
-    <path d="M6 6 L116 6 L116 46 L6 46 L26 26 Z" fill="url(#lg0)"/>
+    <path d="M13 13 L123 13 L123 53 L13 53 L33 33 Z" fill="#D1D1D1"/>
+    <path d="M10 10 L120 10 L120 50 L10 50 L30 30 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
-      <text x="49" y="21" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Payment</text>
-      <text x="49" y="37" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Received</text>
+      <text x="53" y="25" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Payment</text>
+      <text x="53" y="41" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Received</text>
     </g>
-    <path d="M6.5 6.5 L115.5 6.5 L115.5 45.5 L6.5 45.5 L26 26 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M10.5 10.5 L119.5 10.5 L119.5 49.5 L10.5 49.5 L30 30 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

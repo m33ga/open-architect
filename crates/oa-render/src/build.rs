@@ -15,14 +15,9 @@ use crate::display_list::{
     DISPLAY_LIST_VERSION, DisplayList, GlyphDef, GlyphRun, Item, PlacedGlyph,
 };
 use crate::layout::{ConnectorPath, ElementBox, LabelBox, SceneLayout};
+use crate::page::{self, FrameTab};
 use crate::scene::{DiagramScene, RenderMode, SceneConnector};
 
-/// Gap between the content and the export frame.
-const FRAME_GAP: f64 = 10.0;
-/// Left and right padding of the frame title.
-const FRAME_TITLE_PAD: f64 = 7.0;
-/// Height of the vertical part of the frame tab's right side (FR-VIS-297).
-const FRAME_TAB_VERTICAL: f64 = 6.0;
 /// Spacing between parallel connectors of the same pair (FR-VIS-273).
 const PARALLEL_SPACING: f64 = 12.0;
 /// Half the width of the band around a lifeline stem that picks it.
@@ -153,7 +148,26 @@ impl Renderer {
         scene: &DiagramScene,
         profile: Option<ProfileId>,
     ) -> Result<DisplayList, RenderError> {
-        self.build(scene, profile, &mut SceneLayout::default(), None)
+        self.build(scene, profile, &mut SceneLayout::default(), None, 1.0)
+    }
+
+    /// Renders a scene as an image exported at `scale` (1.0 is 100
+    /// percent) shows it, in image pixels: the page and the frame follow
+    /// Enterprise Architect's saved images (FR-VIS-295 to FR-VIS-304), the
+    /// content is scaled by [`crate::content_scale`] and the frame is drawn
+    /// one pixel wide with its title in the image's font size. Rasterize
+    /// the list at scale 1. At scale 1 this is [`Renderer::render`].
+    ///
+    /// # Errors
+    ///
+    /// Fails like [`Renderer::render`].
+    pub fn render_at(
+        &self,
+        scene: &DiagramScene,
+        profile: Option<ProfileId>,
+        scale: f64,
+    ) -> Result<DisplayList, RenderError> {
+        self.build(scene, profile, &mut SceneLayout::default(), None, scale)
     }
 
     /// Renders a scene and reports where every element, connector and
@@ -169,7 +183,7 @@ impl Renderer {
         profile: Option<ProfileId>,
     ) -> Result<(DisplayList, SceneLayout), RenderError> {
         let mut layout = SceneLayout::default();
-        let list = self.build(scene, profile, &mut layout, None)?;
+        let list = self.build(scene, profile, &mut layout, None, 1.0)?;
         Ok((list, layout))
     }
 
@@ -195,7 +209,7 @@ impl Renderer {
     ) -> Result<(DisplayList, SceneLayout), RenderError> {
         let mut layout = SceneLayout::default();
         let only = Only { ids, origin };
-        let list = self.build(scene, profile, &mut layout, Some(&only))?;
+        let list = self.build(scene, profile, &mut layout, Some(&only), 1.0)?;
         Ok((list, layout))
     }
 
@@ -205,7 +219,13 @@ impl Renderer {
         profile: Option<ProfileId>,
         layout: &mut SceneLayout,
         only: Option<&Only<'_>>,
+        scale: f64,
     ) -> Result<DisplayList, RenderError> {
+        let scale = if scale.is_finite() && scale > 0.0 {
+            scale
+        } else {
+            1.0
+        };
         let profile = VisualProfile::get(profile.or(scene.profile).unwrap_or_default());
         let mut options = scene.options.shapes.clone();
         let basic = scene.options.render_mode == RenderMode::Basic;
@@ -228,30 +248,34 @@ impl Renderer {
             .filter_map(|op| self.op_bounds(op))
             .reduce(|a, b| a.union(&b))
             .unwrap_or_default();
-        let margin = scene.options.margin.max(0.0);
         let mut frame_ops = Vec::new();
-        let outer = if only.is_some() {
-            content
-        } else if scene.options.frame {
-            let frame = self.frame(scene, &profile, content, &mut frame_ops);
-            frame.inflate(margin)
+        let (shift, width, height, k) = if let Some(only) = only {
+            let width = ((content.right() - 0.5).ceil() - only.origin.x).max(1.0);
+            let height = ((content.bottom() - 0.5).ceil() - only.origin.y).max(1.0);
+            layout.origin = only.origin;
+            (
+                Affine::translate(-only.origin.x, -only.origin.y),
+                width,
+                height,
+                1.0,
+            )
         } else {
-            content.inflate(margin)
+            self.page(
+                scene,
+                &profile,
+                &groups,
+                layout,
+                content,
+                scale,
+                &mut frame_ops,
+            )
         };
-        // Half a pixel of stroke overhang at the very edge is not worth a
-        // pixel column of its own.
-        let (left, top) = match only {
-            Some(only) => (only.origin.x, only.origin.y),
-            None => ((outer.left() + 0.5).floor(), (outer.top() + 0.5).floor()),
-        };
-        let width = ((outer.right() - 0.5).ceil() - left).max(1.0);
-        let height = ((outer.bottom() - 0.5).ceil() - top).max(1.0);
-        let shift = Affine::translate(-left, -top);
-        layout.origin = Point::new(left, top);
 
         let mut out = Emitter {
             fonts: &self.fonts,
-            shift,
+            shift: Affine::IDENTITY,
+            scale: 1.0,
+            stroke_scale: 1.0,
             items: Vec::new(),
             glyphs: Vec::new(),
             glyph_index: HashMap::new(),
@@ -259,6 +283,9 @@ impl Renderer {
         for op in &frame_ops {
             out.op(op);
         }
+        out.shift = shift;
+        out.scale = k;
+        out.stroke_scale = if only.is_some() { 1.0 } else { scale };
         for (id, ops) in &groups {
             out.items.push(Item::BeginGroup { id: id.clone() });
             for op in ops {
@@ -657,77 +684,162 @@ impl Renderer {
             .max(Size::new(10.0, 10.0))
     }
 
-    /// Draws the export frame and returns its outer rectangle
-    /// (FR-VIS-296 to FR-VIS-299).
+    /// Lays the page of a saved image out around the content (see
+    /// [`crate::page`]): returns the transform from diagram to image
+    /// pixels, the image size and the content scale, and draws the frame
+    /// into `frame_ops`.
+    #[expect(clippy::too_many_arguments, reason = "the parts of one build")]
+    fn page(
+        &self,
+        scene: &DiagramScene,
+        profile: &VisualProfile,
+        groups: &[(String, Vec<DrawOp>)],
+        layout: &mut SceneLayout,
+        content: Rect,
+        scale: f64,
+        frame_ops: &mut Vec<DrawOp>,
+    ) -> (Affine, f64, f64, f64) {
+        let extent = self.extent(groups, layout).unwrap_or(content);
+        let (left, top) = (extent.left().floor(), extent.top().floor());
+        let (cw, ch) = (
+            (extent.right().ceil() - left).max(0.0),
+            (extent.bottom().ceil() - top).max(0.0),
+        );
+        let (offset, page) = if scene.options.frame {
+            let em = TextStyle::new(profile.font_family, profile.font_size_pt).em_px();
+            let tab = FrameTab::at(1.0, em);
+            let x = page::FRAME_OUTSET + page::FRAME_INSET_X;
+            let y = page::FRAME_OUTSET + tab.height + page::FRAME_INSET_TOP;
+            let page_w = (cw + 2.0 * x)
+                .max(self.frame_tab_right(scene, profile, 1.0) + 1.0 + page::FRAME_OUTSET);
+            let page_h = y + ch + page::FRAME_INSET_BOTTOM + page::FRAME_OUTSET;
+            (Point::new(x, y), Size::new(page_w, page_h))
+        } else {
+            let m = scene.options.margin.max(0.0);
+            (Point::new(m, m), Size::new(cw + 2.0 * m, ch + 2.0 * m))
+        };
+        let k = page::content_scale(scale);
+        let (width, height) = (
+            page::round(page.width * scale).max(1.0),
+            page::round(page.height * scale).max(1.0),
+        );
+        if scene.options.frame {
+            self.frame(scene, profile, scale, page, frame_ops);
+        }
+        layout.origin = Point::new(left - offset.x, top - offset.y);
+        (
+            Affine::translate(offset.x - left, offset.y - top).then(Affine::scale(k, k)),
+            width,
+            height,
+            k,
+        )
+    }
+
+    /// The content's extent as Enterprise Architect measures it for the
+    /// page of a saved image: the elements' bounds, connector routes and
+    /// labels, and text (names drawn outside their element), but not
+    /// shadows or the overhang of strokes.
+    fn extent(&self, groups: &[(String, Vec<DrawOp>)], layout: &SceneLayout) -> Option<Rect> {
+        let elements = layout.elements.iter().map(|e| e.rect);
+        let routes = layout.connectors.iter().flat_map(|c| {
+            let route = c.points.iter().copied().fold(None, |r: Option<Rect>, p| {
+                let at = Rect::new(p.x, p.y, 0.0, 0.0);
+                Some(r.map_or(at, |r| r.union(&at)))
+            });
+            route.into_iter().chain(c.labels.iter().map(|l| l.rect))
+        });
+        let text = groups
+            .iter()
+            .flat_map(|(_, ops)| ops.iter())
+            .filter(|op| matches!(op, DrawOp::Text { .. }))
+            .filter_map(|op| self.op_bounds(op));
+        elements
+            .chain(routes)
+            .chain(text)
+            .filter(|r| r.width().is_finite() && r.height().is_finite())
+            .reduce(|a, b| a.union(&b))
+    }
+
+    /// The title of the frame and its style at `scale`, with the tab.
+    fn frame_title(
+        scene: &DiagramScene,
+        profile: &VisualProfile,
+        scale: f64,
+    ) -> (String, TextStyle, FrameTab) {
+        let em = TextStyle::new(profile.font_family, profile.font_size_pt).em_px();
+        let tab = FrameTab::at(scale, em);
+        // An em of whole pixels: em_px() floors the size back to it.
+        let style = TextStyle::new(profile.font_family, tab.em * 72.0 / 96.0);
+        let kind = scene.kind.clone().unwrap_or_else(|| "class".to_owned());
+        let title = if scene.name.is_empty() {
+            kind
+        } else {
+            format!("{kind} {}", scene.name)
+        };
+        (title, style, tab)
+    }
+
+    /// The right side of the frame's tab at `scale`, from the image's
+    /// left edge.
+    fn frame_tab_right(&self, scene: &DiagramScene, profile: &VisualProfile, scale: f64) -> f64 {
+        let (title, style, tab) = Self::frame_title(scene, profile, scale);
+        page::round(page::FRAME_OUTSET * scale)
+            + self.fonts.measure(&title, &style).round()
+            + tab.after_text
+    }
+
+    /// Draws the frame of a saved image in image pixels (FR-VIS-295 to
+    /// FR-VIS-299): one pixel lines 6 page pixels in from the image's
+    /// edges, and the title tab in the top left corner with the diagram
+    /// kind and name. `page` is the image's size at 100 percent.
     fn frame(
         &self,
         scene: &DiagramScene,
         profile: &VisualProfile,
-        content: Rect,
+        scale: f64,
+        page: Size,
         ops: &mut Vec<DrawOp>,
-    ) -> Rect {
-        let style = TextStyle::new(profile.font_family, profile.font_size_pt);
-        let bold = style.clone().with_bold(true);
+    ) {
+        let (title, style, tab) = Self::frame_title(scene, profile, scale);
         let metrics = self.fonts.line_metrics(&style);
-        let kind = scene.kind.clone().unwrap_or_else(|| "class".to_owned());
-        let name_style = if profile.id == ProfileId::Flat {
-            style.clone()
-        } else {
-            bold.clone()
-        };
-        let kind_w = self.fonts.measure(&kind, &bold);
-        let space_w = self.fonts.measure(" ", &name_style);
-        let name_w = self.fonts.measure(&scene.name, &name_style);
-        let tab_h = metrics.height + 6.0;
-        let chamfer = tab_h - FRAME_TAB_VERTICAL;
-        let tab_w =
-            (FRAME_TITLE_PAD + kind_w + space_w + name_w + FRAME_TITLE_PAD + chamfer).ceil();
-        let gapped = content.inflate(FRAME_GAP);
-        let frame = Rect::new(
-            gapped.left().floor(),
-            (gapped.top() - tab_h).floor(),
-            gapped.width().ceil().max(tab_w + FRAME_GAP),
-            (gapped.height() + tab_h).ceil(),
-        );
-        let (l, t) = (frame.left() + 0.5, frame.top() + 0.5);
-        let tab = [
-            Point::new(l, t),
-            Point::new(l + tab_w, t),
-            Point::new(l + tab_w, t + FRAME_TAB_VERTICAL),
-            Point::new(l + tab_w - chamfer, t + tab_h),
-            Point::new(l, t + tab_h),
+        let edge = page::round(page::FRAME_OUTSET * scale);
+        let right = page::round((page.width - page::FRAME_OUTSET) * scale);
+        let bottom = page::round((page.height - page::FRAME_OUTSET) * scale);
+        let tab_right = self.frame_tab_right(scene, profile, scale);
+        let chamfer = tab.height - tab.vertical;
+        // Lines run through pixel centres.
+        let px = |x: f64, y: f64| Point::new(x + 0.5, y + 0.5);
+        let outline = [
+            px(edge, edge),
+            px(tab_right, edge),
+            px(tab_right, edge + tab.vertical),
+            px(tab_right - chamfer, edge + tab.height),
+            px(edge, edge + tab.height),
         ];
-        let line = Stroke::solid(profile.frame.line, 1.0);
-        if let Some(fill) = profile.frame.tab_fill {
-            let mut p = Path::new();
-            p.polygon(&tab);
-            ops.push(DrawOp::Fill {
-                path: p,
-                paint: Paint::Solid(fill),
-            });
-        }
+        let mut fill = Path::new();
+        fill.polygon(&outline);
+        ops.push(DrawOp::Fill {
+            path: fill,
+            paint: Paint::Solid(profile.frame.tab_fill.unwrap_or(profile.paper)),
+        });
         let mut border = Path::new();
-        border.rect(frame.inflate(-0.5));
-        border.polyline(&tab[1..]);
+        border.rect(Rect::new(
+            edge + 0.5,
+            edge + 0.5,
+            right - edge,
+            bottom - edge,
+        ));
+        border.polyline(&outline[1..]);
         ops.push(DrawOp::Stroke {
             path: border,
-            stroke: line,
-        });
-        let baseline = frame.top() + ((tab_h - metrics.height) / 2.0).round() + metrics.ascent;
-        let x = frame.left() + FRAME_TITLE_PAD;
-        ops.push(DrawOp::Text {
-            origin: Point::new(x, baseline),
-            text: kind,
-            style: bold,
-            color: profile.frame.text,
+            stroke: Stroke::solid(profile.frame.line, 1.0),
         });
         ops.push(DrawOp::Text {
-            origin: Point::new(x + kind_w + space_w, baseline),
-            text: scene.name.clone(),
-            style: name_style,
+            origin: Point::new(edge + tab.text_left, edge + tab.text_top + metrics.ascent),
+            text: title,
+            style,
             color: profile.frame.text,
         });
-        frame
     }
 
     /// The area an operation paints, if any.
@@ -917,7 +1029,13 @@ fn snap_route(routed: &mut oa_layout::Route, width: f64) {
 /// Converts drawing operations into display list items.
 struct Emitter<'a> {
     fonts: &'a FontDb,
+    /// Page placement and content scale of everything emitted.
     shift: Affine,
+    /// The content scale: text is scaled by it.
+    scale: f64,
+    /// The scale of line widths and dash patterns: the export scale, as
+    /// Enterprise Architect's pens grow with it.
+    stroke_scale: f64,
     items: Vec<Item>,
     glyphs: Vec<GlyphDef>,
     glyph_index: HashMap<(String, u16), u32>,
@@ -930,10 +1048,17 @@ impl Emitter<'_> {
                 path: path.transform(self.shift),
                 paint: shift_paint(paint, self.shift),
             }),
-            DrawOp::Stroke { path, stroke } => self.items.push(Item::Stroke {
-                path: path.transform(self.shift),
-                stroke: stroke.clone(),
-            }),
+            DrawOp::Stroke { path, stroke } => {
+                let mut stroke = stroke.clone();
+                stroke.width *= self.stroke_scale;
+                for d in &mut stroke.dash {
+                    *d *= self.stroke_scale;
+                }
+                self.items.push(Item::Stroke {
+                    path: path.transform(self.shift),
+                    stroke,
+                });
+            }
             DrawOp::PushClip(path) => self.items.push(Item::PushClip {
                 path: path.transform(self.shift),
             }),
@@ -970,19 +1095,19 @@ impl Emitter<'_> {
             };
             glyphs.push(PlacedGlyph {
                 glyph: index,
-                x: g.x,
-                y: g.y,
+                x: g.x * self.scale,
+                y: g.y * self.scale,
             });
         }
         self.items.push(Item::Glyphs(GlyphRun {
             origin,
-            size: run.em,
+            size: run.em * self.scale,
             color,
             text: text.to_owned(),
             family: style.family.clone(),
             bold: style.bold,
             italic: style.italic,
-            width: run.width,
+            width: run.width * self.scale,
             glyphs,
         }));
         if style.underline && run.width > 0.0 {
@@ -990,9 +1115,9 @@ impl Emitter<'_> {
             let mut p = Path::new();
             p.rect(Rect::new(
                 origin.x,
-                origin.y + m.underline_offset,
-                run.width,
-                m.underline_thickness,
+                origin.y + m.underline_offset * self.scale,
+                run.width * self.scale,
+                m.underline_thickness * self.scale,
             ));
             self.items.push(Item::Fill {
                 path: p,

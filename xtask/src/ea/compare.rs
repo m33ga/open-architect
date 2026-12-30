@@ -52,7 +52,7 @@ pub(crate) struct ProjectReport {
 pub(crate) struct OaExport {
     /// `--scale`.
     pub(crate) scale: f64,
-    /// `--frame`.
+    /// `--frame`, or `--no-frame` when off.
     pub(crate) frame: bool,
 }
 
@@ -365,9 +365,14 @@ pub(crate) fn export_args(
         "-o".into(),
         file.into(),
     ];
-    if export.frame {
-        args.push("--frame".into());
-    }
+    args.push(
+        if export.frame {
+            "--frame"
+        } else {
+            "--no-frame"
+        }
+        .into(),
+    );
     if let Some(colour) = background {
         args.push("--background".into());
         args.push(colour.into());

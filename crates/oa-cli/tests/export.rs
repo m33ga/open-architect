@@ -286,7 +286,7 @@ fn class_diagram_matches_the_golden_svg() {
         "places",
         "immutable",
         "(from Billing)",
-        ">class<",
+        ">class Overview<",
     ] {
         assert!(actual.contains(text), "missing {text}");
     }

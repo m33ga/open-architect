@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="39" height="51" viewBox="0 0 39 51">
+<svg xmlns="http://www.w3.org/2000/svg" width="47" height="59" viewBox="0 0 47 59">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="9" y1="6" x2="29" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="13" y1="10" x2="33" y2="10">
       <stop offset="0" stop-color="#CCE2A0"/>
       <stop offset="1" stop-color="#BFDB8A"/>
     </linearGradient>
   </defs>
-  <rect width="39" height="51" fill="#FFFFFF"/>
+  <rect width="47" height="59" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M32 19 C32 24.523 27.523 29 22 29 C16.477 29 12 24.523 12 19 C12 13.477 16.477 9 22 9 C27.523 9 32 13.477 32 19 Z" fill="#D1D1D1"/>
-    <path d="M29 16 C29 21.523 24.523 26 19 26 C13.477 26 9 21.523 9 16 C9 10.477 13.477 6 19 6 C24.523 6 29 10.477 29 16 Z" fill="url(#lg0)"/>
-    <path d="M28.5 16 C28.5 21.247 24.247 25.5 19 25.5 C13.753 25.5 9.5 21.247 9.5 16 C9.5 10.753 13.753 6.5 19 6.5 C24.247 6.5 28.5 10.753 28.5 16 Z M12.6 16 L25.4 16 M14.475 11.475 L23.525 20.525 M19 9.6 L19 22.4 M23.525 11.475 L14.475 20.525" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="6" y="40" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">synch</text>
+    <path d="M36 23 C36 28.523 31.523 33 26 33 C20.477 33 16 28.523 16 23 C16 17.477 20.477 13 26 13 C31.523 13 36 17.477 36 23 Z" fill="#D1D1D1"/>
+    <path d="M33 20 C33 25.523 28.523 30 23 30 C17.477 30 13 25.523 13 20 C13 14.477 17.477 10 23 10 C28.523 10 33 14.477 33 20 Z" fill="url(#lg0)"/>
+    <path d="M32.5 20 C32.5 25.247 28.247 29.5 23 29.5 C17.753 29.5 13.5 25.247 13.5 20 C13.5 14.753 17.753 10.5 23 10.5 C28.247 10.5 32.5 14.753 32.5 20 Z M16.6 20 L29.4 20 M18.475 15.475 L27.525 24.525 M23 13.6 L23 26.4 M27.525 15.475 L18.475 24.525" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="10" y="44" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">synch</text>
   </g>
 </svg>

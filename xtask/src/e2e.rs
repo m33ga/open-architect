@@ -195,6 +195,8 @@ pub(crate) fn check_pixels(
             diagram,
             "--scale",
             &ratio.to_string(),
+            // The canvas shows the diagram without the frame.
+            "--no-frame",
             // The canvas draws grey-scale text (decision 0007).
             "--text-smoothing",
             "grayscale",

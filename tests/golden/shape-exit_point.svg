@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="58" height="51" viewBox="0 0 58 51">
+<svg xmlns="http://www.w3.org/2000/svg" width="66" height="59" viewBox="0 0 66 59">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="19" y1="6" x2="39" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="23" y1="10" x2="43" y2="10">
       <stop offset="0" stop-color="#CCE2A0"/>
       <stop offset="1" stop-color="#BFDB8A"/>
     </linearGradient>
   </defs>
-  <rect width="58" height="51" fill="#FFFFFF"/>
+  <rect width="66" height="59" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M42 19 C42 24.523 37.523 29 32 29 C26.477 29 22 24.523 22 19 C22 13.477 26.477 9 32 9 C37.523 9 42 13.477 42 19 Z" fill="#D1D1D1"/>
-    <path d="M39 16 C39 21.523 34.523 26 29 26 C23.477 26 19 21.523 19 16 C19 10.477 23.477 6 29 6 C34.523 6 39 10.477 39 16 Z" fill="url(#lg0)"/>
-    <path d="M38.5 16 C38.5 21.247 34.247 25.5 29 25.5 C23.753 25.5 19.5 21.247 19.5 16 C19.5 10.753 23.753 6.5 29 6.5 C34.247 6.5 38.5 10.753 38.5 16 Z M22.282 9.282 L35.718 22.718 M35.718 9.282 L22.282 22.718" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="6" y="40" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">exit point</text>
+    <path d="M46 23 C46 28.523 41.523 33 36 33 C30.477 33 26 28.523 26 23 C26 17.477 30.477 13 36 13 C41.523 13 46 17.477 46 23 Z" fill="#D1D1D1"/>
+    <path d="M43 20 C43 25.523 38.523 30 33 30 C27.477 30 23 25.523 23 20 C23 14.477 27.477 10 33 10 C38.523 10 43 14.477 43 20 Z" fill="url(#lg0)"/>
+    <path d="M42.5 20 C42.5 25.247 38.247 29.5 33 29.5 C27.753 29.5 23.5 25.247 23.5 20 C23.5 14.753 27.753 10.5 33 10.5 C38.247 10.5 42.5 14.753 42.5 20 Z M26.282 13.282 L39.718 26.718 M39.718 13.282 L26.282 26.718" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="10" y="44" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">exit point</text>
   </g>
 </svg>

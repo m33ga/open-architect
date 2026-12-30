@@ -1,18 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="152" height="91" viewBox="0 0 152 91">
+<svg xmlns="http://www.w3.org/2000/svg" width="157" height="96" viewBox="0 0 157 96">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="143" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="147" y2="10">
       <stop offset="0" stop-color="#FDFAF7"/>
       <stop offset="1" stop-color="#F6EADE"/>
     </linearGradient>
   </defs>
-  <rect width="152" height="91" fill="#FFFFFF"/>
+  <rect width="157" height="96" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M146 47 C146 67.987 115.332 85 77.5 85 C39.668 85 9 67.987 9 47 C9 26.013 39.668 9 77.5 9 C115.332 9 146 26.013 146 47 Z" fill="#D1D1D1"/>
-    <path d="M143 44 C143 64.987 112.332 82 74.5 82 C36.668 82 6 64.987 6 44 C6 23.013 36.668 6 74.5 6 C112.332 6 143 23.013 143 44 Z" fill="url(#lg0)"/>
-    <text x="46" y="29" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Place Order</text>
-    <path d="M7.535 36.5 L141.465 36.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="35" y="49" font-family="Calibri" font-size="12" font-style="italic" fill="#595959" xml:space="preserve">extension points</text>
-    <text x="53" y="65" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">payment</text>
-    <path d="M142.5 44 C142.5 64.711 112.055 81.5 74.5 81.5 C36.945 81.5 6.5 64.711 6.5 44 C6.5 23.289 36.945 6.5 74.5 6.5 C112.055 6.5 142.5 23.289 142.5 44 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M150 51 C150 71.987 119.332 89 81.5 89 C43.668 89 13 71.987 13 51 C13 30.013 43.668 13 81.5 13 C119.332 13 150 30.013 150 51 Z" fill="#D1D1D1"/>
+    <path d="M147 48 C147 68.987 116.332 86 78.5 86 C40.668 86 10 68.987 10 48 C10 27.013 40.668 10 78.5 10 C116.332 10 147 27.013 147 48 Z" fill="url(#lg0)"/>
+    <text x="50" y="33" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Place Order</text>
+    <path d="M11.535 40.5 L145.465 40.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="39" y="53" font-family="Calibri" font-size="12" font-style="italic" fill="#595959" xml:space="preserve">extension points</text>
+    <text x="57" y="69" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">payment</text>
+    <path d="M146.5 48 C146.5 68.711 116.055 85.5 78.5 85.5 C40.945 85.5 10.5 68.711 10.5 48 C10.5 27.289 40.945 10.5 78.5 10.5 C116.055 10.5 146.5 27.289 146.5 48 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

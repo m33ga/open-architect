@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="107" height="65" viewBox="0 0 107 65">
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="70" viewBox="0 0 112 70">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="98" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="102" y2="10">
       <stop offset="0" stop-color="#FDFAF7"/>
       <stop offset="1" stop-color="#F6EADE"/>
     </linearGradient>
   </defs>
-  <rect width="107" height="65" fill="#FFFFFF"/>
+  <rect width="112" height="70" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M101 34 C101 47.807 80.405 59 55 59 C29.595 59 9 47.807 9 34 C9 20.193 29.595 9 55 9 C80.405 9 101 20.193 101 34 Z" fill="#D1D1D1"/>
-    <path d="M98 31 C98 44.807 77.405 56 52 56 C26.595 56 6 44.807 6 31 C6 17.193 26.595 6 52 6 C77.405 6 98 17.193 98 31 Z" fill="url(#lg0)"/>
-    <text x="16" y="34" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">sync :Observer</text>
-    <path d="M97.5 31 C97.5 44.531 77.129 55.5 52 55.5 C26.871 55.5 6.5 44.531 6.5 31 C6.5 17.469 26.871 6.5 52 6.5 C77.129 6.5 97.5 17.469 97.5 31 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
+    <path d="M105 38 C105 51.807 84.405 63 59 63 C33.595 63 13 51.807 13 38 C13 24.193 33.595 13 59 13 C84.405 13 105 24.193 105 38 Z" fill="#D1D1D1"/>
+    <path d="M102 35 C102 48.807 81.405 60 56 60 C30.595 60 10 48.807 10 35 C10 21.193 30.595 10 56 10 C81.405 10 102 21.193 102 35 Z" fill="url(#lg0)"/>
+    <text x="20" y="38" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">sync :Observer</text>
+    <path d="M101.5 35 C101.5 48.531 81.129 59.5 56 59.5 C30.871 59.5 10.5 48.531 10.5 35 C10.5 21.469 30.871 10.5 56 10.5 C81.129 10.5 101.5 21.469 101.5 35 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
   </g>
 </svg>

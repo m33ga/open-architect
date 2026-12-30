@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="135" height="75" viewBox="0 0 135 75">
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="80" viewBox="0 0 140 80">
   <defs>
-    <clipPath id="clip0"><path d="M6 6 L115 6 L126 17 L126 66 L6 66 Z"/></clipPath>
+    <clipPath id="clip0"><path d="M10 10 L119 10 L130 21 L130 70 L10 70 Z"/></clipPath>
   </defs>
-  <rect width="135" height="75" fill="#FFFFFF"/>
+  <rect width="140" height="80" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M9 9 L118 9 L129 20 L129 69 L9 69 Z" fill="#D1D1D1"/>
-    <path d="M6 6 L115 6 L126 17 L126 66 L6 66 Z" fill="#FFFFFF"/>
+    <path d="M13 13 L122 13 L133 24 L133 73 L13 73 Z" fill="#D1D1D1"/>
+    <path d="M10 10 L119 10 L130 21 L130 70 L10 70 Z" fill="#FFFFFF"/>
     <g clip-path="url(#clip0)">
-      <text x="12" y="39" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">{amount &gt; 0}</text>
+      <text x="16" y="43" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">{amount &gt; 0}</text>
     </g>
-    <path d="M6.5 6.5 L114.5 6.5 L125.5 17.5 L125.5 65.5 L6.5 65.5 Z M114.5 6.5 L114.5 17.5 L125.5 17.5" fill="none" stroke="#658A99" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M10.5 10.5 L118.5 10.5 L129.5 21.5 L129.5 69.5 L10.5 69.5 Z M118.5 10.5 L118.5 21.5 L129.5 21.5" fill="none" stroke="#658A99" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

@@ -1,21 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="105" height="79" viewBox="0 0 105 79">
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="84" viewBox="0 0 110 84">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="96" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="100" y2="10">
       <stop offset="0" stop-color="#FDFAF7"/>
       <stop offset="1" stop-color="#F6EADE"/>
     </linearGradient>
-    <clipPath id="clip0"><path d="M22 6 L80 6 C88.837 6 96 13.163 96 22 L96 54 C96 62.837 88.837 70 80 70 L22 70 C13.163 70 6 62.837 6 54 L6 22 C6 13.163 13.163 6 22 6 Z"/></clipPath>
+    <clipPath id="clip0"><path d="M26 10 L84 10 C92.837 10 100 17.163 100 26 L100 58 C100 66.837 92.837 74 84 74 L26 74 C17.163 74 10 66.837 10 58 L10 26 C10 17.163 17.163 10 26 10 Z"/></clipPath>
   </defs>
-  <rect width="105" height="79" fill="#FFFFFF"/>
+  <rect width="110" height="84" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M25 9 L83 9 C91.837 9 99 16.163 99 25 L99 57 C99 65.837 91.837 73 83 73 L25 73 C16.163 73 9 65.837 9 57 L9 25 C9 16.163 16.163 9 25 9 Z" fill="#D1D1D1"/>
-    <path d="M22 6 L80 6 C88.837 6 96 13.163 96 22 L96 54 C96 62.837 88.837 70 80 70 L22 70 C13.163 70 6 62.837 6 54 L6 22 C6 13.163 13.163 6 22 6 Z" fill="url(#lg0)"/>
+    <path d="M29 13 L87 13 C95.837 13 103 20.163 103 29 L103 61 C103 69.837 95.837 77 87 77 L29 77 C20.163 77 13 69.837 13 61 L13 29 C13 20.163 20.163 13 29 13 Z" fill="#D1D1D1"/>
+    <path d="M26 10 L84 10 C92.837 10 100 17.163 100 26 L100 58 C100 66.837 92.837 74 84 74 L26 74 C17.163 74 10 66.837 10 58 L10 26 C10 17.163 17.163 10 26 10 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
-      <text x="29" y="21" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Checking</text>
-      <path d="M6 26.5 L96 26.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="12" y="41" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">entry / validate</text>
-      <text x="12" y="57" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">do / check stock</text>
+      <text x="33" y="25" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Checking</text>
+      <path d="M10 30.5 L100 30.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="16" y="45" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">entry / validate</text>
+      <text x="16" y="61" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">do / check stock</text>
     </g>
-    <path d="M22.5 6.5 L79.5 6.5 C88.337 6.5 95.5 13.663 95.5 22.5 L95.5 53.5 C95.5 62.337 88.337 69.5 79.5 69.5 L22.5 69.5 C13.663 69.5 6.5 62.337 6.5 53.5 L6.5 22.5 C6.5 13.663 13.663 6.5 22.5 6.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M26.5 10.5 L83.5 10.5 C92.337 10.5 99.5 17.663 99.5 26.5 L99.5 57.5 C99.5 66.337 92.337 73.5 83.5 73.5 L26.5 73.5 C17.663 73.5 10.5 66.337 10.5 57.5 L10.5 26.5 C10.5 17.663 17.663 10.5 26.5 10.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

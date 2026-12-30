@@ -155,3 +155,20 @@ Taken while mirroring the screenshots in `tests/fidelity/uml/` (decision 0007). 
 | Stand alone actor | figure 31 x 75 (x 11..41, y 8..82), head 22 px, arms row 36, hip row 52 | d-actor.png |
 | Object name | bold and underlined, 90 px wide in a 100 px Object | exampleobjectdiagram.png |
 | Deployment node instance names | bold, every wrapped line underlined; run state values #8B0000 core, 23 px from the node's left | exampleofadeploymentdiagram.png |
+
+## Saved images (Enterprise Architect 17.2, measured locally)
+
+Measured from Enterprise Architect 17.2's own image export (`Project.PutDiagramImageToFile`, PNG) of probe projects built for the purpose: one 100 x 70 class at (100, 100), classes of 30 x 30 in rows and columns 100 px apart over diagrams of 230 to 2330 px, exported with "Scale Saved Bitmaps to" (`IMG_SCALE_FACTOR3`) at 100, 110, 125, 137, 150, 175, 200, 250 and 300 percent, and "Frame saved images" (`SAVE_IMAGE_FRAME`) on and off. Each value was set for the export and restored after it. The images are not stored (decision D-12).
+
+| What | Value | Source |
+|---|---|---|
+| Page at 100 percent, frame on | image = content + 70 x 73 px; content from x = 35, y = 43; frame line 1 px at x = y = 6 and at width - 6, height - 6; tab bottom line at y = 26 (20 px below the frame line) | class at (100, 100): image 170 x 143, border pixels x 35 to 134, y 43 to 112 |
+| Page at 100 percent, frame off | image = content + 20 x 20 px; content from x = y = 10 | probe diagrams |
+| Content | elements' bounds, connector routes and labels; shadows are not counted | the shadow of the last class lies inside the right margin |
+| Image size at scale s | round(s x page side) in most diagrams; about one diagram in three is one pixel less in height or width (277 instead of 278.11, 825 instead of 826.11; 232 instead of 232.9), a rounding inside Enterprise Architect not reproduced | sizes of 16 probe diagrams at 137 percent |
+| Content scale | the scale rounded to sixtieths: 41/30 (1.3667) at 137 percent, the scale itself at 110, 125, 150, 175, 200, 250 and 300 percent; element corners at round(page coordinate x content scale), half up | border positions of 24 x 17 boxes in each probe diagram |
+| Frame at scale s | 1 px line in image pixels at round(6 s) and at round((page side - 6) s): x = 6, 7, 8, 8, 9, 11, 12, 15, 18 for the scales above | same |
+| Title tab at scale s (8 point Calibri) | height 20, 21, 23, 26, 29, 35, 38, 48, 57; vertical part of the right side 6, 5, 6, 7, 8, 10, 10, 13, 15, then a 45 degree chamfer; title em 10, 11, 13, 15, 15, 18, 20, 25, 30 px; title origin 5, 5, 5, 6, 7, 7, 9, 13, 15 px right of the frame line; line box top 3, 3, 3, 3, 5, 5, 6, 8, 9 px below it; the tab's right side 20, 22, 24, 26, 30, 35, 40, 49, 61 px after the title's advance width | title "class s300" at every scale |
+| Title weight | regular, in the diagram font; kind and name in one run ("class Domain model") | stem widths at 300 percent match regular Calibri |
+| Element borders at scale s | as wide as s (1.37 px at 137 percent), centred on the pixel column round(x x content scale) for widths under 2 px; a 2 px or wider pen covers its whole pixels to the left and right of that column as GDI pens do | border coverage at every scale |
+| Shadow | the element's rectangle moved 3 px right and down at 100 percent (3 s px at scale s), one pixel short at its right and bottom ends, #AEAEAE; at 137 percent the pixel next to the border is #8E8E8E where the border's anti-aliasing covers it | probe exports |
