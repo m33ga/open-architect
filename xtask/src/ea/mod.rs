@@ -22,9 +22,10 @@
 //!   server the script started (`EA.exe -Embedding`) is given time to exit
 //!   and is then killed, so no Enterprise Architect process is left behind.
 //!   Enterprise Architect windows the user opened are never touched.
-//! - Every `ea` command holds the machine wide heavy work lock
-//!   ([`crate::heavy`]) while it runs, so two harness runs, or a harness run
-//!   and an end to end test, never overlap.
+//! - Every Enterprise Architect run holds the machine wide heavy work lock
+//!   ([`crate::heavy`]), so two Enterprise Architect runs, or one and an
+//!   end to end test, never overlap. Open Architect's exports and the
+//!   comparisons run without it.
 //!
 //! # Adding a command
 //!
@@ -40,7 +41,15 @@
 //! 3. Dispatch it in [`run`], and describe it in the Enterprise Architect
 //!    reference harness section of `CONTRIBUTING.md`.
 
+mod compare;
+mod corpus;
+mod diff;
+mod geometry;
+mod image;
 mod render;
+mod report;
+mod settings;
+mod watermark;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -69,16 +78,72 @@ pub(crate) enum Command {
         /// Output directory.
         #[arg(long)]
         out: PathBuf,
-        /// Only these diagrams (GUIDs); every diagram when omitted.
-        #[arg(long = "diagram", value_name = "GUID")]
-        diagrams: Vec<String>,
+        /// Which diagrams.
+        #[command(flatten)]
+        select: render::Selection,
+        /// Enterprise Architect's export settings for the run.
+        #[command(flatten)]
+        export: settings::ExportSettings,
         /// Longest time Enterprise Architect may take, in seconds.
+        #[arg(long, default_value_t = 1800)]
+        timeout: u64,
+    },
+    /// Compare Enterprise Architect's images of a project's diagrams with
+    /// Open Architect's, at Enterprise Architect's export settings and
+    /// with its trial watermark painted under Open Architect's content.
+    /// Writes both images, side by side, difference and overlay images per
+    /// diagram, `report.json` and `report.html` (worst first).
+    Compare {
+        /// The project file (`.qea` or `.qeax`).
+        project: PathBuf,
+        /// Output directory; cleared first.
+        #[arg(long)]
+        out: PathBuf,
+        /// Which diagrams.
+        #[command(flatten)]
+        select: render::Selection,
+        /// Enterprise Architect's export settings for the run.
+        #[command(flatten)]
+        export: settings::ExportSettings,
+        /// Scale of Open Architect's exports; Enterprise Architect's "Scale
+        /// Saved Bitmaps" factor when omitted. The scale Enterprise
+        /// Architect actually draws at is measured and reported per diagram.
+        #[arg(long)]
+        scale: Option<f64>,
+        /// Longest time each Enterprise Architect run may take, in seconds.
+        #[arg(long, default_value_t = 1800)]
+        timeout: u64,
+    },
+    /// Build the standard comparison corpus (Enterprise Architect's
+    /// example model and base project, the website's showcase model and
+    /// the MCP golden diagrams, both built through MCP) and compare every
+    /// diagram of it, with a summary per diagram type.
+    Corpus {
+        /// Output directory; `target/ea` when omitted.
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Only these corpus projects (comma separated): ea-example,
+        /// ea-base, showcase, mcp-diagrams.
+        #[arg(long, value_delimiter = ',')]
+        only: Vec<String>,
+        /// Which diagrams.
+        #[command(flatten)]
+        select: render::Selection,
+        /// Enterprise Architect's export settings for the run.
+        #[command(flatten)]
+        export: settings::ExportSettings,
+        /// Scale of Open Architect's exports; Enterprise Architect's "Scale
+        /// Saved Bitmaps" factor when omitted. The scale Enterprise
+        /// Architect actually draws at is measured and reported per diagram.
+        #[arg(long)]
+        scale: Option<f64>,
+        /// Longest time each Enterprise Architect run may take, in seconds.
         #[arg(long, default_value_t = 1800)]
         timeout: u64,
     },
 }
 
-/// Runs an `ea` command under the heavy work lock.
+/// Runs an `ea` command.
 pub(crate) fn run(command: Command) -> Result<()> {
     let ea = Ea::locate()?;
     if matches!(command, Command::Locate) {
@@ -90,15 +155,58 @@ pub(crate) fn run(command: Command) -> Result<()> {
         }
         return Ok(());
     }
-    let _lock = heavy::acquire("ea")?;
     match command {
         Command::Locate => Ok(()),
         Command::Render {
             project,
             out,
-            diagrams,
+            select,
+            export,
             timeout,
-        } => render::run(&ea, &project, &out, &diagrams, Duration::from_secs(timeout)).map(|_| ()),
+        } => render::run(
+            &ea,
+            &project,
+            &out,
+            &select,
+            export,
+            Duration::from_secs(timeout),
+        )
+        .map(|_| ()),
+        Command::Compare {
+            project,
+            out,
+            select,
+            export,
+            scale,
+            timeout,
+        } => {
+            let timeout = Duration::from_secs(timeout);
+            let session =
+                compare::Session::start(&ea, &out.join("watermark"), export, scale, timeout)?;
+            compare::run(&ea, &session, &project, &select, &out, timeout).map(|_| ())
+        }
+        Command::Corpus {
+            out,
+            only,
+            select,
+            export,
+            scale,
+            timeout,
+        } => {
+            let out = match out {
+                Some(out) => out,
+                None => corpus::default_out()?,
+            };
+            corpus::run(
+                &ea,
+                &out,
+                &only,
+                &select,
+                export,
+                scale,
+                Duration::from_secs(timeout),
+            )
+        }
     }
 }
 
@@ -156,6 +264,9 @@ impl Ea {
             .join("xtask")
             .join("ea")
             .join(format!("{script}.ps1"));
+        // Only Enterprise Architect itself is heavy work: Open Architect's
+        // exports and the comparisons run without the lock.
+        let _lock = heavy::acquire("ea")?;
         let result = result_file(script);
         let _servers = Servers::watch()?;
         let started = Instant::now();
@@ -259,42 +370,37 @@ fn executable_of(command: &str) -> &str {
 /// Watches the Enterprise Architect automation servers (`EA.exe
 /// -Embedding`) around a script run; when dropped, waits for those started
 /// since to exit and kills those that do not.
-struct Servers {
-    before: Vec<u32>,
-}
+struct Servers;
 
 /// How long an automation server may take to exit after the script ends.
 const EXIT_GRACE: Duration = Duration::from_secs(30);
 
 impl Servers {
+    /// Starts watching. Called with the heavy work lock held: every
+    /// Enterprise Architect run holds it, so an automation server that is
+    /// already running belongs to no run (one whose xtask was killed) and
+    /// is killed first.
     fn watch() -> Result<Self> {
-        let before = automation_servers()?;
-        if !before.is_empty() {
+        let orphans = automation_servers()?;
+        if !orphans.is_empty() {
             println!(
-                "ea: Enterprise Architect automation servers already running (process {}); \
-                 they belong to another run and are left alone",
-                join_ids(&before)
+                "ea: Enterprise Architect automation servers left over by an earlier run \
+                 (process {}); killing them",
+                join_ids(&orphans)
             );
+            kill(&orphans);
         }
-        Ok(Self { before })
-    }
-
-    fn started(&self) -> Vec<u32> {
-        automation_servers()
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|id| !self.before.contains(id))
-            .collect()
+        Ok(Self)
     }
 }
 
 impl Drop for Servers {
     fn drop(&mut self) {
         let waited = Instant::now();
-        let mut left = self.started();
+        let mut left = automation_servers().unwrap_or_default();
         while !left.is_empty() && waited.elapsed() < EXIT_GRACE {
             std::thread::sleep(Duration::from_secs(1));
-            left = self.started();
+            left = automation_servers().unwrap_or_default();
         }
         if left.is_empty() {
             return;
@@ -303,13 +409,18 @@ impl Drop for Servers {
             "ea: Enterprise Architect (process {}) did not exit; killing it",
             join_ids(&left)
         );
-        for id in left {
-            let _ = Process::new("taskkill")
-                .args(["/F", "/T", "/PID", &id.to_string()])
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .status();
-        }
+        kill(&left);
+    }
+}
+
+/// Kills the processes `ids` with their children.
+fn kill(ids: &[u32]) {
+    for id in ids {
+        let _ = Process::new("taskkill")
+            .args(["/F", "/T", "/PID", &id.to_string()])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .status();
     }
 }
 

@@ -9,6 +9,10 @@
 // OA_CLI overrides the executable (default: target/debug/open-architect of
 // the workspace). The model is written to target/site/showcase.qea, which
 // scripts/screenshots.mjs opens in the desktop application.
+//
+// `node scripts/showcase.mjs --model <file>` only builds the model, into
+// that file, and exports nothing; the Enterprise Architect reference
+// harness (`cargo xtask ea corpus`) uses it.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -23,12 +27,17 @@ const exe =
   process.env.OA_CLI ??
   path.join(root, "target", "debug", process.platform === "win32" ? "open-architect.exe" : "open-architect");
 const work = path.join(root, "target", "site");
-const project = path.join(work, "showcase.qea");
+const modelArg = process.argv.indexOf("--model");
+const modelOnly = modelArg >= 0;
+if (modelOnly && !process.argv[modelArg + 1]) {
+  console.error("usage: node scripts/showcase.mjs [--model <file>]");
+  process.exit(2);
+}
+const project = modelOnly ? path.resolve(process.argv[modelArg + 1]) : path.join(work, "showcase.qea");
 const out = path.join(site, "src", "assets", "diagrams");
 
-fs.mkdirSync(work, { recursive: true });
+fs.mkdirSync(path.dirname(project), { recursive: true });
 fs.rmSync(project, { force: true });
-fs.mkdirSync(out, { recursive: true });
 
 const oa = await connect(exe, [project, "--create", "--access", "read-write", "--fonts", "bundled"]);
 await oa.call("package_create", { parent: "Model", name: "Shop" });
@@ -192,10 +201,16 @@ for (const diagram of ["Shopping", "Services", "Production"]) {
 
 // The code mode example shown on the website, run exactly as printed there.
 const run = await oa.call("code_run", { name: "Order lifecycle", code: LIFECYCLE_SCRIPT });
+fs.mkdirSync(work, { recursive: true });
 fs.writeFileSync(path.join(work, "code-run-result.json"), `${JSON.stringify(run, null, 2)}
 `);
 
 console.error(await oa.close());
+if (modelOnly) {
+  console.error(`model written to ${project}`);
+  process.exit(0);
+}
+fs.mkdirSync(out, { recursive: true });
 
 const diagrams = {
   "Model/Shop/Domain model": "class",

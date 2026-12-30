@@ -10,12 +10,48 @@ Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
+# Enterprise Architect's options, which it reads when it starts.
+$EaOptionsKey = 'HKCU:\Software\Sparx Systems\EA64\EA\OPTIONS'
+
 # Opens the project at $Path in a new Enterprise Architect automation server
 # (`EA.exe -Embedding`), runs $Body with the repository as its argument, and
 # always closes the project, exits Enterprise Architect and releases the COM
 # object, whatever happens. xtask kills the server if it is still running
-# afterwards.
+# afterwards. $Options (DWORD option name to value, such as
+# IMG_SCALE_FACTOR3) are set before Enterprise Architect starts, and the
+# user's values are put back afterwards, whatever happens. xtask holds the
+# heavy work lock around the whole script, so no other run sees them.
 function Invoke-EaProject {
+  param(
+    [Parameter(Mandatory)][string]$Path,
+    [Parameter(Mandatory)][scriptblock]$Body,
+    [hashtable]$Options = @{}
+  )
+  $saved = @{}
+  if ($Options.Count -gt 0 -and -not (Test-Path $EaOptionsKey)) {
+    New-Item -Path $EaOptionsKey -Force | Out-Null
+  }
+  foreach ($name in $Options.Keys) {
+    $current = Get-ItemProperty -Path $EaOptionsKey -Name $name -ErrorAction SilentlyContinue
+    $saved[$name] = if ($null -eq $current) { $null } else { $current.$name }
+  }
+  try {
+    foreach ($name in $Options.Keys) {
+      New-ItemProperty -Path $EaOptionsKey -Name $name -PropertyType DWord -Value ([int]$Options[$name]) -Force | Out-Null
+    }
+    Invoke-EaRepository -Path $Path -Body $Body
+  } finally {
+    foreach ($name in $saved.Keys) {
+      if ($null -eq $saved[$name]) {
+        Remove-ItemProperty -Path $EaOptionsKey -Name $name -ErrorAction SilentlyContinue
+      } else {
+        New-ItemProperty -Path $EaOptionsKey -Name $name -PropertyType DWord -Value ([int]$saved[$name]) -Force | Out-Null
+      }
+    }
+  }
+}
+
+function Invoke-EaRepository {
   param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][scriptblock]$Body)
   $repository = New-Object -ComObject EA.Repository
   try {
