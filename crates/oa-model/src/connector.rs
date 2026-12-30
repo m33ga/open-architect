@@ -218,10 +218,12 @@ impl ConnectorEnd {
             })
     }
 
-    /// Sets navigability in both stored forms, keeping them consistent.
+    /// Sets navigability (the `Navigable=` style key). The legacy
+    /// `...IsNavigable` flag is left as it is: Enterprise Architect sets it
+    /// by connector type, not by navigability (an association navigable to
+    /// its target keeps `DestIsNavigable` 0).
     pub fn set_navigability(&mut self, navigability: Navigability) {
         self.style.set("Navigable", navigability.as_str());
-        self.navigable_flag = Some(i64::from(navigability == Navigability::Navigable));
     }
 
     /// The `Owned` flag (end owned by the opposite classifier).
@@ -347,34 +349,34 @@ pub struct Connector {
 }
 
 impl Connector {
-    /// A new connector from `source` to `target` with the values EA writes
-    /// for a new connector (research section 9.2).
+    /// A new connector from `source` to `target` with the values
+    /// Enterprise Architect's editor writes for a new connector of its type
+    /// (research section 9.2, decision 0014).
     pub fn new(connector_type: ConnectorType, source: ElementId, target: ElementId) -> Self {
-        let plain_association = connector_type == ConnectorType::Association;
+        let form = EndForm::of(&connector_type);
         let mut source_end = ConnectorEnd::new(source);
         let mut target_end = ConnectorEnd::new(target);
         source_end.navigable_flag = Some(0);
-        target_end.navigable_flag = Some(i64::from(!plain_association));
-        if !matches!(
-            connector_type,
-            ConnectorType::Generalization | ConnectorType::ControlFlow
-        ) {
-            for (end, nav) in [
-                (&mut source_end, Navigability::Unspecified),
-                (
-                    &mut target_end,
-                    if plain_association {
-                        Navigability::Unspecified
-                    } else {
-                        Navigability::Navigable
-                    },
-                ),
-            ] {
+        target_end.navigable_flag = Some(i64::from(form.target_flag));
+        for (end, navigability) in [
+            (&mut source_end, form.source),
+            (&mut target_end, form.target),
+        ] {
+            if form.flags {
                 end.style.set("Union", "0");
                 end.style.set("Derived", "0");
                 end.style.set("AllowDuplicates", "0");
+            }
+            if form.owned {
                 end.style.set("Owned", "0");
-                end.style.set("Navigable", nav.as_str());
+            }
+            end.style.set("Navigable", navigability.as_str());
+            if connector_type == ConnectorType::NoteLink {
+                // A note link has no ends to speak of: Enterprise Architect
+                // leaves their properties empty.
+                end.changeable.clear();
+                end.containment.clear();
+                end.scope.clear();
             }
         }
         Self {
@@ -385,15 +387,11 @@ impl Connector {
             } else {
                 String::new()
             },
-            connector_type,
             subtype: String::new(),
             name: String::new(),
             notes: String::new(),
-            direction: if plain_association {
-                Direction::Unspecified
-            } else {
-                Direction::SourceToDestination
-            },
+            direction: form.direction,
+            connector_type,
             stereotype: String::new(),
             source: source_end,
             target: target_end,
@@ -424,6 +422,24 @@ impl Connector {
             style_ex: KvList::default(),
             labels: CachedLabels::default(),
         }
+    }
+
+    /// Sets an association's direction from the navigability of its ends,
+    /// as Enterprise Architect does: `Source -> Destination` when only the
+    /// target is navigable, `Destination -> Source` when only the source
+    /// is, `Bi-Directional` when both are, else `Unspecified`. Other
+    /// connector types keep their direction.
+    pub fn sync_direction(&mut self) {
+        if self.connector_type != ConnectorType::Association {
+            return;
+        }
+        let navigable = |end: &ConnectorEnd| end.navigability() == Navigability::Navigable;
+        self.direction = match (navigable(&self.source), navigable(&self.target)) {
+            (true, true) => Direction::BiDirectional,
+            (false, true) => Direction::SourceToDestination,
+            (true, false) => Direction::DestinationToSource,
+            (false, false) => Direction::Unspecified,
+        };
     }
 
     /// Sets the aggregation kind the way EA stores it for `Aggregation`
@@ -607,6 +623,72 @@ impl Connector {
     }
 }
 
+/// The ends and direction Enterprise Architect writes for a new connector
+/// of one type: the majority form of each type in its example model, with
+/// the `Navigable=` key that it adds to every end it updates.
+struct EndForm {
+    /// `Union=0;Derived=0;AllowDuplicates=0;` on both ends.
+    flags: bool,
+    /// `Owned=0;` on both ends.
+    owned: bool,
+    /// `Navigable=` of the source end.
+    source: Navigability,
+    /// `Navigable=` of the target end.
+    target: Navigability,
+    /// `DestIsNavigable`.
+    target_flag: bool,
+    direction: Direction,
+}
+
+impl EndForm {
+    fn of(connector_type: &ConnectorType) -> Self {
+        use ConnectorType as T;
+        let directed = |target_flag| Self {
+            flags: true,
+            owned: true,
+            source: Navigability::NonNavigable,
+            target: Navigability::Navigable,
+            target_flag,
+            direction: Direction::SourceToDestination,
+        };
+        match connector_type {
+            T::Association | T::Connector => Self {
+                source: Navigability::Unspecified,
+                target: Navigability::Unspecified,
+                direction: Direction::Unspecified,
+                ..directed(false)
+            },
+            T::ControlFlow
+            | T::ObjectFlow
+            | T::StateFlow
+            | T::InterruptFlow
+            | T::Generalization
+            | T::ProtocolTransition => Self {
+                owned: false,
+                ..directed(true)
+            },
+            T::NoteLink => Self {
+                flags: false,
+                owned: false,
+                ..directed(false)
+            },
+            T::Abstraction
+            | T::Aggregation
+            | T::CommunicationPath
+            | T::InformationFlow
+            | T::Nesting
+            | T::Usage
+            | T::UseCase => directed(false),
+            // Messages keep the form the sequence storage writes.
+            T::Sequence | T::Collaboration => Self {
+                source: Navigability::Unspecified,
+                ..directed(true)
+            },
+            _ => directed(true),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Aggregation, Connector, Direction, Navigability};
@@ -740,11 +822,56 @@ mod tests {
     }
 
     #[test]
-    fn generalization_omits_end_styles() {
-        let c = Connector::new(ConnectorType::Generalization, ElementId(1), ElementId(2));
-        assert!(c.source.style.is_empty());
-        assert_eq!(c.virtual_inheritance, "0");
+    fn flows_and_generalizations_write_no_owned_key() {
+        for t in [ConnectorType::Generalization, ConnectorType::ControlFlow] {
+            let c = Connector::new(t, ElementId(1), ElementId(2));
+            assert_eq!(
+                c.source.style.to_string(),
+                "Union=0;Derived=0;AllowDuplicates=0;Navigable=Non-Navigable;"
+            );
+            assert_eq!(
+                c.target.style.to_string(),
+                "Union=0;Derived=0;AllowDuplicates=0;Navigable=Navigable;"
+            );
+            assert_eq!(c.target.navigable_flag, Some(1));
+            assert_eq!(c.direction, Direction::SourceToDestination);
+        }
+        let g = Connector::new(ConnectorType::Generalization, ElementId(1), ElementId(2));
+        assert_eq!(g.virtual_inheritance, "0");
+    }
+
+    #[test]
+    fn directed_connectors_make_the_source_non_navigable() {
+        let c = Connector::new(ConnectorType::Dependency, ElementId(1), ElementId(2));
+        assert_eq!(
+            c.source.style.to_string(),
+            "Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Non-Navigable;"
+        );
+        assert_eq!(c.target.navigable_flag, Some(1));
+        let a = Connector::new(ConnectorType::Aggregation, ElementId(1), ElementId(2));
+        assert_eq!(a.target.navigability(), Navigability::Navigable);
+        assert_eq!(a.target.navigable_flag, Some(0));
+        assert_eq!(a.direction, Direction::SourceToDestination);
+    }
+
+    #[test]
+    fn note_links_have_no_end_properties() {
+        let c = Connector::new(ConnectorType::NoteLink, ElementId(1), ElementId(2));
         assert_eq!(c.direction, Direction::SourceToDestination);
+        assert_eq!(c.source.style.to_string(), "Navigable=Non-Navigable;");
+        assert_eq!(c.target.navigable_flag, Some(0));
+        assert!(c.target.changeable.is_empty() && c.target.scope.is_empty());
+    }
+
+    #[test]
+    fn an_association_points_where_it_navigates() {
+        let mut c = Connector::new(ConnectorType::Association, ElementId(1), ElementId(2));
+        c.target.set_navigability(Navigability::Navigable);
+        c.sync_direction();
+        assert_eq!(c.direction, Direction::SourceToDestination);
+        c.source.set_navigability(Navigability::Navigable);
+        c.sync_direction();
+        assert_eq!(c.direction, Direction::BiDirectional);
     }
 
     /// FR-UML-309: composition is a strong aggregation with the diamond on
@@ -769,10 +896,10 @@ mod tests {
     }
 
     #[test]
-    fn navigability_is_written_in_both_forms() {
+    fn navigability_is_read_from_the_style_then_the_flag() {
         let mut c = Connector::new(ConnectorType::Association, ElementId(1), ElementId(2));
         c.target.set_navigability(Navigability::Navigable);
-        assert_eq!(c.target.navigable_flag, Some(1));
+        assert_eq!(c.target.navigable_flag, Some(0));
         assert_eq!(c.target.navigability(), Navigability::Navigable);
         c.target.style = KvList::default();
         c.target.navigable_flag = Some(255);

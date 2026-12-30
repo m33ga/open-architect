@@ -235,6 +235,16 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
             let mut c = Connector::new(connector_type.clone(), s.id, t.id);
             c.name.clone_from(name);
             c.notes.clone_from(notes);
+            if *connector_type == ConnectorType::UseCase {
+                // Enterprise Architect names the kind of a use case
+                // relationship in `SubType` too.
+                let kind = match first.as_str() {
+                    "include" => "Includes",
+                    "extend" => "Extends",
+                    _ => "",
+                };
+                kind.clone_into(&mut c.subtype);
+            }
             c.stereotype = first;
             if let Some(d) = direction {
                 c.direction = d.clone();
@@ -245,6 +255,9 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
             }
             apply_end(&mut c.source, source_end);
             apply_end(&mut c.target, target_end);
+            if direction.is_none() {
+                c.sync_direction();
+            }
             if let Some(kind) = target_end.aggregation
                 && *connector_type == ConnectorType::Aggregation
             {
@@ -295,6 +308,12 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
                 {
                     c.set_aggregation(kind);
                 }
+            }
+            let navigability_changed = [source, target]
+                .iter()
+                .any(|end| end.as_ref().is_some_and(|e| e.navigability.is_some()));
+            if direction.is_none() && navigability_changed {
+                c.sync_direction();
             }
             update_connector(x, c)
         }

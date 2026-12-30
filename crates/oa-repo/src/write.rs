@@ -64,6 +64,10 @@ const BUILT_IN_STEREOTYPES: &[(&str, &str)] = &[
     ("manifest", "{558EECE1-B698-4d30-8382-2D2E0551B00D}"),
 ];
 
+/// The `MOFProps` cross reference Enterprise Architect writes for an
+/// extend relationship: its extension location.
+const EXTENSION_LOCATION: (&str, &str) = ("extensionLocation", "-1;0;0");
+
 /// The `t_stereotypes.AppliesTo` value for an element or connector type.
 fn applies_to(kind: &str) -> String {
     match kind {
@@ -926,10 +930,25 @@ impl ModelWrite for Writer<'_> {
     fn insert_connector(&mut self, connector: &Connector) -> Result<ConnectorId> {
         self.element(connector.source.element)?;
         self.element(connector.target.element)?;
-        Ok(ConnectorId(self.insert(
-            "t_connector",
-            &rows::connector_columns(connector),
-        )?))
+        let id = ConnectorId(self.insert("t_connector", &rows::connector_columns(connector))?);
+        if connector.subtype == "Extends" {
+            let (behavior, description) = EXTENSION_LOCATION;
+            self.insert(
+                "t_xref",
+                &[
+                    ("XrefID", t(Guid::new_random().as_str())),
+                    ("Name", t("MOFProps")),
+                    ("Type", t("connector property")),
+                    ("Visibility", t("Public")),
+                    ("Behavior", t(behavior)),
+                    ("Partition", t("0")),
+                    ("Description", t(description)),
+                    ("Client", t(connector.guid.as_str())),
+                    ("Supplier", t("<none>")),
+                ],
+            )?;
+        }
+        Ok(id)
     }
 
     fn update_connector(&mut self, connector: &Connector) -> Result<()> {
