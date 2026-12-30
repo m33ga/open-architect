@@ -719,6 +719,10 @@ impl<'a> Projector<'a> {
                 ));
             }
         } else {
+            // Enterprise Architect lists attributes and operations by name,
+            // its default "Sort Features Alphabetically"; literals keep
+            // their order.
+            attributes.sort_by_cached_key(|a| a.name.to_lowercase());
             let attribute_lines = grouped_by_stereotype(
                 attributes
                     .iter()
@@ -736,6 +740,7 @@ impl<'a> Projector<'a> {
         }
         let mut operations = m.operations(e.id)?;
         operations.sort_by_key(|op| op.position);
+        operations.sort_by_cached_key(|op| op.name.to_lowercase());
         let mut operation_lines = Vec::new();
         for op in operations.iter().filter(|op| f.shows_scope(&op.scope)) {
             let mut params = m.parameters(op.id)?;
