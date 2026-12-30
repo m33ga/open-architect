@@ -784,18 +784,29 @@ impl<'a> Projector<'a> {
     fn package_contents(&self, package: PackageId) -> AppResult<Compartment> {
         let m = self.model;
         let mut items = Vec::new();
+        // Enterprise Architect 17.2 lists each child by name, ignoring
+        // case, with its type's icon, its visibility (a Package's is
+        // public) and abstract elements, Interfaces among them, in italics.
         let mut children = m.child_packages(package)?;
-        children.sort_by_key(|p| (p.position.unwrap_or(0), p.name.clone()));
+        children.sort_by_cached_key(|p| (p.position.unwrap_or(0), p.name.to_lowercase()));
         let child_twins: Vec<Option<ElementId>> = children.iter().map(|p| p.element).collect();
         for p in &children {
-            items.push(Feature::new(None, p.name.clone()));
+            items.push(Feature {
+                kind: Some(ElementKind::Package),
+                ..Feature::new(Some(oa_notation::Visibility::Public), p.name.clone())
+            });
         }
         let mut elements = m.package_elements(package)?;
         elements.retain(|e| e.parent.is_none() && !child_twins.contains(&Some(e.id)));
         elements.retain(|e| e.twin_package().is_none());
-        elements.sort_by_key(|e| (e.position.unwrap_or(0), e.name.clone()));
+        elements.sort_by_cached_key(|e| (e.position.unwrap_or(0), e.name.to_lowercase()));
+        let meta = self.registry.metamodel();
         for e in &elements {
-            items.push(Feature::new(format::visibility(&e.scope), e.name.clone()));
+            items.push(Feature {
+                is_abstract: e.is_abstract,
+                kind: Some(meta.element_kind_for(e.element_type.as_str(), e.subtype)),
+                ..Feature::new(format::visibility(&e.scope), e.name.clone())
+            });
         }
         Ok(Compartment::new(CompartmentKind::Contents, items))
     }

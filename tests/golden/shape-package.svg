@@ -11,15 +11,37 @@
     <path d="M13 13 L89.144 13 L89.144 34.686 L102 34.686 L102 82 L13 82 Z" fill="#D1D1D1"/>
     <path d="M10 10 L87 10 L87 32 L10 32 Z" fill="url(#lg0)"/>
     <path d="M10 32 L100 32 L100 80 L10 80 Z" fill="#FAF3F0"/>
-    <path d="M10.5 10.5 L86.5 10.5 L86.5 31.5 L10.5 31.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M10.5 10.5 L86.5 10.5 L86.5 32.5 L10.5 32.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <text x="16" y="24" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Domain</text>
     <g clip-path="url(#clip0)">
-      <path d="M16 40 L27 40 L27 52 L16 52 Z" fill="#FFFFFF"/>
-      <path d="M16.5 40.5 L26.5 40.5 L26.5 51.5 L16.5 51.5 Z M16 43.5 L27 43.5 M18 47.5 L25 47.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="34" y="49" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ Customer</text>
-      <path d="M16 59 L27 59 L27 71 L16 71 Z" fill="#FFFFFF"/>
-      <path d="M16.5 59.5 L26.5 59.5 L26.5 70.5 L16.5 70.5 Z M16 62.5 L27 62.5 M18 66.5 L25 66.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="34" y="68" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ Order</text>
+      <path d="M15 36 L26 36 L26 50 L15 50 Z" fill="#577AC1"/>
+      <path d="M16 37 L25 37 L25 39 L16 39 Z" fill="#FFFFFF"/>
+      <path d="M16 40 L25 40 L25 43 L16 43 Z" fill="#FFFAF5"/>
+      <path d="M16 44 L25 44 L25 49 L16 49 Z" fill="#FFFAF5"/>
+      <path d="M17 41 L22 41 L22 42 L17 42 Z" fill="#F7BFBD"/>
+      <path d="M18 41 L21 41 L21 42 L18 42 Z" fill="#EF8585"/>
+      <path d="M23 41 L25 41 L25 42 L23 42 Z" fill="#F7BFBD"/>
+      <path d="M17 45 L22 45 L22 46 L17 46 Z" fill="#A6A3A1"/>
+      <path d="M18 45 L21 45 L21 46 L18 46 Z" fill="#4D4D4D"/>
+      <path d="M23 45 L25 45 L25 46 L23 46 Z" fill="#A6A3A1"/>
+      <path d="M17 47 L22 47 L22 48 L17 48 Z" fill="#A6A3A1"/>
+      <path d="M18 47 L21 47 L21 48 L18 48 Z" fill="#4D4D4D"/>
+      <path d="M23 47 L25 47 L25 48 L23 48 Z" fill="#A6A3A1"/>
+      <text x="33" y="48" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ Customer</text>
+      <path d="M15 55 L26 55 L26 69 L15 69 Z" fill="#577AC1"/>
+      <path d="M16 56 L25 56 L25 58 L16 58 Z" fill="#FFFFFF"/>
+      <path d="M16 59 L25 59 L25 62 L16 62 Z" fill="#FFFAF5"/>
+      <path d="M16 63 L25 63 L25 68 L16 68 Z" fill="#FFFAF5"/>
+      <path d="M17 60 L22 60 L22 61 L17 61 Z" fill="#F7BFBD"/>
+      <path d="M18 60 L21 60 L21 61 L18 61 Z" fill="#EF8585"/>
+      <path d="M23 60 L25 60 L25 61 L23 61 Z" fill="#F7BFBD"/>
+      <path d="M17 64 L22 64 L22 65 L17 65 Z" fill="#A6A3A1"/>
+      <path d="M18 64 L21 64 L21 65 L18 65 Z" fill="#4D4D4D"/>
+      <path d="M23 64 L25 64 L25 65 L23 65 Z" fill="#A6A3A1"/>
+      <path d="M17 66 L22 66 L22 67 L17 67 Z" fill="#A6A3A1"/>
+      <path d="M18 66 L21 66 L21 67 L18 67 Z" fill="#4D4D4D"/>
+      <path d="M23 66 L25 66 L25 67 L23 67 Z" fill="#A6A3A1"/>
+      <text x="33" y="67" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ Order</text>
     </g>
     <path d="M10.5 32.5 L99.5 32.5 L99.5 79.5 L10.5 79.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>

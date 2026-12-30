@@ -230,9 +230,48 @@ pub struct VisualProfile {
     /// Package tab width as a fraction of the body width, 0 to size the tab
     /// to the name only (FR-VIS-158).
     pub package_tab_fraction: f64,
+    /// Package tab sizes and body fill (FR-VIS-156 to FR-VIS-158).
+    pub package: PackageLook,
     /// Fill of Fork/Join bars (Table VIS-T4: VP-A #404040, later themes
     /// #464646 to #5A5A5A).
     pub bar: Color,
+}
+
+/// How a profile sizes Package tabs and fills Package bodies.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PackageLook {
+    /// Least tab width, 0 for none (FR-VIS-158).
+    pub min_width: f64,
+    /// Space in the tab after the name (FR-VIS-158).
+    pub end_padding: f64,
+    /// Space above and below the tab's text, without and with a stereotype
+    /// line; `None` centres the text in the tab padding (FR-VIS-156).
+    pub insets: Option<[[f64; 2]; 2]>,
+    /// The body is filled with the plain element colour, only the tab with
+    /// the gradient (FR-VIS-157).
+    pub body_flat: bool,
+}
+
+impl PackageLook {
+    /// Enterprise Architect 17.2's default look, measured at 100 percent:
+    /// tabs at least 110 px wide, else 15 px past the name; 20 px tall for
+    /// a name, 36 px with a stereotype line; a flat body
+    /// (`docs/research/vis-measurements.md`, "Packages").
+    pub const ENTERPRISE_ARCHITECT: Self = Self {
+        min_width: 110.0,
+        end_padding: 15.0,
+        insets: Some([[4.0, 3.0], [2.0, 8.0]]),
+        body_flat: true,
+    };
+
+    /// The guide screenshots' look: tabs sized by the name and the tab
+    /// fraction, text centred, the body filled like other elements.
+    pub const SCREENSHOTS: Self = Self {
+        min_width: 0.0,
+        end_padding: 6.0,
+        insets: None,
+        body_flat: false,
+    };
 }
 
 const VP_B_FAMILIES: &[(ElementFamily, FamilyFill)] = &[
@@ -354,8 +393,9 @@ impl VisualProfile {
                 name_padding_below: 5.0,
                 stereotype_padding: Some([3.0, 6.0]),
                 name_at_top: true,
-                package_tab_padding: 6.0,
-                package_tab_fraction: 0.85,
+                package_tab_padding: 7.0,
+                package_tab_fraction: 0.0,
+                package: PackageLook::ENTERPRISE_ARCHITECT,
                 bar: Color::BLACK,
             },
             ProfileId::Classic => Self {
@@ -413,6 +453,7 @@ impl VisualProfile {
                 name_at_top: false,
                 package_tab_padding: 2.0,
                 package_tab_fraction: 0.0,
+                package: PackageLook::SCREENSHOTS,
                 bar: Color::hex(0x40_4040),
             },
             ProfileId::GroupStyle => Self {
@@ -467,6 +508,7 @@ impl VisualProfile {
                 name_at_top: false,
                 package_tab_padding: 6.0,
                 package_tab_fraction: 0.85,
+                package: PackageLook::SCREENSHOTS,
                 bar: Color::hex(0x46_4646),
             },
             ProfileId::GreyLine => Self {
@@ -518,6 +560,7 @@ impl VisualProfile {
                 name_at_top: false,
                 package_tab_padding: 6.0,
                 package_tab_fraction: 0.85,
+                package: PackageLook::SCREENSHOTS,
                 bar: Color::hex(0x5A_5A5A),
             },
             ProfileId::Flat => Self {
@@ -562,6 +605,7 @@ impl VisualProfile {
                 name_at_top: false,
                 package_tab_padding: 6.0,
                 package_tab_fraction: 0.85,
+                package: PackageLook::SCREENSHOTS,
                 bar: Color::hex(0x5A_5A5A),
             },
         }

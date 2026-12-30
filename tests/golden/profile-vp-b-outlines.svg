@@ -167,7 +167,7 @@
     <path d="M38 210 L114.144 210 L114.144 231.686 L127 231.686 L127 279 L38 279 Z" fill="#D1D1D1"/>
     <path d="M35 207 L112 207 L112 229 L35 229 Z" fill="url(#lg2)"/>
     <path d="M35 229 L125 229 L125 277 L35 277 Z" fill="#FAF3F0"/>
-    <path d="M35.5 207.5 L111.5 207.5 L111.5 228.5 L35.5 228.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M35.5 207.5 L111.5 207.5 L111.5 229.5 L35.5 229.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <g fill="#595959">
       <use href="#g31" transform="translate(41 221) scale(0.012)"/>
       <use href="#g32" transform="translate(49 221) scale(0.012)"/>
@@ -177,28 +177,50 @@
       <use href="#g30" transform="translate(74 221) scale(0.012)"/>
     </g>
     <g clip-path="url(#clip2)">
-      <path d="M41 237 L52 237 L52 249 L41 249 Z" fill="#FFFFFF"/>
-      <path d="M41.5 237.5 L51.5 237.5 L51.5 248.5 L41.5 248.5 Z M41 240.5 L52 240.5 M43 244.5 L50 244.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M40 233 L51 233 L51 247 L40 247 Z" fill="#577AC1"/>
+      <path d="M41 234 L50 234 L50 236 L41 236 Z" fill="#FFFFFF"/>
+      <path d="M41 237 L50 237 L50 240 L41 240 Z" fill="#FFFAF5"/>
+      <path d="M41 241 L50 241 L50 246 L41 246 Z" fill="#FFFAF5"/>
+      <path d="M42 238 L47 238 L47 239 L42 239 Z" fill="#F7BFBD"/>
+      <path d="M43 238 L46 238 L46 239 L43 239 Z" fill="#EF8585"/>
+      <path d="M48 238 L50 238 L50 239 L48 239 Z" fill="#F7BFBD"/>
+      <path d="M42 242 L47 242 L47 243 L42 243 Z" fill="#A6A3A1"/>
+      <path d="M43 242 L46 242 L46 243 L43 243 Z" fill="#4D4D4D"/>
+      <path d="M48 242 L50 242 L50 243 L48 243 Z" fill="#A6A3A1"/>
+      <path d="M42 244 L47 244 L47 245 L42 245 Z" fill="#A6A3A1"/>
+      <path d="M43 244 L46 244 L46 245 L43 245 Z" fill="#4D4D4D"/>
+      <path d="M48 244 L50 244 L50 245 L48 245 Z" fill="#A6A3A1"/>
       <g fill="#595959">
-        <use href="#g23" transform="translate(59 246) scale(0.012)"/>
-        <use href="#g35" transform="translate(68 246) scale(0.012)"/>
-        <use href="#g16" transform="translate(74 246) scale(0.012)"/>
-        <use href="#g3" transform="translate(80 246) scale(0.012)"/>
-        <use href="#g20" transform="translate(85 246) scale(0.012)"/>
-        <use href="#g6" transform="translate(89 246) scale(0.012)"/>
-        <use href="#g17" transform="translate(95 246) scale(0.012)"/>
-        <use href="#g9" transform="translate(105 246) scale(0.012)"/>
-        <use href="#g5" transform="translate(111 246) scale(0.012)"/>
+        <use href="#g23" transform="translate(58 245) scale(0.012)"/>
+        <use href="#g35" transform="translate(67 245) scale(0.012)"/>
+        <use href="#g16" transform="translate(73 245) scale(0.012)"/>
+        <use href="#g3" transform="translate(79 245) scale(0.012)"/>
+        <use href="#g20" transform="translate(84 245) scale(0.012)"/>
+        <use href="#g6" transform="translate(88 245) scale(0.012)"/>
+        <use href="#g17" transform="translate(94 245) scale(0.012)"/>
+        <use href="#g9" transform="translate(104 245) scale(0.012)"/>
+        <use href="#g5" transform="translate(110 245) scale(0.012)"/>
       </g>
-      <path d="M41 256 L52 256 L52 268 L41 268 Z" fill="#FFFFFF"/>
-      <path d="M41.5 256.5 L51.5 256.5 L51.5 267.5 L41.5 267.5 Z M41 259.5 L52 259.5 M43 263.5 L50 263.5" fill="none" stroke="#4A6FB5" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M40 252 L51 252 L51 266 L40 266 Z" fill="#577AC1"/>
+      <path d="M41 253 L50 253 L50 255 L41 255 Z" fill="#FFFFFF"/>
+      <path d="M41 256 L50 256 L50 259 L41 259 Z" fill="#FFFAF5"/>
+      <path d="M41 260 L50 260 L50 265 L41 265 Z" fill="#FFFAF5"/>
+      <path d="M42 257 L47 257 L47 258 L42 258 Z" fill="#F7BFBD"/>
+      <path d="M43 257 L46 257 L46 258 L43 258 Z" fill="#EF8585"/>
+      <path d="M48 257 L50 257 L50 258 L48 258 Z" fill="#F7BFBD"/>
+      <path d="M42 261 L47 261 L47 262 L42 262 Z" fill="#A6A3A1"/>
+      <path d="M43 261 L46 261 L46 262 L43 262 Z" fill="#4D4D4D"/>
+      <path d="M48 261 L50 261 L50 262 L48 262 Z" fill="#A6A3A1"/>
+      <path d="M42 263 L47 263 L47 264 L42 264 Z" fill="#A6A3A1"/>
+      <path d="M43 263 L46 263 L46 264 L43 264 Z" fill="#4D4D4D"/>
+      <path d="M48 263 L50 263 L50 264 L48 264 Z" fill="#A6A3A1"/>
       <g fill="#595959">
-        <use href="#g23" transform="translate(59 265) scale(0.012)"/>
-        <use href="#g36" transform="translate(68 265) scale(0.012)"/>
-        <use href="#g5" transform="translate(76 265) scale(0.012)"/>
-        <use href="#g27" transform="translate(80 265) scale(0.012)"/>
-        <use href="#g9" transform="translate(86 265) scale(0.012)"/>
-        <use href="#g5" transform="translate(92 265) scale(0.012)"/>
+        <use href="#g23" transform="translate(58 264) scale(0.012)"/>
+        <use href="#g36" transform="translate(67 264) scale(0.012)"/>
+        <use href="#g5" transform="translate(75 264) scale(0.012)"/>
+        <use href="#g27" transform="translate(79 264) scale(0.012)"/>
+        <use href="#g9" transform="translate(85 264) scale(0.012)"/>
+        <use href="#g5" transform="translate(91 264) scale(0.012)"/>
       </g>
     </g>
     <path d="M35.5 229.5 L124.5 229.5 L124.5 276.5 L35.5 276.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
