@@ -33,8 +33,10 @@ A Message is a `t_connector` row of type `Sequence` (sequence diagrams) or `Coll
 | `PDATA3` | `Call` | `Call` |
 | `PDATA4` | `1` for a reply, `0` otherwise | the sequence number drawn before the label: `1.1`, `1.2`, `0.1` |
 | `PDATA5` | position offset and label geometry, section 3 | position of the arrow beside the link, `SX=..;SY=..;EX=..;EY=..;EDGE=2;` |
-| `StateFlags` | `Activation=0;ExtendActivationUp=0;` and similar | `IsReturn=false;` |
+| `StateFlags` | `Activation=0;ExtendActivationUp=0;` and similar | `IsReturn=false;` (`IsReturn=true;` for a reply, drawn dashed) |
+| `SourceIsAggregate` | 0 | the `Connector_ID` of the link the Message is drawn along |
 | `StyleEx` | `paramvalues=<arguments>;` (and `aliasparamsTO`, `aliasparams` for a bound operation) | |
+| `Top_Start_Label` | empty | `<number>: <label>` (`1.1: DeleteUser()`) |
 | `Top_Mid_Label` | ` <label>` with a leading space | empty |
 | `Btm_Mid_Label` | empty (NULL on all 214 sequence Messages of the example model) | empty |
 | `Start_Edge`, `End_Edge` | 2 and 4 when the line points right (a self message too), 4 and 2 when it points left | 0 |
@@ -64,9 +66,22 @@ Enterprise Architect computes the label when it draws; it does not read `Top_Mid
 
 So the label is `[<retatt>= ]<name>(<arguments>)[: <retval>]`: the name up to its first bracket, the arguments from `paramvalues`, else from `PDATA2` `params` (commas followed by a space), else the name's own brackets, and the return value unless it is empty or `void`. A non-empty `Btm_Mid_Label` is drawn before it.
 
-On a communication diagram the label is preceded by `PDATA4` and a colon: `1.1: createNewAccount()`.
+On a communication diagram the label is preceded by `PDATA4` and a colon: `1.1: createNewAccount()`. A sequence number `PDATA4 = 1` is a number there, not the reply mark: Open Architect 0.1 wrote `1` on its communication replies, and Enterprise Architect drew `1: ok()`.
 
-## 3. Message positions on a sequence diagram
+## 3. Communication Messages ride on links
+
+Every communication Message of the example model (diagrams 23 "Create Account", 26 "Delete User", 27 "View Account Details") names in `SourceIsAggregate` the link it is drawn along: an Association between the two objects, `Direction=Unspecified`, `RouteStyle=3`, shown with a `Mode=3` diagram link. Enterprise Architect draws the Message as a short arrow beside that link with its label next to the arrow (`1.1: DeleteUser() ->`).
+
+Open Architect's communication diagrams (the MCP golden scenario) had no link: Enterprise Architect drew the labels alone, far from the objects, and no lines. Edited copies show what each column does:
+
+- With `PDATA4` set to `1`, `2`, `3`, `IsReturn` in `StateFlags` and no bottom label, the labels are right (`1: place()`, `3: ok()`) but there are still no lines, with or without `Mode=1` diagram link rows and edges.
+- With an Association between each pair of objects (and its `Mode=3` link) and the Messages' `SourceIsAggregate` pointing at it, the links are drawn and each Message is an arrow beside its link; the reply's arrow is dashed. When it saves the diagram Enterprise Architect adds a `Mode=1` diagram link for every Message that has none, copying the point part of its `PDATA5`, and changes nothing else.
+- `PDATA5` `SX=0;SY=0;EX=0;EY=0` puts every Message on a link at the same spot; `SY=EY=-20` moves the arrow and the label 20 px down (positive is up). Two Messages on one link at the same spot overlap.
+- Enterprise Architect colours the labels and arrows by the first part of the sequence number: group 1 black, group 2 dark red, group 3 green (`1.1` and `1.2` are both group 1).
+
+Open Architect makes an Association when no link joins the ends of a new communication Message on its diagram, points the Message at the link, numbers it `1`, `2`, ... in `PDATA4`, moves each further Message on the same link 20 px (down beside an upright link, up beside a level one), and writes the `Mode=1` link row. Enterprise Architect opens such a diagram with its links and arrows and leaves the rows unchanged when it saves it.
+
+## 4. Message positions on a sequence diagram
 
 Enterprise Architect does not draw a Message at its stored `PtStartY`. It computes the position from the order and an offset, and rewrites `PtStartY`/`PtEndY` when it saves the diagram:
 

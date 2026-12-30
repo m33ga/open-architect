@@ -492,6 +492,10 @@ pub(super) fn run(
             continue;
         }
         let c = x.model().connector(link.connector)?;
+        // A communication Message is drawn along its link, not laid out.
+        if super::sequence::is_message_type(&c.connector_type) {
+            continue;
+        }
         let (Some(&s), Some(&t)) = (
             index_of.get(&c.source.element),
             index_of.get(&c.target.element),
@@ -706,6 +710,10 @@ pub(super) fn run(
         ) else {
             continue;
         };
+        if super::sequence::is_message_type(&c.connector_type) {
+            super::sequence::point_message(x, c, link, edge_towards(rects[s], rects[t]))?;
+            continue;
+        }
         if rects[s] == objects[s].rect && rects[t] == objects[t].rect {
             continue;
         }

@@ -105,6 +105,20 @@ impl LabelBox {
         }
     }
 
+    /// A label box of the given size at its default position, with every
+    /// field Enterprise Architect writes for a link label.
+    pub fn sized(width: i64, height: i64) -> Self {
+        Self::parse(&format!(
+            "CX={width}:CY={height}:OX=0:OY=0:HDN=0:BLD=0:ITA=0:UND=0:CLR=-1:ALN=0:DIR=0:ROT=0"
+        ))
+    }
+
+    /// Sets the stored size (the text extent Enterprise Architect measured).
+    pub fn set_size(&mut self, width: i64, height: i64) {
+        self.fields.set("CX", width.to_string());
+        self.fields.set("CY", height.to_string());
+    }
+
     /// Label box width.
     pub fn width(&self) -> Option<i64> {
         self.fields.get_int("CX")
@@ -567,6 +581,11 @@ impl LinkGeometry {
         }
     }
 
+    /// Sets the source edge the line leaves (`EDGE`).
+    pub fn set_edge(&mut self, edge: Edge) {
+        self.points.set("EDGE", edge.code().to_string());
+    }
+
     /// Start offset from the centre of the source, y-down.
     pub fn start_offset(&self) -> (i64, i64) {
         (
@@ -589,6 +608,40 @@ impl LinkGeometry {
         self.points.set("SY", (-start.1).to_string());
         self.points.set("EX", end.0.to_string());
         self.points.set("EY", (-end.1).to_string());
+    }
+
+    /// The vertical offset of a sequence diagram Message from the position
+    /// Enterprise Architect gives it (`SY`, positive upwards); 0 when absent.
+    pub fn sequence_offset(&self) -> i64 {
+        self.points.get_int("SY").unwrap_or(0)
+    }
+
+    /// Sets the vertical offset of a sequence diagram Message (`SY`, and the
+    /// same `EY` for its end), or removes the offsets when it is 0.
+    pub fn set_sequence_offset(&mut self, offset: i64) {
+        if offset == 0 {
+            for key in ["SX", "SY", "EX", "EY"] {
+                self.points.remove(key);
+            }
+        } else {
+            self.points.set("SX", "0");
+            self.points.set("SY", offset.to_string());
+            self.points.set("EX", "0");
+            self.points.set("EY", offset.to_string());
+        }
+    }
+
+    /// Adds the eight empty label slots when there is no label part.
+    #[must_use]
+    pub fn with_label_slots(mut self) -> Self {
+        if self.labels.is_none() {
+            let mut labels = KvList::default();
+            for slot in LabelSlot::ALL {
+                labels.set(slot.key(), "");
+            }
+            self.labels = Some(labels);
+        }
+        self
     }
 
     /// The source edge the line leaves.

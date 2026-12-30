@@ -497,7 +497,6 @@ impl Projector<'_> {
         bound.sort_by_key(|c| (c.sequence, c.id.0));
         let mut message_ids = HashMap::new();
         let mut last_y: Option<f64> = None;
-        let mut number = 0u32;
         for c in &bound {
             let (Some(source), Some(target)) = (
                 Self::end(placed, c.source.element, None),
@@ -510,8 +509,7 @@ impl Projector<'_> {
                 continue;
             };
             if c.connector_type.as_str() == "Collaboration" {
-                number += 1;
-                let label = format!("{number}: {}", message_label(c));
+                let label = format!("{}: {}", c.message_number(), c.message_label());
                 let found = scene.connectors.iter_mut().find(|sc| {
                     (sc.source == source && sc.target == target)
                         || (sc.source == target && sc.target == source)
@@ -553,7 +551,7 @@ impl Projector<'_> {
             m.id = format!("message-{}", c.id.0);
             m.synchronous = c.pdata[0] == "Synchronous";
             m.sort = message_sort(c);
-            m.label = message_label(c);
+            m.label = c.message_label();
             if timing {
                 (m.source_time, m.target_time) = crate::timing::message_times(c);
                 // Timing messages show their name, with arguments only
@@ -616,33 +614,16 @@ impl Projector<'_> {
     }
 }
 
-/// What a sequence Message does: `PDATA4 = 1` marks a return [inferred
-/// from EA's XMI `privatedata4`], `SubType` `New`/`Delete` the lifecycle
-/// [inferred].
+/// What a Message does: [`Connector::is_reply`] marks a return,
+/// `SubType` `New`/`Delete` the lifecycle.
 fn message_sort(c: &Connector) -> MessageSort {
-    if c.pdata[3].trim() == "1" {
+    if c.is_reply() {
         return MessageSort::Reply;
     }
     match c.subtype.trim().to_ascii_lowercase().as_str() {
         "new" | "create" => MessageSort::Create,
         "delete" | "destroy" => MessageSort::Delete,
         _ => MessageSort::Call,
-    }
-}
-
-/// The label of a Message: name and arguments (`StyleEx paramvalues`),
-/// `name(args)`, as `d-message.png` shows `Message()`.
-fn message_label(c: &Connector) -> String {
-    if c.name.trim().is_empty() {
-        return String::new();
-    }
-    let args = c.style_ex.get("paramvalues").unwrap_or_default();
-    // A reply shows its name (the returned value) without brackets, as
-    // `exampleofasequencediagram.png` shows "cost".
-    if c.name.contains('(') || message_sort(c) == MessageSort::Reply {
-        c.name.clone()
-    } else {
-        format!("{}({args})", c.name)
     }
 }
 

@@ -70,7 +70,7 @@
   <g id="message-4">
     <path d="M261 210.5 L141 210.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
     <path d="M152 206 L141 210.5 L152 215" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="196" y="205" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">ok</text>
+    <text x="192" y="205" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">ok()</text>
   </g>
   <g id="message-5">
     <path d="M141 245.5 L350 245.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>

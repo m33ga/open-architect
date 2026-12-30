@@ -99,7 +99,7 @@
   <g id="message-3">
     <path d="M277 260.5 L177 260.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
     <path d="M188 256 L177 260.5 L188 265" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="222" y="255" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">ok</text>
+    <text x="218" y="255" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">ok()</text>
   </g>
   <g id="message-4">
     <path d="M177 295.5 L217 295.5 L217 310.5 L182 310.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
@@ -126,7 +126,7 @@
   <g id="message-8">
     <path d="M167 560.5 L46 560.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
     <path d="M57 556 L46 560.5 L57 565" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="95" y="555" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">done</text>
+    <text x="91" y="555" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">done()</text>
   </g>
   <g id="link-1">
     <path d="M606.5 39.5 L303.5 37.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>

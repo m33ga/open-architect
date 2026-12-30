@@ -9,8 +9,8 @@ use serde::Serialize;
 
 use oa_model::codec::{Appearance, DiagramPoint};
 use oa_model::{
-    Aggregation, Connector, ConnectorEnd, ConnectorType, ConstraintOwner, Diagram, Element,
-    ElementId, Guid, Navigability, Package, PackageId, StereotypeOwner, TagOwner,
+    Aggregation, Connector, ConnectorEnd, ConnectorType, ConstraintOwner, Diagram, DiagramLink,
+    Element, ElementId, Guid, Navigability, Package, PackageId, StereotypeOwner, TagOwner,
 };
 use oa_notation::NotationRegistry;
 use oa_repo::{ModelRead, ProjectStats, Repository, SearchHit, SearchQuery};
@@ -916,11 +916,18 @@ impl<'a> Queries<'a> {
                 })
             })
             .collect::<AppResult<_>>()?;
+        // A communication Message has a link of its own; it is listed with
+        // the Messages.
         let links = m
             .diagram_links(d.id)?
             .into_iter()
-            .map(|l| {
-                let c = m.connector(l.connector)?;
+            .map(|l| Ok((m.connector(l.connector)?, l)))
+            .filter(|r: &AppResult<(Connector, DiagramLink)>| {
+                r.as_ref()
+                    .map_or(true, |(c, _)| !crate::is_message_type(&c.connector_type))
+            })
+            .map(|r| {
+                let (c, l) = r?;
                 Ok(LinkDetails {
                     connector: c.guid,
                     connector_type: c.connector_type.to_string(),
@@ -1012,7 +1019,15 @@ impl<'a> Queries<'a> {
             summary: self.diagram_summary(&d)?,
             notes: d.notes.clone(),
             elements: m.diagram_objects(d.id)?.len(),
-            connectors: m.diagram_links(d.id)?.iter().filter(|l| !l.hidden).count(),
+            connectors: m
+                .diagram_links(d.id)?
+                .iter()
+                .filter(|l| !l.hidden)
+                .map(|l| m.connector(l.connector))
+                .collect::<Result<Vec<_>, _>>()?
+                .iter()
+                .filter(|c| !crate::is_message_type(&c.connector_type))
+                .count(),
         })
     }
 
