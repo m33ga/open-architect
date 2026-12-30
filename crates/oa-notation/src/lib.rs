@@ -49,8 +49,8 @@ pub use connectors::{
     ConnectorOptions, ConnectorTypeDef, Direction, EndMarker, LinePattern, Navigability, marker_ops,
 };
 pub use content::{
-    Compartment, CompartmentKind, ElementContent, Feature, Region, ShapeOptions, Side, TimeAxis,
-    Timeline, TimelineTransition, Visibility,
+    Compartment, CompartmentKind, ElementContent, Feature, NoteStyle, Region, ShapeOptions, Side,
+    TimeAxis, Timeline, TimelineTransition, Visibility,
 };
 pub use kinds::{ConnectorKind, ElementFamily, ElementKind};
 pub use metamodel::{

@@ -194,7 +194,10 @@ pub(crate) fn rotated_text(
 
 impl IconShape {
     /// The box the figure occupies inside the element bounds.
-    pub(crate) fn figure_box(&self, rect: Rect) -> Rect {
+    pub(crate) fn figure_box(&self, el: &ElementContent, rect: Rect) -> Rect {
+        if el.head && self.figure.named_classifier() {
+            return self.head_box(rect);
+        }
         match self.figure.aspect() {
             Some(aspect) => {
                 let b = fit_box(rect, aspect);
@@ -207,6 +210,23 @@ impl IconShape {
                 )
             }
             None => rect,
+        }
+    }
+
+    /// The box of an analysis icon heading a lifeline, as Enterprise
+    /// Architect 17.2 draws it: a circle 5/6 of the head's smaller side,
+    /// centred and at the top of the head; the bar of a boundary sticks
+    /// out on the left and the arrowhead of a control above.
+    fn head_box(&self, rect: Rect) -> Rect {
+        let d = (rect.width().min(rect.height()) * 5.0 / 6.0).round();
+        let left = rect.center().x - d / 2.0;
+        match self.figure {
+            IconFigure::Boundary => {
+                let w = d * self.figure.aspect().unwrap_or(1.0);
+                Rect::new(left + d - w, rect.top(), w, d)
+            }
+            IconFigure::Control => Rect::new(left, rect.top() - d * 0.1, d, d * 1.1),
+            _ => Rect::new(left, rect.top(), d, d + 1.0),
         }
     }
 
@@ -369,20 +389,24 @@ impl IconShape {
                 let mid = c.center().y.round() + 0.5;
                 match self.figure {
                     IconFigure::Boundary => {
+                        // Enterprise Architect 17.2: the bar spans all but
+                        // the top and bottom 7 percent of the circle.
                         let x = b.left() + lw / 2.0;
-                        path.move_to(Point::new(x, c.top() + c.height() * 0.15))
-                            .line_to(Point::new(x, c.bottom() - c.height() * 0.15))
+                        path.move_to(Point::new(x, c.top() + c.height() * 0.07))
+                            .line_to(Point::new(x, c.bottom() - c.height() * 0.07))
                             .move_to(Point::new(x, mid))
                             .line_to(Point::new(c.left(), mid));
                     }
                     IconFigure::Control => {
                         // An open arrowhead on the top of the circle,
-                        // pointing left.
-                        let tip = Point::new(c.center().x - c.width() * 0.08, c.top() + lw / 2.0);
-                        let a = c.width() * 0.2;
-                        path.move_to(Point::new(tip.x + a, tip.y - a * 0.6))
+                        // pointing left, its tip at the top of the circle
+                        // (Enterprise Architect 17.2: arms 0.16 of the
+                        // diameter long, 0.14 up and down).
+                        let tip = Point::new(c.center().x, c.top() + lw / 2.0);
+                        let (a, rise) = (c.width() * 0.16, c.width() * 0.14);
+                        path.move_to(Point::new(tip.x + a, tip.y - rise))
                             .line_to(tip)
-                            .line_to(Point::new(tip.x + a, tip.y + a * 0.6));
+                            .line_to(Point::new(tip.x + a, tip.y + rise));
                     }
                     _ => {
                         let y = b.bottom() - lw / 2.0;
@@ -418,7 +442,7 @@ fn centred_text(ctx: &ShapeContext<'_>, text: &str, center: Point) -> Vec<DrawOp
 
 impl NativeShape for IconShape {
     fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
-        let b = self.figure_box(rect);
+        let b = self.figure_box(el, rect);
         let mut ops = self.figure_ops(ctx, b);
         if matches!(self.figure, IconFigure::Dot | IconFigure::Square) && el.name.is_empty() {
             return ops;
@@ -451,8 +475,8 @@ impl NativeShape for IconShape {
         Size::new(6.0, 6.0)
     }
 
-    fn outline(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent, rect: Rect) -> Outline {
-        let b = self.figure_box(rect);
+    fn outline(&self, _ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Outline {
+        let b = self.figure_box(el, rect);
         match self.figure {
             IconFigure::Diamond => {
                 let c = b.center();

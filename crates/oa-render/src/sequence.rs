@@ -17,8 +17,9 @@ use oa_text::{FontDb, TextStyle};
 use crate::build::{Placed, RenderError, Renderer};
 use crate::scene::{DiagramScene, SceneElement};
 
-/// Lifeline dash: 6 to 7 px on, 4 px off (FR-VIS-248, `d-lifeline.png`).
-pub(crate) const STEM_DASH: [f64; 2] = [6.0, 4.0];
+/// Lifeline dash: 7 px on, 4 px off, starting half a pixel below the head
+/// (FR-VIS-248; Enterprise Architect 17.2 at 100 percent).
+pub(crate) const STEM_DASH: [f64; 2] = [7.0, 4.0];
 /// Half size of the destruction cross (`exampleofasequencediagram.png`:
 /// 11 x 10 px).
 const DESTROY_HALF: f64 = 5.0;
@@ -53,6 +54,20 @@ pub(crate) fn head_rect(el: &SceneElement, rect: Rect) -> Rect {
         ),
         None => rect,
     }
+}
+
+/// The bottom of the lowest lifeline of a sequence diagram: Enterprise
+/// Architect draws every stem down to it, whatever each lifeline's own
+/// stored height (`docs/research/sequence-storage.md`, section 4).
+pub(crate) fn lowest_lifeline_bottom(scene: &DiagramScene) -> Option<f64> {
+    scene
+        .elements
+        .iter()
+        .filter_map(|el| {
+            let l = el.lifeline?;
+            Some(el.y + el.height.unwrap_or(l.head_height).max(l.head_height))
+        })
+        .reduce(f64::max)
 }
 
 /// The lowest point the head's drawing reaches: icon heads (Actor,
@@ -199,6 +214,7 @@ impl Renderer {
         groups: &[(String, Vec<DrawOp>)],
     ) -> Vec<Line> {
         let mut lines = Vec::new();
+        let lowest = lowest_lifeline_bottom(scene);
         for el in &scene.elements {
             if el.lifeline.is_none() {
                 continue;
@@ -215,7 +231,8 @@ impl Renderer {
             let top = ops_bottom(self.fonts(), &groups[group].1)
                 .filter(|b| *b > head.bottom() + 0.5)
                 .map_or(head.bottom(), |b| b + STEM_GAP);
-            let bottom = el.y + el.height.unwrap_or(head.height()).max(head.height());
+            let own = el.y + el.height.unwrap_or(head.height()).max(head.height());
+            let bottom = lowest.map_or(own, |l| l.max(own));
             lines.push(Line {
                 id: el.id.clone(),
                 group,
@@ -426,7 +443,7 @@ fn stem_ops(line: &Line, layout: &SequenceLayout, index: usize, bar_width: f64) 
     let end = layout.destroyed[index].unwrap_or(s.bottom);
     if end > s.top {
         let mut p = Path::new();
-        p.move_to(Point::new(s.center_x, s.top))
+        p.move_to(Point::new(s.center_x, s.top + 0.5))
             .line_to(Point::new(s.center_x, end));
         ops.push(DrawOp::Stroke {
             path: p,

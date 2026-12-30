@@ -400,14 +400,14 @@ impl NotationRegistry {
 
 #[cfg(test)]
 mod tests {
-    use oa_geom::{Rect, Size};
+    use oa_geom::{Outline, Rect, Size};
     use oa_text::FontDb;
 
     use super::NotationRegistry;
     use crate::{
         Appearance, Compartment, CompartmentKind, ConnectorKind, DrawOp, ElementContent,
-        ElementKind, ElementStyle, Feature, ProfileId, ShapeContext, ShapeOptions, Visibility,
-        VisualProfile,
+        ElementKind, ElementStyle, Feature, NoteStyle, ProfileId, ShapeContext, ShapeOptions,
+        Visibility, VisualProfile,
     };
 
     fn ctx<'a>(
@@ -539,6 +539,83 @@ mod tests {
             let s = style_of(kind);
             assert!(s.bold && s.underline, "{kind:?}");
         }
+    }
+
+    /// FR-VIS-182 in Enterprise Architect's look (`sequence-storage.md`,
+    /// section 5): rectangle heads read `name: Classifier` in regular
+    /// type, an instance of an Actor too; analysis icons heading an Object
+    /// are bold and underlined, heading a Lifeline (`participant`) bold
+    /// only.
+    #[test]
+    fn fr_vis_182_enterprise_architect_head_names() {
+        let r = NotationRegistry::builtin();
+        let fonts = FontDb::bundled();
+        let p = VisualProfile::get(ProfileId::Standard);
+        let o = ShapeOptions::default();
+        let label = |kind: ElementKind, participant: bool| {
+            let c = ctx(&fonts, &p, &o, kind);
+            let mut el = ElementContent::new(kind, "acc");
+            el.classifier = Some("Account".into());
+            el.head = true;
+            el.participant = participant;
+            r.draw(&c, &el, Rect::new(0.0, 0.0, 90.0, 50.0))
+                .into_iter()
+                .find_map(|op| match op {
+                    DrawOp::Text { text, style, .. } if text.contains("acc") => {
+                        Some((text, style.bold, style.underline))
+                    }
+                    _ => None,
+                })
+                .unwrap()
+        };
+        let plain = ("acc: Account".to_owned(), false, false);
+        assert_eq!(label(ElementKind::Lifeline, true), plain);
+        assert_eq!(label(ElementKind::Object, false), plain);
+        assert_eq!(label(ElementKind::Actor, true), plain);
+        let icon = label(ElementKind::AnalysisBoundary, false);
+        assert!(icon.1 && icon.2, "{icon:?}");
+        let icon = label(ElementKind::AnalysisBoundary, true);
+        assert!(icon.1 && !icon.2, "{icon:?}");
+    }
+
+    /// Enterprise Architect 17.2 draws an analysis icon heading a lifeline
+    /// as a circle 5/6 of the head's smaller side, centred at its top.
+    #[test]
+    fn enterprise_architect_icon_heads_sit_at_the_top() {
+        let r = NotationRegistry::builtin();
+        let fonts = FontDb::bundled();
+        let p = VisualProfile::get(ProfileId::Standard);
+        let o = ShapeOptions::default();
+        let c = ctx(&fonts, &p, &o, ElementKind::AnalysisEntity);
+        let mut el = ElementContent::new(ElementKind::AnalysisEntity, "e");
+        el.head = true;
+        let b = r.outline(&c, &el, Rect::new(0.0, 0.0, 50.0, 50.0)).bounds();
+        assert_eq!((b.left(), b.top(), b.width()), (4.0, 0.0, 42.0));
+    }
+
+    /// The Note styles Enterprise Architect stores as `StyleEx` `NS`:
+    /// only the default one has a folded corner.
+    #[test]
+    fn note_styles_drop_the_folded_corner() {
+        assert_eq!(NoteStyle::from_stored(0), NoteStyle::Folded);
+        assert_eq!(NoteStyle::from_stored(2), NoteStyle::Folded);
+        assert_eq!(NoteStyle::from_stored(3), NoteStyle::Pinned);
+        assert_eq!(NoteStyle::from_stored(4), NoteStyle::Banded);
+        assert_eq!(NoteStyle::from_stored(5), NoteStyle::Clipped);
+        let r = NotationRegistry::builtin();
+        let fonts = FontDb::bundled();
+        let p = VisualProfile::get(ProfileId::Standard);
+        let o = ShapeOptions::default();
+        let c = ctx(&fonts, &p, &o, ElementKind::Note);
+        let mut el = ElementContent::new(ElementKind::Note, "n");
+        let rect = Rect::new(0.0, 0.0, 100.0, 60.0);
+        let corners = |el: &ElementContent| match r.outline(&c, el, rect) {
+            Outline::Polygon(p) => p.len(),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(corners(&el), 5);
+        el.note_style = NoteStyle::Pinned;
+        assert_eq!(corners(&el), 4);
     }
 
     #[test]

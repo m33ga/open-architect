@@ -382,6 +382,7 @@ impl Renderer {
         only: Option<&Only<'_>>,
     ) -> Result<HashMap<String, Placed>, RenderError> {
         let mut placed = HashMap::new();
+        let lowest = crate::sequence::lowest_lifeline_bottom(scene);
         let mut order: Vec<usize> = (0..scene.elements.len()).collect();
         order.sort_by_key(|&i| {
             let el = &scene.elements[i];
@@ -428,13 +429,15 @@ impl Renderer {
                 Vec::new()
             };
             let ball = el.content.kind == ElementKind::Interface && el.content.circle_notation;
-            // The stem below a lifeline's head, a few pixels either side.
-            let stem = (el.lifeline.is_some() && bounds.bottom() > rect.bottom()).then(|| {
+            // The stem below a lifeline's head, a few pixels either side,
+            // down to the lowest lifeline's bottom as it is drawn.
+            let stem_bottom = lowest.map_or(bounds.bottom(), |l| l.max(bounds.bottom()));
+            let stem = (el.lifeline.is_some() && stem_bottom > rect.bottom()).then(|| {
                 Rect::new(
                     bounds.center().x - STEM_HIT,
                     rect.bottom(),
                     2.0 * STEM_HIT,
-                    bounds.bottom() - rect.bottom(),
+                    stem_bottom - rect.bottom(),
                 )
             });
             layout.elements.push(ElementBox {
@@ -782,9 +785,12 @@ impl Renderer {
     /// The content's extent as Enterprise Architect measures it for the
     /// page of a saved image: the elements' bounds, connector routes and
     /// labels, and text (names drawn outside their element), but not
-    /// shadows or the overhang of strokes.
+    /// shadows or the overhang of strokes. A lifeline counts with its stem.
     fn extent(&self, groups: &[(String, Vec<DrawOp>)], layout: &SceneLayout) -> Option<Rect> {
-        let elements = layout.elements.iter().map(|e| e.rect);
+        let elements = layout
+            .elements
+            .iter()
+            .map(|e| e.stem.map_or(e.rect, |s| e.rect.union(&s)));
         let routes = layout.connectors.iter().flat_map(|c| {
             let route = c.points.iter().copied().fold(None, |r: Option<Rect>, p| {
                 let at = Rect::new(p.x, p.y, 0.0, 0.0);

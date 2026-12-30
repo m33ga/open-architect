@@ -9,7 +9,7 @@ use super::{
 };
 use oa_text::TextStyle;
 
-use crate::{Color, DrawOp, ElementContent, ElementKind, Paint, RichParagraph};
+use crate::{Color, DrawOp, ElementContent, ElementKind, NoteStyle, Paint, RichParagraph, Stroke};
 
 /// Size of the folded corner of a Note (FR-VIS-189).
 pub(crate) const NOTE_FOLD: f64 = 11.0;
@@ -155,8 +155,16 @@ impl NoteShape {
         )
     }
 
-    fn points(rect: Rect) -> Vec<Point> {
+    fn points(el: &ElementContent, rect: Rect) -> Vec<Point> {
         let (l, t, r, b) = (rect.left(), rect.top(), rect.right(), rect.bottom());
+        if el.note_style != NoteStyle::Folded {
+            return vec![
+                Point::new(l, t),
+                Point::new(r, t),
+                Point::new(r, b),
+                Point::new(l, b),
+            ];
+        }
         vec![
             Point::new(l, t),
             Point::new(r - NOTE_FOLD, t),
@@ -171,7 +179,7 @@ impl NativeShape for NoteShape {
     fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
         let mut ops = Vec::new();
         let mut outline = Path::new();
-        outline.polygon(&Self::points(rect));
+        outline.polygon(&Self::points(el, rect));
         if let Some(s) = ctx.shadow(&outline) {
             ops.push(s);
         }
@@ -181,7 +189,7 @@ impl NativeShape for NoteShape {
         });
         ops.push(DrawOp::PushClip({
             let mut c = Path::new();
-            c.polygon(&Self::points(rect));
+            c.polygon(&Self::points(el, rect));
             c
         }));
         let inset = ctx.profile.note_inset;
@@ -194,8 +202,9 @@ impl NativeShape for NoteShape {
             .with_italic(ctx.options.italic_notes || ctx.profile.note_italic);
         let metrics = ctx.fonts.line_metrics(&base);
         let centred = |text_h: f64| match inset {
-            // Enterprise Architect starts it at the top.
-            Some([_, top]) => rect.top() + top,
+            // Enterprise Architect starts it at the top, lower under a pin,
+            // a band or a clip.
+            Some([_, top]) => rect.top() + top + note_text_drop(el.note_style),
             // Text that fits is centred vertically, as in the
             // documentation's notes.
             None => (rect.top() + (rect.height() - text_h) / 2.0)
@@ -222,6 +231,23 @@ impl NativeShape for NoteShape {
         ops.push(DrawOp::PopClip);
         let inner = border_rect(rect, ctx.style.line_width);
         let (l, t, r, b) = (inner.left(), inner.top(), inner.right(), inner.bottom());
+        if el.note_style != NoteStyle::Folded {
+            if el.note_style == NoteStyle::Banded {
+                ops.insert(ops.len() - 1, band(rect));
+            }
+            let mut border = Path::new();
+            border.rect(inner);
+            ops.push(DrawOp::Stroke {
+                path: border,
+                stroke: ctx.style.border(),
+            });
+            match el.note_style {
+                NoteStyle::Pinned => ops.extend(pin(rect)),
+                NoteStyle::Clipped => ops.push(clip(rect)),
+                _ => {}
+            }
+            return ops;
+        }
         let fold = NOTE_FOLD;
         if let Some(fill) = ctx.profile.note_fold {
             let mut corner = Path::new();
@@ -262,8 +288,114 @@ impl NativeShape for NoteShape {
         )
     }
 
-    fn outline(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent, rect: Rect) -> Outline {
-        Outline::Polygon(Self::points(rect))
+    fn outline(&self, _ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Outline {
+        Outline::Polygon(Self::points(el, rect))
+    }
+}
+
+/// How much lower than on a folded Note the text of a Note starts
+/// (Enterprise Architect 17.2 at 100 percent: 3 px under a pin, 8 px
+/// under a band or a clip).
+fn note_text_drop(style: NoteStyle) -> f64 {
+    match style {
+        NoteStyle::Folded => 0.0,
+        NoteStyle::Pinned => 3.0,
+        NoteStyle::Banded | NoteStyle::Clipped => 8.0,
+    }
+}
+
+/// The shaded band under the top edge of a banded Note (`NS=4`): from
+/// #E9DEE9 2 px below the top edge to the note colour 12 px lower.
+fn band(rect: Rect) -> DrawOp {
+    let top = rect.top() + 2.0;
+    let mut p = Path::new();
+    p.rect(Rect::new(rect.left(), top, rect.width(), 12.0));
+    DrawOp::Fill {
+        path: p,
+        paint: Paint::LinearGradient {
+            start: Point::new(rect.left(), top),
+            end: Point::new(rect.left(), top + 12.0),
+            stops: vec![
+                crate::GradientStop {
+                    offset: 0.0,
+                    color: Color::rgb(0xE9, 0xDE, 0xE9),
+                },
+                crate::GradientStop {
+                    offset: 1.0,
+                    color: Color::rgb(0xF7, 0xF3, 0xF7),
+                },
+            ],
+        },
+    }
+}
+
+/// The pin of a pinned Note (`NS=3`), as Enterprise Architect 17.2 draws
+/// it at 100 percent: a 19 px disc centred on the top edge's middle 5 px
+/// below it, #C0C0C0 with a #6C6C6C rim, a lighter #E3E3E3 disc and a
+/// white highlight up and left of its centre.
+fn pin(rect: Rect) -> Vec<DrawOp> {
+    let c = Point::new(rect.center().x, rect.top() + 5.0);
+    let disc = |center: Point, r: f64| {
+        let mut p = Path::new();
+        p.ellipse(Rect::new(center.x - r, center.y - r, 2.0 * r, 2.0 * r));
+        p
+    };
+    let solid = |center: Point, r: f64, color: Color| DrawOp::Fill {
+        path: disc(center, r),
+        paint: Paint::Solid(color),
+    };
+    vec![
+        solid(c, 9.5, Color::rgb(0xC0, 0xC0, 0xC0)),
+        solid(
+            Point::new(c.x - 1.0, c.y - 0.5),
+            6.5,
+            Color::rgb(0xE3, 0xE3, 0xE3),
+        ),
+        solid(
+            Point::new(c.x - 2.0, c.y - 2.0),
+            5.0,
+            Color::rgb(0xF4, 0xF4, 0xF4),
+        ),
+        solid(Point::new(c.x - 2.0, c.y - 2.0), 4.0, Color::WHITE),
+        DrawOp::Stroke {
+            path: disc(c, 9.5),
+            stroke: Stroke::solid(Color::rgb(0x6C, 0x6C, 0x6C), 1.0),
+        },
+    ]
+}
+
+/// The paper clip of a clipped Note (`NS=5`), traced from Enterprise
+/// Architect 17.2's drawing at 100 percent: a wire loop over the top left
+/// edge, 12 to 30 px from the left.
+fn clip(rect: Rect) -> DrawOp {
+    // Pixel centres relative to the note's top left corner.
+    const POINTS: [(f64, f64); 16] = [
+        (22.5, -0.5),
+        (21.5, -1.5),
+        (19.5, -2.5),
+        (16.5, -2.0),
+        (14.0, -0.5),
+        (12.8, 1.5),
+        (12.8, 3.5),
+        (14.0, 5.0),
+        (22.5, 13.5),
+        (24.5, 14.5),
+        (26.5, 14.3),
+        (28.3, 12.8),
+        (29.0, 11.0),
+        (28.5, 10.0),
+        (26.0, 7.0),
+        (24.5, 5.5),
+    ];
+    let mut p = Path::new();
+    let pts: Vec<Point> = POINTS
+        .iter()
+        .map(|&(x, y)| Point::new(rect.left() + x, rect.top() + y))
+        .collect();
+    p.polyline(&pts);
+    DrawOp::Stroke {
+        path: p,
+        stroke: Stroke::solid(Color::rgb(0x89, 0x8B, 0x8D), 1.0),
     }
 }
 
