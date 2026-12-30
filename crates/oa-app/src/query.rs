@@ -816,8 +816,7 @@ impl<'a> Queries<'a> {
         if !crate::timing::is_timeline(e) {
             return Ok(None);
         }
-        let stored =
-            oa_repo::timeline(&self.model().cross_references(&e.guid)?).unwrap_or_default();
+        let stored = crate::timing::timeline(self.model(), e)?;
         Ok(Some(crate::TimelineSpec {
             states: stored.states,
             transitions: stored

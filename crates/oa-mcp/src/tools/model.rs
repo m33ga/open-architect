@@ -200,11 +200,12 @@ pub(super) struct ElementCreateArgs {
     #[serde(default)]
     pub operands: Vec<String>,
     /// `StateLifeline` and `ValueLifeline` (timing diagrams): the states, or
-    /// values, top to bottom.
+    /// values, top to bottom; `Default` when none is given.
     #[serde(default)]
     pub states: Vec<String>,
     /// `StateLifeline` and `ValueLifeline`: the changes of state in time
-    /// order; one at time 0 sets the starting state.
+    /// order; one at time 0 sets the starting state, which is otherwise the
+    /// first state.
     #[serde(default)]
     pub transitions: Vec<TransitionArg>,
     /// Also place the element on this diagram, at a free position and
@@ -261,11 +262,11 @@ pub(crate) struct TransitionArg {
     /// The event that causes it, written beside the change.
     #[serde(default)]
     pub event: String,
-    /// Time constraint written after the event, `{t..t+3}`.
+    /// Time constraint written in braces after the event, `t..t+3`.
     #[serde(default)]
     pub time_constraint: String,
     /// Duration constraint on the state entered, drawn above the lifeline
-    /// until the next change, `{d..d*3}`.
+    /// until the next change, `d..d*3`.
     #[serde(default)]
     pub duration_constraint: String,
 }
@@ -308,18 +309,38 @@ pub(crate) fn timeline_spec(
     }
     let mut ordered: Vec<&TransitionArg> = transitions.iter().collect();
     ordered.sort_by(|a, b| a.time.total_cmp(&b.time));
+    let mut out: Vec<oa_app::TransitionSpec> = ordered
+        .into_iter()
+        .map(|tr| oa_app::TransitionSpec {
+            time: tr.time,
+            state: tr.state.trim().to_owned(),
+            event: tr.event.clone(),
+            time_constraint: tr.time_constraint.clone(),
+            duration_constraint: tr.duration_constraint.clone(),
+        })
+        .collect();
+    // A new lifeline in Enterprise Architect has one state, `Default`.
+    if all.is_empty() {
+        all.push("Default".to_owned());
+    }
+    // Enterprise Architect starts a lifeline in the state of its first
+    // transition and draws no line without one: a lifeline that does not
+    // say how it starts starts in its first state at time 0.
+    if let Some(first) = all.first()
+        && out.first().is_none_or(|tr| tr.time > 0.0)
+    {
+        out.insert(
+            0,
+            oa_app::TransitionSpec {
+                time: 0.0,
+                state: first.clone(),
+                ..oa_app::TransitionSpec::default()
+            },
+        );
+    }
     Ok(Some(oa_app::TimelineSpec {
         states: all,
-        transitions: ordered
-            .into_iter()
-            .map(|tr| oa_app::TransitionSpec {
-                time: tr.time,
-                state: tr.state.trim().to_owned(),
-                event: tr.event.clone(),
-                time_constraint: tr.time_constraint.clone(),
-                duration_constraint: tr.duration_constraint.clone(),
-            })
-            .collect(),
+        transitions: out,
     }))
 }
 

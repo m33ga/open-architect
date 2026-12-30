@@ -456,8 +456,8 @@ Creates an element (Class, Interface, Enumeration, Component, Actor, UseCase, No
 | `classifier` | string | Classifier of an instance: the class of an Object, Part or Lifeline (shown as `name : Classifier`), the behaviour a call Action calls. |
 | `operator` | string | Operator of a `CombinedFragment`: alt, opt, break, par, loop, critical, neg, assert, strict, seq, ignore or consider. |
 | `operands` | array of string | Operand guards of a `CombinedFragment` in order (`["x > 0", "else"]`), or the region names of a State. |
-| `states` | array of string | `StateLifeline` and `ValueLifeline` (timing diagrams): the states, or values, top to bottom. |
-| `transitions` | array of object | `StateLifeline` and `ValueLifeline`: the changes of state in time order; one at time 0 sets the starting state. |
+| `states` | array of string | `StateLifeline` and `ValueLifeline` (timing diagrams): the states, or values, top to bottom; `Default` when none is given. |
+| `transitions` | array of object | `StateLifeline` and `ValueLifeline`: the changes of state in time order; one at time 0 sets the starting state, which is otherwise the first state. |
 | `diagram` | string | Also place the element on this diagram, at a free position and sized to its content. |
 | `inside` | string | With `diagram`: a placed container to put the element inside (a System Boundary, Partition or `CombinedFragment`). |
 | `as` | string | Alias for later references in the same batch (`$alias`). |

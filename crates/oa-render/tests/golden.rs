@@ -222,12 +222,19 @@ fn sample(kind: ElementKind) -> ElementContent {
             el.name = "Door".into();
             el.timeline = Some(oa_notation::Timeline {
                 states: vec!["Open".into(), "Closed".into()],
-                transitions: vec![oa_notation::TimelineTransition {
-                    time: 40.0,
-                    state: "Closed".into(),
-                    event: "close".into(),
-                    ..oa_notation::TimelineTransition::default()
-                }],
+                transitions: vec![
+                    oa_notation::TimelineTransition {
+                        time: 0.0,
+                        state: "Open".into(),
+                        ..oa_notation::TimelineTransition::default()
+                    },
+                    oa_notation::TimelineTransition {
+                        time: 40.0,
+                        state: "Closed".into(),
+                        event: "close".into(),
+                        ..oa_notation::TimelineTransition::default()
+                    },
+                ],
                 ruler: true,
                 ..oa_notation::Timeline::default()
             });

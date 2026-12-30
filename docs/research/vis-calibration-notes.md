@@ -120,6 +120,6 @@ Numbers at 100 percent. "EA" is the screenshot, "ours" the mirrored scene render
 | composite structure (`collaborationarrangement.png`) | Collaboration name with parts inside | at the top, 19 px down | centred |
 | sample projects | Element sizes stored by other tools or EA versions (lutaml, ea-idl) | not verifiable: no baseline image of the samples | features clip where the stored size is smaller than our layout |
 
-### Not modelled
+### Timing diagrams
 
-Timing diagrams remain placeholders. Measured on `exampleofatimingdiagram.png`: lifeline bands 160, 90 and 90 px, a 19 px time ruler with ticks every 23.9 px (2.389 px per unit), bold lifeline names rotated and 8 px inside the frame, state labels 40 px in, 1 px state lines, value lifelines drawn as two lines 21 px apart with 10 px crossings, duration constraints with 12 px end bars and short open arrows.
+Timing diagrams are drawn by the rules measured in Enterprise Architect 17.2 itself, recorded in [timing-diagrams.md](timing-diagrams.md). The first estimate from `exampleofatimingdiagram.png` (bands 160, 90 and 90 px, a 19 px ruler, ticks every 23.9 px) is superseded: that image is the same example diagram drawn at a different size.

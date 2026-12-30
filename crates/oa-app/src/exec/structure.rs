@@ -587,8 +587,8 @@ fn update_parameter(x: &mut Exec<'_>, parameter: &Ref, patch: &ParameterPatch) -
     Ok(x.w.update_parameter(&p)?)
 }
 
-/// Stores the states and transitions of a State or Value Lifeline
-/// [inferred encoding, see `oa_repo::xref`].
+/// Stores the states and transitions of a State or Value Lifeline as
+/// Enterprise Architect does (see `oa_repo::StoredTimeline`).
 fn store_timeline(
     x: &mut Exec<'_>,
     id: oa_model::ElementId,

@@ -34,6 +34,12 @@ const STEM_GAP: f64 = 2.0;
 const MESSAGE_ARROW_LENGTH: f64 = 11.0;
 /// Half width of a Message arrowhead.
 const MESSAGE_ARROW_HALF_WIDTH: f64 = 4.5;
+/// Offset of a timing diagram message label's baseline from the middle of
+/// its line; the label is centred on the middle across.
+const TIMING_LABEL_BASELINE: f64 = -1.0;
+/// Room of the white box behind a timing diagram message label either
+/// side of the text.
+const TIMING_LABEL_PAD: f64 = 2.0;
 
 /// The rectangle a lifeline's notation is drawn in: the head at the top of
 /// its bounds (FR-VIS-178); other elements use their bounds.
@@ -87,7 +93,7 @@ impl Renderer {
         groups: &mut Vec<(String, Vec<DrawOp>)>,
     ) -> Result<(), RenderError> {
         if scene.elements.iter().any(|e| e.content.timeline.is_some()) {
-            Self::draw_timing(scene, profile, placed, groups);
+            self.draw_timing(scene, profile, placed, groups);
             return Ok(());
         }
         let lines = self.lifelines(scene, profile, options, placed, groups);
@@ -230,35 +236,44 @@ impl Renderer {
         lines
     }
 
-    /// The Messages of a timing diagram (FR-UML-242,
-    /// `exampleofatimingdiagram.png`): straight lines from the sender's
-    /// line at the send time to the receiver's line just before its change
-    /// at the receive time, with an open arrowhead and the label beside
-    /// the middle.
+    /// The Messages of a timing diagram (FR-UML-242), as Enterprise
+    /// Architect draws them: straight lines from the sender's line at the
+    /// send time to the receiver's line at the receive time (moved to the
+    /// nearest transition when it lies between two), each on the
+    /// state its lifeline is in just before that time (on a Value
+    /// Lifeline, on the line facing the other end), with an open arrowhead
+    /// and the label on a white box at the middle.
     fn draw_timing(
+        &self,
         scene: &DiagramScene,
         profile: &VisualProfile,
         placed: &mut HashMap<String, Placed>,
         groups: &mut Vec<(String, Vec<DrawOp>)>,
     ) {
-        let point = |id: &str, time: Option<f64>, before: bool| -> Option<Point> {
-            let p = placed.get(id)?;
-            let rect = p.outline.bounds();
+        let rect = |id: &str| placed.get(id).map(|p| p.outline.bounds());
+        let point = |id: &str, time: Option<f64>, toward: Point, receive: bool| -> Option<Point> {
+            let r = rect(id)?;
             let el = scene.elements.iter().find(|e| e.id == id);
             match (el.and_then(|e| e.content.timeline.as_ref()), time) {
-                (Some(t), Some(time)) => Some(oa_notation::timeline_point(t, rect, time, before)),
-                _ => Some(rect.center()),
+                (Some(t), Some(time)) => {
+                    let time = if receive {
+                        oa_notation::timeline_receive_time(t, time)
+                    } else {
+                        time
+                    };
+                    Some(oa_notation::timeline_point(t, r, time, toward))
+                }
+                _ => Some(r.center()),
             }
         };
-        // A message leaves its sender's line at a change from the old
-        // state and reaches the receiver's line before its change.
         let ends: Vec<Option<(Point, Point)>> = scene
             .messages
             .iter()
             .map(|m| {
+                let (sc, tc) = (rect(&m.source)?.center(), rect(&m.target)?.center());
                 Some((
-                    point(&m.source, m.source_time, true)?,
-                    point(&m.target, m.target_time.or(m.source_time), true)?,
+                    point(&m.source, m.source_time, tc, false)?,
+                    point(&m.target, m.target_time.or(m.source_time), sc, true)?,
                 ))
             })
             .collect();
@@ -273,10 +288,7 @@ impl Renderer {
             };
             let width = m.appearance.width.unwrap_or(1.0).clamp(1.0, 5.0);
             let color = m.appearance.color.unwrap_or(profile.connector);
-            let (a, b) = (
-                Point::new(a.x.round() + 0.5, a.y),
-                Point::new(b.x.round() + 0.5, b.y),
-            );
+            let (a, b) = (Point::new(a.x, a.y), Point::new(b.x, b.y));
             let mut ops = Vec::new();
             let mut path = Path::new();
             path.move_to(a).line_to(b);
@@ -288,8 +300,7 @@ impl Renderer {
             let mut heads = profile.clone();
             heads.arrow_length = MESSAGE_ARROW_LENGTH;
             heads.arrow_half_width = MESSAGE_ARROW_HALF_WIDTH;
-            // Timing messages have open arrowheads whatever their kind
-            // (`exampleofatimingdiagram.png`).
+            // Timing messages have open arrowheads whatever their kind.
             ops.extend(marker_ops(
                 EndMarker::OpenArrow,
                 b,
@@ -302,11 +313,23 @@ impl Renderer {
             if !m.hide_label && !scene.options.suppress_connector_labels && !m.label.is_empty() {
                 let style = TextStyle::new(profile.font_family, profile.font_size_pt);
                 let offset = m.label_offset.unwrap_or_default();
+                let metrics = self.fonts().line_metrics(&style);
+                let w = self.fonts().measure(&m.label, &style);
+                let left = (mid.x - w / 2.0 + offset.x).round();
+                let baseline = (mid.y + TIMING_LABEL_BASELINE + offset.y).round();
+                let mut back = Path::new();
+                back.rect(Rect::new(
+                    left - TIMING_LABEL_PAD,
+                    baseline - metrics.ascent,
+                    w + 2.0 * TIMING_LABEL_PAD,
+                    metrics.height,
+                ));
+                ops.push(DrawOp::Fill {
+                    path: back,
+                    paint: oa_notation::Paint::Solid(oa_notation::Color::WHITE),
+                });
                 ops.push(DrawOp::Text {
-                    origin: Point::new(
-                        (mid.x + 4.0 + offset.x).round(),
-                        (mid.y - 3.0 + offset.y).round(),
-                    ),
+                    origin: Point::new(left, baseline),
                     text: m.label.clone(),
                     style,
                     color: profile.label_text,

@@ -1117,11 +1117,12 @@ pub(super) struct BuildElement {
     #[serde(default)]
     pub operands: Vec<String>,
     /// `StateLifeline` and `ValueLifeline` (timing diagrams): the states,
-    /// or values, top to bottom.
+    /// or values, top to bottom; `Default` when none is given.
     #[serde(default)]
     pub states: Vec<String>,
     /// `StateLifeline` and `ValueLifeline`: the changes of state in time
-    /// order; one at time 0 sets the starting state.
+    /// order; one at time 0 sets the starting state, which is otherwise the
+    /// first state.
     #[serde(default)]
     pub transitions: Vec<super::model::TransitionArg>,
     /// Sequence diagrams: an `InteractionUse` or Continuation goes after

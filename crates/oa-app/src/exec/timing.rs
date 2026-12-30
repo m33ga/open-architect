@@ -1,34 +1,36 @@
 //! Placement and layout of timing diagrams (FR-UML-228 to FR-UML-242):
 //! the State and Value Lifelines are bands of one width stacked top
-//! down, as `exampleofatimingdiagram.png` shows them; the lowest one
-//! carries the time ruler.
+//! down, each sharing its top border with the bottom border of the one
+//! above, as Enterprise Architect's example timing diagram stacks them.
+//! Enterprise Architect draws the time ruler below the lowest one,
+//! outside its rectangle.
 
 use oa_model::codec::DiagramRect;
 use oa_model::{Diagram, DiagramObject, Element};
-use oa_notation::TimeAxis;
 
 use super::Exec;
 use crate::command::Placement;
 use crate::error::AppResult;
-use crate::timing::{axis, is_timeline, lifeline_width};
+use crate::timing::{
+    DEFAULT_HEIGHT, axis, axis_end, is_timeline, is_value_lifeline, latest_time, lifeline_width,
+    set_axis_end,
+};
 
 /// Left and top margin of a laid out timing diagram.
 const MARGIN: i64 = 20;
+/// Distance between two states of a laid out State Lifeline: Enterprise
+/// Architect spreads the states evenly, `height / (states + 1)` apart.
+const STATE_PITCH: i64 = 30;
 
-#[expect(clippy::cast_possible_truncation, reason = "whole pixels")]
+/// The height of a lifeline: a new lifeline's height, taller when a
+/// State Lifeline's states need more room.
 fn band_height(x: &Exec<'_>, e: &Element) -> AppResult<i64> {
-    // A Value Lifeline writes its values on one band.
-    let states = if crate::timing::is_value_lifeline(e) {
-        0
-    } else {
-        oa_repo::timeline(&x.model().cross_references(&e.guid)?).map_or(0, |t| t.states.len())
-    };
-    Ok(oa_notation::timeline_height(states).round() as i64)
-}
-
-#[expect(clippy::cast_possible_truncation, reason = "whole pixels")]
-const fn ruler() -> i64 {
-    TimeAxis::RULER as i64
+    if is_value_lifeline(e) {
+        return Ok(DEFAULT_HEIGHT);
+    }
+    let states = crate::timing::timeline(x.model(), e)?.states.len();
+    let states = i64::try_from(states).unwrap_or(i64::MAX / STATE_PITCH - 1);
+    Ok(DEFAULT_HEIGHT.max(STATE_PITCH * (states + 1)))
 }
 
 /// The timing lifelines placed on `d`, top down.
@@ -42,6 +44,26 @@ fn lifelines(x: &Exec<'_>, d: &Diagram) -> AppResult<Vec<(DiagramObject, Element
     }
     out.sort_by_key(|(o, _)| (o.rect.top, o.rect.left));
     Ok(out)
+}
+
+/// Fits the axis of `d` to its times: when they run past its end, or
+/// when it still has the default range, the end becomes a little after
+/// the latest time.
+fn fit_axis(x: &mut Exec<'_>, d: &Diagram) -> AppResult<Diagram> {
+    let mut d = d.clone();
+    let Some(last) = latest_time(x.model(), &d)? else {
+        return Ok(d);
+    };
+    let current = axis(&d);
+    let untouched = current.start == 0.0 && (current.end - 100.0).abs() < f64::EPSILON;
+    if last > current.start && (last > current.end || untouched) {
+        let end = axis_end(last - current.start) + current.start;
+        if (end - current.end).abs() > f64::EPSILON {
+            set_axis_end(&mut d, end);
+            x.w.update_diagram(&d)?;
+        }
+    }
+    Ok(d)
 }
 
 /// Where a new lifeline goes on a timing diagram: below the others, as
@@ -58,47 +80,58 @@ pub(crate) fn placement_rect(
     }
     let lines = lifelines(x, d)?;
     let height = band_height(x, element)?;
-    let width = lifeline_width(&axis(x.model(), d)?);
     let Some((last, _)) = lines.last() else {
+        let d = fit_axis(x, d)?;
         return Ok(Some(DiagramRect::from_xywh(
             placement.x.unwrap_or(MARGIN),
             placement.y.unwrap_or(MARGIN),
-            width,
-            height + ruler(),
+            lifeline_width(&axis(&d)),
+            height,
         )));
     };
-    // The lowest lifeline hands the ruler on to the new one; bands share
-    // their borders.
-    let mut moved = last.clone();
-    moved.rect.bottom -= ruler();
-    x.w.update_diagram_object(&moved)?;
+    // Bands share their borders.
     Ok(Some(DiagramRect::from_xywh(
         last.rect.left,
-        moved.rect.bottom - 1,
+        last.rect.bottom - 1,
         last.rect.width(),
-        height + ruler() + 1,
+        height,
     )))
 }
 
-/// Lays a timing diagram out: the lifelines in their order top down, one
-/// width wide enough for the time axis, each as tall as its states need.
+/// Lays a timing diagram out: the axis fitted to the times, the
+/// lifelines in their order top down, one width wide enough for the
+/// axis, each as tall as its states need.
 pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
-    let lines = lifelines(x, d)?;
-    let width = lifeline_width(&axis(x.model(), d)?);
+    let d = fit_axis(x, d)?;
+    let lines = lifelines(x, &d)?;
+    let width = lifeline_width(&axis(&d));
     let mut top = MARGIN;
-    let n = lines.len();
-    for (k, (o, e)) in lines.iter().enumerate() {
-        let mut h = band_height(x, e)?;
-        if k + 1 == n {
-            h += ruler();
-        }
-        let rect = DiagramRect::from_xywh(MARGIN, top, width, h + 1);
+    for (o, e) in &lines {
+        let h = band_height(x, e)?;
+        let rect = DiagramRect::from_xywh(MARGIN, top, width, h);
         if o.rect != rect {
             let mut moved = o.clone();
             moved.rect = rect;
             x.w.update_diagram_object(&moved)?;
         }
-        top += h;
+        top += h - 1;
+    }
+    // The messages leave from the borders that now face each other.
+    let mut seen = std::collections::HashSet::new();
+    for (_, e) in &lines {
+        for c in x.model().element_connectors(e.id)? {
+            if c.diagram != Some(d.id)
+                || c.connector_type != oa_model::ConnectorType::Sequence
+                || !seen.insert(c.id)
+            {
+                continue;
+            }
+            let mut finished = c.clone();
+            crate::timing::finish_message(x.model(), &d, &mut finished)?;
+            if finished != c {
+                x.w.update_connector(&finished)?;
+            }
+        }
     }
     Ok(())
 }

@@ -178,9 +178,10 @@ pub struct TransitionSpec {
     pub state: String,
     /// The event that causes it.
     pub event: String,
-    /// Time constraint, `{t..t+3}`.
+    /// Time constraint, `t..t+3`; stored without braces, drawn in them.
     pub time_constraint: String,
-    /// Duration constraint on the state entered, `{d..d*3}`.
+    /// Duration constraint on the state entered, `d..d*3`; stored without
+    /// braces, drawn in them.
     pub duration_constraint: String,
 }
 

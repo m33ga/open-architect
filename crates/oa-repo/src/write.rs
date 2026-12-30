@@ -1168,8 +1168,20 @@ impl ModelWrite for Writer<'_> {
     }
 
     fn set_timeline(&mut self, element: ElementId, timeline: &crate::StoredTimeline) -> Result<()> {
-        let description = crate::xref::timeline_text(timeline);
-        self.set_element_xref(element, crate::xref::TIMELINE, &description)
+        let guid = self.element(element)?.guid;
+        let previous = crate::xref::partitions(&self.cross_references(&guid)?);
+        let states = crate::xref::timeline_states_text(timeline, &previous);
+        self.set_element_xref(element, crate::xref::PARTITIONS, &states)?;
+        let run_state = crate::xref::timeline_run_state(timeline);
+        self.update(
+            "t_object",
+            "RunState = ?",
+            params![(!run_state.is_empty()).then_some(run_state)],
+            "Object_ID = ?",
+            params![element.0],
+        )?;
+        // The record Open Architect 0.1 wrote gives way to the stored form.
+        self.set_element_xref(element, crate::xref::LEGACY_TIMELINE, "")
     }
 
     fn put_constraint(&mut self, constraint: &Constraint) -> Result<()> {

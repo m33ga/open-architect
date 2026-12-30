@@ -239,8 +239,8 @@ pub struct ElementContent {
     pub timeline: Option<Timeline>,
 }
 
-/// A State or Value Lifeline of a timing diagram
-/// (`exampleofatimingdiagram.png`, FR-UML-228 to FR-UML-242).
+/// A State or Value Lifeline of a timing diagram (FR-UML-228 to
+/// FR-UML-242), drawn as Enterprise Architect draws it.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Timeline {
@@ -249,16 +249,16 @@ pub struct Timeline {
     /// its states.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub value: bool,
-    /// The states (or values), top to bottom; a lifeline starts in the
-    /// first one.
+    /// The states (or values), top to bottom.
     pub states: Vec<String>,
-    /// Changes of state in time order.
+    /// Changes of state in time order; the first one gives the state the
+    /// lifeline starts in.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub transitions: Vec<TimelineTransition>,
     /// The time axis shared by the lifelines of the diagram.
     pub axis: TimeAxis,
-    /// The lifeline is the lowest of its diagram and carries the time
-    /// ruler in the bottom [`TimeAxis::RULER`] pixels of its rectangle.
+    /// The lifeline is the lowest of its diagram: the time ruler is drawn
+    /// below its rectangle, [`TimeAxis::RULER`] pixels high.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub ruler: bool,
 }
@@ -274,17 +274,19 @@ pub struct TimelineTransition {
     /// The event that causes the change, written beside it.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub event: String,
-    /// Time constraint written after the event, `{t..t+3}`.
+    /// Time constraint written after the event, `t..t+3`, drawn in
+    /// braces.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub time_constraint: String,
-    /// Duration constraint on the state entered, drawn above the lifeline
-    /// from this change to the next, `{d..d*3}`.
+    /// Duration constraint on the state entered, `d..d*3`, drawn in
+    /// braces above the lifeline from this change to the next.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub duration_constraint: String,
 }
 
-/// The time axis of a timing diagram: the range it shows and where it
-/// starts inside each lifeline (FR-UML-230, FR-UML-231).
+/// The time axis of a timing diagram, as Enterprise Architect stores it in
+/// the diagram (`TDurLow`, `TDurHigh`, `TDurUnit`, `TDurHide`, `StartPos`;
+/// FR-UML-230, FR-UML-231).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TimeAxis {
@@ -295,10 +297,12 @@ pub struct TimeAxis {
     /// Distance of the start of the axis from the left edge of a
     /// lifeline, in pixels.
     pub offset: f64,
-    /// Time between two labelled ticks of the ruler; chosen from the range
-    /// when absent.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub step: Option<f64>,
+    /// Unit written at the left end of the ruler, `Time (ms)`.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub unit: String,
+    /// The ruler and the ticks are hidden.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
 }
 
 impl Default for TimeAxis {
@@ -307,25 +311,29 @@ impl Default for TimeAxis {
             start: 0.0,
             end: 100.0,
             offset: Self::OFFSET,
-            step: None,
+            unit: String::new(),
+            hidden: false,
         }
     }
 }
 
 impl TimeAxis {
-    /// Distance of time 0 from the left edge of the lifelines in
-    /// `exampleofatimingdiagram.png` (82 px; the timeline start position
-    /// of FR-UML-231 defaults to 80).
-    pub const OFFSET: f64 = 82.0;
-    /// Space kept right of the end of the axis.
-    pub const RIGHT: f64 = 10.0;
-    /// Height of the time ruler (`exampleofatimingdiagram.png`: 19 px).
-    pub const RULER: f64 = 19.0;
-    /// Pixels per time unit the layout aims for (2.389 in
-    /// `exampleofatimingdiagram.png`).
-    pub const SCALE: f64 = 2.389;
+    /// Enterprise Architect's default distance of the start of the axis
+    /// from the left edge of a lifeline (`StartPos=80`).
+    pub const OFFSET: f64 = 80.0;
+    /// Distance of the end of the axis from the right edge of a lifeline:
+    /// its border.
+    pub const RIGHT: f64 = 2.0;
+    /// Height of the time ruler below the lowest lifeline.
+    pub const RULER: f64 = 20.0;
+    /// Width Enterprise Architect allows per character of the longest
+    /// time label when it spaces the ticks.
+    const TICK_CHAR: f64 = 5.0;
+    /// Room it adds to that width.
+    const TICK_PAD: f64 = 3.0;
 
-    /// The x of `time` in a lifeline spanning `left` to `right`.
+    /// The x of `time` in a lifeline spanning `left` to `right`: the axis
+    /// runs from `offset` px into the lifeline to its right border.
     pub fn x(&self, left: f64, right: f64, time: f64) -> f64 {
         let x0 = left + self.offset;
         let x1 = (right - Self::RIGHT).max(x0 + 1.0);
@@ -333,25 +341,32 @@ impl TimeAxis {
         x0 + (time - self.start) / span * (x1 - x0)
     }
 
-    /// The time between two labelled ticks: a 1, 2 or 5 times a power of
-    /// ten that leaves at least 20 px between labels, and whole units on
-    /// an axis of 5 units or more, whose fractional labels would crowd.
+    /// The time between two ticks of an axis `width` pixels long, as
+    /// Enterprise Architect 17.2 chooses it: ticks at least as far apart
+    /// as the last time's label is wide (5 px a character and 3 px), the
+    /// step that gives rounded up to a multiple of 5, or 1 when 1 is
+    /// enough (`docs/research/timing-diagrams.md`).
     pub fn tick_step(&self, width: f64) -> f64 {
-        if let Some(s) = self.step.filter(|s| *s > 0.0) {
-            return s;
-        }
         let span = (self.end - self.start).max(f64::EPSILON);
-        let per_px = span / width.max(1.0);
-        let wanted = per_px * 20.0;
-        let wanted = if span >= 5.0 { wanted.max(1.0) } else { wanted };
-        let mut base = 10f64.powf(wanted.log10().floor());
-        loop {
-            for m in [1.0, 2.0, 5.0] {
-                if base * m >= wanted {
-                    return base * m;
-                }
-            }
-            base *= 10.0;
+        #[expect(clippy::cast_precision_loss, reason = "a few characters")]
+        let chars = Self::label(self.end).chars().count() as f64;
+        let ticks = (width / chars.mul_add(Self::TICK_CHAR, Self::TICK_PAD)).max(1.0);
+        let wanted = span / ticks;
+        if wanted <= 1.0 {
+            1.0
+        } else {
+            (wanted / 5.0).ceil() * 5.0
+        }
+    }
+
+    /// The label of time `t` on the ruler: whole times without a decimal
+    /// point, others with up to three decimals.
+    pub fn label(t: f64) -> String {
+        if (t - t.round()).abs() < 1e-9 {
+            format!("{}", t.round())
+        } else {
+            let s = format!("{t:.3}");
+            s.trim_end_matches('0').trim_end_matches('.').to_owned()
         }
     }
 }
