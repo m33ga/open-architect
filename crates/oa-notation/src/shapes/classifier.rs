@@ -134,6 +134,18 @@ struct ItemLine {
 }
 
 impl ClassifierShape {
+    /// Padding above and below the name compartment text (FR-VIS-139).
+    /// Enterprise Architect moves the text up when a stereotype or keyword
+    /// line stands above the name.
+    fn name_paddings(&self, ctx: &ShapeContext<'_>, el: &ElementContent) -> (f64, f64) {
+        let above_name =
+            stereotype_text(ctx, el).is_some() || el.keyword.is_some() || self.keyword.is_some();
+        match ctx.profile.stereotype_padding {
+            Some([above, below]) if above_name => (above, below),
+            _ => (ctx.profile.name_padding, ctx.profile.name_padding_below),
+        }
+    }
+
     fn name_lines(&self, ctx: &ShapeContext<'_>, el: &ElementContent, width: f64) -> Vec<TextLine> {
         let regular = ctx.style.font.clone();
         let mut lines = Vec::new();
@@ -366,12 +378,17 @@ impl NativeShape for ClassifierShape {
         let name_h = lines_height(ctx.fonts, &name_lines);
         // A Lifeline head keeps its name 3 px below the top
         // (`exampleofasequencediagram.png`, `d-lifeline.png`).
-        let pad = if el.kind == ElementKind::Lifeline {
-            LIFELINE_NAME_TOP
+        let (pad, below) = if el.kind == ElementKind::Lifeline {
+            (LIFELINE_NAME_TOP, ctx.profile.name_padding_below)
         } else {
-            ctx.profile.name_padding
+            self.name_paddings(ctx, el)
         };
-        let name_top = if compartments.is_empty() && !self.name_top && !self.node && !el.composite {
+        let name_top = if compartments.is_empty()
+            && !self.name_top
+            && !ctx.profile.name_at_top
+            && !self.node
+            && !el.composite
+        {
             // Without compartments the name is centred in the body.
             (body.top() + (body.height() - name_h) / 2.0)
                 .round()
@@ -388,7 +405,7 @@ impl NativeShape for ClassifierShape {
         );
         ops.extend(text_ops);
         // Feature compartments.
-        let mut y = body.top() + pad + name_h + ctx.profile.name_padding_below;
+        let mut y = body.top() + pad + name_h + below;
         let divider = Stroke::solid(ctx.style.divider, lw);
         for c in &compartments {
             let line_y = y + lw / 2.0;
@@ -455,9 +472,8 @@ impl NativeShape for ClassifierShape {
             0.0
         };
         let mut width = lines_width(ctx.fonts, &name_lines) + 2.0 * NAME_HPAD + icon_room;
-        let pad = ctx.profile.name_padding;
-        let mut height =
-            lines_height(ctx.fonts, &name_lines) + pad + ctx.profile.name_padding_below;
+        let (pad, below) = self.name_paddings(ctx, el);
+        let mut height = lines_height(ctx.fonts, &name_lines) + pad + below;
         for c in &self.visible_compartments(ctx, el) {
             let layout = Self::layout_compartment(ctx, c, f64::INFINITY);
             let x = Self::item_x(&layout);
@@ -518,10 +534,11 @@ fn node_faces(ctx: &ShapeContext<'_>, rect: Rect, ops: &mut Vec<DrawOp>) {
         Point::new(r, b - d),
         Point::new(r - d, b),
     ];
-    // The top face is lit, the right face shaded (FR-VIS-160, d-node.png).
-    let mid = ctx.style.fill_end.lerp(ctx.style.fill_start, 0.5);
-    let top_fill = Paint::Solid(ctx.style.fill_start.lerp(crate::Color::WHITE, 0.6));
-    let right_fill = Paint::Solid(mid.scale(0.92));
+    // The top face is lit, the right face shaded: the fill plus and minus
+    // 35 per channel (FR-VIS-160; Enterprise Architect 17.2 draws #FFFFFF
+    // and #D9CFC0 for #FCF2E3).
+    let top_fill = Paint::Solid(ctx.style.fill_start.offset(35));
+    let right_fill = Paint::Solid(ctx.style.fill_start.offset(-35));
     for (pts, fill) in [(&top, top_fill), (&right, right_fill)] {
         let mut p = Path::new();
         p.polygon(pts);

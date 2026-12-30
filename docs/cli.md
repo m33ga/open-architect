@@ -365,6 +365,15 @@ Options:
 
           [default: cleartype]
 
+      --text-layout <TEXT_LAYOUT>
+          How PNG text follows the scale
+
+          Possible values:
+          - device: Laid out again at the scaled font size, as the baseline's saved images are
+          - scaled: The 100 percent layout scaled with the image, as the desktop canvas draws at a display scale
+
+          [default: device]
+
   -h, --help
           Print help (see a summary with '-h')
 ```

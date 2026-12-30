@@ -126,6 +126,18 @@ impl Color {
         }
     }
 
+    /// Adds `delta` to each colour channel, clamped to 0..=255.
+    #[must_use]
+    pub fn offset(self, delta: i16) -> Self {
+        let f = |c: u8| u8::try_from((i16::from(c) + delta).clamp(0, 255)).unwrap_or(u8::MAX);
+        Self {
+            r: f(self.r),
+            g: f(self.g),
+            b: f(self.b),
+            a: self.a,
+        }
+    }
+
     /// Multiplies each colour channel by `factor` (darkens below 1).
     #[must_use]
     pub fn scale(self, factor: f64) -> Self {
@@ -233,6 +245,9 @@ mod tests {
             assert_eq!(Color::hex(fill).darken(0.07), Color::hex(end), "{fill:06X}");
         }
         assert_eq!(Color::BLACK.darken(0.07), Color::BLACK);
+        // Node faces (FR-VIS-160).
+        assert_eq!(Color::hex(0xFC_F2E3).offset(35), Color::WHITE);
+        assert_eq!(Color::hex(0xFC_F2E3).offset(-35), Color::hex(0xD9_CFC0));
     }
 
     #[test]

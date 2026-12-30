@@ -140,3 +140,9 @@ With Enterprise Architect installed, its exports replace the documentation scree
 | Dashes (FR-VIS-246) | 7 / 3 scaled with the image | 7 / 4 at 100 percent, each growing by 2 px per added pen width; note links 4 / 3 | as measured |
 | Notes (FR-VIS-024) | upright, centred, #000000 border | italic, from the top left (14 px down, 4 px in), #B0B0B0 border, folded corner #D4D0D4 | as measured |
 | Frame and title tab | grey line, grey tab | black line, white tab, regular title | as measured |
+| Name compartment (FR-VIS-139) | 8 px above and below the name | 9 above, 5 below; with a stereotype or keyword line above the name, 3 above and 6 below (class, interface, enumeration, data type) | as measured |
+| Classifiers without compartments | name centred in the body | name at the top, as in the name compartment | at the top |
+| Simple states | name centred | name 3 px below the top, no divider | as measured |
+| Node faces (FR-VIS-160) | top: fill 60 percent towards white; right: gradient middle times 0.92 | the fill plus and minus 35 per channel (#FFFFFF and #D9CFC0 for #FCF2E3) | as measured, every profile |
+| Frame keywords (FR-VIS-298) | dep, obj, cmp for composite structures | deployment, object, composite structure, custom | as measured |
+| Text in saved images (FR-VIS-304) | the 100 percent layout scaled (13.67 px em at 137 percent) | laid out again at the em rounded (14 px), whole pixel origins | as measured |

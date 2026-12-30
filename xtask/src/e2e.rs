@@ -197,9 +197,12 @@ pub(crate) fn check_pixels(
             &ratio.to_string(),
             // The canvas shows the diagram without the frame.
             "--no-frame",
-            // The canvas draws grey-scale text (decision 0007).
+            // The canvas draws grey-scale text (decision 0007) and scales
+            // the 100 percent text layout to the display.
             "--text-smoothing",
             "grayscale",
+            "--text-layout",
+            "scaled",
             "-o",
             &png.to_string_lossy(),
         ],
