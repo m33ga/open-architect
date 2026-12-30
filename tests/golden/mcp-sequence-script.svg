@@ -54,11 +54,11 @@
   <g id="message-3">
     <path d="M292 200.5 L172 200.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
     <path d="M183 196 L172 200.5 L183 205" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="219" y="195" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">token</text>
+    <text x="215" y="195" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">token()</text>
   </g>
   <g id="message-4">
     <path d="M162 260.5 L36 260.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
     <path d="M47 256 L36 260.5 L47 265" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="77" y="255" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">welcome</text>
+    <text x="73" y="255" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">welcome()</text>
   </g>
 </svg>

@@ -1424,8 +1424,10 @@ pub(super) fn tools() -> Vec<ToolDef> {
              A Message (type Message) instead belongs to one sequence, communication or timing \
              diagram and goes below the messages already there: create messages in time \
              order with `kind`, `arguments` and `fragment`, then call diagram_layout once to \
-             space the lifelines for their labels. Rules of the metamodel are checked; the \
-             error says why a pair is not allowed.",
+             space the lifelines for their labels. On a communication diagram a Message is \
+             drawn along the link between its ends; an Association is made when there is \
+             none. Rules of the metamodel are checked; the error says why a pair is not \
+             allowed.",
             connector_create,
         ),
         write(

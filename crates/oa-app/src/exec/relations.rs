@@ -166,6 +166,12 @@ fn constraint_owner(x: &Exec<'_>, owner: &Ref, kind: &str) -> AppResult<Constrai
 
 fn update_connector(x: &mut Exec<'_>, mut c: Connector) -> AppResult<()> {
     c.refresh_labels();
+    if c.connector_type == ConnectorType::Sequence
+        && let Some(d) = c.diagram
+        && x.model().diagram(d)?.diagram_type.as_str() == "Sequence"
+    {
+        super::sequence::set_label_geometry(x, &mut c);
+    }
     Ok(x.w.update_connector(&c)?)
 }
 

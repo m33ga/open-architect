@@ -7,8 +7,8 @@ use oa_model::codec::{
     DiagramRect, Edge, LineStyle, LinkGeometry, LinkPath, LinkStyle, ObjectStyle,
 };
 use oa_model::{
-    ConnectorId, ConstraintOwner, Diagram, DiagramId, DiagramLink, DiagramLinkId, DiagramObject,
-    ElementId, Guid, PackageId, StereotypeOwner, TagOwner,
+    ConnectorId, ConnectorType, ConstraintOwner, Diagram, DiagramId, DiagramLink, DiagramLinkId,
+    DiagramObject, ElementId, Guid, PackageId, StereotypeOwner, TagOwner,
 };
 
 use super::Exec;
@@ -116,10 +116,17 @@ pub(crate) fn sync_links(x: &mut Exec<'_>, connector: ConnectorId) -> AppResult<
             .into_iter()
             .filter(|l| l.connector == connector)
             .collect();
-        // A diagram bound Message has no link on any diagram, its own
-        // included (research section 9.1).
+        // A diagram bound Message has no link on any other diagram. On its
+        // own diagram a sequence Message has none either (research section
+        // 9.1), and a communication Message has one, `Mode=1`, with its
+        // position beside the link it is drawn along
+        // (`docs/research/sequence-storage.md`).
+        let own_message =
+            c.connector_type == ConnectorType::Collaboration && c.diagram == Some(*diagram);
         let bound_elsewhere = c.diagram.is_some_and(|d| d != *diagram)
-            || (c.diagram.is_some() && super::sequence::is_message_type(&c.connector_type));
+            || (c.diagram.is_some()
+                && super::sequence::is_message_type(&c.connector_type)
+                && !own_message);
         match (source, target) {
             (Some(s), Some(t)) if !bound_elsewhere => {
                 let (sd, td) = (
@@ -127,12 +134,25 @@ pub(crate) fn sync_links(x: &mut Exec<'_>, connector: ConnectorId) -> AppResult<
                     t.style.duid().unwrap_or_default(),
                 );
                 if links.is_empty() {
+                    let (geometry, style) = if own_message {
+                        let mut style = LinkStyle::new(sd, td);
+                        style.0.set("Mode", "1");
+                        (
+                            LinkGeometry::parse(&c.default_geometry).with_label_slots(),
+                            style,
+                        )
+                    } else {
+                        (
+                            LinkGeometry::new(edge_towards(s.rect, t.rect)),
+                            LinkStyle::new(sd, td),
+                        )
+                    };
                     x.w.insert_diagram_link(&DiagramLink {
                         id: DiagramLinkId(0),
                         diagram: *diagram,
                         connector,
-                        geometry: LinkGeometry::new(edge_towards(s.rect, t.rect)),
-                        style: LinkStyle::new(sd, td),
+                        geometry,
+                        style,
                         path: LinkPath::default(),
                         hidden: false,
                     })?;

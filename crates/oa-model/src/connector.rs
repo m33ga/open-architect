@@ -438,9 +438,119 @@ impl Connector {
         };
     }
 
-    /// The guard text of a flow or transition (`PDATA2`).
+    /// The guard text of a flow or transition (`PDATA2`). A Message keeps
+    /// its call details there instead (see [`Connector::message_label`]),
+    /// so it has no guard.
     pub fn guard(&self) -> &str {
-        &self.pdata[1]
+        if self.is_message() {
+            ""
+        } else {
+            &self.pdata[1]
+        }
+    }
+
+    /// `true` for a Message: a `Sequence` or `Collaboration` connector.
+    pub fn is_message(&self) -> bool {
+        matches!(
+            self.connector_type,
+            ConnectorType::Sequence | ConnectorType::Collaboration
+        )
+    }
+
+    /// Whether a Message is a reply: `StateFlags` `IsReturn=true;` on a
+    /// communication Message, whose `PDATA4` is its sequence number, and
+    /// `PDATA4 = 1` on a sequence Message (observed with Enterprise
+    /// Architect 17.2, `docs/research/sequence-storage.md`).
+    pub fn is_reply(&self) -> bool {
+        if self.connector_type == ConnectorType::Collaboration {
+            return KvList::parse(&self.state_flags)
+                .get("IsReturn")
+                .is_some_and(|v| v.trim() == "true");
+        }
+        self.pdata[3].trim() == "1"
+    }
+
+    /// The sequence number a communication Message shows before its label
+    /// (`PDATA4`: `1`, `1.2`); the order (`SeqNo`) when it has none.
+    pub fn message_number(&self) -> String {
+        let number = self.pdata[3].trim();
+        if number.is_empty() {
+            self.sequence.to_string()
+        } else {
+            number.to_owned()
+        }
+    }
+
+    /// The link a communication Message is drawn along: Enterprise
+    /// Architect stores the link's `Connector_ID` in the Message's
+    /// `SourceIsAggregate`, and draws a Message without one as a label
+    /// only.
+    pub fn message_link(&self) -> Option<ConnectorId> {
+        let id = self.source.aggregation.code();
+        (self.connector_type == ConnectorType::Collaboration && id > 0).then_some(ConnectorId(id))
+    }
+
+    /// Sets the link a communication Message is drawn along.
+    pub fn set_message_link(&mut self, link: ConnectorId) {
+        self.source.aggregation = Aggregation::from_code(link.0);
+    }
+
+    /// One key of a Message's call details (`PDATA2`): `retval` (the
+    /// return value), `retatt` (the attribute the result is assigned to),
+    /// `params` (parameter types of the bound operation) or `paramsDlg`
+    /// (their names).
+    pub fn message_detail(&self, key: &str) -> Option<String> {
+        KvList::parse(&self.pdata[1])
+            .get(key)
+            .map(|v| v.trim().to_owned())
+    }
+
+    /// The label Enterprise Architect 17.2 draws on a Message, observed in
+    /// its renders of edited rows (`docs/research/sequence-storage.md`):
+    /// `[<retatt>= ]<name>(<arguments>)[: <retval>]`.
+    ///
+    /// - The name is cut at its first bracket. The arguments are `StyleEx`
+    ///   `paramvalues`; without that key they are `PDATA2` `params` (commas
+    ///   followed by a space), and without either the name keeps its own
+    ///   brackets (`setName(String)`, the signature EA writes for a bound
+    ///   operation).
+    /// - The return value is `PDATA2` `retval` unless it is empty or `void`;
+    ///   the assignment target is `PDATA2` `retatt`.
+    /// - A Message without a name has no label. The cached
+    ///   `Top_Mid_Label` is not read: EA recomputes the label.
+    pub fn message_label(&self) -> String {
+        let name = self.name.trim();
+        if name.is_empty() {
+            return String::new();
+        }
+        let base = name.find('(').map_or(name, |open| name[..open].trim_end());
+        let args = self
+            .style_ex
+            .get("paramvalues")
+            .map(str::to_owned)
+            .or_else(|| {
+                self.message_detail("params")
+                    .map(|p| p.split(',').map(str::trim).collect::<Vec<_>>().join(", "))
+            });
+        let call = match args {
+            Some(args) => format!("{base}({args})"),
+            None if name.contains('(') => name.to_owned(),
+            None => format!("{name}()"),
+        };
+        let mut label = String::new();
+        if let Some(target) = self.message_detail("retatt").filter(|t| !t.is_empty()) {
+            label.push_str(&target);
+            label.push_str("= ");
+        }
+        label.push_str(&call);
+        if let Some(value) = self
+            .message_detail("retval")
+            .filter(|v| !v.is_empty() && v != "void")
+        {
+            label.push_str(": ");
+            label.push_str(&value);
+        }
+        label
     }
 
     /// Swaps source and target with their role data (FR-UML-305).
@@ -450,8 +560,28 @@ impl Connector {
     }
 
     /// Recomputes the cached label texts from roles, multiplicities, name,
-    /// stereotype and guard (research section 9.3).
+    /// stereotype and guard (research section 9.3). A Message caches its
+    /// label with a leading space in `Top_Mid_Label` and nothing else, as
+    /// Enterprise Architect writes it (a bottom label would be drawn as a
+    /// prefix of the Message's label).
     pub fn refresh_labels(&mut self) {
+        if self.connector_type == ConnectorType::Collaboration {
+            // A communication Message caches `<number>: <label>` in
+            // `Top_Start_Label` (every one in Enterprise Architect's
+            // example model).
+            self.labels = CachedLabels {
+                top_start: format!("{}: {}", self.message_number(), self.message_label()),
+                ..CachedLabels::default()
+            };
+            return;
+        }
+        if self.is_message() {
+            self.labels = CachedLabels {
+                top_mid: format!(" {}", self.message_label()),
+                ..CachedLabels::default()
+            };
+            return;
+        }
         let role = |end: &ConnectorEnd| {
             if end.role.is_empty() {
                 String::new()
@@ -480,8 +610,123 @@ impl Connector {
 #[cfg(test)]
 mod tests {
     use super::{Aggregation, Connector, Direction, Navigability};
-    use crate::id::ElementId;
+    use crate::codec::KvList;
+    use crate::id::{ConnectorId, ElementId};
     use crate::vocab::ConnectorType;
+
+    /// A sequence Message with the given name, `PDATA2` and `StyleEx`.
+    fn message(name: &str, details: &str, style: &str) -> Connector {
+        let mut c = Connector::new(ConnectorType::Sequence, ElementId(1), ElementId(2));
+        name.clone_into(&mut c.name);
+        details.clone_into(&mut c.pdata[1]);
+        c.style_ex = KvList::parse(style);
+        c
+    }
+
+    /// The labels Enterprise Architect 17.2 drew for edited Message rows
+    /// (`docs/research/sequence-storage.md`, section 2).
+    #[test]
+    fn message_labels_are_drawn_as_enterprise_architect_draws_them() {
+        let cases = [
+            (
+                "checkout",
+                "retval=void;",
+                "paramvalues=cart;",
+                "checkout(cart)",
+            ),
+            (
+                "place",
+                "retval=Order;",
+                "paramvalues=cart;",
+                "place(cart): Order",
+            ),
+            (
+                "charge",
+                "retval=void;",
+                "retval=Money;paramvalues=total;",
+                "charge(total)",
+            ),
+            ("ok", "retval=total;", "", "ok(): total"),
+            ("ok", "", "", "ok()"),
+            (
+                "cancel",
+                "retval=void;retatt=x;",
+                "paramvalues=a;",
+                "x= cancel(a)",
+            ),
+            (
+                "confirm(id)",
+                "retval=void;",
+                "paramvalues=7;",
+                "confirm(7)",
+            ),
+            (
+                "send",
+                "retval=void;params=array_size;",
+                "",
+                "send(array_size)",
+            ),
+            (
+                "AddBook(string, string, decimal, bool)",
+                "params=string,string,decimal,bool;",
+                "",
+                "AddBook(string, string, decimal, bool)",
+            ),
+            ("setName(String)", "retval=void;", "", "setName(String)"),
+            ("", "retval=void;", "paramvalues=a;", ""),
+        ];
+        for (name, details, style, drawn) in cases {
+            assert_eq!(
+                message(name, details, style).message_label(),
+                drawn,
+                "{name}"
+            );
+        }
+    }
+
+    /// A sequence Message caches its label in `Top_Mid_Label` with a leading
+    /// space and leaves `Btm_Mid_Label` empty: Enterprise Architect draws a
+    /// bottom label as a prefix of the label.
+    #[test]
+    fn a_sequence_message_caches_only_its_top_label() {
+        let mut c = message(
+            "checkout",
+            "retval=void;params=;paramsDlg=;",
+            "paramvalues=cart;",
+        );
+        c.refresh_labels();
+        assert_eq!(c.labels.top_mid, " checkout(cart)");
+        assert_eq!(c.labels.bottom_mid, "");
+        assert_eq!(c.labels.top_start, "");
+    }
+
+    /// A communication Message: its number is `PDATA4`, a reply is marked
+    /// in `StateFlags` and its link is `SourceIsAggregate` (Enterprise
+    /// Architect's example model, diagram "Delete User").
+    #[test]
+    fn a_communication_message_is_read_as_enterprise_architect_stores_it() {
+        let mut c = Connector::new(ConnectorType::Collaboration, ElementId(206), ElementId(163));
+        "DeleteUser()".clone_into(&mut c.name);
+        "1.1".clone_into(&mut c.pdata[3]);
+        "IsReturn=false;".clone_into(&mut c.state_flags);
+        c.source.aggregation = Aggregation::from_code(1402);
+        assert!(!c.is_reply());
+        assert_eq!(c.message_number(), "1.1");
+        assert_eq!(c.message_link(), Some(ConnectorId(1402)));
+        c.refresh_labels();
+        assert_eq!(c.labels.top_start, "1.1: DeleteUser()");
+        assert_eq!(c.labels.top_mid, "");
+        // PDATA4 = 1 is a number here, not the reply mark.
+        "1".clone_into(&mut c.pdata[3]);
+        assert!(!c.is_reply());
+        "IsReturn=true;".clone_into(&mut c.state_flags);
+        assert!(c.is_reply());
+        // A sequence Message keeps the reply mark in PDATA4.
+        let mut m = message("ok", "", "");
+        "1".clone_into(&mut m.pdata[3]);
+        assert!(m.is_reply());
+        assert_eq!(m.message_link(), None);
+    }
 
     #[test]
     fn new_association_matches_ea_defaults() {
@@ -529,7 +774,7 @@ mod tests {
         c.target.set_navigability(Navigability::Navigable);
         assert_eq!(c.target.navigable_flag, Some(1));
         assert_eq!(c.target.navigability(), Navigability::Navigable);
-        c.target.style = super::KvList::default();
+        c.target.style = KvList::default();
         c.target.navigable_flag = Some(255);
         assert_eq!(c.target.navigability(), Navigability::Navigable);
     }

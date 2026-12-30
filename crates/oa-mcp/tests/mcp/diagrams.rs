@@ -388,7 +388,9 @@ async fn communication_diagram() {
     let f = fixture().await;
     let d = build(&f, "communication").await;
     assert_eq!(d["messages"].as_array().unwrap().len(), 3);
-    assert_eq!(d["links"].as_array().unwrap().len(), 0);
+    // The Messages ride on the Associations made between their ends
+    // (FR-UML-221): ui to orders, orders to db.
+    assert_eq!(d["links"].as_array().unwrap().len(), 2);
     golden(&f, &d, "communication").await;
 }
 

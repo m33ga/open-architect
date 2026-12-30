@@ -24,7 +24,7 @@
 
 use std::collections::HashMap;
 
-use oa_model::codec::DiagramRect;
+use oa_model::codec::{DiagramRect, LabelBox, LabelSlot, LinkGeometry};
 use oa_model::{
     Connector, ConnectorType, Diagram, DiagramId, DiagramObject, DiagramType, Direction, Element,
     ElementId, StereotypeOwner,
@@ -292,7 +292,7 @@ const fn pitch_after(kind: MessageKind) -> i64 {
 
 /// What a stored Message does, as [`crate::scene`] draws it.
 pub(crate) fn message_kind(c: &Connector) -> MessageKind {
-    if c.pdata[3].trim() == "1" {
+    if c.is_reply() {
         return MessageKind::Reply;
     }
     match c.subtype.trim().to_ascii_lowercase().as_str() {
@@ -301,6 +301,124 @@ pub(crate) fn message_kind(c: &Connector) -> MessageKind {
         _ if c.pdata[0] == "Asynchronous" => MessageKind::Asynchronous,
         _ => MessageKind::Synchronous,
     }
+}
+
+/// Stores a communication Message as Enterprise Architect 17.2 does
+/// (`docs/research/sequence-storage.md`): its sequence number in `PDATA4`,
+/// the reply mark in `StateFlags` (`IsReturn=true;`), and the link it is
+/// drawn along in `SourceIsAggregate`, with its position beside that link
+/// in `PDATA5`. Enterprise Architect draws a Message without a link as a
+/// label only, so a link (an Association, as Enterprise Architect's example
+/// model has) is made when none joins the ends on the diagram.
+fn communication_message(
+    x: &mut Exec<'_>,
+    d: &Diagram,
+    c: &mut Connector,
+    reply: bool,
+) -> AppResult<()> {
+    c.pdata[3] = c.sequence.to_string();
+    c.state_flags = format!("IsReturn={reply};");
+    c.source.style.set("Navigable", "Non-Navigable");
+    c.source.navigable_flag = Some(0);
+    c.target.navigable_flag = Some(1);
+    let objects = x.model().diagram_objects(d.id)?;
+    let rect = |e: ElementId| {
+        objects
+            .iter()
+            .find(|o| o.element == e)
+            .map_or_else(DiagramRect::default, |o| o.rect)
+    };
+    let shown: Vec<_> = x
+        .model()
+        .diagram_links(d.id)?
+        .into_iter()
+        .filter(|l| !l.hidden)
+        .map(|l| l.connector)
+        .collect();
+    let (s, t) = (c.source.element, c.target.element);
+    let existing = x.model().element_connectors(s)?.into_iter().find(|l| {
+        !is_message_type(&l.connector_type)
+            && shown.contains(&l.id)
+            && ((l.source.element, l.target.element) == (s, t)
+                || (l.source.element, l.target.element) == (t, s))
+    });
+    let link = if let Some(link) = existing {
+        link.id
+    } else {
+        let link = Connector::new(ConnectorType::Association, s, t);
+        let id = x.w.insert_connector(&link)?;
+        super::sync_links(x, id)?;
+        id
+    };
+    c.set_message_link(link);
+    // Enterprise Architect draws every Message on a link at the same spot
+    // unless it is moved: each one after the first is moved 20 px (down
+    // beside an upright link, up beside a level one), so the labels do
+    // not overlap. Enterprise Architect keeps these offsets when it saves.
+    let before = x
+        .model()
+        .element_connectors(s)?
+        .iter()
+        .filter(|m| m.diagram == Some(d.id) && m.message_link() == Some(link))
+        .count();
+    let edge = super::diagrams::edge_towards(rect(s), rect(t));
+    let step = if matches!(
+        edge,
+        oa_model::codec::Edge::Top | oa_model::codec::Edge::Bottom
+    ) {
+        -MESSAGE_STEP
+    } else {
+        MESSAGE_STEP
+    };
+    #[expect(clippy::cast_possible_wrap, reason = "few Messages on one link")]
+    let offset = step * before as i64;
+    c.default_geometry = format!("SX=0;SY={offset};EX=0;EY={offset};EDGE={};", edge.code());
+    Ok(())
+}
+
+/// How far each further Message on a communication link is moved.
+const MESSAGE_STEP: i64 = 20;
+
+/// Points a communication Message's stored edge (`EDGE` in its `PDATA5`
+/// and in its link) the way its ends now face. Its offset keeps its size
+/// and is turned around when the link turns between upright and level
+/// (see [`communication_message`]).
+pub(crate) fn point_message(
+    x: &mut Exec<'_>,
+    mut c: Connector,
+    link: &oa_model::DiagramLink,
+    edge: oa_model::codec::Edge,
+) -> AppResult<()> {
+    if c.connector_type != ConnectorType::Collaboration {
+        return Ok(());
+    }
+    let upright = |e: Option<oa_model::codec::Edge>| {
+        matches!(
+            e,
+            Some(oa_model::codec::Edge::Top | oa_model::codec::Edge::Bottom)
+        )
+    };
+    let repoint = |g: &mut LinkGeometry| {
+        if upright(g.edge()) != upright(Some(edge)) {
+            let ((sx, sy), (ex, ey)) = (g.start_offset(), g.end_offset());
+            g.set_offsets((sx, -sy), (ex, -ey));
+        }
+        g.set_edge(edge);
+    };
+    let mut geometry = LinkGeometry::parse(&c.default_geometry);
+    if geometry.edge() != Some(edge) {
+        repoint(&mut geometry);
+        c.default_geometry = geometry.to_string();
+        x.w.update_connector(&c)?;
+    }
+    let mut shown = link.clone();
+    if shown.geometry.edge() != Some(edge) {
+        repoint(&mut shown.geometry);
+    }
+    if shown != *link {
+        x.w.update_diagram_link(&shown)?;
+    }
+    Ok(())
 }
 
 /// The fragments (by object index) whose rectangles contain `inner`'s,
@@ -688,19 +806,44 @@ fn message_diagram(
     Ok(best)
 }
 
-/// The text EA keeps in `PDATA2` for a message's return value and
-/// arguments.
+/// The call details Enterprise Architect keeps in a Message's `PDATA2`:
+/// the return value (`void` when there is none). `params` (parameter
+/// types) and `paramsDlg` (parameter names) come only from an operation the
+/// Message is bound to, which Open Architect does not offer; the arguments
+/// are `StyleEx` `paramvalues` (`docs/research/sequence-storage.md`).
 fn call_text(spec: &MessageSpec) -> String {
-    format!(
-        "retval={};params={};paramsDlg={};",
-        if spec.return_value.is_empty() {
-            "void"
-        } else {
-            spec.return_value.as_str()
-        },
-        spec.arguments,
-        spec.arguments
-    )
+    let value = spec.return_value.trim();
+    format!("retval={};", if value.is_empty() { "void" } else { value })
+}
+
+/// Caches the line of a sequence diagram Message at height `y` the way
+/// Enterprise Architect 17.2 writes it when it saves the diagram
+/// (`docs/research/sequence-storage.md`): `PtStartX`/`PtEndX` at the
+/// activation edges 5 px either side of the lifeline centres, a create
+/// message ending at the side of the created head, a self message ending
+/// 5 px further right and 15 px lower; `Start_Edge`/`End_Edge` 2 (right)
+/// and 4 (left) in the direction the line points. Enterprise Architect
+/// draws the line from the lifelines and the stored order, not from these
+/// values.
+fn set_message_line(c: &mut Connector, source: DiagramRect, target: DiagramRect, y: i64) {
+    let sx = i64::midpoint(source.left, source.right);
+    let tx = i64::midpoint(target.left, target.right);
+    if c.source.element == c.target.element {
+        c.start_point = (sx + HALF_BAR, -y);
+        c.end_point = (sx + 2 * HALF_BAR, -(y + SELF_DROP));
+        (c.start_edge, c.end_edge) = (2, 4);
+        return;
+    }
+    let right = tx >= sx;
+    let towards = if right { HALF_BAR } else { -HALF_BAR };
+    let end_x = if message_kind(c) == MessageKind::Create {
+        if right { target.left } else { target.right }
+    } else {
+        tx - towards
+    };
+    c.start_point = (sx + towards, -y);
+    c.end_point = (end_x, -y);
+    (c.start_edge, c.end_edge) = if right { (2, 4) } else { (4, 2) };
 }
 
 /// Creates a Message (see [`crate::Command::CreateMessage`]).
@@ -759,8 +902,10 @@ pub(crate) fn create_message(
     .clone_into(&mut c.pdata[0]);
     c.pdata[1] = call_text(spec);
     "Call".clone_into(&mut c.pdata[2]);
+    // `PDATA4` marks a reply with 1 and any other Message with 0.
+    let reply = spec.kind == MessageKind::Reply;
+    (if reply { "1" } else { "0" }).clone_into(&mut c.pdata[3]);
     match spec.kind {
-        MessageKind::Reply => "1".clone_into(&mut c.pdata[3]),
         MessageKind::Create => "New".clone_into(&mut c.subtype),
         MessageKind::Delete => "Delete".clone_into(&mut c.subtype),
         _ => {}
@@ -777,6 +922,17 @@ pub(crate) fn create_message(
     "Activation=0;ExtendActivationUp=0;EndActivation=0;StopActivation=0;EndCoregionHead=0;\
      StartCoregionHead=0;"
         .clone_into(&mut c.state_flags);
+    if diagram
+        .as_ref()
+        .is_some_and(|d| d.diagram_type.as_str() == "Timing")
+    {
+        // A timing diagram message has neither flags nor the reply mark
+        // (Enterprise Architect's example model).
+        c.state_flags.clear();
+        if !reply {
+            c.pdata[3].clear();
+        }
+    }
     let mut grow_to = None;
     if let Some(d) = &diagram {
         c.diagram = Some(d.id);
@@ -784,6 +940,9 @@ pub(crate) fn create_message(
         c.sequence = it.messages.iter().map(|m| m.sequence).max().unwrap_or(0) + 1;
         if d.diagram_type.as_str() == "Timing" {
             crate::timing::finish_message(x.model(), d, &mut c)?;
+        }
+        if connector_type == ConnectorType::Collaboration {
+            communication_message(x, d, &mut c, reply)?;
         }
         if d.diagram_type.as_str() == "Sequence" {
             let ys = it.message_ys();
@@ -807,21 +966,21 @@ pub(crate) fn create_message(
                 (None, None) => append_y(&it, &ys, false, &[]),
             };
             let it = Interaction::read(x, d)?;
-            let centre = |e: ElementId| {
-                it.index_of(e).map_or(0, |i| {
-                    i64::midpoint(it.objects[i].rect.left, it.objects[i].rect.right)
-                })
+            let rect = |e: ElementId| {
+                it.index_of(e)
+                    .map_or_else(DiagramRect::default, |i| it.objects[i].rect)
             };
-            let (sx, tx) = (centre(s.id), centre(t.id));
-            let towards = if tx >= sx { HALF_BAR } else { -HALF_BAR };
-            c.start_point = (sx + towards, -y);
-            c.end_point = (tx - towards, -y);
-            c.start_edge = 0;
-            c.end_edge = 0;
+            set_message_line(&mut c, rect(s.id), rect(t.id), y);
             grow_to = Some((y, spec.kind, t.id));
         }
     }
     c.refresh_labels();
+    if diagram
+        .as_ref()
+        .is_some_and(|d| d.diagram_type.as_str() == "Sequence")
+    {
+        set_label_geometry(x, &mut c);
+    }
     let id = x.w.insert_connector(&c)?;
     if !stereotypes.is_empty() {
         let list: Vec<oa_model::codec::Stereotype> = stereotypes
@@ -850,17 +1009,27 @@ pub(crate) fn create_message(
     x.created(local, "connector", &c.guid, &c.name)
 }
 
-/// The label of a Message as the projection draws it, for spacing.
-fn label_text(c: &Connector) -> String {
-    if c.name.trim().is_empty() {
-        return String::new();
-    }
-    let args = c.style_ex.get("paramvalues").unwrap_or_default();
-    if c.name.contains('(') || message_kind(c) == MessageKind::Reply {
-        c.name.clone()
-    } else {
-        format!("{}({args})", c.name)
-    }
+/// Height of a Message label's line box as Enterprise Architect caches it.
+const LABEL_LINE: i64 = 14;
+
+/// Caches the size of a sequence diagram Message's label in `PDATA5`, the
+/// way Enterprise Architect writes it: the eight label slots, the middle top
+/// one with the text width in pixels and a 14 px line (an empty slot for a
+/// Message without a label), any position offset kept.
+pub(crate) fn set_label_geometry(x: &Exec<'_>, c: &mut Connector) {
+    let mut g = LinkGeometry::parse(&c.default_geometry).with_label_slots();
+    let text = c.message_label();
+    let label = (!text.is_empty()).then(|| {
+        #[expect(clippy::cast_possible_truncation, reason = "whole pixels")]
+        let width = label_width(x, &text).round() as i64;
+        let mut b = g
+            .label(LabelSlot::MiddleTop)
+            .unwrap_or_else(|| LabelBox::sized(width, LABEL_LINE));
+        b.set_size(width, LABEL_LINE);
+        b
+    });
+    g.set_label(LabelSlot::MiddleTop, label.as_ref());
+    c.default_geometry = g.to_string();
 }
 
 /// Measures label widths with the renderer's fonts, or estimates them.
@@ -1159,7 +1328,7 @@ pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
         ) else {
             continue;
         };
-        let w = label_width(x, &label_text(c));
+        let w = label_width(x, &c.message_label());
         if a == b {
             // A self message: its loop and label sit right of the bar.
             if a + 1 < lanes.len() {
@@ -1270,7 +1439,7 @@ pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
                 && let Some(&p) = lane_pos.get(&c.source.element)
             {
                 #[expect(clippy::cast_possible_truncation, reason = "whole pixels")]
-                let reach = HALF_BAR + 50 + label_width(x, &label_text(c)).round() as i64;
+                let reach = HALF_BAR + 50 + label_width(x, &c.message_label()).round() as i64;
                 reach_right = reach_right.max(centres[p] + reach);
             }
         }
@@ -1353,19 +1522,14 @@ pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
     }
 
     // Messages at their new heights, from activation edge to edge.
-    let centre_of = |e: ElementId| {
-        it.index_of(e)
-            .map(|i| i64::midpoint(rects[i].left, rects[i].right))
-    };
+    let rect_of = |e: ElementId| it.index_of(e).map(|i| rects[i]);
     for (m, c) in it.messages.iter().enumerate() {
-        let (Some(sx), Some(tx)) = (centre_of(c.source.element), centre_of(c.target.element))
+        let (Some(source), Some(target)) = (rect_of(c.source.element), rect_of(c.target.element))
         else {
             continue;
         };
-        let towards = if tx >= sx { HALF_BAR } else { -HALF_BAR };
         let mut moved = c.clone();
-        moved.start_point = (sx + towards, -new_ys[m]);
-        moved.end_point = (tx - towards, -new_ys[m]);
+        set_message_line(&mut moved, source, target, new_ys[m]);
         if moved != *c {
             x.w.update_connector(&moved)?;
         }

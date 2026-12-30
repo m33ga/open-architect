@@ -59,7 +59,7 @@
   <g id="message-3">
     <path d="M265 175.5 L144 175.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
     <path d="M155 171 L144 175.5 L155 180" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="194" y="170" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">paid</text>
+    <text x="190" y="170" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">paid()</text>
   </g>
   <g id="message-4">
     <path d="M144 210.5 L395 210.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
@@ -69,6 +69,6 @@
   <g id="message-5">
     <path d="M134 245.5 L39 245.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
     <path d="M50 241 L39 245.5 L50 250" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="55" y="240" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">confirmation</text>
+    <text x="51" y="240" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">confirmation()</text>
   </g>
 </svg>
