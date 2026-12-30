@@ -17,6 +17,39 @@ UseAlias=0;HideAtts=0;HideOps=0;HideStereo=0;HideEStereo=0;ShowRec=1;ShowRes=0;S
 pub const DEFAULT_SWIMLANES: &str = "locked=false;orientation=0;width=0;inbar=false;names=false;\
 color=-1;bold=false;fcol=0;tcol=-1;ofCol=-1;ufCol=-1;hl=1;ufh=0;hh=0;cls=0;bw=0;hli=0;bro=0;";
 
+/// The `StyleEx` keys Enterprise Architect writes first on a new diagram.
+const STYLE_HEAD: &str = "ExcludeRTF=0;DocAll=0;HideQuals=0;AttPkg=1;ShowTests=0;ShowMaint=0;";
+/// The `StyleEx` keys after the diagram type's own ones.
+const STYLE_BODY: &str = "MatrixActive=0;SwimlanesActive=1;KanbanActive=0;MatrixLineWidth=1;\
+MatrixLineClr=0;MatrixLocked=0;TConnectorNotation=UML 2.1;TExplicitNavigability=0;\
+AdvancedElementProps=1;AdvancedFeatureProps=1;AdvancedConnectorProps=1;m_bElementClassifier=1;\
+SPT=1;MDGDgm=;STBLDgm=;ShowNotes=0;";
+/// The last `StyleEx` keys.
+const STYLE_TAIL: &str = "VisibleAttributeDetail=0;ShowOpRetType=1;SuppressBrackets=0;\
+SuppConnectorLabels=0;PrintPageHeadFoot=0;ShowAsList=0;SuppressedCompartments=;Theme=:119;";
+
+/// The `StyleEx` Enterprise Architect writes on a new diagram of a type
+/// (research section 12.3): the same keys for every type, with sequence,
+/// timing and state machine diagrams adding their own.
+pub fn default_diagram_style(diagram_type: &DiagramType) -> KvList {
+    let own = match diagram_type.as_str() {
+        "Sequence" => "SuppressFOC=0;INT_ARGS=;INT_RET=;INT_ATT=;SeqTopMargin=50;",
+        "Timing" => {
+            "SuppressFOC=1;TDurLow=0;TDurHigh=100;TDurUnit=;TDurHide=0;StartPos=80;\
+             TimeIntervalList=;INT_ARGS=;INT_RET=;INT_ATT=;"
+        }
+        _ => "SuppressFOC=1;",
+    };
+    let options = if diagram_type.as_str() == "Statechart" {
+        "OPTIONS_CA564E64=6E228=79:4CCAC=100:;"
+    } else {
+        ""
+    };
+    KvList::parse(&format!(
+        "{STYLE_HEAD}{own}{STYLE_BODY}{options}{STYLE_TAIL}"
+    ))
+}
+
 /// A diagram (`t_diagram`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Diagram {
@@ -86,6 +119,7 @@ impl Diagram {
         Self {
             id: DiagramId(0),
             guid: Guid::new_random(),
+            style_ex: default_diagram_style(&diagram_type),
             diagram_type,
             name: name.into(),
             package,
@@ -109,7 +143,6 @@ impl Diagram {
             position: None,
             html_path: String::new(),
             options: KvList::parse(DEFAULT_DIAGRAM_PDATA),
-            style_ex: KvList::default(),
             swimlanes: KvList::parse(DEFAULT_SWIMLANES),
             created: String::new(),
             modified: String::new(),

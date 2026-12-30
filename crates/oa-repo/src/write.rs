@@ -68,6 +68,13 @@ const BUILT_IN_STEREOTYPES: &[(&str, &str)] = &[
 /// extend relationship: its extension location.
 const EXTENSION_LOCATION: (&str, &str) = ("extensionLocation", "-1;0;0");
 
+/// The grid settings that start the `CustomProperties` cross reference
+/// of a new diagram.
+const DIAGRAM_GRID: &str = "DGS=On=0:CNT=8:W=120:H=40:SG=0:SGH=0:AEB=0:;AR=0;DCL=0;";
+/// The swimlane font that ends it.
+const DIAGRAM_SWIMLANE_FONT: &str = "SwimlaneFont=lfh:-13,lfw:0,lfi:0,lfu:0,lfs:0,\
+lfface:Calibri,lfe:0,lfo:0,lfchar:1,lfop:0,lfcp:0,lfq:0,lfpf=0,lfWidth=0;;";
+
 /// The `t_stereotypes.AppliesTo` value for an element or connector type.
 fn applies_to(kind: &str) -> String {
     match kind {
@@ -1000,7 +1007,27 @@ impl ModelWrite for Writer<'_> {
         }
         let mut columns = rows::diagram_columns(&stored);
         set_dates(&mut columns, &self.now);
-        Ok(DiagramId(self.insert("t_diagram", &columns)?))
+        let id = DiagramId(self.insert("t_diagram", &columns)?);
+        // Enterprise Architect keeps a diagram's grid, swimlane and
+        // swimlane font settings in a cross reference it adds to every
+        // diagram.
+        let description = format!(
+            "{DIAGRAM_GRID}Swimlanes={}{DIAGRAM_SWIMLANE_FONT}",
+            diagram.swimlanes
+        );
+        self.insert(
+            "t_xref",
+            &[
+                ("XrefID", t(Guid::new_random().as_str())),
+                ("Name", t("CustomProperties")),
+                ("Type", t("diagram properties")),
+                ("Visibility", t("Public")),
+                ("Partition", t("0")),
+                ("Description", t(&description)),
+                ("Client", t(diagram.guid.as_str())),
+            ],
+        )?;
+        Ok(id)
     }
 
     fn update_diagram(&mut self, diagram: &Diagram) -> Result<()> {

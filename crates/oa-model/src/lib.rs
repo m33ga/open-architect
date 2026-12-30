@@ -36,7 +36,10 @@ pub use annotation::{
     TaggedValue,
 };
 pub use connector::{Aggregation, CachedLabels, Connector, ConnectorEnd, Direction, Navigability};
-pub use diagram::{DEFAULT_DIAGRAM_PDATA, DEFAULT_SWIMLANES, Diagram, DiagramLink, DiagramObject};
+pub use diagram::{
+    DEFAULT_DIAGRAM_PDATA, DEFAULT_SWIMLANES, Diagram, DiagramLink, DiagramObject,
+    default_diagram_style,
+};
 pub use element::{DATASTORE_STEREOTYPE, Element, NO_LANGUAGE};
 pub use feature::{Attribute, Operation, Parameter, ParameterKind, parse_parameter_list};
 pub use id::{

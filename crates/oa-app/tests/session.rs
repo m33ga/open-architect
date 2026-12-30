@@ -676,3 +676,56 @@ fn connectors_are_stored_as_enterprise_architect_writes_them() {
     assert_eq!(note.source.style.to_string(), "Navigable=Non-Navigable;");
     assert!(note.target.changeable.is_empty() && note.target.scope.is_empty());
 }
+
+/// An object node is stored as an Object and a partition as a dock, as
+/// Enterprise Architect's activity toolbox stores them.
+#[test]
+fn activity_elements_are_stored_as_enterprise_architect_writes_them() {
+    let mut s = session();
+    let element = |kind: ElementType, name: &str, local: &str| Command::CreateElement {
+        owner: Ref::parse("Model"),
+        spec: ElementSpec::new(kind, name),
+        local: Some(local.into()),
+    };
+    s.execute_batch(
+        "Build",
+        &[
+            element(ElementType::ObjectNode, "Parcel", "parcel"),
+            element(ElementType::ActivityPartition, "Courier", "lane"),
+            Command::CreateDiagram {
+                owner: Ref::parse("Model"),
+                diagram_type: DiagramType::Activity,
+                name: "Flow".into(),
+                notes: String::new(),
+                local: Some("d".into()),
+            },
+            Command::AddToDiagram {
+                diagram: Ref::parse("$d"),
+                elements: ["$parcel", "$lane"]
+                    .iter()
+                    .map(|e| Placement {
+                        element: Ref::parse(e),
+                        x: None,
+                        y: None,
+                        width: None,
+                        height: None,
+                        inside: None,
+                        operand: None,
+                        covers: Vec::new(),
+                    })
+                    .collect(),
+            },
+        ],
+    )
+    .unwrap();
+    let model = s.model();
+    let root = model.root_packages().unwrap()[0].id;
+    let elements = model.package_elements(root).unwrap();
+    let parcel = elements.iter().find(|e| e.name == "Parcel").unwrap();
+    assert_eq!(parcel.element_type, ElementType::Object);
+    let lane = elements.iter().find(|e| e.name == "Courier").unwrap();
+    let diagram = model.package_diagrams(root).unwrap().remove(0);
+    let objects = model.diagram_objects(diagram.id).unwrap();
+    let placed = objects.iter().find(|o| o.element == lane.id).unwrap();
+    assert!(placed.style.0.to_string().starts_with("Dockable=on;DUID="));
+}

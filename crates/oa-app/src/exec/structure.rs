@@ -214,6 +214,17 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
     }
 }
 
+/// The type a new element is stored with. Enterprise Architect's activity
+/// toolbox stores an object node as an `Object`, and it does not draw an
+/// `ObjectNode` row that is not embedded in an Activity.
+fn created_type(element_type: &ElementType) -> ElementType {
+    if *element_type == ElementType::ObjectNode {
+        ElementType::Object
+    } else {
+        element_type.clone()
+    }
+}
+
 fn create_element(
     x: &mut Exec<'_>,
     owner: &Ref,
@@ -225,7 +236,7 @@ fn create_element(
     }
     let owner = x.resolver().owner(owner)?;
     let mut element = Element::new(
-        spec.element_type.clone(),
+        created_type(&spec.element_type),
         spec.name.clone(),
         owner.package(),
     );

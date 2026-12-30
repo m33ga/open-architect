@@ -239,6 +239,11 @@ fn place(x: &mut Exec<'_>, diagram: &Diagram, placement: &Placement) -> AppResul
     };
     let objects = x.model().diagram_objects(diagram.id)?;
     let mut object = DiagramObject::new(diagram.id, element.id, rect);
+    if element.element_type == oa_model::ElementType::ActivityPartition {
+        // Enterprise Architect marks a partition as a place other elements
+        // dock in.
+        object.style = ObjectStyle::parse(&format!("Dockable=on;{}", object.style.0));
+    }
     // A new element goes behind everything (EA's `Sequence` is 1-based,
     // lowest in front), except that one inside a container goes in front
     // of the innermost container, which moves back with everything
