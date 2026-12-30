@@ -170,7 +170,6 @@ const fn classifier(keyword: Option<&'static str>, icon: Icon, name_top: bool) -
         keyword,
         icon,
         node: false,
-        implicit_features: false,
         name_top,
     }
 }

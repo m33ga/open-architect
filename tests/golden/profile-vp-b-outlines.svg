@@ -94,7 +94,7 @@
       </g>
       <path d="M35 79.5 L125 79.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
       <g fill="#595959">
-        <use href="#g14" transform="translate(42 94) scale(0.012)"/>
+        <use href="#g14" transform="translate(40 94) scale(0.012)"/>
       </g>
       <g fill="#595959">
         <use href="#g15" transform="translate(57 94) scale(0.012)"/>
@@ -109,7 +109,7 @@
         <use href="#g20" transform="translate(110 94) scale(0.012)"/>
       </g>
       <g fill="#595959">
-        <use href="#g14" transform="translate(42 110) scale(0.012)"/>
+        <use href="#g14" transform="translate(40 110) scale(0.012)"/>
       </g>
       <g fill="#595959">
         <use href="#g20" transform="translate(57 110) scale(0.012)"/>
@@ -126,7 +126,7 @@
       </g>
       <path d="M35 119.5 L125 119.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
       <g fill="#595959">
-        <use href="#g23" transform="translate(42 134) scale(0.012)"/>
+        <use href="#g23" transform="translate(40 134) scale(0.012)"/>
       </g>
       <g fill="#595959">
         <use href="#g0" transform="translate(57 134) scale(0.012)"/>
@@ -150,18 +150,16 @@
     <path d="M295 47 L385 47 L385 117 L295 117 Z" fill="url(#lg1)"/>
     <g clip-path="url(#clip1)">
       <g fill="#595959">
-        <use href="#g10" transform="translate(316 66) scale(0.012)"/>
-        <use href="#g11" transform="translate(324 66) scale(0.012)"/>
-        <use href="#g12" transform="translate(328 66) scale(0.012)"/>
-        <use href="#g13" transform="translate(334 66) scale(0.012)"/>
-        <use href="#g11" transform="translate(340 66) scale(0.012)"/>
-        <use href="#g28" transform="translate(344 66) scale(0.012)"/>
-        <use href="#g29" transform="translate(349 66) scale(0.012)"/>
-        <use href="#g30" transform="translate(352 66) scale(0.012)"/>
-        <use href="#g13" transform="translate(358 66) scale(0.012)"/>
+        <use href="#g10" transform="translate(316 85) scale(0.012)"/>
+        <use href="#g11" transform="translate(324 85) scale(0.012)"/>
+        <use href="#g12" transform="translate(328 85) scale(0.012)"/>
+        <use href="#g13" transform="translate(334 85) scale(0.012)"/>
+        <use href="#g11" transform="translate(340 85) scale(0.012)"/>
+        <use href="#g28" transform="translate(344 85) scale(0.012)"/>
+        <use href="#g29" transform="translate(349 85) scale(0.012)"/>
+        <use href="#g30" transform="translate(352 85) scale(0.012)"/>
+        <use href="#g13" transform="translate(358 85) scale(0.012)"/>
       </g>
-      <path d="M295 79.5 L385 79.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-      <path d="M295 89.5 L385 89.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     </g>
     <path d="M295.5 47.5 L384.5 47.5 L384.5 116.5 L295.5 116.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>

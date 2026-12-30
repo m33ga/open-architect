@@ -92,23 +92,22 @@ impl NotationRegistry {
         let mut r = Self::empty();
         r.metamodel = Metamodel::uml();
         r.toolboxes = Toolboxes::uml();
-        let classifier = |keyword, icon, node, implicit| ClassifierShape {
+        let classifier = |keyword, icon, node| ClassifierShape {
             keyword,
             icon,
             node,
-            implicit_features: implicit,
             name_top: false,
         };
-        r.register_shape("class", classifier(None, Icon::None, false, true));
+        r.register_shape("class", classifier(None, Icon::None, false));
         r.register_shape(
             "object",
             ClassifierShape {
                 name_top: true,
-                ..classifier(None, Icon::None, false, false)
+                ..classifier(None, Icon::None, false)
             },
         );
-        r.register_shape("classifier", classifier(None, Icon::None, false, false));
-        r.register_shape("placeholder", classifier(None, Icon::None, false, false));
+        r.register_shape("classifier", classifier(None, Icon::None, false));
+        r.register_shape("placeholder", classifier(None, Icon::None, false));
         for (id, kw) in [
             ("interface", "interface"),
             ("enumeration", "enumeration"),
@@ -120,11 +119,11 @@ impl NotationRegistry {
             ("requirement", "requirement"),
         ] {
             let node = matches!(id, "device" | "execution-environment");
-            r.register_shape(id, classifier(Some(kw), Icon::None, node, false));
+            r.register_shape(id, classifier(Some(kw), Icon::None, node));
         }
-        r.register_shape("component", classifier(None, Icon::Component, false, false));
-        r.register_shape("artifact", classifier(None, Icon::Artifact, false, false));
-        r.register_shape("node", classifier(None, Icon::None, true, false));
+        r.register_shape("component", classifier(None, Icon::Component, false));
+        r.register_shape("artifact", classifier(None, Icon::Artifact, false));
+        r.register_shape("node", classifier(None, Icon::None, true));
         r.register_shape("package", PackageShape);
         r.register_shape("note", NoteShape);
         r.register_shape("text", TextShape);

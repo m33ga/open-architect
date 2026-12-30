@@ -37,7 +37,7 @@
     <path d="M33 143 L122 143 L122 172 L33 172 Z" fill="#AEAEAE"/>
     <path d="M30 140 L120 140 L120 170 L30 170 Z" fill="url(#lg1)"/>
     <g clip-path="url(#clip1)">
-      <text x="46" y="159" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">wheels :Wheel</text>
+      <text x="46" y="159" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">wheels: Wheel</text>
     </g>
     <path d="M30.5 140.5 L119.5 140.5 L119.5 169.5 L30.5 169.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
@@ -45,7 +45,7 @@
     <path d="M33 43 L122 43 L122 72 L33 72 Z" fill="#AEAEAE"/>
     <path d="M30 40 L120 40 L120 70 L30 70 Z" fill="url(#lg2)"/>
     <g clip-path="url(#clip2)">
-      <text x="46" y="59" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">engine :Engine</text>
+      <text x="46" y="59" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">engine: Engine</text>
     </g>
     <path d="M30.5 40.5 L119.5 40.5 L119.5 69.5 L30.5 69.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>

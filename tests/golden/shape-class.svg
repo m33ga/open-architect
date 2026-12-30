@@ -13,12 +13,12 @@
     <g clip-path="url(#clip0)">
       <text x="45" y="29" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Customer</text>
       <path d="M10 42.5 L127 42.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="17" y="57" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">-</text>
+      <text x="15" y="57" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">-</text>
       <text x="32" y="57" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">id: int</text>
-      <text x="17" y="73" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">#</text>
+      <text x="15" y="73" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">#</text>
       <text x="32" y="73" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">name: String</text>
       <path d="M10 82.5 L127 82.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="17" y="97" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+</text>
+      <text x="15" y="97" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+</text>
       <text x="32" y="97" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">getName(): String</text>
     </g>
     <path d="M10.5 10.5 L126.5 10.5 L126.5 105.5 L10.5 105.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>

@@ -35,12 +35,12 @@
     <g clip-path="url(#clip0)">
       <text x="66" y="66" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Order</text>
       <path d="M35 79.5 L125 79.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="42" y="94" font-family="Calibri" font-size="12" fill="#8C4A2C" xml:space="preserve">-</text>
+      <text x="40" y="94" font-family="Calibri" font-size="12" fill="#8C4A2C" xml:space="preserve">-</text>
       <text x="57" y="94" font-family="Calibri" font-size="12" fill="#8C4A2C" xml:space="preserve">number: int</text>
-      <text x="42" y="110" font-family="Calibri" font-size="12" fill="#8C4A2C" xml:space="preserve">-</text>
+      <text x="40" y="110" font-family="Calibri" font-size="12" fill="#8C4A2C" xml:space="preserve">-</text>
       <text x="57" y="110" font-family="Calibri" font-size="12" fill="#8C4A2C" xml:space="preserve">total: Money</text>
       <path d="M35 119.5 L125 119.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="42" y="134" font-family="Calibri" font-size="12" fill="#375B1F" xml:space="preserve">+</text>
+      <text x="40" y="134" font-family="Calibri" font-size="12" fill="#375B1F" xml:space="preserve">+</text>
       <text x="57" y="134" font-family="Calibri" font-size="12" fill="#375B1F" xml:space="preserve">close(): void</text>
     </g>
     <path d="M35.5 47.5 L124.5 47.5 L124.5 142.5 L35.5 142.5 Z" fill="none" stroke="#6D6D6D" stroke-width="1" stroke-miterlimit="10"/>
@@ -49,9 +49,7 @@
     <path d="M299 51 L388 51 L388 120 L299 120 Z" fill="#CACACA"/>
     <path d="M295 47 L385 47 L385 117 L295 117 Z" fill="url(#lg1)"/>
     <g clip-path="url(#clip1)">
-      <text x="316" y="66" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">OrderLine</text>
-      <path d="M295 79.5 L385 79.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-      <path d="M295 89.5 L385 89.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="316" y="85" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">OrderLine</text>
     </g>
     <path d="M295.5 47.5 L384.5 47.5 L384.5 116.5 L295.5 116.5 Z" fill="none" stroke="#6D6D6D" stroke-width="1" stroke-miterlimit="10"/>
   </g>

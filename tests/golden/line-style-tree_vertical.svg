@@ -7,18 +7,14 @@
   <g id="a">
     <path d="M14 10 L96 10 C98.209 10 100 11.791 100 14 L100 76 C100 78.209 98.209 80 96 80 L14 80 C11.791 80 10 78.209 10 76 L10 14 C10 11.791 11.791 10 14 10 Z" fill="#FDFAF7"/>
     <g clip-path="url(#clip0)">
-      <text x="43" y="29" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Child</text>
-      <path d="M10 42.5 L100 42.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-      <path d="M10 52.5 L100 52.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="43" y="48" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Child</text>
     </g>
     <path d="M14.5 10.5 L95.5 10.5 C97.709 10.5 99.5 12.291 99.5 14.5 L99.5 75.5 C99.5 77.709 97.709 79.5 95.5 79.5 L14.5 79.5 C12.291 79.5 10.5 77.709 10.5 75.5 L10.5 14.5 C10.5 12.291 12.291 10.5 14.5 10.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="b">
     <path d="M254 190 L336 190 C338.209 190 340 191.791 340 194 L340 256 C340 258.209 338.209 260 336 260 L254 260 C251.791 260 250 258.209 250 256 L250 194 C250 191.791 251.791 190 254 190 Z" fill="#FDFAF7"/>
     <g clip-path="url(#clip1)">
-      <text x="279" y="209" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Parent</text>
-      <path d="M250 222.5 L340 222.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-      <path d="M250 232.5 L340 232.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="279" y="228" font-family="Calibri" font-size="12" font-weight="bold" fill="#3C3C3C" xml:space="preserve">Parent</text>
     </g>
     <path d="M254.5 190.5 L335.5 190.5 C337.709 190.5 339.5 192.291 339.5 194.5 L339.5 255.5 C339.5 257.709 337.709 259.5 335.5 259.5 L254.5 259.5 C252.291 259.5 250.5 257.709 250.5 255.5 L250.5 194.5 C250.5 192.291 252.291 190.5 254.5 190.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
   </g>

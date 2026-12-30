@@ -11,7 +11,7 @@
     <path d="M13 13 L102 13 L102 44 L13 44 Z" fill="#D1D1D1"/>
     <path d="M10 10 L100 10 L100 42 L10 42 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
-      <text x="19" y="29" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">engine :Engine</text>
+      <text x="19" y="29" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">engine: Engine</text>
     </g>
     <path d="M10.5 10.5 L99.5 10.5 L99.5 41.5 L10.5 41.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>

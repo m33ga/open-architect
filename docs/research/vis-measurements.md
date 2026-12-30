@@ -195,3 +195,19 @@ Enterprise Architect's look with no diagram theme chosen. That is the out of the
 | Frame | black lines, title tab filled white | probe exports |
 
 The built-in diagram themes are stored in EA.exe as `<DiagramThemes>` XML (39 themes, colours as COLORREF 0x00BBGGRR). "Enterprise Architect 17", for example, is Paper #FFFFFF, fill #FAF1EC, line #9A8484, text #595959, Carlito 8 pt, `GRADSTART` 80 and `GRADLUM` 51. None of them is the default above: with no theme chosen, Enterprise Architect draws its own built-in look.
+
+## Feature compartments (Enterprise Architect 17.2, measured locally)
+
+Measured from Enterprise Architect's exports at 100 percent of probe projects built for the purpose (classes, interfaces, enumerations, objects and components with and without features, stereotyped features, abstract and static features) and of the example model's class, composite structure and deployment diagrams. The default look and no diagram options changed. Offsets are from the element's left border; baselines are the bottom row of a line's ink. The images are not stored (decision D-12).
+
+| What | Value | Source |
+|---|---|---|
+| Empty compartments | none: a Class, Interface, Enumeration, Data Type or Component without attributes draws no Attributes compartment, and without operations no Operations compartment. A featureless classifier is a name compartment only | probe classes Base, Sub, Real (no features), Alpha (attributes only); example model "Stock", "Books", "Computer" (composite structure properties) |
+| Feature lines | first baseline 13 px below the divider, 13 px pitch, compartment 8 px below the last baseline (21 px for one line) | probe Statics, Groups |
+| Visibility symbol | ink from 5 px | probe Statics: `+`, `#`, `~` at 40 for a border at 35 |
+| Feature text | from 22 px after a visibility column | probe Statics: 57 for a border at 35 |
+| Static features | underlined, the underline 3 px below the baseline, as wide as the text | probe Statics `count: int`: baseline 83, underline row 86 |
+| Abstract | an abstract Class's name and abstract operations are italic; an Interface's name and operations are upright though Enterprise Architect stores every Interface with `Abstract = 1` | probe AbstractOne, IOps, IFace |
+| Stereotyped features | grouped: the features without a stereotype first, then one heading `«stereotype»` per stereotype in name order, the features with it below and without the stereotype in their own line. The heading starts 12 px in, in the compartment's text colour; its baseline is 17 px below the previous baseline (4 px more than the pitch), the features below it keep the 13 px pitch. Operations are grouped the same way | probe Groups: `plain: int`, `«column»` (baseline 100 after 83), `col: String`, `«id»`, `idA: int`, `idB: int`; operations `run(): void`, `«Create»`, `make(): void`; probe Holder with one `«enum»` attribute |
+| Enumeration | every attribute is a literal: its name only, no visibility, stereotype, type or initial value, 22 px in, where the attributes go (operations follow in their own compartment), whatever its literal flag (`IsLiteral` in `t_attribute.StyleEx`), stereotype or type | probe Mixed: a flagged literal, `+ typed: int` and `- priv: String` all shown by name; example model OrderStatus, whose literals are private `«enum»` attributes typed `Integer` |
+| Instance names | `name: Classifier`, the colon on the instance name and one space after it, for Objects, Parts, Node, Device and Execution Environment instances and Lifelines | probe acc1 ("acc1: Account"), web1 ("web1: Server", underlined); example model "BookStock: Book[BookCount]", "records: Computer"; sequence head "web: WebShop" |

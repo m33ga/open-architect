@@ -40,6 +40,9 @@ pub(super) const fn shows_classifier(kind: ElementKind) -> bool {
     matches!(
         kind,
         ElementKind::Object
+            | ElementKind::Node
+            | ElementKind::Device
+            | ElementKind::ExecutionEnvironment
             | ElementKind::Part
             | ElementKind::Lifeline
             | ElementKind::ObjectNode

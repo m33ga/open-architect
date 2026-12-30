@@ -116,14 +116,11 @@ impl FeatureOptions {
         }
     }
 
-    fn stereotype_prefix(&self, stereotype: &str) -> String {
-        if !self.stereotypes || stereotype.is_empty() {
-            return String::new();
-        }
+    fn stereotype_heading(&self, stereotype: &str) -> String {
         if self.guillemets {
-            format!("\u{ab}{stereotype}\u{bb} ")
+            format!("\u{ab}{stereotype}\u{bb}")
         } else {
-            format!("<<{stereotype}>> ")
+            format!("<<{stereotype}>>")
         }
     }
 
@@ -149,9 +146,36 @@ pub(crate) fn attribute_multiplicity(lower: &str, upper: &str) -> String {
     }
 }
 
-/// The line of an attribute (FR-VIS-125, FR-VIS-127, FR-VIS-128).
+/// The lines of a feature compartment grouped by stereotype as Enterprise
+/// Architect lists them (FR-VIS-127): the features without a stereotype
+/// first, then one heading per stereotype, in name order, above the
+/// features that carry it. Each entry is a feature's stereotype and line.
+pub(crate) fn grouped_by_stereotype(
+    lines: Vec<(String, Feature)>,
+    o: &FeatureOptions,
+) -> Vec<Feature> {
+    if !o.stereotypes {
+        return lines.into_iter().map(|(_, line)| line).collect();
+    }
+    let (plain, mut stereotyped): (Vec<_>, Vec<_>) =
+        lines.into_iter().partition(|(s, _)| s.is_empty());
+    stereotyped.sort_by_cached_key(|(s, _)| s.to_lowercase());
+    let mut out: Vec<Feature> = plain.into_iter().map(|(_, line)| line).collect();
+    let mut current: Option<String> = None;
+    for (stereotype, line) in stereotyped {
+        if current.as_deref() != Some(stereotype.as_str()) {
+            out.push(Feature::group(o.stereotype_heading(&stereotype)));
+            current = Some(stereotype);
+        }
+        out.push(line);
+    }
+    out
+}
+
+/// The line of an attribute (FR-VIS-125, FR-VIS-128); its stereotype is a
+/// heading of the compartment ([`grouped_by_stereotype`]).
 pub(crate) fn attribute_line(a: &Attribute, o: &FeatureOptions) -> Feature {
-    let mut text = o.stereotype_prefix(&a.stereotype);
+    let mut text = String::new();
     if a.is_derived && o.qualifiers {
         text.push('/');
     }
@@ -178,7 +202,7 @@ pub(crate) fn attribute_line(a: &Attribute, o: &FeatureOptions) -> Feature {
         visibility: o.column(&a.scope),
         text,
         is_static: a.is_static,
-        is_abstract: false,
+        ..Feature::default()
     }
 }
 
@@ -213,10 +237,10 @@ fn parameter_text(p: &Parameter, detail: ParameterDetail) -> String {
 }
 
 /// The line of an operation with its parameters in stored order
-/// (FR-VIS-126, FR-VIS-022).
+/// (FR-VIS-126, FR-VIS-022); its stereotype is a heading of the
+/// compartment ([`grouped_by_stereotype`]).
 pub(crate) fn operation_line(op: &Operation, params: &[Parameter], o: &FeatureOptions) -> Feature {
-    let mut text = o.stereotype_prefix(&op.stereotype);
-    text.push_str(&op.name);
+    let mut text = op.name.clone();
     let list: Vec<String> = if o.parameter_detail == ParameterDetail::None {
         Vec::new()
     } else {
@@ -247,6 +271,7 @@ pub(crate) fn operation_line(op: &Operation, params: &[Parameter], o: &FeatureOp
         text,
         is_static: op.is_static,
         is_abstract: op.is_abstract,
+        ..Feature::default()
     }
 }
 
@@ -319,12 +344,12 @@ fn decode_entities(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use oa_model::{Attribute, ElementId, Operation, OperationId, Parameter, ParameterKind};
-    use oa_notation::Visibility;
+    use oa_notation::{Feature, Visibility};
     use proptest::prelude::*;
 
     use super::{
         AttributeDetail, FeatureOptions, ParameterDetail, attribute_line, attribute_multiplicity,
-        operation_line, plain_notes,
+        grouped_by_stereotype, operation_line, plain_notes,
     };
 
     fn attribute(name: &str, type_name: &str) -> Attribute {
@@ -373,7 +398,7 @@ mod tests {
         a.stereotype = "column".into();
         a.scope = "Public".into();
         let line = attribute_line(&a, &FeatureOptions::default());
-        assert_eq!(line.text, "\u{ab}column\u{bb} /age: int");
+        assert_eq!(line.text, "/age: int");
         assert!(line.is_static);
         let hidden = FeatureOptions {
             qualifiers: false,
@@ -383,6 +408,51 @@ mod tests {
         let line = attribute_line(&a, &hidden);
         assert_eq!(line.text, "age: int");
         assert_eq!(line.visibility, None);
+    }
+
+    /// FR-VIS-127: features are listed under one heading per stereotype,
+    /// after the features without one, as Enterprise Architect 17.2 lists
+    /// them.
+    #[test]
+    fn fr_vis_127_features_are_grouped_by_stereotype() {
+        let line = |s: &str, name: &str| (s.to_owned(), Feature::new(None, name));
+        let lines = vec![
+            line("id", "idA"),
+            line("", "plain"),
+            line("column", "col"),
+            line("id", "idB"),
+        ];
+        let texts = |o: &FeatureOptions| -> Vec<(String, bool)> {
+            grouped_by_stereotype(lines.clone(), o)
+                .into_iter()
+                .map(|f| (f.text, f.is_group))
+                .collect()
+        };
+        let own = |t: &str, g| (t.to_owned(), g);
+        assert_eq!(
+            texts(&FeatureOptions::default()),
+            [
+                own("plain", false),
+                own("\u{ab}column\u{bb}", true),
+                own("col", false),
+                own("\u{ab}id\u{bb}", true),
+                own("idA", false),
+                own("idB", false),
+            ]
+        );
+        let hidden = FeatureOptions {
+            stereotypes: false,
+            ..FeatureOptions::default()
+        };
+        assert_eq!(
+            texts(&hidden),
+            [
+                own("idA", false),
+                own("plain", false),
+                own("col", false),
+                own("idB", false),
+            ]
+        );
     }
 
     /// FR-VIS-126: every parameter detail.
