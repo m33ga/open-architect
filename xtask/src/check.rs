@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 
-use crate::{agreement, e2e, site, workspace_root};
+use crate::{agreement, e2e, heavy, site, workspace_root};
 
 /// Runs every check in order and stops at the first failure.
 ///
@@ -47,6 +47,9 @@ pub(crate) fn run(skip_deny: bool) -> Result<()> {
         "tests",
         cargo(&root).args(["test", "--workspace", "--locked"]),
     )?;
+    // The agreement and end to end steps drive a browser and a window:
+    // one at a time on the machine (the heavy work lock).
+    let lock = heavy::acquire("check")?;
     agreement::check(&root)?;
     if cfg!(windows) {
         let started_e2e = Instant::now();
@@ -64,6 +67,7 @@ pub(crate) fn run(skip_deny: bool) -> Result<()> {
              Windows has"
         );
     }
+    drop(lock);
     deny(&root, skip_deny)?;
 
     println!("\nquality gate passed in {:.0?}", started.elapsed());

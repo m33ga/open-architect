@@ -320,6 +320,7 @@ fn browser_script(
 /// Builds and starts the application, runs the browser scripts and checks
 /// the results.
 pub(crate) fn run(build: Build) -> Result<()> {
+    let _lock = crate::heavy::acquire("e2e")?;
     let root = workspace_root();
     let desktop = root.join("apps").join("desktop");
     ensure_node_modules(&desktop)?;

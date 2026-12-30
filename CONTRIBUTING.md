@@ -74,6 +74,10 @@ cd apps/desktop && npm run format    # apply Biome formatting
 cargo fmt --all                      # apply rustfmt
 ```
 
+### The heavy work lock
+
+`cargo xtask agreement`, `e2e`, `fuzz`, `perf` and `ea`, and the agreement and end to end steps of `cargo xtask check`, drive a browser, a window or Enterprise Architect. They never run twice at the same time on one machine: each takes a machine wide lock first, an operating system file lock on `%LOCALAPPDATA%\open-architect-heavy.lock` (the temporary directory where `LOCALAPPDATA` is not set), and says that it waits while another process holds it. The lock covers the whole file, so it also excludes scripts that lock a byte range of it (for example .NET's `FileStream.Lock(0, 1)`), and the operating system releases it when a task ends or crashes. A process started with `OA_HEAVY_LOCK_HELD=1` assumes its parent holds the lock and does not take it again.
+
 ### Rust rules
 
 - Zero warnings. Workspace lints in [`Cargo.toml`](Cargo.toml) deny clippy `all` and `pedantic`, `unwrap` outside tests, `dbg!`, `todo!` and `unimplemented!`, and require documentation on public items.
@@ -98,6 +102,20 @@ cd site && npm run preview           # serve the last build
 ```
 
 The images on the landing page come from the application, never from a drawing program: `npm run showcase` in `site/` builds the example model through the MCP server and exports its diagrams with the command line (after `cargo build -p oa-cli`), and `npm run screenshots` takes the window screenshots from the debug desktop application (Windows only; after `npm run tauri build -- --debug --no-bundle` in `apps/desktop`). Commit the results in `site/src/assets/`. For a custom domain, build with `SITE_URL` and `BASE_PATH` set (see `site/site.config.mjs`); the Pages workflow takes both from the repository's Pages settings.
+
+## The Enterprise Architect reference harness
+
+Enterprise Architect 17.2 is the reference for what Open Architect stores and draws (milestone M6). `cargo xtask ea` drives a locally installed Enterprise Architect through its automation interface to measure Open Architect against it. It needs Windows and Enterprise Architect (the trial edition is enough), is never part of CI or of `cargo xtask check`, and says that it is unavailable anywhere else.
+
+```sh
+cargo xtask ea locate                          # where Enterprise Architect and its example models are
+cargo xtask ea render <project> --out <dir>    # every diagram exported by Enterprise Architect
+```
+
+- `render` copies the project into `<dir>/.work/` (Enterprise Architect may write to a project it opens, so the original is never opened), exports every diagram with Enterprise Architect's own image export to `<dir>/d<id>.png`, and writes `<dir>/index.json` with each diagram's id, GUID, browser path, name, type, image file and size. `--diagram <GUID>` (repeatable) limits it to some diagrams; `--timeout <seconds>` bounds the run (30 minutes by default).
+- The Enterprise Architect side is PowerShell scripts in `xtask/ea/` that xtask runs; the module documentation of `xtask/src/ea/mod.rs` says how to add a command. Whatever happens, the automation server a run started (`EA.exe -Embedding`) is closed, and killed after 30 seconds if it does not exit; Enterprise Architect windows you opened yourself are never touched.
+- Every `ea` command holds the [heavy work lock](#the-heavy-work-lock).
+- Files that come from Enterprise Architect (its example model, the images it exports, projects it wrote) are third party material and never committed (decision D-12); keep them under `target/` or outside the repository.
 
 ## Releases and installers
 

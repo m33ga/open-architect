@@ -137,6 +137,7 @@ fn projects(root: &Path, out: &Path) -> Result<PathBuf> {
 
 /// Builds, starts and measures the application.
 pub(crate) fn run(build: bool, only: Option<&str>) -> Result<()> {
+    let _lock = crate::heavy::acquire("perf")?;
     let root = workspace_root();
     let desktop = root.join("apps").join("desktop");
     ensure_node_modules(&desktop)?;

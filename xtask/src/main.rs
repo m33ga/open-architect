@@ -23,13 +23,20 @@
 //!   version (docs/decisions/0011).
 //! - `site` builds and checks the website in `site/`; `check` runs it
 //!   offline.
+//! - `ea` is the Enterprise Architect reference harness (Windows with
+//!   Enterprise Architect only; see CONTRIBUTING.md).
+//!
+//! Tasks that drive a window, a browser or Enterprise Architect hold the
+//! machine wide heavy work lock (`heavy`).
 
 mod agreement;
 mod check;
 mod commit_msg;
 mod dist;
 mod e2e;
+mod ea;
 mod fuzz;
+mod heavy;
 mod layering;
 mod mcp_conformance;
 mod mcp_eval;
@@ -196,6 +203,13 @@ enum Task {
         /// The new version, such as 1.2.0 or 1.2.0-beta.1.
         new: Option<String>,
     },
+    /// The Enterprise Architect reference harness: drive a local
+    /// Enterprise Architect to measure Open Architect against it. Windows
+    /// only; needs Enterprise Architect.
+    Ea {
+        #[command(subcommand)]
+        command: ea::Command,
+    },
 }
 
 fn main() -> ExitCode {
@@ -245,6 +259,7 @@ fn main() -> ExitCode {
         Task::Notices { out } => notices::run(out),
         Task::Site { offline } => site::run(offline),
         Task::Version { new } => version::run(new.as_deref()),
+        Task::Ea { command } => ea::run(command),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
