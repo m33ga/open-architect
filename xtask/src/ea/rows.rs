@@ -496,7 +496,7 @@ fn normalize_text(text: &str, names: &Names) -> String {
         i += ch.len_utf8();
     }
     mask_key(
-        &mask_key(&mask_key(&out, "SaveTag="), "DUID="),
+        &mask_key(&drop_key(&out, "SaveTag="), "DUID="),
         "PackageID=",
     )
 }
@@ -516,6 +516,27 @@ fn is_guid(s: &str) -> bool {
 }
 
 /// `key=value` becomes `key=*` (values that are new on every write).
+/// Removes a `key=value;` entry. Enterprise Architect computes `SaveTag`
+/// each time it saves a diagram, so a writer leaves it out.
+fn drop_key(text: &str, key: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(pos) = rest.find(key) {
+        let boundary = pos == 0 || matches!(rest.as_bytes()[pos - 1], b';' | b' ' | b'\'' | b'@');
+        if boundary {
+            out.push_str(&rest[..pos]);
+            let after = &rest[pos..];
+            let end = after.find(';').map_or(after.len(), |e| e + 1);
+            rest = &after[end..];
+        } else {
+            out.push_str(&rest[..pos + key.len()]);
+            rest = &rest[pos + key.len()..];
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 fn mask_key(text: &str, key: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -802,7 +823,7 @@ fn md(s: &str) -> String {
 mod tests {
     use rusqlite::Connection;
 
-    use super::{Difference, Snapshot, is_guid, mask_key};
+    use super::{Difference, Snapshot, drop_key, is_guid, mask_key};
 
     /// Two projects made independently differ only in identifiers, GUIDs
     /// and dates, which the comparison leaves out; a changed column is
@@ -835,10 +856,8 @@ mod tests {
 
     #[test]
     fn masks_volatile_style_values() {
-        assert_eq!(
-            mask_key("a=1;SaveTag=ABCD;b=2;", "SaveTag="),
-            "a=1;SaveTag=*;b=2;"
-        );
+        assert_eq!(drop_key("a=1;SaveTag=ABCD;b=2;", "SaveTag="), "a=1;b=2;");
+        assert_eq!(drop_key("a=1;", "SaveTag="), "a=1;");
         assert_eq!(mask_key("DUID=1234ABCD;", "DUID="), "DUID=*;");
         assert_eq!(mask_key("XDUID=1;", "DUID="), "XDUID=1;");
     }
