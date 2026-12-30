@@ -184,6 +184,11 @@ impl Projector<'_> {
                 }
             }
         }
+        if kind == ElementKind::Object && d.diagram_type.as_str() == "Activity" {
+            // An Object on an activity diagram is an object node, drawn
+            // with its name not underlined as Enterprise Architect does.
+            return ElementKind::ObjectNode;
+        }
         kind
     }
 

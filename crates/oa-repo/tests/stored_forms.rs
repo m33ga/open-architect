@@ -1,5 +1,5 @@
 //! Rows stored the way Enterprise Architect 17.2 stores them (decision
-//! 0014): new elements, attributes and stereotype lists.
+//! 0014): new elements, attributes, stereotype lists and diagrams.
 
 #![allow(
     clippy::unwrap_used,
@@ -10,8 +10,8 @@ use std::cell::RefCell;
 
 use oa_model::codec::Stereotype;
 use oa_model::{
-    Attribute, Connector, ConnectorType, Element, ElementId, ElementType, PackageId,
-    StereotypeOwner,
+    Attribute, Connector, ConnectorType, Diagram, DiagramType, Element, ElementId, ElementType,
+    PackageId, StereotypeOwner,
 };
 use oa_repo::{ModelRead, Repository, SqliteRepository};
 
@@ -247,5 +247,44 @@ fn stereotypes_name_their_definition() {
         xref(e.guid.as_str()),
         "@STEREO;Name=entity;GUID={66F314BF-200A-479a-ACD1-6DC0B77B09FB};@ENDSTEREO;\
          @STEREO;Name=mine;@ENDSTEREO;"
+    );
+}
+
+#[test]
+fn a_new_diagram_gets_enterprise_architects_options_and_custom_properties() {
+    let (mut repo, root) = repo();
+    let d = Diagram::new(DiagramType::parse("Sequence"), "S", root);
+    let id = RefCell::new(None);
+    repo.transact(&mut |w| {
+        *id.borrow_mut() = Some(w.insert_diagram(&d)?);
+        Ok(())
+    })
+    .unwrap();
+    let style = repo
+        .diagram(id.into_inner().unwrap())
+        .unwrap()
+        .style_ex
+        .to_string();
+    assert!(style.starts_with(
+        "ExcludeRTF=0;DocAll=0;HideQuals=0;AttPkg=1;ShowTests=0;ShowMaint=0;SuppressFOC=0;\
+         INT_ARGS=;INT_RET=;INT_ATT=;SeqTopMargin=50;MatrixActive=0;"
+    ));
+    assert!(style.ends_with("SuppressedCompartments=;Theme=:119;"));
+    let xrefs = repo.cross_references(&d.guid).unwrap();
+    assert_eq!(xrefs.len(), 1);
+    assert_eq!(
+        (xrefs[0].name.as_str(), xrefs[0].kind.as_str()),
+        ("CustomProperties", "diagram properties")
+    );
+    assert!(xrefs[0].description.starts_with(
+        "DGS=On=0:CNT=8:W=120:H=40:SG=0:SGH=0:AEB=0:;AR=0;DCL=0;Swimlanes=locked=false;"
+    ));
+    assert!(xrefs[0].description.ends_with("lfpf=0,lfWidth=0;;"));
+    let machine = Diagram::new(DiagramType::parse("Statechart"), "M", root);
+    assert!(
+        machine
+            .style_ex
+            .to_string()
+            .contains("ShowNotes=0;OPTIONS_CA564E64=6E228=79:4CCAC=100:;VisibleAttributeDetail=0;")
     );
 }

@@ -275,11 +275,18 @@ mod tests {
         // A new diagram gets Enterprise Architect's defaults, and a new
         // lifeline its default width.
         let mut d = Diagram::new(DiagramType::parse("Timing"), "T", PackageId(1));
+        d.style_ex = oa_model::codec::KvList::default();
         set_default_axis(&mut d);
         assert_eq!(
             d.style_ex.to_string(),
             "TDurLow=0;TDurHigh=100;TDurUnit=;TDurHide=0;StartPos=80;TimeIntervalList=;"
         );
+        // Enterprise Architect writes the axis keys after `SuppressFOC`.
+        let d = Diagram::new(DiagramType::parse("Timing"), "T", PackageId(1));
+        assert!(d.style_ex.to_string().contains(
+            "SuppressFOC=1;TDurLow=0;TDurHigh=100;TDurUnit=;TDurHide=0;StartPos=80;\
+             TimeIntervalList=;INT_ARGS=;"
+        ));
         assert_eq!(lifeline_width(&axis(&d)), 390);
     }
 }
