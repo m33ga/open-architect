@@ -290,12 +290,11 @@ async fn sequence_diagram() {
         assert_eq!(n(object(&d, lane), "y"), n(object(&d, "Shopper"), "y"));
         assert!(bottom(object(&d, lane)) > last, "{lane} reaches the end");
     }
+    // The created lifeline is stored with its head at the top margin, as
+    // Enterprise Architect stores it; it is drawn centred on its message.
     let receipt = object(&d, "Receipt");
-    assert_eq!(
-        n(receipt, "y") + 25,
-        ys[6],
-        "the created head is centred on its message"
-    );
+    assert_eq!(n(receipt, "y"), n(object(&d, "Shopper"), "y"));
+    assert!(bottom(receipt) > last);
     // The fragments hold their messages: alt the second to fifth, loop the
     // sixth.
     let alt = object(&d, "available");
@@ -604,7 +603,9 @@ async fn sequence_diagram_by_tool_calls() {
     assert!(ys.windows(2).all(|w| w[0] < w[1]), "{ys:?}");
     assert_eq!(d["links"].as_array().unwrap().len(), 0, "{d}");
     let session = object(&d, "Session");
-    assert_eq!(n(session, "y") + 25, ys[4], "created at its message");
+    // Stored at the top margin like the others (drawn at its message).
+    assert_eq!(n(session, "y"), 50, "stored at the top margin");
+    assert!(ys[4] > 50);
     golden(&f, &d, "sequence-tool-calls").await;
 }
 

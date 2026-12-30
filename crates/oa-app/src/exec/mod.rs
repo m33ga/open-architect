@@ -259,4 +259,4 @@ impl Exec<'_> {
 
 pub(crate) use diagrams::{stored_line_style, sync_links};
 pub(crate) use relations::check as check_connection;
-pub(crate) use sequence::message_kind;
+pub(crate) use sequence::{drawn_ys, message_kind, top_margin};

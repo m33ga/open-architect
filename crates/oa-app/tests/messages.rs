@@ -8,7 +8,9 @@
     reason = "fixture helpers fail the test on any error"
 )]
 
-use oa_app::{Command as Cmd, ElementSpec, MessageKind, MessageSpec, Placement, Ref, Session};
+use oa_app::{
+    Command as Cmd, ElementSpec, MessageKind, MessageSpec, OpenMode, Placement, Ref, Session,
+};
 use oa_model::{Connector, ConnectorType, DiagramType, ElementType};
 
 fn place(alias: &str, x: i64, y: i64) -> Placement {
@@ -41,6 +43,13 @@ fn message(source: &str, target: &str, name: &str, spec: MessageSpec) -> Cmd {
 /// left of `b`, and the given Messages.
 fn built(kind: &str, element: &str, positions: [(i64, i64); 2], messages: Vec<Cmd>) -> Session {
     let mut s = Session::in_memory().unwrap();
+    s.execute_batch("build", &commands(kind, element, positions, messages))
+        .unwrap();
+    s
+}
+
+/// The commands of [`built`].
+fn commands(kind: &str, element: &str, positions: [(i64, i64); 2], messages: Vec<Cmd>) -> Vec<Cmd> {
     let mut commands = vec![
         Cmd::CreateDiagram {
             owner: Ref::parse("Model"),
@@ -68,8 +77,7 @@ fn built(kind: &str, element: &str, positions: [(i64, i64); 2], messages: Vec<Cm
         },
     ];
     commands.extend(messages);
-    s.execute_batch("build", &commands).unwrap();
-    s
+    commands
 }
 
 /// The connectors of the project, in creation order.
@@ -250,4 +258,86 @@ fn communication_messages_share_the_link_between_their_ends() {
     assert_eq!(all[1].message_link(), Some(all[0].id));
     assert_eq!(all[2].message_link(), Some(all[0].id));
     assert_eq!(all[2].default_geometry, "SX=0;SY=20;EX=0;EY=20;EDGE=2;");
+}
+
+/// FR-UML-180: Enterprise Architect draws sequence Messages from their
+/// order and `PDATA5` `SY` offsets, not from the cached `PtStartY`
+/// (its example model, diagram 41: offsets -7, 0, 0, 0, -24 drawn at 142,
+/// 177, 212, 247, 306). Open Architect reads them the same way.
+#[test]
+fn fr_uml_180_messages_are_read_where_enterprise_architect_draws_them() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("messages.qea");
+    {
+        let mut s = Session::create(&path).unwrap();
+        let five = (0..5)
+            .map(|k| message("a", "b", &format!("m{k}"), MessageSpec::default()))
+            .collect();
+        s.execute_batch(
+            "build",
+            &commands("Sequence", "Sequence", [(40, 30), (240, 30)], five),
+        )
+        .unwrap();
+    }
+    let db = rusqlite::Connection::open(&path).unwrap();
+    // Offsets as stored, with stale caches as older versions of Enterprise
+    // Architect left them.
+    for (k, sy) in [-7, 0, 0, 0, -24].into_iter().enumerate() {
+        let geometry = if sy == 0 {
+            String::new()
+        } else {
+            format!("SX=0;SY={sy};EX=0;EY={sy};")
+        };
+        db.execute(
+            "UPDATE t_connector SET PDATA5 = ?1, PtStartY = -100, PtEndY = -100 \
+             WHERE Name = ?2",
+            rusqlite::params![geometry, format!("m{k}")],
+        )
+        .unwrap();
+    }
+    drop(db);
+    let s = Session::open(&path, OpenMode::ReadOnly).unwrap();
+    let d = s.query().diagram(&Ref::parse("Model/D")).unwrap();
+    let ys: Vec<Option<i64>> = d.messages.iter().map(|m| m.y).collect();
+    assert_eq!(ys, [Some(142), Some(177), Some(212), Some(247), Some(306)]);
+    let scene = s
+        .query()
+        .diagram_scene(&Ref::parse("Model/D"))
+        .unwrap()
+        .scene;
+    let drawn: Vec<f64> = scene.messages.iter().map(|m| m.y).collect();
+    assert_eq!(drawn, [142.0, 177.0, 212.0, 247.0, 306.0]);
+}
+
+/// FR-UML-180: Open Architect stores the heights it lays Messages out at
+/// as Enterprise Architect computes them: the heads at the 50 px top
+/// margin, the first Message 85 px below it, each Message 35 px below the
+/// one before without an offset, and an `SY` offset where the layout
+/// leaves more room (here below a create message).
+#[test]
+fn fr_uml_180_message_heights_are_stored_as_enterprise_architect_computes_them() {
+    let s = built(
+        "Sequence",
+        "Sequence",
+        [(40, 30), (240, 30)],
+        vec![
+            message("a", "b", "first", MessageSpec::default()),
+            message("a", "b", "second", MessageSpec::default()),
+        ],
+    );
+    let all = connectors(&s);
+    assert_eq!(all[0].start_point.1, -135);
+    assert_eq!(all[1].start_point.1, -170);
+    assert!(
+        !all[0].default_geometry.contains("SY="),
+        "{}",
+        all[0].default_geometry
+    );
+    assert!(
+        !all[1].default_geometry.contains("SY="),
+        "{}",
+        all[1].default_geometry
+    );
+    let d = s.query().diagram(&Ref::parse("Model/D")).unwrap();
+    assert!(d.objects.iter().all(|o| o.y == 50), "{:?}", d.objects);
 }

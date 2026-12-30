@@ -497,6 +497,23 @@ impl Projector<'_> {
         bound.sort_by_key(|c| (c.sequence, c.id.0));
         let mut message_ids = HashMap::new();
         let mut last_y: Option<f64> = None;
+        // On a sequence diagram a Message is drawn where Enterprise
+        // Architect draws it: from the order and the stored offsets, not
+        // from the cached `PtStartY` (`docs/research/sequence-storage.md`).
+        let sequence = d.diagram_type.as_str() == "Sequence";
+        let drawn: HashMap<ConnectorId, i64> = if sequence {
+            let calls: Vec<Connector> = bound
+                .iter()
+                .filter(|c| c.connector_type.as_str() == "Sequence")
+                .cloned()
+                .collect();
+            let ys = crate::exec::drawn_ys(&calls, crate::exec::top_margin(d));
+            calls.iter().map(|c| c.id).zip(ys).collect()
+        } else {
+            HashMap::new()
+        };
+        let mut first_message: HashMap<String, ConnectorId> = HashMap::new();
+        let mut created: Vec<(String, f64)> = Vec::new();
         for c in &bound {
             let (Some(source), Some(target)) = (
                 Self::end(placed, c.source.element, None),
@@ -539,7 +556,9 @@ impl Projector<'_> {
                 }
                 continue;
             }
-            let y = if c.start_point.1 == 0 {
+            let y = if let Some(&y) = drawn.get(&c.id) {
+                px(y)
+            } else if c.start_point.1 == 0 {
                 // No stored position: below the previous message
                 // [inferred spacing].
                 last_y.map_or(100.0, |y| y + MESSAGE_PITCH)
@@ -547,6 +566,12 @@ impl Projector<'_> {
                 -px(c.start_point.1)
             };
             last_y = Some(y);
+            for end in [source, target] {
+                first_message.entry(end.to_owned()).or_insert(c.id);
+            }
+            if message_sort(c) == MessageSort::Create && first_message.get(target) == Some(&c.id) {
+                created.push((target.to_owned(), y));
+            }
             let mut m = SceneMessage::new(source, target, y);
             m.id = format!("message-{}", c.id.0);
             m.synchronous = c.pdata[0] == "Synchronous";
@@ -570,6 +595,21 @@ impl Projector<'_> {
             }
             message_ids.insert(c.id, m.id.clone());
             scene.messages.push(m);
+        }
+        // A lifeline created by a Message: Enterprise Architect stores its
+        // head at the top margin with the others and draws it centred on
+        // the create message.
+        for (id, y) in created {
+            if let Some(el) = scene.elements.iter_mut().find(|el| el.id == id)
+                && let Some(lifeline) = &el.lifeline
+            {
+                let top = y - lifeline.head_height / 2.0;
+                if el.y < top {
+                    let bottom = el.y + el.height.unwrap_or(0.0);
+                    el.y = top;
+                    el.height = Some((bottom - top).max(lifeline.head_height));
+                }
+            }
         }
 
         // Notes linked to connectors (Note subtype 1 or 2, research

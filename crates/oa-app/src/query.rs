@@ -2,7 +2,7 @@
 //! package tree, element, connector and diagram details, search and
 //! relationships.
 
-use std::collections::{BTreeSet, HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 
 use serde::Serialize;
@@ -953,6 +953,14 @@ impl<'a> Queries<'a> {
             }
         }
         bound.sort_by_key(|c| (c.sequence, c.id.0));
+        // On a sequence diagram, where Enterprise Architect draws each
+        // Message (`crate::exec::drawn_ys`).
+        let drawn: HashMap<oa_model::ConnectorId, i64> = if d.diagram_type.as_str() == "Sequence" {
+            let ys = crate::exec::drawn_ys(&bound, crate::exec::top_margin(d));
+            bound.iter().map(|c| c.id).zip(ys).collect()
+        } else {
+            HashMap::new()
+        };
         let messages = bound
             .iter()
             .map(|c| {
@@ -969,7 +977,10 @@ impl<'a> Queries<'a> {
                     kind: kind.to_owned(),
                     source: m.element(c.source.element)?.guid,
                     target: m.element(c.target.element)?.guid,
-                    y: (c.start_point.1 != 0).then_some(-c.start_point.1),
+                    y: drawn
+                        .get(&c.id)
+                        .copied()
+                        .or_else(|| (c.start_point.1 != 0).then_some(-c.start_point.1)),
                 })
             })
             .collect::<AppResult<_>>()?;

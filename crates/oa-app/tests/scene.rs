@@ -357,7 +357,9 @@ fn fr_uml_181_stored_messages_project_to_scene_messages() {
     let (call, reply) = (&scene.messages[0], &scene.messages[1]);
     assert_eq!(call.label, "load(id)");
     assert!(call.synchronous);
-    assert!((call.y - 120.0).abs() < 1e-9);
+    // Drawn where Enterprise Architect draws the first Message (top margin
+    // 50 plus 85), not at the stale `PtStartY` cache of 120.
+    assert!((call.y - 135.0).abs() < 1e-9, "{}", call.y);
     assert_eq!(reply.sort, oa_layout::MessageSort::Reply);
     assert!(
         scene
