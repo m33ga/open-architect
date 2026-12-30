@@ -29,7 +29,7 @@ Inferred, not observed: `PDATA4 = 1` marks a reply (Is Return), after EA's XMI `
 
 ### Other inferred stored forms
 
-- `InteractionFragment` subtype 0 to 11 is the operator in UML order (subtype 0 `alt` observed). Operand guards and sizes are stored in `t_xref` rows that the repository API does not read yet, so stored fragments show one operand without guard.
+- `InteractionFragment` subtype 0 to 11 is the operator in UML order (subtype 0 `alt` observed). Operand guards and sizes are the `Partitions` cross reference, observed since M6 (see below).
 - `ActivityPartition` subtype 1 is a vertical lane; 0 the default horizontal lane.
 - An Action whose classifier is an Activity, Interaction or State Machine is a call behaviour Action and shows the rake; a State of subtype 8 or with a classifier shows the submachine sign.
 - State internal behaviours are the State's operations, shown as `stereotype / name`.
@@ -37,6 +37,14 @@ Inferred, not observed: `PDATA4 = 1` marks a reply (Is Return), after EA's XMI `
 - Analysis stereotypes draw as icons on instances always and on Classes when the diagram's `ShowIcons` is on (FR-VIS-166).
 - Notes of subtype 1 or 2 attach to the connectors their `PDATA4 idrefN=` values name (observed on `p6`); the renderer exposes the middle of every connector and Message as an attach point for such note links.
 - An Association Class is a Class of subtype 17 whose `PDATA4` names the association (research section 7.2).
+
+## Partitions (operands, regions, sections)
+
+Added in milestone M6; the observations are in [`docs/research/sequence-storage.md`](../research/sequence-storage.md).
+
+- Combined Fragment operands, State regions and Loop and Conditional Node sections are the `Partitions` cross reference, stored **bottom first** with a `Size` and a `GUID` on every part, as Enterprise Architect 17.2 reads and writes it. `oa_repo::partitions` returns the parts top first and `oa_repo::partitions_text` writes them bottom first, so the stored order is turned around in `oa_repo::xref` only and everything above it sees one order (as for timing states, below).
+- Open Architect writes a `Size` on every part: a fragment's operand heights add up to the fragment's height (equal shares when it is placed, then the sequence layout's), a Loop or Conditional Node section gets 40 px, the size Enterprise Architect writes for one without, and a State region keeps `Size=0`, which Enterprise Architect keeps too and draws as an even share. An element with regions or sections is placed as tall as Enterprise Architect draws it: its name compartment (21 px on a State, 34 px on a node) plus at least 40 px per part. A part without a name is written `<anonymous>` and read without one.
+- Open Architect 0.1 stored the list top first and wrote no `Size` on the last part (and none at all on regions and sections). A stored list cannot say its own order, but that last missing `Size` can: Enterprise Architect writes a `Size` on every part, so **a list whose last part has no `Size` is read top first**, any other list bottom first. This keeps every fragment, region and section of a 0.1 project in the order it was made, with no migration step on open; the next change to the element writes the observed form. When Enterprise Architect saves such a list it adds `Size=0` to the parts without one and keeps the stored order, so from then on both programs read it bottom first and agree, as they must, on what Enterprise Architect draws.
 
 ## Timing diagrams
 

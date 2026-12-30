@@ -14,6 +14,9 @@ use crate::command::{
 use crate::error::{AppError, AppResult};
 use crate::refs::{Item, Owner, Ref};
 
+/// Height Enterprise Architect gives a Loop or Conditional Node section.
+const SECTION_SIZE: f64 = 40.0;
+
 fn stereotypes(names: &[String]) -> Vec<Stereotype> {
     names.iter().map(|n| Stereotype::new(n)).collect()
 }
@@ -277,13 +280,22 @@ fn create_element(
     }
     let id = x.w.insert_element(&element)?;
     if !spec.partitions.is_empty() {
+        // Enterprise Architect gives a Loop or Conditional Node section 40 px
+        // when it has no height (it writes `Size=40` when it saves one
+        // without); a State region keeps `Size=0` and shares the State
+        // evenly (docs/research/sequence-storage.md).
+        let default_size = matches!(
+            element.element_type.as_str(),
+            "LoopNode" | "ConditionalNode"
+        )
+        .then_some(SECTION_SIZE);
         let parts: Vec<oa_repo::StoredPartition> = spec
             .partitions
             .iter()
             .map(|p| oa_repo::StoredPartition {
                 name: p.name.clone(),
                 #[expect(clippy::cast_precision_loss, reason = "pixel sizes are small")]
-                size: p.size.filter(|s| *s > 0).map(|s| s as f64),
+                size: p.size.filter(|s| *s > 0).map(|s| s as f64).or(default_size),
                 ..oa_repo::StoredPartition::default()
             })
             .collect();

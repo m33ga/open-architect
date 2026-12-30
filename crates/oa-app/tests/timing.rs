@@ -289,7 +289,8 @@ fn fr_uml_234_timing_diagrams_are_written_as_enterprise_architect_writes_them() 
     assert_eq!(message.pdata[1], "void");
     let parts = oa_repo::partitions(&model.cross_references(&user.guid).unwrap());
     let names: Vec<&str> = parts.iter().map(|p| p.name.as_str()).collect();
-    assert_eq!(names, ["Idle", "WaitCard", "WaitAccess"]);
+    // Stored bottom first, read top first.
+    assert_eq!(names, ["WaitAccess", "WaitCard", "Idle"]);
     assert!(
         parts
             .iter()

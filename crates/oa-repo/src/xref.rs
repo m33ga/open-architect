@@ -69,16 +69,35 @@ fn blocks(text: &str) -> Option<Vec<KvList>> {
     Some(out)
 }
 
-/// The partitions an element's cross references list, in stored order;
-/// empty when there is no `Partitions` record or it does not parse.
+/// The name Enterprise Architect stores for a partition without one (an
+/// operand without a guard).
+pub const ANONYMOUS: &str = "<anonymous>";
+
+/// The partitions an element's cross references list, **top to bottom**
+/// (left to right when side by side); empty when there is no
+/// `Partitions` record or it does not parse.
+///
+/// Enterprise Architect stores the list bottom first, with a `Size` on
+/// every entry (observed on every partition of its example model and in
+/// its renders, `docs/research/sequence-storage.md`). Open Architect 0.1
+/// stored it top first and left the last entry without a `Size`; a list
+/// whose last entry has no `Size` is read in that order (decision 0006).
+/// A partition named `<anonymous>` has no name.
 pub fn partitions(refs: &[CrossReference]) -> Vec<StoredPartition> {
-    refs.iter()
+    let blocks = refs
+        .iter()
         .filter(|r| r.name == PARTITIONS)
         .find_map(|r| blocks(&r.description))
-        .unwrap_or_default()
+        .unwrap_or_default();
+    let top_first = blocks.last().is_some_and(|kv| kv.get("Size").is_none());
+    let mut parts: Vec<StoredPartition> = blocks
         .into_iter()
         .map(|kv| StoredPartition {
-            name: kv.get("Name").unwrap_or_default().to_owned(),
+            name: kv
+                .get("Name")
+                .filter(|n| n.trim() != ANONYMOUS)
+                .unwrap_or_default()
+                .to_owned(),
             size: kv
                 .get("Size")
                 .and_then(|s| s.trim().parse::<f64>().ok())
@@ -87,25 +106,55 @@ pub fn partitions(refs: &[CrossReference]) -> Vec<StoredPartition> {
             note: kv.get("Note").unwrap_or_default().to_owned(),
             guid: kv.get("GUID").unwrap_or_default().to_owned(),
         })
-        .collect()
+        .collect();
+    if !top_first {
+        parts.reverse();
+    }
+    parts
 }
 
-/// The `Partitions` payload of `parts`, in the grammar [`partitions`]
-/// reads: one `@PAR;Name=..;Size=..;@ENDPAR;` block per partition
-/// [inferred encoding]. Characters of the grammar in a name (`;`, `=`,
-/// `@`) are replaced by spaces, since the encoding has no escape.
-pub fn partitions_text(parts: &[StoredPartition]) -> String {
+/// The `Partitions` payload of `parts` (top to bottom, as [`partitions`]
+/// returns them) the way Enterprise Architect writes it: bottom first, one
+/// `@PAR;Name=..;Size=..;GUID=..;@ENDPAR;` block per partition, `Size=0`
+/// for a partition without a size, `<anonymous>` for one without a name.
+/// A partition without a GUID keeps the GUID of the partition of the same
+/// name in `previous` (the stored partitions) or gets a new one.
+/// Characters of the grammar in a name (`;`, `=`, `@`) are replaced by
+/// spaces, since the encoding has no escape.
+pub fn partitions_text(parts: &[StoredPartition], previous: &[StoredPartition]) -> String {
     use std::fmt::Write as _;
     let clean = |s: &str| s.replace([';', '=', '@'], " ");
+    let mut used: Vec<&str> = Vec::new();
     let mut out = String::new();
-    for p in parts {
-        let _ = write!(out, "@PAR;Name={};", clean(&p.name));
-        if let Some(size) = p.size {
-            let _ = write!(out, "Size={};", size.round());
+    for p in parts.iter().rev() {
+        let name = clean(&p.name);
+        let name = if name.trim().is_empty() {
+            ANONYMOUS.to_owned()
+        } else {
+            name
+        };
+        let _ = write!(
+            out,
+            "@PAR;Name={name};Size={};",
+            p.size.map_or(0.0, f64::round)
+        );
+        let guid = if p.guid.is_empty() {
+            previous
+                .iter()
+                .find(|q| {
+                    q.name == p.name && !q.guid.is_empty() && !used.contains(&q.guid.as_str())
+                })
+                .map_or_else(
+                    || oa_model::Guid::new_random().to_string(),
+                    |q| q.guid.clone(),
+                )
+        } else {
+            p.guid.clone()
+        };
+        if let Some(q) = previous.iter().find(|q| q.guid == guid) {
+            used.push(q.guid.as_str());
         }
-        if !p.guid.is_empty() {
-            let _ = write!(out, "GUID={};", clean(&p.guid));
-        }
+        let _ = write!(out, "GUID={};", clean(&guid));
         if !p.operator.is_empty() {
             let _ = write!(out, "Operator={};", clean(&p.operator));
         }
@@ -202,7 +251,7 @@ fn parse_time(text: Option<&str>) -> f64 {
 /// `Timeline` record Open Architect 0.1 wrote.
 pub fn timeline(run_state: &str, refs: &[CrossReference]) -> StoredTimeline {
     let mut t = StoredTimeline {
-        states: partitions(refs).into_iter().rev().map(|p| p.name).collect(),
+        states: partitions(refs).into_iter().map(|p| p.name).collect(),
         transitions: Vec::new(),
     };
     if let Some(blocks) = tagged_blocks(run_state) {
@@ -266,21 +315,13 @@ pub fn timeline_states_text(t: &StoredTimeline, previous: &[StoredPartition]) ->
     let parts: Vec<StoredPartition> = t
         .states
         .iter()
-        .rev()
         .map(|s| StoredPartition {
             name: s.clone(),
             size: Some(STATE_SIZE),
-            guid: previous
-                .iter()
-                .find(|p| p.name == *s && !p.guid.is_empty())
-                .map_or_else(
-                    || oa_model::Guid::new_random().to_string(),
-                    |p| p.guid.clone(),
-                ),
             ..StoredPartition::default()
         })
         .collect();
-    partitions_text(&parts)
+    partitions_text(&parts, previous)
 }
 
 /// The `RunState` of a timeline's transitions: latest first, as
@@ -385,7 +426,7 @@ mod tests {
         let states = timeline_states_text(&t, &previous);
         let parts = partitions(&[record(&states)]);
         let names: Vec<&str> = parts.iter().map(|p| p.name.as_str()).collect();
-        assert_eq!(names, ["State 3", "State 2", "State 1"]);
+        assert_eq!(names, ["State 1", "State 2", "State 3"]);
         assert!(parts.iter().all(|p| p.size == Some(40.0)));
         assert_eq!(parts[1].guid, "{9458CF36-47E7-4a64-9210-4EB238BA4CF8}");
         assert!(parts[0].guid.starts_with('{') && parts[0].guid != parts[2].guid);
@@ -430,7 +471,9 @@ mod tests {
         assert_eq!(t.transitions.len(), 1);
     }
 
-    /// What [`partitions_text`] writes, [`partitions`] reads back.
+    /// What [`partitions_text`] writes, [`partitions`] reads back: bottom
+    /// first, every entry with a size and a GUID, as Enterprise Architect
+    /// writes it.
     #[test]
     fn partitions_round_trip() {
         let parts = vec![
@@ -443,13 +486,62 @@ mod tests {
                 name: "else; really".to_owned(),
                 ..StoredPartition::default()
             },
+            StoredPartition::default(),
         ];
-        let text = partitions_text(&parts);
+        let previous = [StoredPartition {
+            name: "x > 0".to_owned(),
+            guid: "{A}".to_owned(),
+            ..StoredPartition::default()
+        }];
+        let text = partitions_text(&parts, &previous);
+        assert!(
+            text.starts_with("@PAR;Name=<anonymous>;Size=0;GUID={"),
+            "{text}"
+        );
+        assert!(
+            text.ends_with("@PAR;Name=x > 0;Size=60;GUID={A};@ENDPAR;"),
+            "{text}"
+        );
         let back = partitions(&[record(&text)]);
-        assert_eq!(back.len(), 2);
-        assert_eq!(back[0], parts[0]);
+        assert_eq!(back.len(), 3);
+        assert_eq!(back[0].name, "x > 0");
+        assert_eq!(back[0].size, Some(60.0));
+        assert_eq!(back[0].guid, "{A}");
         assert_eq!(back[1].name, "else  really");
         assert_eq!(back[1].size, None);
+        assert_eq!(back[2].name, "");
+    }
+
+    /// Enterprise Architect's example model, diagram "doReadUSB": the
+    /// `[bValid]` operand is drawn on top, the anonymous one below it.
+    #[test]
+    fn enterprise_architect_stores_partitions_bottom_first() {
+        let parts = partitions(&[record(
+            "@PAR;Name=<anonymous>;Size=81;@ENDPAR;@PAR;Name=bValid;Size=110;@ENDPAR;",
+        )]);
+        let names: Vec<&str> = parts.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["bValid", ""]);
+        assert_eq!(parts[0].size, Some(110.0));
+        // A Loop Node's sections.
+        let parts = partitions(&[record(
+            "@PAR;Name=Body;Size=40;GUID={1};@ENDPAR;@PAR;Name=Test;Size=111;GUID={2};@ENDPAR;\
+             @PAR;Name=Setup;Size=40;GUID={3};@ENDPAR;",
+        )]);
+        let names: Vec<&str> = parts.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["Setup", "Test", "Body"]);
+    }
+
+    /// Open Architect 0.1 wrote the list top first and left the last entry
+    /// without a size (decision 0006).
+    #[test]
+    fn partitions_of_open_architect_0_1_are_read_top_first() {
+        let parts = partitions(&[record(
+            "@PAR;Name=card accepted;Size=140;@ENDPAR;@PAR;Name=else;@ENDPAR;",
+        )]);
+        let names: Vec<&str> = parts.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["card accepted", "else"]);
+        let parts = partitions(&[record("@PAR;Name=Upper;@ENDPAR;@PAR;Name=Lower;@ENDPAR;")]);
+        assert_eq!(parts[0].name, "Upper");
     }
 
     fn record(description: &str) -> CrossReference {
@@ -461,11 +553,11 @@ mod tests {
         }
     }
 
-    /// FR-UML-209, FR-UML-210: operands with guards and sizes.
+    /// FR-UML-209, FR-UML-210: operands with guards and sizes, top first.
     #[test]
     fn fr_uml_209_partitions_list_operands_in_order() {
         let refs = [record(
-            "@PAR;Name=x > 0;Size=60;GUID={A};@ENDPAR;@PAR;Name=else;Size=40;@ENDPAR;",
+            "@PAR;Name=else;Size=40;@ENDPAR;@PAR;Name=x > 0;Size=60;GUID={A};@ENDPAR;",
         )];
         let parts = partitions(&refs);
         assert_eq!(parts.len(), 2);

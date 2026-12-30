@@ -371,7 +371,8 @@ fn fr_uml_181_stored_messages_project_to_scene_messages() {
 }
 
 /// FR-UML-209, FR-UML-210: a Combined Fragment's stored partitions become
-/// its operands with their guards and sizes.
+/// its operands with their guards and sizes, top first: Enterprise
+/// Architect stores them bottom first.
 #[test]
 fn fr_uml_209_stored_operands_project_to_regions() {
     use oa_model::codec::DiagramRect;
@@ -403,7 +404,7 @@ fn fr_uml_209_stored_operands_project_to_regions() {
             "INSERT INTO t_xref (XrefID, Name, Type, Visibility, Partition, Description, Client, \
              Supplier) VALUES ('{22222222-2222-2222-2222-222222222222}', 'Partitions', \
              'element property', 'Public', '0', \
-             '@PAR;Name=ok;Size=70;@ENDPAR;@PAR;Name=else;Size=50;@ENDPAR;', ?1, '<none>')",
+             '@PAR;Name=else;Size=50;@ENDPAR;@PAR;Name=ok;Size=70;@ENDPAR;', ?1, '<none>')",
             [guid.as_str()],
         )
         .unwrap();

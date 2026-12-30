@@ -1163,7 +1163,9 @@ impl ModelWrite for Writer<'_> {
         element: ElementId,
         partitions: &[crate::StoredPartition],
     ) -> Result<()> {
-        let description = crate::xref::partitions_text(partitions);
+        let guid = self.element(element)?.guid;
+        let previous = crate::xref::partitions(&self.cross_references(&guid)?);
+        let description = crate::xref::partitions_text(partitions, &previous);
         self.set_element_xref(element, crate::xref::PARTITIONS, &description)
     }
 

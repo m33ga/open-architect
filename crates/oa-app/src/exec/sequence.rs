@@ -421,17 +421,33 @@ fn room_in_fragment(
     Ok(y)
 }
 
-/// Stores operand sizes; the last operand takes the rest, as EA leaves it.
+/// Stores operand sizes, top to bottom. Enterprise Architect gives every
+/// operand its height, and the heights add up to the fragment's
+/// (`docs/research/sequence-storage.md`).
 #[expect(clippy::cast_precision_loss, reason = "pixel sizes are small")]
 fn set_sizes(parts: &mut [StoredPartition], sizes: &[i64]) {
-    let n = parts.len();
     for (k, p) in parts.iter_mut().enumerate() {
-        p.size = if k + 1 == n {
-            None
-        } else {
-            sizes.get(k).map(|&s| s as f64)
-        };
+        p.size = sizes.get(k).map(|&s| s as f64);
     }
+}
+
+/// Gives the operands of a Combined Fragment placed at `height` equal
+/// shares of it, when they have no sizes yet: Enterprise Architect stores a
+/// height for every operand.
+pub(crate) fn share_height(x: &mut Exec<'_>, e: &Element, height: i64) -> AppResult<()> {
+    let mut parts = partitions_of(x, e)?;
+    if e.element_type.as_str() != "InteractionFragment"
+        || parts.is_empty()
+        || parts.iter().any(|p| p.size.is_some())
+    {
+        return Ok(());
+    }
+    let n = i64::try_from(parts.len()).unwrap_or(1);
+    let sizes: Vec<i64> = (0..n)
+        .map(|k| height * (k + 1) / n - height * k / n)
+        .collect();
+    set_sizes(&mut parts, &sizes);
+    Ok(x.w.set_partitions(e.id, &parts)?)
 }
 
 fn move_object(x: &mut Exec<'_>, o: &DiagramObject, rect: DiagramRect) -> AppResult<()> {
@@ -1282,7 +1298,7 @@ pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
             bottom: bottom.max(top + 20),
         };
         if let Some(p) = parts.get_mut(&i)
-            && p.len() > 1
+            && !p.is_empty()
         {
             let mut sizes = Vec::new();
             let mut prev = top;
@@ -1291,7 +1307,7 @@ pub(crate) fn layout(x: &mut Exec<'_>, d: &Diagram) -> AppResult<()> {
                 sizes.push(at - prev);
                 prev = at;
             }
-            sizes.push(bottom - prev);
+            sizes.push(rects[i].bottom - prev);
             set_sizes(p, &sizes);
             x.w.set_partitions(it.elements[i].id, p)?;
         }
@@ -1400,6 +1416,6 @@ mod tests {
         let mut parts = vec![p(None), p(None), p(None)];
         set_sizes(&mut parts, &[40, 30, 20]);
         assert_eq!(parts[0].size, Some(40.0));
-        assert_eq!(parts[2].size, None);
+        assert_eq!(parts[2].size, Some(20.0));
     }
 }
