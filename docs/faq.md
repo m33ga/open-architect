@@ -10,7 +10,7 @@ By measuring. The renderer was written from scratch and calibrated against Enter
 
 ## Can I open my existing Enterprise Architect models?
 
-Yes, if they are `.qea` or `.qeax` files. Older `.eap` and `.eapx` files must be converted to `.qea` in Enterprise Architect first. What does not render yet (for example SysML or BPMN elements) is kept untouched and shown as a placeholder. The other direction, opening a file written by Open Architect in Enterprise Architect, has not been tested yet, because Enterprise Architect was not available to the project. See [File format](file-format.md).
+Yes, if they are `.qea` or `.qeax` files. Older `.eap` and `.eapx` files must be converted to `.qea` in Enterprise Architect first. What does not render yet (for example SysML or BPMN elements) is kept untouched and shown as a placeholder. The other direction works too: Enterprise Architect 17.2 opens, changes and saves files written by Open Architect without errors. Some details are still stored differently from Enterprise Architect's own forms, and work on them is under way. See [File format](file-format.md).
 
 ## Does it cost anything? Is there an account?
 

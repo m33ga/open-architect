@@ -10,7 +10,7 @@ Open Architect stores a project the way Enterprise Architect does: as a SQLite d
 - **A backup before the first write.** When a project was not created by Open Architect, the first change copies the file to `<name>.oa-backup-<date and time>.<extension>` next to it.
 - **Tested against real files.** The repository tests round trip `.qea` files written by Enterprise Architect (set `OA_SAMPLE_QEA_DIR` to run them; the samples are third party files and are not in the repository).
 
-What has not been verified: Enterprise Architect itself was not available to the project, so opening a file written by Open Architect in Enterprise Architect has not been tested yet. If you try it, please [report what you find](https://github.com/m33ga/open-architect/issues).
+Enterprise Architect 17.2 opens, updates and saves projects written by Open Architect without errors, and Open Architect reads the saved projects back. Some columns are still stored differently from Enterprise Architect's own forms; milestone M6 ([plan](plans/m6-enterprise-architect-parity.md)) is closing these differences, measured with the Enterprise Architect reference harness described in [CONTRIBUTING](../CONTRIBUTING.md#the-enterprise-architect-reference-harness). If you find a difference, please [report it](https://github.com/m33ga/open-architect/issues).
 
 ## File types
 
