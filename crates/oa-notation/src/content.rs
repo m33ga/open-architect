@@ -46,6 +46,10 @@ pub struct Feature {
     /// Abstract operations are italic (FR-VIS-022).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub is_abstract: bool,
+    /// A stereotype heading such as `«id»`, above the features of a
+    /// compartment that carry that stereotype (FR-VIS-127).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub is_group: bool,
 }
 
 impl Feature {
@@ -56,6 +60,15 @@ impl Feature {
             text: text.into(),
             is_static: false,
             is_abstract: false,
+            is_group: false,
+        }
+    }
+
+    /// A stereotype heading of a compartment, for example `«id»`.
+    pub fn group(text: impl Into<String>) -> Self {
+        Self {
+            is_group: true,
+            ..Self::new(None, text)
         }
     }
 }

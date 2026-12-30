@@ -565,8 +565,10 @@ pub(crate) fn display_name(ctx: &ShapeContext<'_>, el: &ElementContent) -> Strin
     {
         name = format!("{ns}::{name}");
     }
+    // Enterprise Architect 17.2 writes `acc1: Account`, the colon on the
+    // instance name.
     if let Some(classifier) = &el.classifier {
-        name = format!("{name} :{classifier}");
+        name = format!("{name}: {classifier}");
     }
     name
 }

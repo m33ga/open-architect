@@ -30,9 +30,7 @@
     <path d="M15 13 L183 13 L183 163 L15 163 Z" fill="#C0C0C0"/>
     <path d="M12 10 L181 10 L181 161 L12 161 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
-      <text x="77" y="28" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Account</text>
-      <path d="M12 37.5 L181 37.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <path d="M12 47.5 L181 47.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="77" y="88" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Account</text>
     </g>
     <path d="M12.5 10.5 L180.5 10.5 L180.5 160.5 L12.5 160.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
@@ -42,18 +40,18 @@
     <g clip-path="url(#clip1)">
       <text x="478" y="40" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">AddressBook</text>
       <path d="M431 49.5 L588 49.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="438" y="62" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
+      <text x="436" y="62" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
       <text x="453" y="62" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">name: String</text>
       <path d="M431 70.5 L588 70.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="438" y="83" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="436" y="83" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="453" y="83" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getContact() : Contact</text>
-      <text x="438" y="96" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="436" y="96" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="453" y="96" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getContacts() : Contact[]</text>
-      <text x="438" y="109" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="436" y="109" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="453" y="109" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getName() : String</text>
-      <text x="438" y="122" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="436" y="122" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="453" y="122" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">insertContact(contact) : void</text>
-      <text x="438" y="135" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="436" y="135" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="453" y="135" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">setName(String) : void</text>
     </g>
     <path d="M431.5 22.5 L587.5 22.5 L587.5 148.5 L431.5 148.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
@@ -64,30 +62,30 @@
     <g clip-path="url(#clip2)">
       <text x="97" y="245" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Contact</text>
       <path d="M10 254.5 L221 254.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="17" y="267" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
+      <text x="15" y="267" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
       <text x="32" y="267" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">emailAddress: String</text>
-      <text x="17" y="280" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
+      <text x="15" y="280" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
       <text x="32" y="280" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">faxNumber: String</text>
-      <text x="17" y="293" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
+      <text x="15" y="293" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
       <text x="32" y="293" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">name: String</text>
-      <text x="17" y="306" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
+      <text x="15" y="306" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
       <text x="32" y="306" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">primaryContactMethod: String</text>
       <path d="M10 314.5 L221 314.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="17" y="327" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="15" y="327" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="32" y="327" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getEmailAddress() : String</text>
-      <text x="17" y="340" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="15" y="340" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="32" y="340" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getFaxNumber() : String</text>
-      <text x="17" y="353" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="15" y="353" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="32" y="353" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getName() : String</text>
-      <text x="17" y="366" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="15" y="366" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="32" y="366" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getPrimaryContactMethod() : String</text>
-      <text x="17" y="379" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="15" y="379" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="32" y="379" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">setEmailAddress(String) : void</text>
-      <text x="17" y="392" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="15" y="392" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="32" y="392" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">setFaxNumber(String) : void</text>
-      <text x="17" y="405" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="15" y="405" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="32" y="405" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">setName(String) : void</text>
-      <text x="17" y="418" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="15" y="418" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="32" y="418" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">setPrimaryContactMethod(String) : void</text>
     </g>
     <path d="M10.5 227.5 L220.5 227.5 L220.5 431.5 L10.5 431.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
@@ -98,12 +96,12 @@
     <g clip-path="url(#clip3)">
       <text x="468" y="292" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">ContactGroup</text>
       <path d="M436 301.5 L567 301.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="443" y="314" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
+      <text x="441" y="314" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">#</text>
       <text x="458" y="314" font-family="Tahoma" font-size="10" fill="#800000" xml:space="preserve">name: String</text>
       <path d="M436 322.5 L567 322.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="443" y="335" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="441" y="335" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="458" y="335" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">getName() : String</text>
-      <text x="443" y="348" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
+      <text x="441" y="348" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+</text>
       <text x="458" y="348" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">setName(String) : void</text>
     </g>
     <path d="M436.5 274.5 L566.5 274.5 L566.5 361.5 L436.5 361.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>

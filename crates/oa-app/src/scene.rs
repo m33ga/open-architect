@@ -37,8 +37,8 @@ mod uml;
 pub(crate) use uml::without_lifeline;
 
 use crate::format::{
-    self, AttributeDetail, FeatureOptions, ParameterDetail, attribute_line, literal_line,
-    operation_line, plain_notes,
+    self, AttributeDetail, FeatureOptions, ParameterDetail, attribute_line, grouped_by_stereotype,
+    literal_line, operation_line, plain_notes,
 };
 
 /// A diagram projected into a renderable scene.
@@ -612,7 +612,13 @@ impl<'a> Projector<'a> {
         if uml::shows_classifier(kind)
             && let Some(name) = self.classifier_name(ctx.elements, e)?
         {
-            content.classifier = Some(name);
+            // A Part's multiplicity follows its type: `stock: Book[0..*]`.
+            let multiplicity = e.multiplicity.trim();
+            content.classifier = Some(if kind == ElementKind::Part && !multiplicity.is_empty() {
+                format!("{name}[{multiplicity}]")
+            } else {
+                name
+            });
         }
         // `(from Package)` for elements owned outside the diagram's package
         // when the diagram highlights foreign elements (`ShowForeign`). The
@@ -702,25 +708,31 @@ impl<'a> Projector<'a> {
         }
         let mut attributes = m.attributes(e.id)?;
         attributes.sort_by_key(|a| a.position);
-        let (literals, attributes): (Vec<_>, Vec<_>) = attributes
-            .into_iter()
-            .partition(oa_model::Attribute::is_literal);
-        let literal_kind = kind == ElementKind::Enumeration;
-        let attribute_lines: Vec<Feature> = attributes
-            .iter()
-            .chain(if literal_kind {
-                [].iter()
-            } else {
-                literals.iter()
-            })
-            .filter(|a| f.shows_scope(&a.scope))
-            .map(|a| attribute_line(a, f))
-            .collect();
-        if !attribute_lines.is_empty() {
-            list.push(Compartment::new(
-                CompartmentKind::Attributes,
-                attribute_lines,
-            ));
+        // Enterprise Architect 17.2 shows every attribute of an
+        // Enumeration as a literal, by name, where the attributes go
+        // (FR-VIS-119), whatever its literal flag, stereotype or type.
+        if kind == ElementKind::Enumeration {
+            if !attributes.is_empty() {
+                list.push(Compartment::new(
+                    CompartmentKind::Literals,
+                    attributes.iter().map(literal_line).collect(),
+                ));
+            }
+        } else {
+            let attribute_lines = grouped_by_stereotype(
+                attributes
+                    .iter()
+                    .filter(|a| f.shows_scope(&a.scope))
+                    .map(|a| (a.stereotype.clone(), attribute_line(a, f)))
+                    .collect(),
+                f,
+            );
+            if !attribute_lines.is_empty() {
+                list.push(Compartment::new(
+                    CompartmentKind::Attributes,
+                    attribute_lines,
+                ));
+            }
         }
         let mut operations = m.operations(e.id)?;
         operations.sort_by_key(|op| op.position);
@@ -728,18 +740,13 @@ impl<'a> Projector<'a> {
         for op in operations.iter().filter(|op| f.shows_scope(&op.scope)) {
             let mut params = m.parameters(op.id)?;
             params.sort_by_key(|p| p.position);
-            operation_lines.push(operation_line(op, &params, f));
+            operation_lines.push((op.stereotype.clone(), operation_line(op, &params, f)));
         }
+        let operation_lines = grouped_by_stereotype(operation_lines, f);
         if !operation_lines.is_empty() {
             list.push(Compartment::new(
                 CompartmentKind::Operations,
                 operation_lines,
-            ));
-        }
-        if literal_kind && !literals.is_empty() {
-            list.push(Compartment::new(
-                CompartmentKind::Literals,
-                literals.iter().map(literal_line).collect(),
             ));
         }
         let object_flag = |key: &str| o.style.0.get_bool(key);

@@ -13,14 +13,20 @@ use crate::{Compartment, CompartmentKind, DrawOp, ElementContent, ElementKind, P
 /// Padding above the first and below the last line of a feature
 /// compartment (FR-VIS-138).
 pub(crate) const COMPARTMENT_PADDING: f64 = 4.0;
-/// Height of an empty feature compartment (FR-VIS-121, provisional).
-pub(crate) const EMPTY_COMPARTMENT: f64 = 10.0;
-/// Left offset of the visibility symbol (FR-VIS-124).
-pub(crate) const SYMBOL_X: f64 = 7.0;
+/// Left offset of the visibility symbol (FR-VIS-124): Enterprise
+/// Architect 17.2 starts its ink 5 px inside the border at 100 percent.
+pub(crate) const SYMBOL_X: f64 = 5.0;
 /// Left offset of feature text after a visibility column (FR-VIS-124).
 pub(crate) const FEATURE_X: f64 = 22.0;
 /// Left offset of compartment lines without a visibility column.
 pub(crate) const PLAIN_X: f64 = 6.0;
+/// Left offset of a stereotype heading in a feature compartment
+/// (FR-VIS-127): 12 px in Enterprise Architect 17.2 at 100 percent.
+pub(crate) const GROUP_X: f64 = 12.0;
+/// Extra space above a stereotype heading (FR-VIS-127): Enterprise
+/// Architect 17.2 puts its baseline 17 px below the previous one, 4 px
+/// more than the 13 px line pitch.
+pub(crate) const GROUP_GAP: f64 = 4.0;
 /// Space above the name of a Lifeline head.
 const LIFELINE_NAME_TOP: f64 = 3.0;
 /// Horizontal padding of the name compartment text: `exampleobjectdiagram.png`
@@ -113,9 +119,6 @@ pub(crate) struct ClassifierShape {
     pub(crate) icon: Icon,
     /// Draw the Node 3D box.
     pub(crate) node: bool,
-    /// Show empty Attributes and Operations compartments when the element
-    /// has none (FR-VIS-121).
-    pub(crate) implicit_features: bool,
     /// Keep the name at the top even without compartments (Node, Object).
     pub(crate) name_top: bool,
 }
@@ -131,6 +134,8 @@ struct CompartmentLayout {
 struct ItemLine {
     symbol: Option<&'static str>,
     line: TextLine,
+    /// A stereotype heading, drawn at [`GROUP_X`] below [`GROUP_GAP`].
+    group: bool,
 }
 
 impl ClassifierShape {
@@ -187,36 +192,22 @@ impl ClassifierShape {
         lines
     }
 
-    /// The compartments to draw, after visibility options (FR-VIS-122) and
-    /// the implicit empty compartments (FR-VIS-121).
-    fn visible_compartments(
-        &self,
-        ctx: &ShapeContext<'_>,
-        el: &ElementContent,
-    ) -> Vec<Compartment> {
+    /// The compartments to draw, after visibility options (FR-VIS-122).
+    /// Compartments without lines are not drawn: Enterprise Architect
+    /// draws no empty Attributes or Operations compartment (FR-VIS-121).
+    fn visible_compartments(ctx: &ShapeContext<'_>, el: &ElementContent) -> Vec<Compartment> {
         let show_attrs = el.show_attributes.unwrap_or(ctx.options.show_attributes);
         let show_ops = el.show_operations.unwrap_or(ctx.options.show_operations);
         let mut list = el.compartments.clone();
-        if self.implicit_features {
-            let has = |list: &[Compartment], k| list.iter().any(|c| c.kind == k);
-            if !has(&list, CompartmentKind::Attributes) {
-                list.insert(0, Compartment::new(CompartmentKind::Attributes, Vec::new()));
-            }
-            if !has(&list, CompartmentKind::Operations) {
-                let at = list
-                    .iter()
-                    .position(|c| c.kind == CompartmentKind::Attributes)
-                    .map_or(0, |i| i + 1);
-                list.insert(
-                    at,
-                    Compartment::new(CompartmentKind::Operations, Vec::new()),
-                );
-            }
-        }
-        list.retain(|c| match c.kind {
-            CompartmentKind::Attributes => show_attrs,
-            CompartmentKind::Operations => show_ops,
-            _ => true,
+        list.retain(|c| {
+            let shown = match c.kind {
+                // Enterprise Architect stores literals as attributes and
+                // hides them with the attributes.
+                CompartmentKind::Attributes | CompartmentKind::Literals => show_attrs,
+                CompartmentKind::Operations => show_ops,
+                _ => true,
+            };
+            shown && (!c.items.is_empty() || c.heading_text().is_some())
         });
         list
     }
@@ -257,7 +248,11 @@ impl ClassifierShape {
                     Align::Left,
                     width - 2.0 * PLAIN_X,
                 ) {
-                    items.push(ItemLine { symbol: None, line });
+                    items.push(ItemLine {
+                        symbol: None,
+                        line,
+                        group: false,
+                    });
                 }
             }
         } else {
@@ -275,6 +270,7 @@ impl ClassifierShape {
                 items.push(ItemLine {
                     symbol: item.visibility.map(crate::Visibility::symbol),
                     line: TextLine::new(text, style, color, Align::Left),
+                    group: item.is_group,
                 });
             }
         }
@@ -282,13 +278,12 @@ impl ClassifierShape {
         let content = heading.as_ref().map_or(0.0, |_| lh)
             + items
                 .iter()
-                .map(|i| ctx.fonts.line_metrics(&i.line.style).height)
+                .map(|i| {
+                    ctx.fonts.line_metrics(&i.line.style).height
+                        + if i.group { GROUP_GAP } else { 0.0 }
+                })
                 .sum::<f64>();
-        let height = if content > 0.0 {
-            content + 2.0 * COMPARTMENT_PADDING
-        } else {
-            EMPTY_COMPARTMENT
-        };
+        let height = content + 2.0 * COMPARTMENT_PADDING;
         CompartmentLayout {
             kind: c.kind,
             heading,
@@ -298,9 +293,14 @@ impl ClassifierShape {
     }
 
     fn item_x(c: &CompartmentLayout) -> f64 {
-        // Run state values keep the feature column free
-        // (`exampleofadeploymentdiagram.png`: 23 px in).
-        if c.kind == CompartmentKind::RunState || c.items.iter().any(|i| i.symbol.is_some()) {
+        // Run state values and enumeration literals keep the feature
+        // column free (`exampleofadeploymentdiagram.png`: 23 px in;
+        // Enterprise Architect 17.2 starts a literal 22 px in).
+        if matches!(
+            c.kind,
+            CompartmentKind::RunState | CompartmentKind::Literals
+        ) || c.items.iter().any(|i| i.symbol.is_some())
+        {
             FEATURE_X
         } else {
             PLAIN_X
@@ -370,8 +370,7 @@ impl NativeShape for ClassifierShape {
         // Name compartment.
         let text_width = body.width() - 2.0 * NAME_HPAD;
         let name_lines = self.name_lines(ctx, el, text_width);
-        let compartments: Vec<CompartmentLayout> = self
-            .visible_compartments(ctx, el)
+        let compartments: Vec<CompartmentLayout> = Self::visible_compartments(ctx, el)
             .iter()
             .map(|c| Self::layout_compartment(ctx, c, body.width()))
             .collect();
@@ -431,6 +430,9 @@ impl NativeShape for ClassifierShape {
             let x = body.left() + Self::item_x(c);
             for item in &c.items {
                 let m = ctx.fonts.line_metrics(&item.line.style);
+                if item.group {
+                    ty += GROUP_GAP;
+                }
                 if let Some(sym) = item.symbol {
                     ops.push(DrawOp::Text {
                         origin: Point::new(body.left() + SYMBOL_X, ty + m.ascent),
@@ -440,6 +442,7 @@ impl NativeShape for ClassifierShape {
                     });
                 }
                 if !item.line.text.is_empty() {
+                    let x = if item.group { body.left() + GROUP_X } else { x };
                     ops.push(DrawOp::Text {
                         origin: Point::new(x, ty + m.ascent),
                         text: item.line.text.clone(),
@@ -474,7 +477,7 @@ impl NativeShape for ClassifierShape {
         let mut width = lines_width(ctx.fonts, &name_lines) + 2.0 * NAME_HPAD + icon_room;
         let (pad, below) = self.name_paddings(ctx, el);
         let mut height = lines_height(ctx.fonts, &name_lines) + pad + below;
-        for c in &self.visible_compartments(ctx, el) {
+        for c in &Self::visible_compartments(ctx, el) {
             let layout = Self::layout_compartment(ctx, c, f64::INFINITY);
             let x = Self::item_x(&layout);
             let items_w = layout

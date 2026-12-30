@@ -13,8 +13,6 @@
     <path d="M10 13 L100 13 L100 83 L10 83 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
       <text x="44" y="32" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Node</text>
-      <path d="M10 40.5 L100 40.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <path d="M10 50.5 L100 50.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     </g>
     <path d="M10.5 13.5 L99.5 13.5 L99.5 82.5 L10.5 82.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>

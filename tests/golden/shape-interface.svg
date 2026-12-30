@@ -14,7 +14,7 @@
       <text x="41" y="29" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">«interface»</text>
       <text x="42" y="45" font-family="Calibri" font-size="12" font-weight="bold" font-style="italic" fill="#595959" xml:space="preserve">Repository</text>
       <path d="M10 58.5 L127 58.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="17" y="73" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+</text>
+      <text x="15" y="73" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+</text>
       <text x="32" y="73" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">getName(): String</text>
     </g>
     <path d="M10.5 10.5 L126.5 10.5 L126.5 81.5 L10.5 81.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
