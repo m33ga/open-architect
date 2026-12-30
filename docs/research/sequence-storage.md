@@ -1,0 +1,89 @@
+# Sequence, communication and behavioural storage in Enterprise Architect 17.2
+
+Status: observed with Enterprise Architect 17.2 (build 1722, trial edition) through its automation interface, on copies of its example model (`EAExample.qea`) and on projects Open Architect built through its MCP server. Each finding names the rows, the change and what Enterprise Architect drew or saved. The files Enterprise Architect wrote and its images are not in the repository (D-12); the tests build the observed rows themselves.
+
+Method: a copy of a project was opened with `EA.Repository.OpenFile`, every chosen diagram exported with `Project.PutDiagramImageToFile` before and after `OpenDiagram`, `SaveDiagram` and `CloseDiagram`, and the rows compared before and after with `sqlite3`. Edited variants change one or a few columns of one project, so a difference in the drawing or in the saved rows comes from that change.
+
+## 1. Partitions (fragment operands, State regions, Loop and Conditional Node sections)
+
+The parts of an element are a `t_xref` row `Name='Partitions'`, `Type='element property'`, with one block per part in `Description`:
+
+```
+@PAR;Name=<name>;Size=<extent>;GUID=<guid>;@ENDPAR;   (ConditionalNode sections add ClauseGUID=<guid>;)
+```
+
+- **The list is stored bottom first.** Diagram 838 "doReadUSB" stores `@PAR;Name=<anonymous>;Size=81;@ENDPAR;@PAR;Name=bValid;Size=110;@ENDPAR;` and Enterprise Architect draws `[bValid]` as the top operand, with the divider 110 px below the top, and the anonymous operand below it. The same holds for every list compared: the Loop Node "LoopNode1" (`Body`, `Test`, `Setup` stored; `Setup` drawn on top), the regions of "State1" on diagram 991 (`y`, `x` stored; `[x]` on top), the regions of "SubMachine" on diagram 365 (`RegionZ`, `RegionY`, `RegionX`; `[RegionX]` on top), and the three-operand fragment Open Architect built (`else`, `x < 0`, `x > 0` stored; `[x > 0]` on top).
+- **Every part has a `Size`**, its own extent: in all 31 non-timing lists of the example model. For a Combined Fragment the sizes add up to its height (51 + 193 = 244, 154, 191, 86, 98 + 95 + 116 = 309, 105 + 387 = 492; one list of an old diagram is 9 px short). For a State they add up to the height less the 21 or 22 px name compartment (60 + 66 = 126 of 148, 285 of 307, 367 of 389, 89 of 110). A single operand also stores its size.
+- **A part without a name** is stored as `<anonymous>` and drawn without a guard.
+- **The top part needs its `Size`.** With the list `else` (Size 100), `card accepted` (no Size), the top operand collapses: `[else]` is drawn over the operator tab and `[card accepted]` right below it, without a divider. With `Size=115` on `card accepted` the divider is drawn 115 px below the top.
+- **Sections and regions without a size.** For a Loop or Conditional Node whose sections store `Size=0`, Enterprise Architect draws 40 px per section, draws the node as tall as its 34 px name compartment plus its sections whatever its stored height (154 and 114 px for stored heights of 100), and writes `Size=40` and the grown height when it saves the diagram. For State regions with `Size=0` it shares the region area evenly, draws at least 40 px per region, keeps `Size=0` when it saves and stores the State 21 + 40 per region px tall (101 px instead of 60).
+- Region and section names are drawn in brackets, `[RegionX]`, `[Setup]`, like operand guards.
+- On save Enterprise Architect adds a `GUID` to every region and section that has none; recent fragments in the example model have one per operand as well.
+
+Open Architect reads and writes this form: `oa_repo::partitions` returns the parts top first, `oa_repo::partitions_text` writes them bottom first with a `Size` (0 when unknown) and a `GUID` on each part, and the sequence layout gives every operand its height, so that the heights add up to the fragment's. Open Architect 0.1 stored the list top first and left the last part without a `Size`; a list in that form is still read top first (decision 0006).
+
+## 2. Message rows
+
+A Message is a `t_connector` row of type `Sequence` (sequence diagrams) or `Collaboration` (communication diagrams), bound to its diagram by `DiagramID` and ordered by `SeqNo`.
+
+| Column | Sequence diagram | Communication diagram |
+|---|---|---|
+| `PDATA1` | `Synchronous` or `Asynchronous` | `Synchronous` |
+| `PDATA2` | call details, below | empty or `retval=void;` |
+| `PDATA3` | `Call` | `Call` |
+| `PDATA4` | `1` for a reply, `0` otherwise | the sequence number drawn before the label: `1.1`, `1.2`, `0.1` |
+| `PDATA5` | position offset and label geometry, section 3 | position of the arrow beside the link, `SX=..;SY=..;EX=..;EY=..;EDGE=2;` |
+| `StateFlags` | `Activation=0;ExtendActivationUp=0;` and similar | `IsReturn=false;` |
+| `StyleEx` | `paramvalues=<arguments>;` (and `aliasparamsTO`, `aliasparams` for a bound operation) | |
+| `Top_Mid_Label` | ` <label>` with a leading space | empty |
+| `Btm_Mid_Label` | empty (NULL on all 214 sequence Messages of the example model) | empty |
+| `Start_Edge`, `End_Edge` | 2 and 4 when the line points right (a self message too), 4 and 2 when it points left | 0 |
+| `RouteStyle` | 1 | 1 |
+
+Timing diagram Messages differ: `PDATA2` is `void`, `PDATA4` and `StateFlags` are empty, and the times are `StyleEx` keys (see [timing-diagrams.md](timing-diagrams.md)).
+
+`PDATA2` holds `retval=<return value>;`, `void` when there is none. A Message bound to an operation adds `params=<parameter types>;paramsDlg=<parameter names>;` (for example `retval=void;params=String[];paramsDlg=args;` on `main(String[])`) and may add `retatt=<attribute>;`, the attribute the result is assigned to. Older rows of the example model also keep free text arguments in `params`.
+
+### The label Enterprise Architect draws
+
+Enterprise Architect computes the label when it draws; it does not read `Top_Mid_Label` (a Message whose cached label was set to `XYZ` was drawn `checkout(cart)`). Observed on edited rows of one diagram:
+
+| Rows | Drawn |
+|---|---|
+| name `checkout`, `StyleEx paramvalues=cart;` | `checkout(cart)` |
+| also `PDATA2 retval=Order;` | `place(cart): Order` |
+| `PDATA2 retval=void;`, `StyleEx retval=Money;paramvalues=total;` | `charge(total)`: the `StyleEx` `retval` is not drawn |
+| a reply named `ok`, `PDATA2 retval=total;` | `ok(): total` |
+| a reply named `ok` without arguments | `ok()` |
+| `PDATA2 retval=void;retatt=x;`, `paramvalues=a;` | `x= cancel(a)` |
+| name `confirm(id)`, `paramvalues=7;` | `confirm(7)` |
+| name `send`, `PDATA2 retval=void;params=array_size;`, no `paramvalues` (example model) | `send(array_size)` |
+| name `AddBook(string, string, decimal, bool)`, `PDATA2 params=string,string,decimal,bool;`, no `paramvalues` | `AddBook(string, string, decimal, bool)` |
+| no name | nothing |
+| `Btm_Mid_Label` `[retval=void;params=cart;paramsDlg=cart;]` | the cached bottom label and a colon before the label: `[[retval=void;params=cart;paramsDlg=cart;]]:checkout(cart)` |
+
+So the label is `[<retatt>= ]<name>(<arguments>)[: <retval>]`: the name up to its first bracket, the arguments from `paramvalues`, else from `PDATA2` `params` (commas followed by a space), else the name's own brackets, and the return value unless it is empty or `void`. A non-empty `Btm_Mid_Label` is drawn before it.
+
+On a communication diagram the label is preceded by `PDATA4` and a colon: `1.1: createNewAccount()`.
+
+## 3. Message positions on a sequence diagram
+
+Enterprise Architect does not draw a Message at its stored `PtStartY`. It computes the position from the order and an offset, and rewrites `PtStartY`/`PtEndY` when it saves the diagram:
+
+- the first Message is at `SeqTopMargin + 85 - SY`, the others at `previous + 35 - SY`, in `SeqNo` order;
+- `SeqTopMargin` is the diagram's `StyleEx` key (50 when absent), `SY` is the `PDATA5` key (0 when absent; negative moves the Message down);
+- a self message's line returns 15 px below where it leaves, and the next Message is measured from where it leaves;
+- Combined Fragments, refs and other elements do not move the Messages, and Enterprise Architect does not move them when it saves.
+
+Evidence:
+
+- Diagram 29 "Close Account" (ten Messages, no `SY`): stored at 128, 156, 184 ... (28 px apart, from an older version), drawn and saved at 135, 170, 205 ... 450.
+- Diagram 41: `SY` of -7, 0, 0, 0, -24, -17, -13, -25 give 142, 177, 212, 247, 306, 358, 406, 466.
+- Diagram 838: `SY=-45` gives 180; a self message with `SY=-84` gives 299 (end 314); the next with `SY=-73` gives 407.
+- Open Architect's showcase (stored at 125, 235, 295, 330, 365, 435, 510, 545 without `SY`) is drawn at 135, 170, ... 380; an edited copy with `SY=-20` on the first Message and `SY=10` on the third gives 155, 190, 215; `EY` alone does not move a Message; with `SeqTopMargin=80;` the first Message is at 165.
+
+The lifeline heads are at `SeqTopMargin`. A lifeline created by a create message (`SubType='New'`) is stored with its top at `SeqTopMargin` like the others and drawn with its head centred on the create message. When Enterprise Architect corrects a lifeline whose top was elsewhere, it stores its bottom 30 px below the last Message; a lifeline that already starts at `SeqTopMargin` and reaches below the last Message keeps its bottom. All stems are drawn down to the lowest lifeline bottom.
+
+`PDATA5` of a sequence Message is `[SX=0;SY=<offset>;EX=0;EY=<offset>;]$LLB=;LLT=;LMT=<label box>;LMB=;LRT=;LRB=;IRHS=;ILHS=;`, where the label box is `CX=<text width>:CY=14:OX=0:OY=0:HDN=0:BLD=0:ITA=0:UND=0:CLR=-1:ALN=0:DIR=0:ROT=0` (empty for a Message without a label) and is rewritten on save with the width Enterprise Architect measures. `PtStartX`/`PtEndX` are the activation edges, 5 px either side of the lifeline centres; a create message ends at the side of the created head; a self message ends 5 px further right and 15 px lower.
+
+Sequence Messages have no `t_diagramlinks` row: the example model has none on its sequence diagrams and Enterprise Architect adds none when it saves one. On communication diagrams every Message has a link row, `Style='Mode=1;EOID=..;SOID=..;Color=-1;LWidth=0;'`, with the same point part as its `PDATA5` and the eight label slots.

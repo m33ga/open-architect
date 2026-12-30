@@ -710,7 +710,8 @@ fn fr_mcp_026_search_finds_items_by_text_and_filters() {
 }
 
 /// FR-UML-209, FR-UML-210: an element's `t_xref` rows are read as stored,
-/// and a `Partitions` row yields its operands in order.
+/// and a `Partitions` row yields its operands top first (this one in the
+/// order Open Architect 0.1 wrote, without a size on the last entry).
 #[test]
 fn fr_uml_209_cross_references_and_partitions_are_read() {
     let (mut repo, root) = repo();

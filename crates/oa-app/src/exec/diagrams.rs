@@ -192,6 +192,11 @@ fn place(x: &mut Exec<'_>, diagram: &Diagram, placement: &Placement) -> AppResul
             }
         }
     }
+    if placement.height.is_none()
+        && let Some(least) = partitioned_height(x, &element)?
+    {
+        height = height.max(least);
+    }
     let rect = if let Some(rect) =
         super::sequence::placement_rect(x, diagram, &element, placement, (width, height))?
     {
@@ -253,8 +258,35 @@ fn place(x: &mut Exec<'_>, diagram: &Diagram, placement: &Placement) -> AppResul
         }
     }
     x.w.insert_diagram_object(&object)?;
+    super::sequence::share_height(x, &element, rect.height())?;
     Ok(element.id)
 }
+
+/// The height Enterprise Architect gives an element with stacked
+/// partitions when it draws it: its name compartment (21 px on a State, 34
+/// px on a Loop or Conditional Node) and at least 40 px per region or
+/// section (observed in its renders and in what it saves,
+/// `docs/research/sequence-storage.md`). `None` for other elements.
+fn partitioned_height(x: &Exec<'_>, element: &oa_model::Element) -> AppResult<Option<i64>> {
+    let header = match element.element_type.as_str() {
+        "State" | "StateMachine" => 21,
+        "LoopNode" | "ConditionalNode" => 34,
+        _ => return Ok(None),
+    };
+    let parts = oa_repo::partitions(&x.model().cross_references(&element.guid)?);
+    if parts.is_empty() {
+        return Ok(None);
+    }
+    #[expect(clippy::cast_possible_truncation, reason = "whole pixels")]
+    let regions: i64 = parts
+        .iter()
+        .map(|p| p.size.unwrap_or(0.0).max(MIN_REGION).round() as i64)
+        .sum();
+    Ok(Some(header + regions))
+}
+
+/// Least height of a region or section.
+const MIN_REGION: f64 = 40.0;
 
 /// Sets the line style of a link. EA stores the tree and lateral styles as
 /// a custom line (`Mode=3`) with `TREE=V|H|LV|LH`, which the projection
