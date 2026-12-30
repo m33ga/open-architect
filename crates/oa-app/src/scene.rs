@@ -599,7 +599,16 @@ impl<'a> Projector<'a> {
             content.keyword = Some(e.element_type.to_string());
         }
         content.stereotypes = stereotypes;
-        content.is_abstract = e.is_abstract;
+        if kind == ElementKind::DataStore {
+            // The shape draws «datastore» itself; the stereotype that makes
+            // the Object a datastore is not repeated.
+            content
+                .stereotypes
+                .retain(|s| !s.eq_ignore_ascii_case(oa_model::DATASTORE_STEREOTYPE));
+        }
+        // Enterprise Architect stores every interface as abstract but draws
+        // its name upright; only other abstract classifiers are italic.
+        content.is_abstract = e.is_abstract && e.element_type != oa_model::ElementType::Interface;
         if uml::shows_classifier(kind)
             && let Some(name) = self.classifier_name(ctx.elements, e)?
         {

@@ -93,9 +93,9 @@ impl Attribute {
             default: String::new(),
             notes: String::new(),
             position: 0,
-            length: None,
-            precision: None,
-            scale: None,
+            length: Some(0),
+            precision: Some(0),
+            scale: Some(0),
             gen_option: String::new(),
             style: String::new(),
             style_ex,
@@ -107,10 +107,21 @@ impl Attribute {
         self.style_ex.get_bool("IsLiteral").unwrap_or(false)
     }
 
-    /// Marks or unmarks the attribute as an enumeration literal.
+    /// Marks or unmarks the attribute as an enumeration literal. A new flag
+    /// goes first, where Enterprise Architect writes it
+    /// (`IsLiteral=1;volatile=0;`).
     pub fn set_literal(&mut self, literal: bool) {
-        self.style_ex
-            .set("IsLiteral", if literal { "1" } else { "0" });
+        let value = if literal { "1" } else { "0" };
+        if self.style_ex.get("IsLiteral").is_none() {
+            let mut style = KvList::default();
+            style.set("IsLiteral", value);
+            for (key, old) in self.style_ex.entries() {
+                style.set(key, old);
+            }
+            self.style_ex = style;
+        } else {
+            self.style_ex.set("IsLiteral", value);
+        }
     }
 }
 
@@ -360,7 +371,7 @@ mod tests {
         assert!(!a.is_literal());
         a.set_literal(true);
         assert!(a.is_literal());
-        assert_eq!(a.style_ex.to_string(), "volatile=0;IsLiteral=1;");
+        assert_eq!(a.style_ex.to_string(), "IsLiteral=1;volatile=0;");
     }
 
     #[test]

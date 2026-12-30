@@ -287,7 +287,10 @@ impl<T: HasConn> ModelRead for T {
                     id: ElementId(int(row, "Object_ID")?),
                     guid: guid(row, "ea_guid")?,
                     name: text(row, "Name")?,
-                    element_type: oa_model::ElementType::parse(&text(row, "Object_Type")?),
+                    element_type: rows::stored_element_type(
+                        &text(row, "Object_Type")?,
+                        &text(row, "Stereotype")?,
+                    ),
                     stereotype: text(row, "Stereotype")?,
                     scope: text(row, "Scope")?,
                 })

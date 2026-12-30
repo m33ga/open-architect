@@ -82,6 +82,13 @@ impl Stereotype {
         self.fields.get("GUID").filter(|v| !v.is_empty())
     }
 
+    /// Records the GUID of the stereotype's definition, written after the
+    /// name the way Enterprise Architect writes it
+    /// (`Name=trace;GUID={...};`).
+    pub fn set_definition_guid(&mut self, guid: &str) {
+        self.fields.set("GUID", guid);
+    }
+
     /// The qualified name when known, else the plain name.
     pub fn display_name(&self) -> &str {
         self.fq_name().unwrap_or_else(|| self.name())

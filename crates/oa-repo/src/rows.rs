@@ -13,9 +13,9 @@ use oa_model::codec::{
 };
 use oa_model::{
     Aggregation, Attribute, AttributeId, CachedLabels, Connector, ConnectorEnd, ConnectorId,
-    ConnectorType, Diagram, DiagramId, DiagramLink, DiagramLinkId, DiagramObject, DiagramObjectId,
-    DiagramType, Direction, Element, ElementId, ElementType, Operation, OperationId, Package,
-    PackageId, Parameter, ParameterKind,
+    ConnectorType, DATASTORE_STEREOTYPE, Diagram, DiagramId, DiagramLink, DiagramLinkId,
+    DiagramObject, DiagramObjectId, DiagramType, Direction, Element, ElementId, ElementType,
+    Operation, OperationId, Package, PackageId, Parameter, ParameterKind,
 };
 
 use crate::sql::{Column, bi, bt, flag, guid, i, int, oi, opt_id, opt_int, t, text};
@@ -92,11 +92,32 @@ pub(crate) fn package_columns(p: &Package) -> Vec<Column> {
     ]
 }
 
+/// The model type of a stored element: an Object with the `datastore`
+/// stereotype is a `DataStore` (Enterprise Architect stores datastores that
+/// way; earlier Open Architect versions wrote `DataStore`).
+pub(crate) fn stored_element_type(object_type: &str, stereotype: &str) -> ElementType {
+    let element_type = ElementType::parse(object_type);
+    if element_type == ElementType::Object && stereotype.eq_ignore_ascii_case(DATASTORE_STEREOTYPE)
+    {
+        return ElementType::DataStore;
+    }
+    element_type
+}
+
+/// The `Object_Type` an element is stored with (see
+/// [`stored_element_type`]).
+fn object_type(element_type: &ElementType) -> &str {
+    match element_type {
+        ElementType::DataStore => ElementType::Object.as_str(),
+        other => other.as_str(),
+    }
+}
+
 pub(crate) fn element_from_row(row: &Row<'_>) -> R<Element> {
     Ok(Element {
         id: ElementId(int(row, "Object_ID")?),
         guid: guid(row, "ea_guid")?,
-        element_type: ElementType::parse(&text(row, "Object_Type")?),
+        element_type: stored_element_type(&text(row, "Object_Type")?, &text(row, "Stereotype")?),
         subtype: int(row, "NType")?,
         name: text(row, "Name")?,
         alias: text(row, "Alias")?,
@@ -159,7 +180,7 @@ pub(crate) fn element_from_row(row: &Row<'_>) -> R<Element> {
 pub(crate) fn element_columns(e: &Element) -> Vec<Column> {
     vec![
         ("ea_guid", Value::Text(e.guid.to_string())),
-        ("Object_Type", t(e.element_type.as_str())),
+        ("Object_Type", t(object_type(&e.element_type))),
         ("NType", i(e.subtype)),
         ("Name", t(&e.name)),
         ("Alias", t(&e.alias)),

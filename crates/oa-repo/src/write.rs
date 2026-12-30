@@ -27,7 +27,9 @@ use crate::api::{ModelRead, ModelWrite};
 use crate::changes::{RowChange, row_image};
 use crate::error::{Error, ItemKind, Result};
 use crate::integrity::{IntegrityReport, recover};
-use crate::read::{HasConn, PARAMETER_BASE_CLASS, TagTable, stereo_target, tag_table};
+use crate::read::{
+    HasConn, PARAMETER_BASE_CLASS, StereoTarget, TagTable, stereo_target, tag_table,
+};
 use crate::rows;
 use crate::sql::{Column, all, i, now, one, q, t, text};
 
@@ -45,6 +47,31 @@ pub(crate) struct Writer<'c> {
 impl HasConn for Writer<'_> {
     fn conn(&self) -> &Connection {
         self.conn
+    }
+}
+
+/// The `CustomProperties` cross reference Enterprise Architect writes for
+/// every attribute: the `isID` flag, off.
+const ATTRIBUTE_CUSTOM_PROPERTIES: &str =
+    "@PROP=@NAME=isID@ENDNAME;@TYPE=Boolean@ENDTYPE;@VALU=0@ENDVALU;@PRMT=@ENDPRMT;@ENDPROP;";
+
+/// Stereotypes Enterprise Architect builds in rather than defines in
+/// `t_stereotypes`, with the GUID it writes for them (observed in
+/// Enterprise Architect 17.2's automation interface).
+const BUILT_IN_STEREOTYPES: &[(&str, &str)] = &[
+    ("datastore", "{15CD3734-85C7-47f2-970B-5195665C6E5F}"),
+    ("derived", "{4E970150-8BD2-4ef5-A089-C5D9901455A5}"),
+    ("manifest", "{558EECE1-B698-4d30-8382-2D2E0551B00D}"),
+];
+
+/// The `t_stereotypes.AppliesTo` value for an element or connector type.
+fn applies_to(kind: &str) -> String {
+    match kind {
+        "Dependency" | "Abstraction" | "Usage" | "Realisation" | "Realization" => {
+            "dependency".to_owned()
+        }
+        "UseCase" => "uses".to_owned(),
+        other => other.to_ascii_lowercase(),
     }
 }
 
@@ -209,11 +236,15 @@ impl<'c> Writer<'c> {
         Ok(true)
     }
 
-    /// The position after the largest one sql finds for the owner
-    /// (a, b); sql takes ?1 and, when it names it, ?2.
+    /// The position of a new item in the owner (a, b), from the largest
+    /// one sql finds ([`oa_model::next_position`]: 0 until the siblings are
+    /// ordered by hand); sql takes ?1 and, when it names it, ?2.
     fn next_position(&self, sql: &'static str, a: i64, b: i64) -> Result<i64> {
         let key = (sql, a, b);
         if let Some(next) = self.positions.borrow_mut().get_mut(&key) {
+            if *next == 0 {
+                return Ok(0);
+            }
             *next += 1;
             return Ok(*next - 1);
         }
@@ -224,9 +255,70 @@ impl<'c> Writer<'c> {
             self.conn
                 .query_row(sql, params![a], |r| r.get::<_, Option<i64>>(0))?
         };
-        let next = largest.map_or(0, |max| max + 1);
-        self.positions.borrow_mut().insert(key, next + 1);
+        let next = oa_model::next_position(largest);
+        self.positions
+            .borrow_mut()
+            .insert(key, if next == 0 { 0 } else { next + 1 });
         Ok(next)
+    }
+
+    /// The stereotypes with the GUID of their definition added where
+    /// Enterprise Architect writes one: a stereotype named without a
+    /// profile that the project defines in `t_stereotypes` (preferring the
+    /// definition for the owner's type) or that Enterprise Architect
+    /// builds in.
+    fn with_definition_guids(
+        &self,
+        target: &StereoTarget,
+        stereotypes: &[Stereotype],
+    ) -> Result<Vec<Stereotype>> {
+        let applies_to = match target.table {
+            "t_object" | "t_connector" => {
+                let column = if target.table == "t_object" {
+                    "Object_Type"
+                } else {
+                    "Connector_Type"
+                };
+                let kind = one(
+                    self.conn,
+                    &format!(
+                        "SELECT {column} AS K FROM {} WHERE {} = ?1",
+                        target.table, target.key_column
+                    ),
+                    [target.key],
+                    |r| text(r, "K"),
+                )?
+                .unwrap_or_default();
+                applies_to(&kind)
+            }
+            "t_attribute" => "attribute".to_owned(),
+            "t_operation" => "operation".to_owned(),
+            _ => String::new(),
+        };
+        let mut out = stereotypes.to_vec();
+        for s in &mut out {
+            if s.definition_guid().is_some() || s.fq_name().is_some() || s.name().is_empty() {
+                continue;
+            }
+            let defined = one(
+                self.conn,
+                "SELECT ea_guid AS G FROM t_stereotypes WHERE Stereotype = ?1 \
+                 ORDER BY LOWER(IFNULL(AppliesTo, '')) = ?2 DESC, rowid LIMIT 1",
+                params![s.name(), applies_to],
+                |r| text(r, "G"),
+            )?
+            .filter(|g| !g.is_empty());
+            let built_in = || {
+                BUILT_IN_STEREOTYPES
+                    .iter()
+                    .find(|(name, _)| *name == s.name())
+                    .map(|(_, guid)| (*guid).to_owned())
+            };
+            if let Some(guid) = defined.or_else(built_in) {
+                s.set_definition_guid(&guid);
+            }
+        }
+        Ok(out)
     }
 
     fn delete_xrefs(&self, guid: &Guid) -> Result<()> {
@@ -617,10 +709,23 @@ impl ModelWrite for Writer<'_> {
             attribute.owner.0,
             attribute.position,
         )?;
-        Ok(AttributeId(self.insert(
-            "t_attribute",
-            &rows::attribute_columns(&stored),
-        )?))
+        let id = AttributeId(self.insert("t_attribute", &rows::attribute_columns(&stored))?);
+        // Enterprise Architect gives every attribute its `isID` custom
+        // property, and adds it on save when it is missing.
+        self.insert(
+            "t_xref",
+            &[
+                ("XrefID", t(Guid::new_random().as_str())),
+                ("Name", t("CustomProperties")),
+                ("Type", t("attribute property")),
+                ("Visibility", t("Public")),
+                ("Partition", t("0")),
+                ("Description", t(ATTRIBUTE_CUSTOM_PROPERTIES)),
+                ("Client", t(attribute.guid.as_str())),
+                ("Supplier", t("<none>")),
+            ],
+        )?;
+        Ok(id)
     }
 
     fn update_attribute(&mut self, attribute: &Attribute) -> Result<()> {
@@ -1120,7 +1225,7 @@ impl ModelWrite for Writer<'_> {
             |r| Ok((text(r, "XrefID")?, text(r, "Description")?)),
         )?;
         let description = StereotypeList {
-            items: stereotypes.to_vec(),
+            items: self.with_definition_guids(&target, stereotypes)?,
         }
         .to_string();
         match (row, stereotypes.is_empty()) {

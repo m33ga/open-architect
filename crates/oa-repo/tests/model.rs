@@ -76,7 +76,9 @@ fn fr_repo_146_packages_keep_their_element_twin_in_sync() {
     assert!(repo.check_integrity().unwrap().is_clean());
 }
 
-/// FR-REPO-207, FR-REPO-208: children come in stored position order.
+/// FR-REPO-207, FR-REPO-208: children come in stored position order, by
+/// name while every position is 0 (new items, as Enterprise Architect
+/// stores them).
 #[test]
 fn fr_repo_207_children_are_ordered_by_position_then_name() {
     let (mut repo, root) = repo();
@@ -92,11 +94,11 @@ fn fr_repo_207_children_are_ordered_by_position_then_name() {
             .map(|e| e.name)
             .collect()
     };
-    assert_eq!(names(&repo), ["B", "A", "C"], "insertion order via TPos");
+    assert_eq!(names(&repo), ["A", "B", "C"], "new items sort by name");
     let mut c = repo.package_elements(root).unwrap()[2].clone();
     c.position = Some(-1);
     write(&mut repo, |w| w.update_element(&c));
-    assert_eq!(names(&repo), ["C", "B", "A"]);
+    assert_eq!(names(&repo), ["C", "A", "B"]);
 }
 
 /// FR-REPO-153, FR-UML-295: feature positions stay contiguous on insert,
@@ -330,7 +332,7 @@ fn fr_repo_155_stereotype_lists_use_t_xref() {
     });
     let list = [
         Stereotype::new("SysML1.4::block"),
-        Stereotype::new("entity"),
+        Stereotype::new("audited"),
     ];
     write(&mut repo, |w| {
         w.set_stereotypes(StereotypeOwner::Element(e), &list)
@@ -348,7 +350,7 @@ fn fr_repo_155_stereotype_lists_use_t_xref() {
         .unwrap();
     assert_eq!(
         description,
-        "@STEREO;Name=block;FQName=SysML1.4::block;@ENDSTEREO;@STEREO;Name=entity;@ENDSTEREO;"
+        "@STEREO;Name=block;FQName=SysML1.4::block;@ENDSTEREO;@STEREO;Name=audited;@ENDSTEREO;"
     );
     assert_eq!(kind, "element property");
     write(&mut repo, |w| {

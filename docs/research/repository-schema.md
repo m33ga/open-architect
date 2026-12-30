@@ -269,7 +269,24 @@ Preserve unknown PDATA/Style/StyleEx content verbatim (SRS FR-REPO-144).
 
 ### 7.4 Values EA writes on a new element [F] (verified in `ea-idl_nafv4.qea`, also listed by ea-idl's `defaults.py`)
 
-`Diagram_ID 0, Version '1.0', Complexity '1', Effort 0, Backcolor -1, BorderStyle 0, BorderWidth -1 (1 on Class), Fontcolor -1, Bordercolor -1, Status 'Proposed', Abstract '0', Tagged 0, GenType <project default language or '<none>' for notes and behaviour nodes>, Phase '1.0', Scope 'Public', Classifier 0, ParentID 0, IsRoot 0, IsLeaf 0, IsSpec 0, IsActive 0, NType 0, Author <user>, CreatedDate = ModifiedDate = now (local)`. Class rows also get `PDATA4 '0'`.
+`Diagram_ID 0, Version '1.0', Complexity '1', Effort 0, Backcolor -1, BorderStyle 0, BorderWidth -1, Fontcolor -1, Bordercolor -1, Status 'Proposed', Abstract '0', Tagged 0, GenType '<none>', Phase '1.0', Scope 'Public', Classifier 0, ParentID 0, IsRoot 0, IsLeaf 0, IsSpec 0, IsActive 0, NType 0, TPos 0, Author <user>, CreatedDate = ModifiedDate = now (local)`. [F][E]
+
+Enterprise Architect 17.2 adds values per type (its automation interface and the editor rows of its example model agree) [E]:
+
+| Type | Values |
+|---|---|
+| Class | `PDATA4 '0'` (`BorderWidth` is -1 like every type: 1815 of 1927 example model classes; older notes here said 1) |
+| Interface, DeploymentSpecification | `Abstract '1'` |
+| RequiredInterface | `NType 1` (ProvidedInterface 0) |
+| Boundary | `BorderStyle 3`, `PDATA1 '1'`, `PDATA2 '1'`, `PDATA3 '0'` |
+| ActivityPartition | `BorderStyle 3` |
+| Interaction, InteractionFragment, InteractionOccurrence | `BorderStyle 3`, `PDATA1 '0'` |
+| State | `PDATA1 '0'`, `PDATA2 '0'` |
+| Text | `Name` NULL, the text in `Note`, `PDATA1 '0'`, `PDATA3 '0'` |
+| Requirement, Change, Defect, Feature, Issue, Risk, Task | `PDATA1` repeats `Status` (and follows it when the status changes), `PDATA2 'Medium'` (priority), `PDATA3 'Medium'` (difficulty) |
+| DataStore | stored as `Object_Type 'Object'`, `NType 5`, `Stereotype 'datastore'` with its `Stereotypes` cross reference; Open Architect reads an Object with the `datastore` stereotype as a DataStore |
+
+`GenType` is the project's default code language; on Enterprise Architect 17.2 as installed that is `<none>` for every new element (6326 of the example model's elements carry it; the `Java` rows are the example's own language). `TPos` is 0: the browser sorts items by name until the user orders them by hand, and only then does a new item go last (`MAX(TPos) + 1`). An ObjectNode keeps `Object_Type 'ObjectNode'`, which the example model's editor rows use, although the automation interface turns `AddNew(.., 'ObjectNode')` into a plain Object.
 
 ### 7.5 Stereotypes on model items
 
@@ -283,7 +300,7 @@ Preserve unknown PDATA/Style/StyleEx content verbatim (SRS FR-REPO-144).
 
 ## 8. Features (attributes, operations, parameters)
 
-* `t_attribute`: order by `Pos`; `LowerBound`/`UpperBound` text multiplicity (`'1'`, `'0'`, `'*'`); `Classifier` is the type element's Object_ID **as text** (`'0'` when the type is a primitive or unresolved); `Containment 'Not Specified'`; new attributes get `StyleEx 'volatile=0;'` and `Scope` per UI default ('Private' for classes in samples; ea-idl uses 'Public'). [F]
+* `t_attribute`: order by `Pos`; `LowerBound`/`UpperBound` text multiplicity (`'1'`, `'0'`, `'*'`); `Classifier` is the type element's Object_ID **as text** (`'0'` when the type is a primitive or unresolved); `Containment 'Not Specified'`; new attributes get `StyleEx 'volatile=0;'`, `Length`, `Precision` and `Scale` 0, and `Scope` per UI default ('Private' for classes in samples; ea-idl uses 'Public'). [F][E] Enumeration literals are `Public` with `StyleEx 'IsLiteral=1;volatile=0;'` (flag first) and a `Stereotypes` cross reference `@STEREO;Name=enum;@ENDSTEREO;`. Every attribute has a `CustomProperties` cross reference holding `isID` off; Enterprise Architect adds it when it saves an attribute without one. [E]
 * `t_operation`: `IsStatic`, `Abstract`, `Synchronized`, `ReturnArray` are TEXT `'0'/'1'`; `Pure`, `IsQuery`, `IsRoot`, `IsLeaf`, `Const` are INTEGER. `Concurrency 'Sequential'`. Receptions carry `StyleEx 'Reception=1;SignalGUID={...};'`. [F]
 * `t_operationparams`: primary key `(OperationID, Name)`, so parameter names must be unique within an operation; `Kind` is `in`, `out`, `inout` or `return`; order by `Pos`. [F][S]
 * Constraints: `t_attributeconstraints(ID = attribute ID, Object_ID = owner element, Constraint, Type)`; `t_operationpres/posts(OperationID, PreCondition|PostCondition, Type, Notes)`; `t_objectconstraint(Object_ID, Constraint, ConstraintType, Weight, Notes, Status)` with primary key `(Object_ID, ConstraintType, Constraint)`. Constraint types seen: `Invariant`, `Pre-condition`, `Post-condition`, `Process` (seed) and `OCL`. [F]
@@ -340,7 +357,7 @@ Connectors not bound to a diagram may carry a default geometry in `PDATA5` with 
 
 | Name | Type values observed | Description payload | Tag |
 |---|---|---|---|
-| `Stereotypes` | `element property`, `attribute property`, `connector property`, `connectorSrcEnd property`, `connectorDestEnd property` (also `operation property`, `diagram property`, `package property` per community) | `@STEREO;Name=<name>;FQName=<Profile>::<name>;@ENDSTEREO;` per stereotype, concatenated in order; local (non-profile) stereotypes use `GUID=<t_stereotypes.ea_guid>;` instead of `FQName=`, or neither. | [F] ([C] for the extra types) |
+| `Stereotypes` | `element property`, `attribute property`, `connector property`, `connectorSrcEnd property`, `connectorDestEnd property` (also `operation property`, `diagram property`, `package property` per community) | `@STEREO;Name=<name>;FQName=<Profile>::<name>;@ENDSTEREO;` per stereotype, concatenated in order; local (non-profile) stereotypes use `GUID=<t_stereotypes.ea_guid>;` instead of `FQName=`, or neither. Enterprise Architect 17.2 writes the GUID of the project's `t_stereotypes` row (for example `trace`, `entity`, `include`, `extend`, `import`, `instantiate`) or of a stereotype it builds in (`datastore`, `derived`, `manifest`); when it saves a row with neither it adds `FQName=EAUML::<name>;`, and it keeps a row with a GUID as it is. Enumeration literals' `enum` carries neither. | [F][E] ([C] for the extra types) |
 | `CustomProperties` | `element property`, `attribute property` | `@PROP=@NAME=<n>@ENDNAME;@TYPE=<type>@ENDTYPE;@VALU=<value>@ENDVALU;@PRMT=<params>@ENDPRMT;@ENDPROP;` repeated (for example `isID`, `isReference`, `isFinalSpecialization`). | [F] |
 | `CustomProperties` | `diagram properties` | Diagram settings blob: `DGS=On=0:CNT=8:W=120:H=40:SG=0:SGH=0:AEB=0:;AR=0;DCL=0;` + swimlane definition + `SwimlaneFont=lfh:-10,lfw:0,...,lfface:<font>,...;` (EA appends segments over time). `Supplier` NULL. | [F] |
 | `MOFProps` | `operation property` | `{igna}` observed (meaning not established). | [F][I] |
@@ -527,7 +544,7 @@ The earlier samples agree with this except that they lack the 15 newer settings 
 
 1. **New project**: create the schema (`repository-schema.sql` part 1) and every row of EA's base project (section 17), then give it a new `ProjectGUID` and root package GUID. [E]
 2. **New package** under parent P: insert `t_package` (Parent_ID=P, `Version '1.0'`, `IsControlled 0`, `Protected 0`, `UseDTD 0`, `LogXML 0`, `BatchSave 0`, `BatchLoad 0`, `LastLoadDate` and `LastSaveDate` `'1899-12-30 00:00:00'` (EA's zero date), created and modified dates now, new GUID, TPos) and `t_object` twin (section 6) with the same GUID and `PDATA1 = new Package_ID`. EA's editor writes `Version '1.0'` (973 of 1 050 EAExample packages); its automation interface leaves it NULL. EA writes the batch flags and zero dates both when it creates a package and when it saves one Open Architect wrote without them. [E]
-3. **New element**: `t_object` with section 7.4 values, `Package_ID`, `ParentID` if nested, `TPos`; stereotypes go to `Stereotype` (first) plus a `t_xref` `Stereotypes` row.
+3. **New element**: `t_object` with section 7.4 values, `Package_ID`, `ParentID` if nested, `TPos` 0 (section 7.4); stereotypes go to `Stereotype` (first) plus a `t_xref` `Stereotypes` row naming the definition's GUID where Enterprise Architect writes one (section 10). Each attribute also gets its `CustomProperties` `isID` row (section 8). [E]
 4. **New attribute/operation/parameter**: section 8; keep `Pos` contiguous from 0.
 5. **New connector**: section 9.2 defaults, `SourceStyle`/`DestStyle`, regenerate cached label columns.
 6. **New diagram**: `t_diagram` with `PDATA`, `StyleEx`, `Swimlanes` defaults (section 12.2), `cx/cy`, `Scale 100`, `Orientation 'P'`, `AttPub/AttPri/AttPro 1`, `ShowForeign/ShowBorder/ShowPackageContents 1`, `Locked 0`, optional `diagram properties` t_xref row.
