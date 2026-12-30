@@ -264,11 +264,10 @@ impl Projector<'_> {
                 content.label_offset = Some(oa_geom::Point::new(px(ox), LABEL_OFFSET_Y * px(oy)));
             }
         }
-        // The states and transitions of a timing diagram lifeline
-        // [inferred encoding, see oa_repo::xref]; the diagram sets the axis.
+        // The states and transitions of a timing diagram lifeline (see
+        // oa_repo::StoredTimeline); the diagram sets the axis.
         if kind == ElementKind::Timeline {
-            let stored =
-                oa_repo::timeline(&self.model.cross_references(&e.guid)?).unwrap_or_default();
+            let stored = crate::timing::timeline(self.model, e)?;
             content.timeline = Some(oa_notation::Timeline {
                 value: crate::timing::is_value_lifeline(e),
                 states: stored.states,
@@ -466,7 +465,7 @@ impl Projector<'_> {
         if timing {
             // The lifelines share the diagram's time axis; the lowest one
             // carries the ruler.
-            let axis = crate::timing::axis(self.model, d)?;
+            let axis = crate::timing::axis(d);
             let lowest = scene
                 .elements
                 .iter()

@@ -3,11 +3,13 @@
 //!
 //! The rows themselves are observed in every sample file (stereotype
 //! lists, custom properties, diagram properties). The partition payload is
-//! not: none of the sample files holds a Combined Fragment operand, State
-//! region or Loop/Conditional Node partition. Its reading here is inferred
-//! from the automation interface's `Partition` class (`Name`, `Size`,
-//! `Operator`, `Note`) and the `@TAG;key=value;...@ENDTAG;` block grammar
-//! that the observed stereotype lists use; see `docs/decisions/0007`.
+//! observed on the lifelines of timing diagrams, in Enterprise Architect
+//! 17.2's example model and in rows it writes: `@PAR;Name=..;Size=..;
+//! GUID=..;@ENDPAR;` blocks (`docs/research/timing-diagrams.md`). Combined
+//! Fragment operands, State regions and Loop/Conditional Node partitions
+//! are read with the same grammar and the automation interface's
+//! `Partition` keys (`Name`, `Size`, `Operator`, `Note`); see
+//! `docs/decisions/0007`.
 
 use oa_model::codec::KvList;
 
@@ -27,8 +29,7 @@ pub struct CrossReference {
     pub behavior: String,
 }
 
-/// The `Name` of the cross reference that lists an element's partitions
-/// [inferred].
+/// The `Name` of the cross reference that lists an element's partitions.
 pub const PARTITIONS: &str = "Partitions";
 
 /// One partition of an element: a Combined Fragment operand, a State
@@ -44,6 +45,9 @@ pub struct StoredPartition {
     pub operator: String,
     /// Free text note.
     pub note: String,
+    /// The partition's own GUID (`GUID`), which Enterprise Architect
+    /// gives the states of a timing diagram lifeline; empty when absent.
+    pub guid: String,
 }
 
 /// Splits `@TAG;<inner>@ENDTAG;` blocks of any tag into their key lists;
@@ -81,6 +85,7 @@ pub fn partitions(refs: &[CrossReference]) -> Vec<StoredPartition> {
                 .filter(|s| s.is_finite() && *s > 0.0),
             operator: kv.get("Operator").unwrap_or_default().to_owned(),
             note: kv.get("Note").unwrap_or_default().to_owned(),
+            guid: kv.get("GUID").unwrap_or_default().to_owned(),
         })
         .collect()
 }
@@ -98,6 +103,9 @@ pub fn partitions_text(parts: &[StoredPartition]) -> String {
         if let Some(size) = p.size {
             let _ = write!(out, "Size={};", size.round());
         }
+        if !p.guid.is_empty() {
+            let _ = write!(out, "GUID={};", clean(&p.guid));
+        }
         if !p.operator.is_empty() {
             let _ = write!(out, "Operator={};", clean(&p.operator));
         }
@@ -109,38 +117,59 @@ pub fn partitions_text(parts: &[StoredPartition]) -> String {
     out
 }
 
-/// The `Name` of the cross reference that holds a timing diagram
-/// lifeline's states and transitions [inferred].
-pub const TIMELINE: &str = "Timeline";
+/// The `Name` of the cross reference in which Open Architect 0.1 wrote a
+/// timing diagram lifeline's states and transitions, before the stored
+/// form was observed in Enterprise Architect's files. Read when an
+/// element has no states and transitions of its own; never written
+/// (decision 0006).
+pub const LEGACY_TIMELINE: &str = "Timeline";
 
-/// The states and transitions of a timing diagram State or Value Lifeline
-/// [inferred encoding]: the automation interface's `Transitions`
-/// collection (`TxTime`, `TxState`, `Event`, `TimeConstraint`,
-/// `DurationConstraint`) and the states of the Timeline Properties
-/// dialog, written in the `@TAG;key=value;...@ENDTAG;` grammar of the
-/// other cross references: one `@STATE;Name=..;@ENDSTATE;` block per
-/// state, top to bottom, then one `@TX;...@ENDTX;` block per transition.
+/// The states and transitions of a timing diagram State or Value Lifeline,
+/// as Enterprise Architect stores them (observed in its example model and
+/// in projects it builds, `docs/research/timing-diagrams.md`):
+///
+/// - the states (the values of a Value Lifeline) are the element's
+///   `Partitions` cross reference, one `@PAR;Name=..;Size=40;@ENDPAR;`
+///   block per state, **bottom to top**;
+/// - the transitions are the element's `t_object.RunState`, one
+///   `@VAR;Variable=<state>;Value=<time>;Op==;[Event=..;][DConst=..;]
+///   [TConst=..;]@ENDVAR;` block per transition, **latest first**. The
+///   constraints are stored without their braces.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct StoredTimeline {
     /// States (or values), top to bottom.
     pub states: Vec<String>,
-    /// Transitions in stored order.
+    /// Transitions in time order (ties in the order they were added).
     pub transitions: Vec<StoredTransition>,
 }
 
 /// One transition of a timing diagram lifeline.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct StoredTransition {
-    /// When it happens (`TxTime`), in the diagram's time units.
+    /// When it happens (`Value`), in the diagram's time units.
     pub time: f64,
-    /// The state it changes to (`TxState`).
+    /// The state it changes to (`Variable`).
     pub state: String,
-    /// The event that causes it.
+    /// The event that causes it (`Event`).
     pub event: String,
-    /// Time constraint, `{t..t+3}`.
+    /// Time constraint without braces (`TConst`), `t..t+3`.
     pub time_constraint: String,
-    /// Duration constraint on the state entered, `{d..d*3}`.
+    /// Duration constraint on the state entered, without braces
+    /// (`DConst`), `d..d*3`.
     pub duration_constraint: String,
+}
+
+/// The extent Enterprise Architect writes for each timeline state
+/// (`Size=40`); it does not affect the drawing.
+const STATE_SIZE: f64 = 40.0;
+
+/// `text` without one pair of enclosing braces: Enterprise Architect adds
+/// them when it draws a constraint.
+pub fn unbraced(text: &str) -> &str {
+    let t = text.trim();
+    t.strip_prefix('{')
+        .and_then(|s| s.strip_suffix('}'))
+        .map_or(t, str::trim)
 }
 
 /// Like [`blocks`], keeping each block's tag.
@@ -161,11 +190,54 @@ fn tagged_blocks(text: &str) -> Option<Vec<(String, KvList)>> {
     Some(out)
 }
 
-/// The timeline an element's cross references hold, if any.
-pub fn timeline(refs: &[CrossReference]) -> Option<StoredTimeline> {
+fn parse_time(text: Option<&str>) -> f64 {
+    text.and_then(|s| s.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite())
+        .unwrap_or(0.0)
+}
+
+/// The timeline of an element with run state `run_state` and cross
+/// references `refs`: the stored form Enterprise Architect writes, or,
+/// when the element has neither states nor transitions in that form, the
+/// `Timeline` record Open Architect 0.1 wrote.
+pub fn timeline(run_state: &str, refs: &[CrossReference]) -> StoredTimeline {
+    let mut t = StoredTimeline {
+        states: partitions(refs).into_iter().rev().map(|p| p.name).collect(),
+        transitions: Vec::new(),
+    };
+    if let Some(blocks) = tagged_blocks(run_state) {
+        for (tag, kv) in blocks.into_iter().rev() {
+            if tag != "VAR" {
+                continue;
+            }
+            let get = |k: &str| kv.get(k).unwrap_or_default().to_owned();
+            t.transitions.push(StoredTransition {
+                time: parse_time(kv.get("Value")),
+                state: get("Variable"),
+                event: get("Event"),
+                time_constraint: get("TConst"),
+                duration_constraint: get("DConst"),
+            });
+        }
+    }
+    if t.states.is_empty()
+        && t.transitions.is_empty()
+        && let Some(legacy) = legacy_timeline(refs)
+    {
+        return legacy;
+    }
+    // A stable sort keeps transitions at the same time in the order they
+    // were added.
+    t.transitions.sort_by(|a, b| a.time.total_cmp(&b.time));
+    t
+}
+
+/// The `Timeline` record of Open Architect 0.1: `@STATE;Name=..;@ENDSTATE;`
+/// blocks top to bottom, then `@TX;Time=..;State=..;...@ENDTX;` blocks.
+fn legacy_timeline(refs: &[CrossReference]) -> Option<StoredTimeline> {
     let blocks = refs
         .iter()
-        .filter(|r| r.name == TIMELINE)
+        .filter(|r| r.name == LEGACY_TIMELINE)
         .find_map(|r| tagged_blocks(&r.description))?;
     let mut t = StoredTimeline::default();
     for (tag, kv) in blocks {
@@ -173,43 +245,71 @@ pub fn timeline(refs: &[CrossReference]) -> Option<StoredTimeline> {
         match tag.as_str() {
             "STATE" => t.states.push(get("Name")),
             "TX" => t.transitions.push(StoredTransition {
-                time: kv
-                    .get("Time")
-                    .and_then(|s| s.trim().parse::<f64>().ok())
-                    .filter(|v| v.is_finite())
-                    .unwrap_or(0.0),
+                time: parse_time(kv.get("Time")),
                 state: get("State"),
                 event: get("Event"),
-                time_constraint: get("TimeConstraint"),
-                duration_constraint: get("DurationConstraint"),
+                time_constraint: unbraced(&get("TimeConstraint")).to_owned(),
+                duration_constraint: unbraced(&get("DurationConstraint")).to_owned(),
             }),
             _ => {}
         }
     }
+    t.transitions.sort_by(|a, b| a.time.total_cmp(&b.time));
     Some(t)
 }
 
-/// The `Timeline` payload of `t` in the grammar [`timeline`] reads; empty
-/// for a timeline without states and transitions.
-pub fn timeline_text(t: &StoredTimeline) -> String {
+/// The `Partitions` payload of a timeline's states as Enterprise
+/// Architect writes them: bottom to top, each with `Size=40` and a GUID of
+/// its own. A state keeps the GUID it has in `previous` (the stored
+/// partitions); a new state gets a new one.
+pub fn timeline_states_text(t: &StoredTimeline, previous: &[StoredPartition]) -> String {
+    let parts: Vec<StoredPartition> = t
+        .states
+        .iter()
+        .rev()
+        .map(|s| StoredPartition {
+            name: s.clone(),
+            size: Some(STATE_SIZE),
+            guid: previous
+                .iter()
+                .find(|p| p.name == *s && !p.guid.is_empty())
+                .map_or_else(
+                    || oa_model::Guid::new_random().to_string(),
+                    |p| p.guid.clone(),
+                ),
+            ..StoredPartition::default()
+        })
+        .collect();
+    partitions_text(&parts)
+}
+
+/// The `RunState` of a timeline's transitions: latest first, as
+/// Enterprise Architect writes them, constraints without braces.
+/// Characters of the grammar in a text (`;`, `=`, `@`) are replaced by
+/// spaces, since the encoding has no escape.
+pub fn timeline_run_state(t: &StoredTimeline) -> String {
     use std::fmt::Write as _;
     let clean = |s: &str| s.replace([';', '=', '@'], " ");
+    let mut ordered: Vec<&StoredTransition> = t.transitions.iter().collect();
+    ordered.sort_by(|a, b| a.time.total_cmp(&b.time));
     let mut out = String::new();
-    for s in &t.states {
-        let _ = write!(out, "@STATE;Name={};@ENDSTATE;", clean(s));
-    }
-    for tx in &t.transitions {
-        let _ = write!(out, "@TX;Time={};State={};", tx.time, clean(&tx.state));
+    for tx in ordered.into_iter().rev() {
+        let _ = write!(
+            out,
+            "@VAR;Variable={};Value={};Op==;",
+            clean(&tx.state),
+            tx.time
+        );
         for (k, v) in [
-            ("Event", &tx.event),
-            ("TimeConstraint", &tx.time_constraint),
-            ("DurationConstraint", &tx.duration_constraint),
+            ("Event", tx.event.trim()),
+            ("DConst", unbraced(&tx.duration_constraint)),
+            ("TConst", unbraced(&tx.time_constraint)),
         ] {
             if !v.is_empty() {
                 let _ = write!(out, "{k}={};", clean(v));
             }
         }
-        out.push_str("@ENDTX;");
+        out.push_str("@ENDVAR;");
     }
     out
 }
@@ -217,29 +317,117 @@ pub fn timeline_text(t: &StoredTimeline) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        CrossReference, PARTITIONS, StoredPartition, StoredTimeline, StoredTransition, TIMELINE,
-        partitions, partitions_text, timeline, timeline_text,
+        CrossReference, LEGACY_TIMELINE, PARTITIONS, StoredPartition, StoredTimeline,
+        StoredTransition, partitions, partitions_text, timeline, timeline_run_state,
+        timeline_states_text,
     };
 
-    /// What [`timeline_text`] writes, [`timeline`] reads back.
+    /// The "User" State Lifeline of Enterprise Architect's example timing
+    /// diagram, as it stores it: states bottom to top, transitions latest
+    /// first, constraints without braces.
     #[test]
-    fn timeline_round_trip() {
+    fn reads_the_stored_form_of_enterprise_architect() {
+        let refs = [record(
+            "@PAR;Name=Idle;Size=40;@ENDPAR;@PAR;Name=WaitCard;Size=40;@ENDPAR;\
+             @PAR;Name=WaitAccess;Size=40;@ENDPAR;",
+        )];
+        let run_state = "@VAR;Variable=Idle;Value=70;Op==;Event=OK;TConst=t..t+3;@ENDVAR;\
+                         @VAR;Variable=WaitAccess;Value=60;Op==;@ENDVAR;\
+                         @VAR;Variable=WaitCard;Value=20;Op==;Event=Code;DConst=d..d*3;@ENDVAR;\
+                         @VAR;Variable=Idle;Value=0;Op==;Event=Start;@ENDVAR;";
+        let t = timeline(run_state, &refs);
+        assert_eq!(t.states, ["WaitAccess", "WaitCard", "Idle"]);
+        let times: Vec<f64> = t.transitions.iter().map(|tr| tr.time).collect();
+        assert_eq!(times, [0.0, 20.0, 60.0, 70.0]);
+        assert_eq!(t.transitions[0].event, "Start");
+        assert_eq!(t.transitions[1].state, "WaitCard");
+        assert_eq!(t.transitions[1].duration_constraint, "d..d*3");
+        assert_eq!(t.transitions[3].time_constraint, "t..t+3");
+        // Times as Enterprise Architect writes them.
+        let odd = "@VAR;Variable=b;Value=1.66666666666667E-03;Op==;@ENDVAR;\
+                   @VAR;Variable=a;Value=00;Op==;@ENDVAR;";
+        let t = timeline(odd, &[]);
+        assert!((t.transitions[1].time - 0.001_666_666_666_666_67).abs() < 1e-12);
+        assert!(t.transitions[0].time.abs() < 1e-12);
+    }
+
+    /// What Open Architect writes is what Enterprise Architect writes, and
+    /// reads back the same.
+    #[test]
+    fn writes_the_stored_form_of_enterprise_architect() {
         let t = StoredTimeline {
-            states: vec!["Idle".into(), "Has Card".into()],
-            transitions: vec![StoredTransition {
-                time: 22.5,
-                state: "Has Card".into(),
-                event: "insert".into(),
-                duration_constraint: "{d..d*3}".into(),
-                ..StoredTransition::default()
-            }],
+            states: vec!["State 1".into(), "State 2".into(), "State 3".into()],
+            transitions: vec![
+                StoredTransition {
+                    time: 0.0,
+                    state: "State 1".into(),
+                    ..StoredTransition::default()
+                },
+                StoredTransition {
+                    time: 20.0,
+                    state: "State 2".into(),
+                    duration_constraint: "{Duration Constraint}".into(),
+                    time_constraint: "Time Constraint".into(),
+                    ..StoredTransition::default()
+                },
+                StoredTransition {
+                    time: 90.0,
+                    state: "State 3".into(),
+                    event: "Event".into(),
+                    ..StoredTransition::default()
+                },
+            ],
         };
-        let refs = [CrossReference {
-            name: TIMELINE.to_owned(),
-            description: timeline_text(&t),
+        // A state keeps its GUID, a new one gets one.
+        let previous = partitions(&[record(
+            "@PAR;Name=State 2;Size=40;GUID={9458CF36-47E7-4a64-9210-4EB238BA4CF8};@ENDPAR;",
+        )]);
+        let states = timeline_states_text(&t, &previous);
+        let parts = partitions(&[record(&states)]);
+        let names: Vec<&str> = parts.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["State 3", "State 2", "State 1"]);
+        assert!(parts.iter().all(|p| p.size == Some(40.0)));
+        assert_eq!(parts[1].guid, "{9458CF36-47E7-4a64-9210-4EB238BA4CF8}");
+        assert!(parts[0].guid.starts_with('{') && parts[0].guid != parts[2].guid);
+        assert!(states.starts_with("@PAR;Name=State 3;Size=40;GUID={"));
+        let run_state = timeline_run_state(&t);
+        assert_eq!(
+            run_state,
+            "@VAR;Variable=State 3;Value=90;Op==;Event=Event;@ENDVAR;\
+             @VAR;Variable=State 2;Value=20;Op==;DConst=Duration Constraint;\
+             TConst=Time Constraint;@ENDVAR;@VAR;Variable=State 1;Value=0;Op==;@ENDVAR;"
+        );
+        let back = timeline(&run_state, &[record(&states)]);
+        assert_eq!(back.states, t.states);
+        assert_eq!(
+            back.transitions[1].duration_constraint,
+            "Duration Constraint"
+        );
+        assert_eq!(back.transitions[2].event, "Event");
+    }
+
+    /// Projects written by Open Architect 0.1 keep their timelines.
+    #[test]
+    fn reads_the_timeline_record_of_open_architect_0_1() {
+        let legacy = CrossReference {
+            name: LEGACY_TIMELINE.to_owned(),
+            description: "@STATE;Name=Idle;@ENDSTATE;@STATE;Name=Has Card;@ENDSTATE;\
+                          @TX;Time=22.5;State=Has Card;Event=insert;\
+                          DurationConstraint={d..d*3};@ENDTX;"
+                .to_owned(),
             ..CrossReference::default()
-        }];
-        assert_eq!(timeline(&refs), Some(t));
+        };
+        let t = timeline("", std::slice::from_ref(&legacy));
+        assert_eq!(t.states, ["Idle", "Has Card"]);
+        assert!((t.transitions[0].time - 22.5).abs() < 1e-12);
+        assert_eq!(t.transitions[0].duration_constraint, "d..d*3");
+        // The stored form wins over the old record.
+        let t = timeline(
+            "@VAR;Variable=Idle;Value=0;Op==;@ENDVAR;",
+            &[legacy, record("@PAR;Name=Idle;Size=40;@ENDPAR;")],
+        );
+        assert_eq!(t.states, ["Idle"]);
+        assert_eq!(t.transitions.len(), 1);
     }
 
     /// What [`partitions_text`] writes, [`partitions`] reads back.

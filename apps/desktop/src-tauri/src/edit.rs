@@ -1124,10 +1124,15 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
             spec.stereotypes = stereotype.iter().cloned().collect();
             spec.subtype = *subtype;
             if element_type == "TimeLine" {
-                // A new lifeline starts with two states to step between.
+                // A new lifeline has one state, entered at time 0, as in
+                // Enterprise Architect.
                 spec.timeline = Some(oa_app::TimelineSpec {
-                    states: vec!["State1".into(), "State2".into()],
-                    transitions: Vec::new(),
+                    states: vec!["Default".into()],
+                    transitions: vec![oa_app::TransitionSpec {
+                        time: 0.0,
+                        state: "Default".into(),
+                        ..oa_app::TransitionSpec::default()
+                    }],
                 });
             }
             let mut commands = vec![Command::CreateElement {

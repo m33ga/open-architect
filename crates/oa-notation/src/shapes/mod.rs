@@ -28,7 +28,7 @@ pub(crate) use state::StateShape;
 pub use structure::stem_point;
 pub(crate) use structure::{BorderSquareShape, CollaborationShape, ExposedInterfaceShape};
 pub(crate) use timing::TimelineShape;
-pub use timing::{timeline_band, timeline_height, timeline_point};
+pub use timing::{timeline_point, timeline_receive_time};
 
 use crate::{
     Color, DrawOp, ElementContent, ElementFamily, ElementKind, Gradient, GradientDirection,

@@ -466,7 +466,8 @@ async fn timing_diagram() {
     let f = fixture().await;
     let d = build(&f, "timing").await;
     // Lifelines stacked top down in the order given, one width, sharing
-    // their borders; the lowest carries the 19 px ruler.
+    // their borders, as Enterprise Architect stacks them; the ruler of the
+    // lowest is drawn below its rectangle.
     let lanes = ["User", "ACSystem", "UserAccepted"];
     for pair in lanes.windows(2) {
         let (a, b) = (object(&d, pair[0]), object(&d, pair[1]));
@@ -474,13 +475,9 @@ async fn timing_diagram() {
         assert_eq!(n(a, "width"), n(b, "width"));
         assert_eq!(n(a, "x"), n(b, "x"));
     }
-    assert_eq!(n(object(&d, "User"), "height"), 161, "three states");
-    assert_eq!(n(object(&d, "ACSystem"), "height"), 91, "two states");
-    assert_eq!(
-        n(object(&d, "UserAccepted"), "height"),
-        110,
-        "with the ruler"
-    );
+    assert_eq!(n(object(&d, "User"), "height"), 120, "three states");
+    assert_eq!(n(object(&d, "ACSystem"), "height"), 90, "two states");
+    assert_eq!(n(object(&d, "UserAccepted"), "height"), 90, "a value");
     let value = element(&f, object(&d, "UserAccepted")).await;
     assert_eq!(value["type"], "TimeLine");
     // An agent reads the states and transitions back.

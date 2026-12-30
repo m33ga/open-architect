@@ -66,7 +66,7 @@ pub use registry::{
 };
 pub use rich::{RichParagraph, RichSpan, has_markup, parse_rich};
 pub use shapes::{
-    Appearance, ElementStyle, NativeShape, ShapeContext, stem_point, timeline_band,
-    timeline_height, timeline_point,
+    Appearance, ElementStyle, NativeShape, ShapeContext, stem_point, timeline_point,
+    timeline_receive_time,
 };
 pub use toolbox::{EndAggregation, ToolKind, ToolboxItem, ToolboxPage, Toolboxes};

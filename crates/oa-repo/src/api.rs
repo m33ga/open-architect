@@ -268,9 +268,11 @@ pub trait ModelWrite: ModelRead {
         element: ElementId,
         partitions: &[crate::StoredPartition],
     ) -> Result<()>;
-    /// Replaces the states and transitions of a timing diagram lifeline:
-    /// its `Timeline` cross reference, removed when it has neither
-    /// [inferred encoding, see `crate::xref`].
+    /// Replaces the states and transitions of a timing diagram lifeline,
+    /// stored as Enterprise Architect stores them: the states in its
+    /// `Partitions` cross reference, the transitions in its `RunState`
+    /// (see [`crate::StoredTimeline`]). Removes the `Timeline` record of
+    /// Open Architect 0.1.
     fn set_timeline(&mut self, element: ElementId, timeline: &crate::StoredTimeline) -> Result<()>;
     /// Adds or replaces a constraint (same owner, name and kind).
     fn put_constraint(&mut self, constraint: &Constraint) -> Result<()>;

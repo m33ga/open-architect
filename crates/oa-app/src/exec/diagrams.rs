@@ -311,6 +311,9 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
             d.parent = owner.element();
             d.notes.clone_from(notes);
             d.author.clone_from(&x.options.author);
+            if d.diagram_type.as_str() == "Timing" {
+                crate::timing::set_default_axis(&mut d);
+            }
             x.w.insert_diagram(&d)?;
             x.created(local.as_ref(), "diagram", &d.guid, name)
         }

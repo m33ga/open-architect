@@ -4,47 +4,49 @@
   "profile": "VP-A",
   "elements": [
     {
-      "id": "user", "kind": "timeline", "name": "User", "x": 7, "y": 7, "width": 546, "height": 157,
+      "id": "user", "kind": "timeline", "name": "User", "x": 25, "y": 30, "width": 631, "height": 103,
       "timeline": {
         "states": ["WaitAccess", "WaitCard", "Idle"],
         "transitions": [
           { "time": 0, "state": "Idle", "event": "Start" },
-          { "time": 16.3, "state": "WaitCard", "event": "Code", "duration_constraint": "{d..d*3}" },
-          { "time": 59.9, "state": "WaitAccess" },
-          { "time": 71.2, "state": "Idle", "event": "OK", "time_constraint": "{t..t+3}" }
+          { "time": 20, "state": "WaitCard", "event": "Code", "duration_constraint": "d..d*3" },
+          { "time": 60, "state": "WaitAccess" },
+          { "time": 70, "state": "Idle", "event": "OK", "time_constraint": "t..t+3" }
         ],
-        "axis": { "start": 0, "end": 190, "offset": 82 }
+        "axis": { "start": 0, "end": 190, "offset": 80, "unit": "Time (ms)" }
       }
     },
     {
-      "id": "system", "kind": "timeline", "name": "ACSystem", "x": 7, "y": 163, "width": 546, "height": 91,
+      "id": "system", "kind": "timeline", "name": "ACSystem", "x": 25, "y": 132, "width": 631, "height": 90,
       "timeline": {
-        "states": ["No Card", "Has Card"],
+        "states": ["NoCard", "HasCard"],
         "transitions": [
-          { "time": 22.6, "state": "Has Card" },
-          { "time": 68.2, "state": "No Card" }
+          { "time": 0, "state": "NoCard" },
+          { "time": 30, "state": "HasCard" },
+          { "time": 65, "state": "NoCard" }
         ],
-        "axis": { "start": 0, "end": 190, "offset": 82 }
+        "axis": { "start": 0, "end": 190, "offset": 80, "unit": "Time (ms)" }
       }
     },
     {
-      "id": "accepted", "kind": "timeline", "name": "UserAccepted", "x": 7, "y": 253, "width": 546, "height": 110,
+      "id": "accepted", "kind": "timeline", "name": "UserAccepted", "x": 25, "y": 221, "width": 631, "height": 90,
       "timeline": {
         "value": true,
-        "states": ["Idle", "WaitCard", "WaitAccess"],
+        "states": ["WaitAccess", "WaitCard", "Idle"],
         "transitions": [
-          { "time": 18, "state": "WaitCard", "duration_constraint": "{d..d*3}" },
-          { "time": 60.7, "state": "WaitAccess" },
+          { "time": 0, "state": "Idle" },
+          { "time": 20, "state": "WaitCard", "duration_constraint": "d..d*3" },
+          { "time": 60, "state": "WaitAccess" },
           { "time": 75, "state": "Idle" }
         ],
-        "axis": { "start": 0, "end": 190, "offset": 82 },
+        "axis": { "start": 0, "end": 190, "offset": 80, "unit": "Time (ms)" },
         "ruler": true
       }
     }
   ],
   "messages": [
-    { "source": "user", "target": "system", "y": 0, "source_time": 16.3, "target_time": 22.6 },
-    { "source": "system", "target": "user", "y": 0, "source_time": 35, "target_time": 71.2 }
+    { "source": "user", "target": "system", "y": 0, "source_time": 20, "target_time": 30 },
+    { "source": "system", "target": "user", "y": 0, "label": "0..13", "source_time": 40, "target_time": 60 }
   ],
   "connectors": []
 }

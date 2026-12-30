@@ -18,7 +18,6 @@ Open Architect is in early development. This page says plainly what works today,
 - **Not code signed, no in-app updates.** 0.1.0 is unsigned on every system: Windows SmartScreen and macOS Gatekeeper ask before the first start, and without an update signature it cannot update itself, so newer versions are installed by hand. See [Unsigned builds](install.md#unsigned-builds).
 - **macOS and Linux are unproven.** Development and the end to end tests run on Windows, and the Windows installer has been installed, upgraded and uninstalled on a real machine. The macOS and Linux packages are built and checked automatically by the release workflow, but nobody has installed them on a real machine yet.
 - **Enterprise Architect has never opened a file written by Open Architect.** Open Architect reads files written by Enterprise Architect and writes the same schema, but Enterprise Architect was not available to the project, so the other direction is untested.
-- **Timing diagrams from Enterprise Architect.** Timing diagrams made in Open Architect draw fully, but how Enterprise Architect stores a lifeline's states and transitions is inferred, not observed, so timing diagrams made by Enterprise Architect may open without their timelines.
 - **No XMI import or export,** and no `.eap` or `.eapx` files.
 - **Languages beyond UML** (SysML, BPMN, ArchiMate and others) are not drawn; their elements are kept and shown as placeholders.
 - **No code engineering, document generation, simulation or team features** yet.
@@ -26,4 +25,4 @@ Open Architect is in early development. This page says plainly what works today,
 
 ## Next
 
-The plan follows the [architecture](architecture.md#6-delivery): finishing UML coverage (editing rules for the behavioural diagrams, checking the stored form of timing diagrams against Enterprise Architect files) and signed installers with in-app updates for all three systems. Later phases follow the requirements in the [Software Requirements Specification](https://github.com/m33ga/open-architect/blob/main/docs/srs/README.md): XMI interchange, more modeling languages, code engineering, documentation and reports.
+The plan follows the [architecture](architecture.md#6-delivery): finishing UML coverage (editing rules for the behavioural diagrams) and signed installers with in-app updates for all three systems. Later phases follow the requirements in the [Software Requirements Specification](https://github.com/m33ga/open-architect/blob/main/docs/srs/README.md): XMI interchange, more modeling languages, code engineering, documentation and reports.

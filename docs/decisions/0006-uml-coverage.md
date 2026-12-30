@@ -38,6 +38,16 @@ Inferred, not observed: `PDATA4 = 1` marks a reply (Is Return), after EA's XMI `
 - Notes of subtype 1 or 2 attach to the connectors their `PDATA4 idrefN=` values name (observed on `p6`); the renderer exposes the middle of every connector and Message as an attach point for such note links.
 - An Association Class is a Class of subtype 17 whose `PDATA4` names the association (research section 7.2).
 
+## Timing diagrams
+
+Added in milestone M6 after Enterprise Architect 17.2 became available; the observations are in [`docs/research/timing-diagrams.md`](../research/timing-diagrams.md).
+
+- A lifeline's states are the `Partitions` cross reference (`@PAR;Name=..;Size=40;GUID=..;@ENDPAR;`, bottom to top) and its transitions its `RunState` (`@VAR;Variable=<state>;Value=<time>;Op==;Event=..;TConst=..;DConst=..;@ENDVAR;`, latest first); the axis is the diagram's `StyleEx` (`TDurLow`, `TDurHigh`, `TDurUnit`, `TDurHide`, `StartPos`); a Message's times are its `StyleEx` `SEQTS`, `SEQTE` and `SEQTX`. Open Architect writes exactly this, so Enterprise Architect opens its timing diagrams with their timelines, and reads it, so timing diagrams made in Enterprise Architect draw in Open Architect.
+- Open Architect 0.1 wrote a form inferred from the documentation (a `Timeline` cross reference, `StartTime` and `EndTime` message keys). It is still read when the observed form is absent, because projects saved by 0.1 exist and reading them costs one fallback, and it is never written: the next change to a lifeline replaces it with the observed form and deletes the old row. No migration step runs on open, so opening a project changes nothing.
+- The scene keeps the states top to bottom and the transitions in time order (`oa_notation::Timeline`); the stored orders are turned around in `oa_repo::xref` only, so the renderer, the MCP views and the desktop application see one order.
+- The ruler is drawn below the lowest lifeline's rectangle, as Enterprise Architect draws it, rather than inside it: rectangles keep Enterprise Architect's sizes (390 x 90 for a new lifeline) and stack sharing a border.
+- A lifeline that does not say how it starts starts in its first state at time 0 (MCP tools), and a new lifeline from the Toolbox has one state, `Default`, entered at time 0, as in Enterprise Architect: without a first transition Enterprise Architect draws no line.
+
 ## Rendering
 
 - Embedded elements carry their `owner` and `side`; exposed interfaces get a stem to the owner's edge, labels of Ports, Pins and parameters sit outside the owner.

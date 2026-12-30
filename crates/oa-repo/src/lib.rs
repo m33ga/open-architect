@@ -39,4 +39,5 @@ pub use search::{ProjectStats, SearchHit, SearchKind, SearchQuery};
 pub use store::{CREATED_BY_KEY, OA_SEED_SQL, OpenMode, SCHEMA_SQL, SEED_SQL, SqliteRepository};
 pub use xref::{
     CrossReference, StoredPartition, StoredTimeline, StoredTransition, partitions, timeline,
+    unbraced,
 };
