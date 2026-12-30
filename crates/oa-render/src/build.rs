@@ -148,7 +148,7 @@ impl Renderer {
         scene: &DiagramScene,
         profile: Option<ProfileId>,
     ) -> Result<DisplayList, RenderError> {
-        self.build(scene, profile, &mut SceneLayout::default(), None, 1.0)
+        self.build(scene, profile, &mut SceneLayout::default(), None, 1.0, true)
     }
 
     /// Renders a scene as an image exported at `scale` (1.0 is 100
@@ -167,7 +167,37 @@ impl Renderer {
         profile: Option<ProfileId>,
         scale: f64,
     ) -> Result<DisplayList, RenderError> {
-        self.build(scene, profile, &mut SceneLayout::default(), None, scale)
+        self.build(
+            scene,
+            profile,
+            &mut SceneLayout::default(),
+            None,
+            scale,
+            true,
+        )
+    }
+
+    /// Renders a scene like [`Renderer::render_at`] but keeps the text of
+    /// the 100 percent layout and scales it, as the desktop canvas does at
+    /// a display scale. The canvas agreement checks compare against it.
+    ///
+    /// # Errors
+    ///
+    /// Fails like [`Renderer::render`].
+    pub fn render_scaled(
+        &self,
+        scene: &DiagramScene,
+        profile: Option<ProfileId>,
+        scale: f64,
+    ) -> Result<DisplayList, RenderError> {
+        self.build(
+            scene,
+            profile,
+            &mut SceneLayout::default(),
+            None,
+            scale,
+            false,
+        )
     }
 
     /// Renders a scene and reports where every element, connector and
@@ -183,7 +213,7 @@ impl Renderer {
         profile: Option<ProfileId>,
     ) -> Result<(DisplayList, SceneLayout), RenderError> {
         let mut layout = SceneLayout::default();
-        let list = self.build(scene, profile, &mut layout, None, 1.0)?;
+        let list = self.build(scene, profile, &mut layout, None, 1.0, true)?;
         Ok((list, layout))
     }
 
@@ -209,7 +239,7 @@ impl Renderer {
     ) -> Result<(DisplayList, SceneLayout), RenderError> {
         let mut layout = SceneLayout::default();
         let only = Only { ids, origin };
-        let list = self.build(scene, profile, &mut layout, Some(&only), 1.0)?;
+        let list = self.build(scene, profile, &mut layout, Some(&only), 1.0, true)?;
         Ok((list, layout))
     }
 
@@ -220,6 +250,7 @@ impl Renderer {
         layout: &mut SceneLayout,
         only: Option<&Only<'_>>,
         scale: f64,
+        device_text: bool,
     ) -> Result<DisplayList, RenderError> {
         let scale = if scale.is_finite() && scale > 0.0 {
             scale
@@ -276,6 +307,7 @@ impl Renderer {
             shift: Affine::IDENTITY,
             scale: 1.0,
             stroke_scale: 1.0,
+            device_text,
             items: Vec::new(),
             glyphs: Vec::new(),
             glyph_index: HashMap::new(),
@@ -772,7 +804,8 @@ impl Renderer {
             .reduce(|a, b| a.union(&b))
     }
 
-    /// The title of the frame and its style at `scale`, with the tab.
+    /// The title of the frame and its style at `scale`, with the tab. The
+    /// title is regular (FR-VIS-297).
     fn frame_title(
         scene: &DiagramScene,
         profile: &VisualProfile,
@@ -1050,6 +1083,9 @@ struct Emitter<'a> {
     /// added width instead (7 on and 4 off at 100 percent, 7.7 and 4.7 at
     /// 137, 9 and 6 at 200; FR-VIS-246).
     stroke_scale: f64,
+    /// Text at another scale is laid out again at the scaled em (saved
+    /// images) instead of scaled (the desktop canvas).
+    device_text: bool,
     items: Vec<Item>,
     glyphs: Vec<GlyphDef>,
     glyph_index: HashMap<(String, u16), u32>,
@@ -1088,7 +1124,19 @@ impl Emitter<'_> {
     }
 
     fn text(&mut self, origin: Point, text: &str, style: &TextStyle, color: Color) {
-        let run = self.fonts.shape(text, style);
+        // A saved image at another scale lays its text out again at the
+        // scaled em rounded to whole pixels, from a whole pixel origin, as
+        // Enterprise Architect's GDI text does (FR-VIS-304): at 137 percent
+        // a 10 px em becomes 14 px, not 13.67.
+        let (run, origin, s) = if self.device_text && (self.scale - 1.0).abs() > 1e-9 {
+            let em = (style.em_px() * self.scale).round().max(1.0);
+            let mut device = style.clone();
+            device.size_pt = em * 72.0 / 96.0;
+            let origin = Point::new(page::round(origin.x), page::round(origin.y));
+            (self.fonts.shape(text, &device), origin, 1.0)
+        } else {
+            (self.fonts.shape(text, style), origin, self.scale)
+        };
         let key = run.font.key();
         let mut glyphs = Vec::with_capacity(run.glyphs.len());
         for g in &run.glyphs {
@@ -1110,19 +1158,19 @@ impl Emitter<'_> {
             };
             glyphs.push(PlacedGlyph {
                 glyph: index,
-                x: g.x * self.scale,
-                y: g.y * self.scale,
+                x: g.x * s,
+                y: g.y * s,
             });
         }
         self.items.push(Item::Glyphs(GlyphRun {
             origin,
-            size: run.em * self.scale,
+            size: run.em * s,
             color,
             text: text.to_owned(),
             family: style.family.clone(),
             bold: style.bold,
             italic: style.italic,
-            width: run.width * self.scale,
+            width: run.width * s,
             glyphs,
         }));
         if style.underline && run.width > 0.0 {
@@ -1130,9 +1178,9 @@ impl Emitter<'_> {
             let mut p = Path::new();
             p.rect(Rect::new(
                 origin.x,
-                origin.y + m.underline_offset * self.scale,
-                run.width * self.scale,
-                m.underline_thickness * self.scale,
+                origin.y + m.underline_offset * s,
+                run.width * s,
+                m.underline_thickness * s,
             ));
             self.items.push(Item::Fill {
                 path: p,

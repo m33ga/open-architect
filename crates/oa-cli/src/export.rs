@@ -65,6 +65,18 @@ pub enum TextSmoothingChoice {
     Grayscale,
 }
 
+/// How PNG text follows the scale (FR-VIS-304).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, ValueEnum)]
+pub enum TextLayoutChoice {
+    /// Laid out again at the scaled font size, as the baseline's saved
+    /// images are.
+    #[default]
+    Device,
+    /// The 100 percent layout scaled with the image, as the desktop canvas
+    /// draws at a display scale.
+    Scaled,
+}
+
 /// Arguments of `open-architect export`.
 #[derive(Debug, Clone, PartialEq, Args)]
 pub struct ExportArgs {
@@ -125,6 +137,9 @@ pub struct ExportArgs {
     /// PNG text smoothing.
     #[arg(long, value_enum, default_value_t = TextSmoothingChoice::Cleartype)]
     pub text_smoothing: TextSmoothingChoice,
+    /// How PNG text follows the scale.
+    #[arg(long, value_enum, default_value_t = TextLayoutChoice::Device)]
+    pub text_layout: TextLayoutChoice,
 }
 
 /// Default bitmap scale (FR-VIS-304).
@@ -175,10 +190,12 @@ impl<'a> Exporter<'a> {
             ExportFormat::Png => self.args.scale.unwrap_or(DEFAULT_SCALE),
             ExportFormat::Svg | ExportFormat::DisplayList => 1.0,
         };
-        let list = self
-            .renderer
-            .render_at(scene, self.profile, scale)
-            .map_err(|e| e.to_string())?;
+        let list = if self.args.text_layout == TextLayoutChoice::Scaled {
+            self.renderer.render_scaled(scene, self.profile, scale)
+        } else {
+            self.renderer.render_at(scene, self.profile, scale)
+        }
+        .map_err(|e| e.to_string())?;
         Ok(match format {
             ExportFormat::Svg => {
                 let text = match self.args.svg_text {

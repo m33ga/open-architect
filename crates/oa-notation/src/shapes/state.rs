@@ -185,7 +185,10 @@ impl NativeShape for StateShape {
         let behaviours = Self::behaviours(ctx, el);
         let divided = !behaviours.is_empty() || ctx.options.state_compartment;
         let simple = !divided && el.regions.is_empty();
-        let name_top = if simple {
+        let name_top = if simple && ctx.profile.name_at_top {
+            // Enterprise Architect 17.2 starts it 3 px below the top.
+            rect.top() + 3.0
+        } else if simple {
             // A simple State centres its name (`d-state.png`).
             (rect.top() + (rect.height() - name_h) / 2.0)
                 .round()

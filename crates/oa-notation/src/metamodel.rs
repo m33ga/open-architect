@@ -788,19 +788,23 @@ fn builtin_connectors(m: &mut Metamodel) {
 }
 
 fn builtin_diagrams(m: &mut Metamodel) {
-    // FR-VIS-298 measures act, cmp, pkg and req; the others are inferred
-    // from the UML frame keywords until calibrated.
+    // FR-VIS-298: the keywords of Enterprise Architect 17.2's saved
+    // images; Analysis is inferred.
     for (name, label, frame) in [
         ("Activity", "Activity", "act"),
         ("Analysis", "Analysis", "analysis"),
         ("Collaboration", "Communication", "sd"),
         ("Component", "Component", "cmp"),
-        ("CompositeStructure", "Composite Structure", "cmp"),
+        (
+            "CompositeStructure",
+            "Composite Structure",
+            "composite structure",
+        ),
         ("Custom", "Custom", "custom"),
-        ("Deployment", "Deployment", "dep"),
+        ("Deployment", "Deployment", "deployment"),
         ("InteractionOverview", "Interaction Overview", "sd"),
         ("Logical", "Class", "class"),
-        ("Object", "Object", "obj"),
+        ("Object", "Object", "object"),
         ("Package", "Package", "pkg"),
         ("Sequence", "Sequence", "sd"),
         ("Statechart", "State Machine", "stm"),

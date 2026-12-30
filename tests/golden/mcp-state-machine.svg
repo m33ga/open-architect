@@ -53,7 +53,7 @@
     <path d="M28.877 253 L126.123 253 C134.892 253 142 260.134 142 268.933 L142 476.067 C142 484.866 134.892 492 126.123 492 L28.877 492 C20.108 492 13 484.866 13 476.067 L13 268.933 C13 260.134 20.108 253 28.877 253 Z" fill="#AEAEAE"/>
     <path d="M26 250 L124 250 C132.837 250 140 257.163 140 266 L140 474 C140 482.837 132.837 490 124 490 L26 490 C17.163 490 10 482.837 10 474 L10 266 C10 257.163 17.163 250 26 250 Z" fill="url(#lg2)"/>
     <g clip-path="url(#clip0)">
-      <text x="65" y="264" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Busy</text>
+      <text x="65" y="264.5" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Busy</text>
       <path d="M10 267.5 L140 267.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     </g>
     <path d="M26.5 250.5 L123.5 250.5 C132.337 250.5 139.5 257.663 139.5 266.5 L139.5 473.5 C139.5 482.337 132.337 489.5 123.5 489.5 L26.5 489.5 C17.663 489.5 10.5 482.337 10.5 473.5 L10.5 266.5 C10.5 257.663 17.663 250.5 26.5 250.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
@@ -62,7 +62,7 @@
     <path d="M48.822 413 L106.178 413 C114.916 413 122 420.044 122 428.733 L122 456.267 C122 464.956 114.916 472 106.178 472 L48.822 472 C40.084 472 33 464.956 33 456.267 L33 428.733 C33 420.044 40.084 413 48.822 413 Z" fill="#AEAEAE"/>
     <path d="M46 410 L104 410 C112.837 410 120 417.163 120 426 L120 454 C120 462.837 112.837 470 104 470 L46 470 C37.163 470 30 462.837 30 454 L30 426 C30 417.163 37.163 410 46 410 Z" fill="url(#lg3)"/>
     <g clip-path="url(#clip1)">
-      <text x="61" y="444" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Paused</text>
+      <text x="61" y="423" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Paused</text>
     </g>
     <path d="M46.5 410.5 L103.5 410.5 C112.337 410.5 119.5 417.663 119.5 426.5 L119.5 453.5 C119.5 462.337 112.337 469.5 103.5 469.5 L46.5 469.5 C37.663 469.5 30.5 462.337 30.5 453.5 L30.5 426.5 C30.5 417.663 37.663 410.5 46.5 410.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
@@ -70,7 +70,7 @@
     <path d="M48.822 283 L106.178 283 C114.916 283 122 290.044 122 298.733 L122 326.267 C122 334.956 114.916 342 106.178 342 L48.822 342 C40.084 342 33 334.956 33 326.267 L33 298.733 C33 290.044 40.084 283 48.822 283 Z" fill="#AEAEAE"/>
     <path d="M46 280 L104 280 C112.837 280 120 287.163 120 296 L120 324 C120 332.837 112.837 340 104 340 L46 340 C37.163 340 30 332.837 30 324 L30 296 C30 287.163 37.163 280 46 280 Z" fill="url(#lg4)"/>
     <g clip-path="url(#clip2)">
-      <text x="58" y="314" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Working</text>
+      <text x="58" y="293" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Working</text>
     </g>
     <path d="M46.5 280.5 L103.5 280.5 C112.337 280.5 119.5 287.663 119.5 296.5 L119.5 323.5 C119.5 332.337 112.337 339.5 103.5 339.5 L46.5 339.5 C37.663 339.5 30.5 332.337 30.5 323.5 L30.5 296.5 C30.5 287.663 37.663 280.5 46.5 280.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
@@ -78,7 +78,7 @@
     <path d="M91.822 123 L149.178 123 C157.916 123 165 130.044 165 138.733 L165 166.267 C165 174.956 157.916 182 149.178 182 L91.822 182 C83.084 182 76 174.956 76 166.267 L76 138.733 C76 130.044 83.084 123 91.822 123 Z" fill="#AEAEAE"/>
     <path d="M89 120 L147 120 C155.837 120 163 127.163 163 136 L163 164 C163 172.837 155.837 180 147 180 L89 180 C80.163 180 73 172.837 73 164 L73 136 C73 127.163 80.163 120 89 120 Z" fill="url(#lg5)"/>
     <g clip-path="url(#clip3)">
-      <text x="111" y="154" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Idle</text>
+      <text x="111" y="133" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Idle</text>
     </g>
     <path d="M89.5 120.5 L146.5 120.5 C155.337 120.5 162.5 127.663 162.5 136.5 L162.5 163.5 C162.5 172.337 155.337 179.5 146.5 179.5 L89.5 179.5 C80.663 179.5 73.5 172.337 73.5 163.5 L73.5 136.5 C73.5 127.663 80.663 120.5 89.5 120.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>

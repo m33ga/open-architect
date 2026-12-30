@@ -45,9 +45,9 @@
     <path d="M678 226 L787 226 L787 285 L678 285 Z" fill="#AEAEAE"/>
     <path d="M675 223 L785 223 L785 283 L675 283 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
-      <text x="716" y="241" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Invoice</text>
-      <path d="M675 252.5 L785 252.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <path d="M675 262.5 L785 262.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="716" y="242" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Invoice</text>
+      <path d="M675 250.5 L785 250.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M675 260.5 L785 260.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     </g>
     <path d="M675.5 223.5 L784.5 223.5 L784.5 282.5 L675.5 282.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     <text x="705" y="299" font-family="Calibri" font-size="10" font-style="italic" fill="#000000" xml:space="preserve">(from Billing)</text>
@@ -77,9 +77,9 @@
     <path d="M58 246 L207 246 L207 305 L58 305 Z" fill="#AEAEAE"/>
     <path d="M55 243 L205 243 L205 303 L55 303 Z" fill="url(#lg3)"/>
     <g clip-path="url(#clip3)">
-      <text x="104" y="261" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">VipCustomer</text>
-      <path d="M55 272.5 L205 272.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <path d="M55 282.5 L205 282.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="104" y="262" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">VipCustomer</text>
+      <path d="M55 270.5 L205 270.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M55 280.5 L205 280.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     </g>
     <path d="M55.5 243.5 L204.5 243.5 L204.5 302.5 L55.5 302.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
@@ -87,13 +87,13 @@
     <path d="M398 46 L627 46 L627 135 L398 135 Z" fill="#AEAEAE"/>
     <path d="M395 43 L625 43 L625 133 L395 133 Z" fill="url(#lg4)"/>
     <g clip-path="url(#clip4)">
-      <text x="498" y="61" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Order</text>
-      <path d="M395 72.5 L625 72.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="402" y="86" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
-      <text x="417" y="86" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">total: double = 0.0</text>
-      <path d="M395 93.5 L625 93.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="402" y="107" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">+</text>
-      <text x="417" y="107" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">addLine(String, int): void</text>
+      <text x="498" y="62" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Order</text>
+      <path d="M395 70.5 L625 70.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="402" y="84" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
+      <text x="417" y="84" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">total: double = 0.0</text>
+      <path d="M395 91.5 L625 91.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="402" y="105" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">+</text>
+      <text x="417" y="105" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">addLine(String, int): void</text>
     </g>
     <path d="M395.5 43.5 L624.5 43.5 L624.5 132.5 L395.5 132.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
@@ -101,17 +101,17 @@
     <path d="M38 46 L227 46 L227 155 L38 155 Z" fill="#AEAEAE"/>
     <path d="M35 43 L225 43 L225 153 L35 153 Z" fill="url(#lg5)"/>
     <g clip-path="url(#clip5)">
-      <text x="111" y="61" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Customer</text>
-      <path d="M35 72.5 L225 72.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="42" y="86" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
-      <text x="57" y="86" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">name: String</text>
-      <text x="42" y="99" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
-      <text x="57" y="99" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">email: String [0..1]</text>
-      <path d="M35 106.5 L225 106.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="42" y="120" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">+</text>
-      <text x="57" y="120" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">placeOrder(int): Order</text>
-      <text x="42" y="133" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">+</text>
-      <text x="57" y="133" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">getName(): String</text>
+      <text x="111" y="62" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Customer</text>
+      <path d="M35 70.5 L225 70.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="42" y="84" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
+      <text x="57" y="84" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">name: String</text>
+      <text x="42" y="97" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">-</text>
+      <text x="57" y="97" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">email: String [0..1]</text>
+      <path d="M35 104.5 L225 104.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="42" y="118" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">+</text>
+      <text x="57" y="118" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">placeOrder(int): Order</text>
+      <text x="42" y="131" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">+</text>
+      <text x="57" y="131" font-family="Calibri" font-size="10" fill="#3C3C3C" xml:space="preserve">getName(): String</text>
     </g>
     <path d="M35.5 43.5 L224.5 43.5 L224.5 152.5 L35.5 152.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>

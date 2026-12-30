@@ -218,6 +218,13 @@ pub struct VisualProfile {
     /// Padding below the name compartment text of classifiers, down to the
     /// first compartment divider (FR-VIS-139).
     pub name_padding_below: f64,
+    /// Padding above and below the name compartment text when a stereotype
+    /// or keyword line stands above the name; `None` for the paddings
+    /// above.
+    pub stereotype_padding: Option<[f64; 2]>,
+    /// A classifier without compartments keeps its name at the top instead
+    /// of centring it.
+    pub name_at_top: bool,
     /// Package tab height beyond one text line (FR-VIS-156).
     pub package_tab_padding: f64,
     /// Package tab width as a fraction of the body width, 0 to size the tab
@@ -343,8 +350,10 @@ impl VisualProfile {
                     tab_fill: Some(Color::WHITE),
                     text: Color::BLACK,
                 },
-                name_padding: 8.0,
-                name_padding_below: 8.0,
+                name_padding: 9.0,
+                name_padding_below: 5.0,
+                stereotype_padding: Some([3.0, 6.0]),
+                name_at_top: true,
                 package_tab_padding: 6.0,
                 package_tab_fraction: 0.85,
                 bar: Color::BLACK,
@@ -400,6 +409,8 @@ impl VisualProfile {
                 // 27 px high, the 13 px name starting 9 px below the top.
                 name_padding: 9.0,
                 name_padding_below: 5.0,
+                stereotype_padding: None,
+                name_at_top: false,
                 package_tab_padding: 2.0,
                 package_tab_fraction: 0.0,
                 bar: Color::hex(0x40_4040),
@@ -452,6 +463,8 @@ impl VisualProfile {
                 },
                 name_padding: 8.0,
                 name_padding_below: 8.0,
+                stereotype_padding: None,
+                name_at_top: false,
                 package_tab_padding: 6.0,
                 package_tab_fraction: 0.85,
                 bar: Color::hex(0x46_4646),
@@ -501,6 +514,8 @@ impl VisualProfile {
                 },
                 name_padding: 8.0,
                 name_padding_below: 8.0,
+                stereotype_padding: None,
+                name_at_top: false,
                 package_tab_padding: 6.0,
                 package_tab_fraction: 0.85,
                 bar: Color::hex(0x5A_5A5A),
@@ -543,6 +558,8 @@ impl VisualProfile {
                 },
                 name_padding: 8.0,
                 name_padding_below: 8.0,
+                stereotype_padding: None,
+                name_at_top: false,
                 package_tab_padding: 6.0,
                 package_tab_fraction: 0.85,
                 bar: Color::hex(0x5A_5A5A),

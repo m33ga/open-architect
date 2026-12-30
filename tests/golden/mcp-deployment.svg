@@ -24,7 +24,7 @@
     <path d="M13 13 L102 13 L102 72 L13 72 Z" fill="#AEAEAE"/>
     <path d="M10 10 L100 10 L100 70 L10 70 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
-      <text x="36" y="44" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">shop.war</text>
+      <text x="36" y="29" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">shop.war</text>
       <path d="M85.5 15.5 L90.5 15.5 L94.5 19.5 L94.5 27.5 L85.5 27.5 Z" fill="#FCF2E3"/>
       <path d="M85.5 15.5 L90.5 15.5 L94.5 19.5 L94.5 27.5 L85.5 27.5 Z M90.5 15.5 L90.5 19.5 L94.5 19.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     </g>
@@ -33,25 +33,25 @@
   <g id="object-2">
     <path d="M13 310.911 L20.911 303 L102 303 L102 384.089 L94.089 392 L13 392 Z" fill="#AEAEAE"/>
     <path d="M10 308 L92 308 L92 390 L10 390 Z" fill="url(#lg1)"/>
-    <path d="M10 308 L18 300 L100 300 L92 308 Z" fill="#FEFAF4"/>
+    <path d="M10 308 L18 300 L100 300 L92 308 Z" fill="#FFFFFF"/>
     <path d="M10.5 308.5 L18.5 300.5 L100.5 300.5 L92.5 308.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M92 308 L100 300 L100 382 L92 390 Z" fill="#E7D8C2"/>
+    <path d="M92 308 L100 300 L100 382 L92 390 Z" fill="#D9CFC0"/>
     <path d="M92.5 308.5 L100.5 300.5 L100.5 382.5 L92.5 390.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     <g clip-path="url(#clip1)">
-      <text x="33" y="326" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">«device»</text>
-      <text x="46" y="339" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Db</text>
+      <text x="33" y="321" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">«device»</text>
+      <text x="46" y="334" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Db</text>
     </g>
     <path d="M10.5 308.5 L91.5 308.5 L91.5 389.5 L10.5 389.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="object-1">
     <path d="M13 150.911 L20.911 143 L102 143 L102 224.089 L94.089 232 L13 232 Z" fill="#AEAEAE"/>
     <path d="M10 148 L92 148 L92 230 L10 230 Z" fill="url(#lg2)"/>
-    <path d="M10 148 L18 140 L100 140 L92 148 Z" fill="#FEFAF4"/>
+    <path d="M10 148 L18 140 L100 140 L92 148 Z" fill="#FFFFFF"/>
     <path d="M10.5 148.5 L18.5 140.5 L100.5 140.5 L92.5 148.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M92 148 L100 140 L100 222 L92 230 Z" fill="#E7D8C2"/>
+    <path d="M92 148 L100 140 L100 222 L92 230 Z" fill="#D9CFC0"/>
     <path d="M92.5 148.5 L100.5 140.5 L100.5 222.5 L92.5 230.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     <g clip-path="url(#clip2)">
-      <text x="43" y="166" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">App</text>
+      <text x="43" y="167" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">App</text>
     </g>
     <path d="M10.5 148.5 L91.5 148.5 L91.5 229.5 L10.5 229.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
