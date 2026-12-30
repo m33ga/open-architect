@@ -60,7 +60,8 @@ pub(crate) fn run(
     let projects = out.join("projects");
     std::fs::create_dir_all(&projects)
         .with_context(|| format!("creating {}", projects.display()))?;
-    let session = compare::Session::start(ea, &out.join("watermark"), export, scale, timeout)?;
+    let session =
+        compare::Session::start(ea, &out.join("watermark"), export, scale, timeout, false)?;
     let mut failed: Vec<&str> = Vec::new();
     let mut reports = Vec::new();
     for name in PROJECTS

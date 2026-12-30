@@ -119,6 +119,13 @@ pub(crate) enum Command {
         /// Longest time each Enterprise Architect run may take, in seconds.
         #[arg(long, default_value_t = 1800)]
         timeout: u64,
+        /// Reuse Enterprise Architect's images and watermark capture from an
+        /// earlier run into the same output directory instead of starting
+        /// Enterprise Architect: only Open Architect exports and compares
+        /// again, the quick loop while changing how Open Architect draws.
+        /// `--diagram` and `--types` pick from the earlier run's diagrams.
+        #[arg(long)]
+        reuse_ea: bool,
     },
     /// Build the standard comparison corpus (Enterprise Architect's
     /// example model and base project, the website's showcase model and
@@ -208,6 +215,7 @@ pub(crate) enum Command {
 }
 
 /// Runs an `ea` command.
+#[expect(clippy::too_many_lines, reason = "one arm per command")]
 pub(crate) fn run(command: Command) -> Result<()> {
     let ea = Ea::locate()?;
     if matches!(command, Command::Locate) {
@@ -244,10 +252,17 @@ pub(crate) fn run(command: Command) -> Result<()> {
             export,
             scale,
             timeout,
+            reuse_ea,
         } => {
             let timeout = Duration::from_secs(timeout);
-            let session =
-                compare::Session::start(&ea, &out.join("watermark"), export, scale, timeout)?;
+            let session = compare::Session::start(
+                &ea,
+                &out.join("watermark"),
+                export,
+                scale,
+                timeout,
+                reuse_ea,
+            )?;
             compare::run(&ea, &session, &project, &select, &out, timeout).map(|_| ())
         }
         Command::Corpus {

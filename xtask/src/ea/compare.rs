@@ -63,18 +63,23 @@ pub(crate) struct Session {
     export: OaExport,
     watermark: Option<Watermark>,
     exe: PathBuf,
+    /// Reuse the images and watermark of an earlier run.
+    reuse: bool,
 }
 
 impl Session {
     /// Captures the watermark into `dir` with Enterprise Architect's
     /// export `settings` and builds the command line front end. Open Architect exports at
     /// `scale`, or at Enterprise Architect's "Scale Saved Bitmaps" factor.
+    /// With `reuse`, the watermark an earlier run captured into `dir` is
+    /// read instead, and [`run`] reuses that run's images.
     pub(crate) fn start(
         ea: &Ea,
         dir: &Path,
         settings: ExportSettings,
         scale: Option<f64>,
         timeout: Duration,
+        reuse: bool,
     ) -> Result<Self> {
         let export = OaExport {
             scale: scale.unwrap_or_else(|| settings.scale()),
@@ -90,13 +95,18 @@ impl Session {
             export.scale,
             if export.frame { " with the frame" } else { "" }
         );
-        let watermark = watermark::capture(ea, dir, settings, timeout)?;
+        let watermark = if reuse {
+            watermark::read(dir)?
+        } else {
+            watermark::capture(ea, dir, settings, timeout)?
+        };
         let exe = build_cli()?;
         Ok(Self {
             settings,
             export,
             watermark,
             exe,
+            reuse,
         })
     }
 
@@ -121,11 +131,16 @@ pub(crate) fn run(
         export,
         watermark,
         exe,
+        reuse,
     } = session;
     let (settings, export) = (*settings, *export);
-    clear(out)?;
+    clear(out, *reuse)?;
     let out = std::path::absolute(out)?;
-    let rendering = render::run(ea, project, &out.join("ea"), select, settings, timeout)?;
+    let rendering = if *reuse {
+        render::read_index(&out.join("ea"), select, settings)?
+    } else {
+        render::run(ea, project, &out.join("ea"), select, settings, timeout)?
+    };
     println!(
         "\n==> Open Architect: exporting and comparing {} diagrams",
         rendering.rendered.len()
@@ -192,12 +207,16 @@ pub(crate) fn run(
 }
 
 /// Empties `out` (creating it), apart from the watermark capture
-/// (`watermark/`) a session may have written there.
-fn clear(out: &Path) -> Result<()> {
+/// (`watermark/`) a session may have written there and, with `reuse`,
+/// Enterprise Architect's images (`ea/`).
+fn clear(out: &Path, reuse: bool) -> Result<()> {
     std::fs::create_dir_all(out).with_context(|| format!("creating {}", out.display()))?;
     for entry in std::fs::read_dir(out)? {
         let path = entry?.path();
-        if path.file_name().is_some_and(|n| n == "watermark") {
+        if path
+            .file_name()
+            .is_some_and(|n| n == "watermark" || (reuse && n == "ea"))
+        {
             continue;
         }
         if path.is_dir() {
