@@ -373,8 +373,15 @@ pub(crate) fn compare(ea: &Path, oa: &Path, out: &Path, model_only: bool) -> Res
 /// through its MCP server (`oa.qea`), and `reference.md`/`.json` compare
 /// the two. Then a project made by `open-architect new` (`new.qea`) is
 /// compared with the base project (`baseline.md`/`.json`). Everything is
-/// written to `out`.
-pub(crate) fn run(ea: &Ea, cli: &Path, out: &Path, timeout: Duration) -> Result<()> {
+/// written to `out`. With `reuse_ea`, the Enterprise Architect build of an
+/// earlier run in `out` is compared again.
+pub(crate) fn run(
+    ea: &Ea,
+    cli: &Path,
+    out: &Path,
+    timeout: Duration,
+    reuse_ea: bool,
+) -> Result<()> {
     let spec_path = workspace_root()
         .join("xtask")
         .join("ea")
@@ -393,18 +400,34 @@ pub(crate) fn run(ea: &Ea, cli: &Path, out: &Path, timeout: Duration) -> Result<
         Ok(to)
     };
 
-    let ea_project = copy_base("ea.qea")?;
-    let log = ea.run(
-        "reference",
-        &[
-            "-Project".into(),
-            ea_project.clone().into_os_string(),
-            "-Spec".into(),
-            spec_path.into_os_string(),
-        ],
-        timeout,
-    )?;
-    write_json(&out.join("ea-log.json"), &log)?;
+    let ea_project = out.join("ea.qea");
+    let log_path = out.join("ea-log.json");
+    let log = if reuse_ea {
+        ensure!(
+            ea_project.exists() && log_path.exists(),
+            "--reuse-ea needs ea.qea and ea-log.json from an earlier run in {}",
+            out.display()
+        );
+        serde_json::from_str(
+            &std::fs::read_to_string(&log_path)
+                .with_context(|| format!("reading {}", log_path.display()))?,
+        )
+        .with_context(|| format!("parsing {}", log_path.display()))?
+    } else {
+        copy_base("ea.qea")?;
+        let log = ea.run(
+            "reference",
+            &[
+                "-Project".into(),
+                ea_project.clone().into_os_string(),
+                "-Spec".into(),
+                spec_path.into_os_string(),
+            ],
+            timeout,
+        )?;
+        write_json(&log_path, &log)?;
+        log
+    };
     let oa_project = out.join("oa.qea");
     build_with_open_architect(cli, &spec, &oa_project)?;
     let constructs = compare(&ea_project, &oa_project, out, true)?;

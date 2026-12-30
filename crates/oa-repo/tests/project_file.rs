@@ -140,6 +140,125 @@ fn fr_repo_002_new_project_holds_default_reference_data() {
     assert!(none.iter().all(String::is_empty));
 }
 
+/// Decision 0014: a new project holds Enterprise Architect's base project
+/// rows (counts observed in EABase.qea of Enterprise Architect 17.2), its
+/// root package as stored there, and its own identity.
+#[test]
+fn new_projects_hold_the_base_project_rows() {
+    let a = SqliteRepository::create_in_memory().unwrap();
+    let b = SqliteRepository::create_in_memory().unwrap();
+    let conn = a.connection();
+    let count = |table: &str| -> i64 {
+        conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
+    };
+    assert_eq!(count("t_datatypes"), 625);
+    assert_eq!(count("t_stereotypes"), 120);
+    assert_eq!(count("t_genopt"), 4);
+    assert_eq!(count("t_trxtypes"), 1);
+    assert_eq!(
+        count("usys_system"),
+        110,
+        "109 rows of EABase and OA_CreatedBy"
+    );
+    assert_eq!(count("usysTables"), 94);
+    // Stereotypes keep Enterprise Architect's fixed GUIDs, not their
+    // descriptions.
+    let (guid, description, visual): (String, Option<String>, String) = conn
+        .query_row(
+            "SELECT ea_guid, Description, VisualType FROM t_stereotypes \
+             WHERE Stereotype = 'process' AND AppliesTo = 'activity'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(guid, "{823AC82E-EF53-4cf6-8E64-FBBD359B6FF4}");
+    assert_eq!(description, None);
+    assert_eq!(visual, "1");
+    // Code generation options keep their separator characters.
+    let class: String = conn
+        .query_row(
+            "SELECT Option FROM t_genopt WHERE AppliesTo = 'class'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(class.contains("CPPWrappers=unique_ptr<#TYPE#>\u{1f}shared_ptr"));
+    // The root package as the base project stores it: empty texts, no
+    // position, no batch flags.
+    let root: (String, Option<i64>, Option<i64>, String, String) = conn
+        .query_row(
+            "SELECT Notes, TPos, BatchSave, PackageFlags, LastLoadDate FROM t_package \
+             WHERE Package_ID = 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        root,
+        (
+            String::new(),
+            None,
+            None,
+            String::new(),
+            "2012-04-17 00:01:01".to_owned()
+        )
+    );
+    // Every project gets its own root GUID and ProjectGUID.
+    let identity = |repo: &SqliteRepository| -> (String, String) {
+        repo.connection()
+            .query_row(
+                "SELECT (SELECT ea_guid FROM t_package WHERE Package_ID = 1), \
+                 (SELECT Value FROM usys_system WHERE Property = 'ProjectGUID')",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap()
+    };
+    let (root_a, project_a) = identity(&a);
+    let (root_b, project_b) = identity(&b);
+    assert_ne!(root_a, root_b);
+    assert_ne!(project_a, project_b);
+    assert_ne!(root_a, "{02BAEABD-6A12-4489-BCA3-8D33C05B81DB}");
+    assert_ne!(project_a, "{ABDCA88E-C920-4347-8F1C-297D44344459}");
+}
+
+/// A new package carries the values Enterprise Architect writes for one:
+/// batch flags 0 and its zero date as the last load and save.
+#[test]
+fn new_packages_carry_eas_defaults() {
+    let mut repo = SqliteRepository::create_in_memory().unwrap();
+    let root = repo.root_packages().unwrap()[0].id;
+    let id = std::cell::Cell::new(None);
+    repo.transact(&mut |w| {
+        id.set(Some(w.insert_package(&oa_model::Package::new(
+            "Sales",
+            Some(root),
+        ))?));
+        Ok(())
+    })
+    .unwrap();
+    let row: (i64, i64, String, String, Option<String>) = repo
+        .connection()
+        .query_row(
+            "SELECT BatchSave, BatchLoad, LastLoadDate, LastSaveDate, Notes FROM t_package \
+             WHERE Package_ID = ?1",
+            [id.get().unwrap().0],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        row,
+        (
+            0,
+            0,
+            "1899-12-30 00:00:00".to_owned(),
+            "1899-12-30 00:00:00".to_owned(),
+            None
+        )
+    );
+}
+
 /// FR-REPO-001: create, close and reopen keeps the content.
 #[test]
 fn fr_repo_001_create_close_reopen() {

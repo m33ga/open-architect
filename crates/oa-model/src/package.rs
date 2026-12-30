@@ -5,6 +5,10 @@ use serde::{Deserialize, Serialize};
 use crate::codec::KvList;
 use crate::id::{ElementId, Guid, PackageId};
 
+/// The date EA writes where a date is not set (`LastLoadDate` and
+/// `LastSaveDate` of a new package): day 0 of its date type.
+pub const EA_ZERO_DATE: &str = "1899-12-30 00:00:00";
+
 /// A package (`t_package`).
 ///
 /// A root model node has no parent and no element twin. Every other package
@@ -54,6 +58,13 @@ pub struct Package {
     pub batch_save: Option<i64>,
     /// `BatchLoad`.
     pub batch_load: Option<i64>,
+    /// `LastLoadDate`: when a controlled package was last loaded from its
+    /// file; EA writes its zero date `1899-12-30 00:00:00` on a new package.
+    #[serde(default)]
+    pub last_load: String,
+    /// `LastSaveDate`: when a controlled package was last saved to its file.
+    #[serde(default)]
+    pub last_save: String,
     /// The element twin (`t_object` row with `Object_Type 'Package'`), when
     /// the package is not a root.
     pub element: Option<ElementId>,
@@ -61,7 +72,8 @@ pub struct Package {
 
 impl Package {
     /// A new package named `name` under `parent` (`None` for a root model
-    /// node), with a fresh GUID and the values EA writes (version `1.0`).
+    /// node), with a fresh GUID and the values EA writes: version `1.0`,
+    /// batch flags 0 and the zero date as the last load and save.
     /// The id is assigned when the package is stored.
     pub fn new(name: impl Into<String>, parent: Option<PackageId>) -> Self {
         Self {
@@ -84,8 +96,10 @@ impl Package {
             uml_version: String::new(),
             use_dtd: false,
             log_xml: false,
-            batch_save: None,
-            batch_load: None,
+            batch_save: Some(0),
+            batch_load: Some(0),
+            last_load: EA_ZERO_DATE.to_owned(),
+            last_save: EA_ZERO_DATE.to_owned(),
             element: None,
         }
     }

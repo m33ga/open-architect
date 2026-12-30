@@ -104,7 +104,7 @@ This plan records what milestone M1 (architecture section 6) delivers against th
 
 ## 4. Seed data (no vendor data copied)
 
-`crates/oa-repo/schema/qea-1558.sql` is the DDL of the research file, `seed.sql` its seed rows with `CompanyName` and `ProjectName` left empty, and `oa-seed.sql` an original minimal set in place of the three large vendor authored data sets: the primitive type names of Java, C#, C++ and SQLite in `t_datatypes`, 40 standard stereotypes (analysis, UML 2.5 standard profile, dependency and use case keywords) in `t_stereotypes` with GUIDs minted for Open Architect, and no long `t_genopt` option strings. Whether EA accepts a file without its own data type and stereotype lists is untested (research section 20, item 1).
+`crates/oa-repo/schema/qea-1558.sql` is the DDL of the research file, `seed.sql` its seed rows with `CompanyName` and `ProjectName` left empty, and `oa-seed.sql` an original minimal set in place of the three large vendor authored data sets: the primitive type names of Java, C#, C++ and SQLite in `t_datatypes`, 40 standard stereotypes (analysis, UML 2.5 standard profile, dependency and use case keywords) in `t_stereotypes` with GUIDs minted for Open Architect, and no long `t_genopt` option strings. Whether EA accepts a file without its own data type and stereotype lists is untested (research section 20, item 1). Milestone M6 replaced both files with `seed.sql` generated from Enterprise Architect 17.2's base project, so that a new project holds its data types, stereotypes and options too ([decision 0014](../decisions/0014-enterprise-architect-stored-forms.md)).
 
 ## 5. Research corrections and additions
 
