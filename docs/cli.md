@@ -329,6 +329,9 @@ Options:
       --frame
           Draw the diagram frame with its title tab around project diagrams (FR-VIS-295)
 
+      --background <#RRGGBB>
+          Paper colour as `#RRGGBB`, instead of the visual profile's
+
   -o, --output <FILE>
           Output file
 

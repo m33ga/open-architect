@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use clap::{Args, ValueEnum};
 use oa_app::{OpenMode, Ref, Session};
-use oa_notation::ProfileId;
+use oa_notation::{Color, ProfileId};
 use oa_render::{
     DiagramScene, RasterOptions, Renderer, SvgOptions, SvgText, TextSmoothing, to_png_with, to_svg,
 };
@@ -104,6 +104,9 @@ pub struct ExportArgs {
     /// (FR-VIS-295).
     #[arg(long)]
     pub frame: bool,
+    /// Paper colour as `#RRGGBB`, instead of the visual profile's.
+    #[arg(long, value_name = "#RRGGBB")]
+    pub background: Option<Color>,
     /// Output file.
     #[arg(short, long, value_name = "FILE", conflicts_with = "all")]
     pub output: Option<PathBuf>,
@@ -208,8 +211,11 @@ pub fn export_scene(args: &ExportArgs) -> Result<(), String> {
     let exporter = Exporter::new(args)?;
     let text = std::fs::read_to_string(scene_path)
         .map_err(|e| format!("reading {}: {e}", scene_path.display()))?;
-    let scene = DiagramScene::from_json(&text)
+    let mut scene = DiagramScene::from_json(&text)
         .map_err(|e| format!("parsing {}: {e}", scene_path.display()))?;
+    if args.background.is_some() {
+        scene.options.background = args.background;
+    }
     exporter.write(&scene, format, output)
 }
 
@@ -272,6 +278,9 @@ pub fn export_project(args: &ExportArgs, out: &mut dyn Write) -> Result<(), Stri
             .diagram_scene(&job.diagram)
             .map_err(|e| format!("{}: {e}", job.label))?;
         projection.scene.options.frame = args.frame;
+        if args.background.is_some() {
+            projection.scene.options.background = args.background;
+        }
         exporter
             .write(&projection.scene, job.format, &job.file)
             .map_err(|e| format!("{}: {e}", job.label))?;

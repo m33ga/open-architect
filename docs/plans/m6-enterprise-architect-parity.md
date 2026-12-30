@@ -24,10 +24,11 @@ The scope is the functionality Open Architect has today: the diagram types, elem
 
 ## Phase 1: the reference harness
 
-A Windows only developer tool, `cargo xtask ea`, that needs a local Enterprise Architect and is not part of CI:
+A Windows only developer tool, `cargo xtask ea`, that needs a local Enterprise Architect and is not part of CI ([decision 0013](../decisions/0013-enterprise-architect-reference.md), [CONTRIBUTING.md](../../CONTRIBUTING.md#the-enterprise-architect-reference-harness)):
 
 - `render`: export every diagram of a project with Enterprise Architect, with an index of diagrams.
 - `compare`: export the same diagrams with Open Architect, composite the watermark, compare, and write side by side, overlay and difference images and a report with per diagram numbers.
+- `corpus`: build the standard corpus (Enterprise Architect's example model and base project, the showcase model and the MCP golden diagrams) and compare all of it, with a summary per diagram type.
 - `dump`: Enterprise Architect's view of a project as normalized JSON, compared with Open Architect's.
 - `reference`: build the reference construct projects with Enterprise Architect's automation interface and with Open Architect's MCP server, and compare their rows table by table.
 - `roundtrip`: open a project written by Open Architect in Enterprise Architect, change and save every kind of item, and read it back.

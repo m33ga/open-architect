@@ -307,6 +307,52 @@ fn class_diagram_matches_the_golden_svg() {
 /// `--all` writes one file per diagram with sanitised, unique names,
 /// `diagrams` lists them, a GUID selects a diagram, and the project file is
 /// never written (NFR-024).
+/// `--background` replaces the paper colour of the export, which the
+/// Enterprise Architect reference harness uses to tell content from paper.
+#[test]
+fn the_paper_colour_can_be_chosen() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = shop(dir.path());
+    let svg = dir.path().join("overview.svg");
+    let export = |extra: &[&str]| {
+        let mut args = vec![
+            "export",
+            arg(&project),
+            "--diagram",
+            "Model/Shop/Overview",
+            "--fonts",
+            "bundled",
+            "-o",
+            arg(&svg),
+        ];
+        args.extend_from_slice(extra);
+        ok(&run(&args));
+        std::fs::read_to_string(&svg).unwrap()
+    };
+    let paper = |svg: &str| {
+        svg.lines()
+            .find(|l| l.trim_start().starts_with("<rect width="))
+            .unwrap()
+            .to_owned()
+    };
+    assert!(paper(&export(&[])).contains("fill=\"#FFFFFF\""));
+    assert!(paper(&export(&["--background", "#000000"])).contains("fill=\"#000000\""));
+    assert!(
+        !run(&[
+            "export",
+            arg(&project),
+            "--diagram",
+            "Model/Shop/Overview",
+            "--background",
+            "black",
+            "-o",
+            arg(&svg)
+        ])
+        .status
+        .success()
+    );
+}
+
 #[test]
 fn all_diagrams_export_and_the_project_stays_untouched() {
     let dir = tempfile::tempdir().unwrap();

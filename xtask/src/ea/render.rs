@@ -13,6 +13,7 @@ use std::time::Duration;
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 
+use super::settings::ExportSettings;
 use super::{Ea, png_size, work_copy};
 
 /// One diagram Enterprise Architect exported.
@@ -34,6 +35,9 @@ pub(crate) struct Rendered {
     pub(crate) width: u32,
     /// Image height in pixels.
     pub(crate) height: u32,
+    /// Left, top, right and bottom of the diagram's objects in the
+    /// project (y grows downwards); `None` without objects.
+    pub(crate) extent: Option<[i64; 4]>,
 }
 
 impl Rendered {
@@ -54,19 +58,87 @@ impl Rendered {
             "file": file,
             "width": self.width,
             "height": self.height,
+            "extent": self.extent,
         })
     }
 }
 
-/// Exports the diagrams of `project` (only `diagrams`, GUIDs, when not
-/// empty) into `out`, writes `out/index.json` and returns the list.
+/// Which diagrams of a project to export.
+#[derive(Debug, Clone, Default, clap::Args)]
+pub(crate) struct Selection {
+    /// Only these diagrams (GUIDs).
+    #[arg(long = "diagram", value_name = "GUID")]
+    pub(crate) diagrams: Vec<String>,
+    /// Only diagrams of these types (comma separated, as Enterprise
+    /// Architect names them: Logical, Sequence, Activity, ...).
+    #[arg(long, value_delimiter = ',', value_name = "TYPE")]
+    pub(crate) types: Vec<String>,
+    /// At most this many diagrams of each type, spread evenly over the
+    /// type's diagrams (Enterprise Architect's example model has more than
+    /// a thousand diagrams).
+    #[arg(long, value_name = "N")]
+    pub(crate) sample: Option<usize>,
+}
+
+impl Selection {
+    /// The render script's arguments for this selection.
+    fn script_args(&self) -> Vec<OsString> {
+        let mut args: Vec<OsString> = Vec::new();
+        if !self.diagrams.is_empty() {
+            args.push("-Diagram".into());
+            args.push(self.diagrams.join(",").into());
+        }
+        if !self.types.is_empty() {
+            args.push("-Types".into());
+            args.push(self.types.join(",").into());
+        }
+        if let Some(n) = self.sample.filter(|n| *n > 0) {
+            args.push("-Sample".into());
+            args.push(n.to_string().into());
+        }
+        args
+    }
+}
+
+/// A diagram Enterprise Architect could not export.
+#[derive(Debug, Clone)]
+pub(crate) struct Failed {
+    /// `Diagram_ID` in the project.
+    pub(crate) id: i64,
+    /// GUID, `{...}`.
+    pub(crate) guid: String,
+    /// Enterprise Architect's diagram type.
+    pub(crate) diagram_type: String,
+    /// Browser path, as Open Architect writes it.
+    pub(crate) path: String,
+    /// What went wrong.
+    pub(crate) error: String,
+}
+
+/// What one render produced.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Rendering {
+    /// The exported diagrams, in diagram order.
+    pub(crate) rendered: Vec<Rendered>,
+    /// The diagrams Enterprise Architect could not export.
+    pub(crate) failed: Vec<Failed>,
+}
+
+/// How often a render is resumed after Enterprise Architect broke off.
+const MAX_RESUMES: usize = 50;
+
+/// Exports the diagrams of `project` that `select` picks into `out` and writes `out/index.json`. A diagram Enterprise
+/// Architect fails on is listed as failed; when it breaks off the whole run
+/// (it can stop answering on some diagrams), the diagram it was on is
+/// listed as failed and the run resumes in a new Enterprise Architect.
 pub(crate) fn run(
     ea: &Ea,
     project: &Path,
     out: &Path,
-    diagrams: &[String],
+    select: &Selection,
+    settings: ExportSettings,
     timeout: Duration,
-) -> Result<Vec<Rendered>> {
+) -> Result<Rendering> {
     ensure!(
         project.is_file(),
         "project {} does not exist",
@@ -79,56 +151,181 @@ pub(crate) fn run(
     let project =
         std::path::absolute(project).with_context(|| format!("resolving {}", project.display()))?;
     let work = out.join(".work");
+    let _ = std::fs::remove_dir_all(&work);
     let copy = work_copy(&project, &work)?;
+    let progress = work.join("progress.jsonl");
     println!(
         "\n==> Enterprise Architect: exporting the diagrams of {}",
         project.display()
     );
     let mut args: Vec<OsString> = vec![
         "-Project".into(),
-        copy.clone().into(),
+        copy.into(),
         "-Out".into(),
         out.clone().into(),
+        "-Progress".into(),
+        progress.clone().into(),
     ];
-    if !diagrams.is_empty() {
-        args.push("-Diagram".into());
-        args.push(diagrams.join(",").into());
-    }
-    let result = ea.run("render", &args, timeout);
+    args.extend(select.script_args());
+    args.extend(settings.script_args());
+    let mut resumes = 0;
+    let rendering = loop {
+        let before = read_progress(&progress)?.len();
+        let outcome = ea.run("render", &args, timeout);
+        let lines = read_progress(&progress)?;
+        let Err(error) = outcome else {
+            break parse(&lines)?;
+        };
+        // The script records the diagram an export threw on before it
+        // gives up; when it could not (Enterprise Architect died or hung),
+        // the diagram after the last one recorded is the culprit.
+        if lines.len() > before
+            && lines.last().is_some_and(|l| l["error"].is_string())
+            && resumes < MAX_RESUMES
+        {
+            resumes += 1;
+            println!("resuming in a new Enterprise Architect");
+            continue;
+        }
+        let culprit = lines.first().and_then(|plan| {
+            plan["plan"].as_array().and_then(|plan| {
+                plan.iter()
+                    .find(|p| !lines.iter().skip(1).any(|l| l["guid"] == p["guid"]))
+                    .cloned()
+            })
+        });
+        let Some(mut line) = culprit else {
+            // Nothing left to blame: the run failed before exporting.
+            let _ = std::fs::remove_dir_all(&work);
+            return Err(error);
+        };
+        if resumes >= MAX_RESUMES {
+            println!(
+                "Enterprise Architect broke off {MAX_RESUMES} times; the diagrams not exported \
+                 yet are reported as failed"
+            );
+            break give_up(&lines)?;
+        }
+        resumes += 1;
+        println!(
+            "Enterprise Architect broke off on {}; resuming without it",
+            line["path"].as_str().unwrap_or_default()
+        );
+        line["error"] = "Enterprise Architect broke off on this diagram".into();
+        let mut text = std::fs::read_to_string(&progress)?;
+        text.push_str(&line.to_string());
+        text.push('\n');
+        std::fs::write(&progress, text)?;
+    };
     let _ = std::fs::remove_dir_all(&work);
-    let rendered = parse(&result?)?;
-    let index: Vec<Value> = rendered.iter().map(|d| d.to_json(&out)).collect();
+    let mut index: Vec<Value> = rendering.rendered.iter().map(|d| d.to_json(&out)).collect();
+    index.extend(rendering.failed.iter().map(|f| {
+        json!({ "id": f.id, "guid": f.guid, "type": f.diagram_type, "path": f.path, "error": f.error })
+    }));
+    let index = json!({ "exportSettings": settings.to_json(), "diagrams": index });
     let index_file = out.join("index.json");
     std::fs::write(&index_file, serde_json::to_string_pretty(&index)?)
         .with_context(|| format!("writing {}", index_file.display()))?;
     println!(
-        "Enterprise Architect exported {} diagrams; index: {}",
-        rendered.len(),
+        "Enterprise Architect exported {} diagrams{}; index: {}",
+        rendering.rendered.len(),
+        if rendering.failed.is_empty() {
+            String::new()
+        } else {
+            format!(" and failed on {}", rendering.failed.len())
+        },
         index_file.display()
     );
-    Ok(rendered)
+    Ok(rendering)
 }
 
-fn parse(result: &Value) -> Result<Vec<Rendered>> {
-    let entries = result
-        .as_array()
-        .context("the render script did not return a list")?;
-    entries
-        .iter()
-        .map(|entry| {
-            let text = |key: &str| entry[key].as_str().unwrap_or_default().to_owned();
-            let file = PathBuf::from(text("file"));
-            let (width, height) = png_size(&file)?;
-            Ok(Rendered {
-                id: entry["id"].as_i64().unwrap_or_default(),
-                guid: text("guid"),
-                name: text("name"),
-                diagram_type: text("type"),
-                path: text("path"),
-                file,
-                width,
-                height,
-            })
+/// The progress `lines` parsed, with every planned diagram they do not
+/// list reported as failed.
+fn give_up(lines: &[Value]) -> Result<Rendering> {
+    let mut all = lines.to_vec();
+    if let Some(plan) = lines.first().and_then(|l| l["plan"].as_array()) {
+        for p in plan {
+            if !lines.iter().skip(1).any(|l| l["guid"] == p["guid"]) {
+                let mut line = p.clone();
+                line["error"] = "not exported: Enterprise Architect broke off too often".into();
+                all.push(line);
+            }
+        }
+    }
+    parse(&all)
+}
+
+/// The lines of the progress file (none when it does not exist).
+fn read_progress(file: &Path) -> Result<Vec<Value>> {
+    let Ok(text) = std::fs::read_to_string(file) else {
+        return Ok(Vec::new());
+    };
+    text.lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| {
+            serde_json::from_str(l.trim_start_matches('\u{feff}'))
+                .with_context(|| format!("parsing {}", file.display()))
         })
         .collect()
+}
+
+/// An extent from the render script: four integers, or anything else for
+/// none.
+fn extent(value: &Value) -> Option<[i64; 4]> {
+    let list = value.as_array()?;
+    let mut out = [0_i64; 4];
+    if list.len() != 4 {
+        return None;
+    }
+    for (slot, v) in out.iter_mut().zip(list) {
+        *slot = v.as_i64()?;
+    }
+    Some(out)
+}
+
+/// The exported and failed diagrams of the progress lines, in the plan's
+/// order.
+fn parse(lines: &[Value]) -> Result<Rendering> {
+    let order: Vec<&str> = lines
+        .first()
+        .and_then(|l| l["plan"].as_array())
+        .map_or_else(Vec::new, |plan| {
+            plan.iter().filter_map(|p| p["guid"].as_str()).collect()
+        });
+    let position = |guid: &str| order.iter().position(|g| *g == guid).unwrap_or(usize::MAX);
+    let mut entries: Vec<&Value> = lines
+        .iter()
+        .skip(1)
+        .filter(|l| l["guid"].is_string())
+        .collect();
+    entries.sort_by_key(|l| position(l["guid"].as_str().unwrap_or_default()));
+    let mut rendering = Rendering::default();
+    for entry in entries {
+        let text = |key: &str| entry[key].as_str().unwrap_or_default().to_owned();
+        let id = entry["id"].as_i64().unwrap_or_default();
+        if entry["error"].is_string() {
+            rendering.failed.push(Failed {
+                id,
+                guid: text("guid"),
+                diagram_type: text("type"),
+                path: text("path"),
+                error: text("error"),
+            });
+            continue;
+        }
+        let file = PathBuf::from(text("file"));
+        let (width, height) = png_size(&file)?;
+        rendering.rendered.push(Rendered {
+            id,
+            guid: text("guid"),
+            name: text("name"),
+            diagram_type: text("type"),
+            path: text("path"),
+            file,
+            width,
+            height,
+            extent: extent(&entry["extent"]),
+        });
+    }
+    Ok(rendering)
 }
