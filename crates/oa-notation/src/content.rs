@@ -50,6 +50,10 @@ pub struct Feature {
     /// compartment that carry that stereotype (FR-VIS-127).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub is_group: bool,
+    /// The kind of a Package contents line's element, for its icon
+    /// (FR-VIS-137).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<ElementKind>,
 }
 
 impl Feature {
@@ -61,6 +65,7 @@ impl Feature {
             is_static: false,
             is_abstract: false,
             is_group: false,
+            kind: None,
         }
     }
 
