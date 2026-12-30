@@ -238,9 +238,23 @@ async function scenario(page, shot) {
   await shot("features-pasted");
 
   step("autosize a class with Alt+Z");
-  const copy = four.elements.find((e) => e !== first && e !== second);
-  const sized = (await geometry([copy])).elements[0].rect;
-  await page.mouse.click(...(await screen(sized.x + 20, sized.y + 10)));
+  // The leftmost copy lands at the paste point; the other one lies to its
+  // right and can be outside a narrow canvas, under the Inspector.
+  let copy;
+  let sized;
+  for (const candidate of four.elements.filter((e) => e !== first && e !== second)) {
+    const rect = (await geometry([candidate])).elements[0].rect;
+    if (sized === undefined || rect.x < sized.x) {
+      copy = candidate;
+      sized = rect;
+    }
+  }
+  const target = await screen(sized.x + 20, sized.y + 10);
+  check(
+    target[0] < box.x + box.width && target[1] < box.y + box.height,
+    `the pasted class should be visible on the canvas, it is at ${target}`,
+  );
+  await page.mouse.click(...target);
   await page.waitForTimeout(300);
   await canvas.focus();
   await page.keyboard.press("Control+ArrowRight");
