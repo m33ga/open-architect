@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="97" height="55" viewBox="0 0 97 55">
+<svg xmlns="http://www.w3.org/2000/svg" width="105" height="60" viewBox="0 0 105 60">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="46" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="50" y2="10">
       <stop offset="0" stop-color="#CCE2A0"/>
       <stop offset="1" stop-color="#BFDB8A"/>
     </linearGradient>
   </defs>
-  <rect width="97" height="55" fill="#FFFFFF"/>
+  <rect width="105" height="60" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M29 9 L49 29 L29 49 L9 29 Z" fill="#D1D1D1"/>
-    <path d="M26 6 L46 26 L26 46 L6 26 Z" fill="url(#lg0)"/>
-    <path d="M26 6.5 L45.5 26 L26 45.5 L6.5 26 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="51" y="21" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">decision</text>
+    <path d="M33 13 L53 33 L33 53 L13 33 Z" fill="#D1D1D1"/>
+    <path d="M30 10 L50 30 L30 50 L10 30 Z" fill="url(#lg0)"/>
+    <path d="M30 10.5 L49.5 30 L30 49.5 L10.5 30 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="55" y="25" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">decision</text>
   </g>
 </svg>

@@ -93,6 +93,83 @@ fn png_has_the_scaled_size() {
     }
 }
 
+/// One class at (100, 100), 100 x 70, with the frame or without.
+fn one_class(frame: bool) -> DiagramScene {
+    let mut scene = DiagramScene {
+        name: "Probe".to_owned(),
+        kind: Some("class".to_owned()),
+        profile: Some(ProfileId::GroupStyle),
+        ..DiagramScene::default()
+    };
+    scene.options.frame = frame;
+    scene.elements.push(
+        SceneElement::new(
+            "a",
+            100.0,
+            100.0,
+            ElementContent::new(ElementKind::Class, "A"),
+        )
+        .sized(100.0, 70.0),
+    );
+    scene
+}
+
+/// Whether a pixel is darker than a light fill.
+fn dark(p: Color) -> bool {
+    u32::from(p.r) + u32::from(p.g) + u32::from(p.b) < 600
+}
+
+/// FR-VIS-295, FR-VIS-303, FR-VIS-304: the page of a saved image is the
+/// baseline's. With the frame, the content lies 35 pixels from the left
+/// edge and 17 below the tab at 100 percent, with 35 to the right and 30
+/// below. At 1.37 the image is the page scaled and rounded, the content is
+/// drawn at 41/30 and the frame line is one pixel, 8 in from the edges.
+#[test]
+fn saved_images_have_the_baselines_page() {
+    let renderer = Renderer::new(FontDb::bundled());
+    let framed = one_class(true);
+    let list = renderer.render_at(&framed, None, 1.0).unwrap();
+    let img = rasterize(&list, 1.0).unwrap();
+    assert_eq!(img.width, 170);
+    let tab = img.height - 70 - 17 - 24 - 6 - 6;
+    let top = 6 + tab + 17;
+    let middle = top + 35;
+    assert!(dark(img.pixel(35, middle)) && !dark(img.pixel(34, middle)));
+    assert!(dark(img.pixel(134, middle)) && !dark(img.pixel(133, middle)));
+    assert!(dark(img.pixel(60, top)) && !dark(img.pixel(60, top - 1)));
+    let half = img.height / 2;
+    assert!(dark(img.pixel(6, half)) && !dark(img.pixel(5, half)));
+    assert!(dark(img.pixel(164, half)) && !dark(img.pixel(165, half)));
+
+    let list = renderer.render_at(&framed, None, 1.37).unwrap();
+    let img = rasterize(&list, 1.0).unwrap();
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "test sizes"
+    )]
+    let height = (f64::from(img_height(tab)) * 1.37).round() as u32;
+    assert_eq!((img.width, img.height), (233, height));
+    // 35 * 41 / 30 = 47.8: the left border is centred on pixel 48, the
+    // right one (135 * 41 / 30 = 184.5) on pixel 184.
+    let middle = img.height - 80;
+    assert!(dark(img.pixel(48, middle)) && !dark(img.pixel(46, middle)));
+    assert!(dark(img.pixel(184, middle)) && !dark(img.pixel(186, middle)));
+    // The frame line is one pixel wide, 8 pixels in.
+    let half = img.height / 2;
+    assert!(dark(img.pixel(8, half)));
+    assert!(!dark(img.pixel(7, half)) && !dark(img.pixel(9, half)));
+
+    // Without the frame, the content has a 10 pixel margin.
+    let list = renderer.render_at(&one_class(false), None, 1.0).unwrap();
+    assert_eq!((list.width, list.height), (120.0, 90.0));
+}
+
+/// The height of the framed page of [`one_class`] at 100 percent.
+fn img_height(tab: u32) -> u32 {
+    6 + tab + 17 + 70 + 24 + 6
+}
+
 /// FR-VIS-006, FR-VIS-065: a 1 px border is one fully coloured pixel column
 /// in the profile line colour.
 #[test]

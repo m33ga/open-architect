@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="86" height="51" viewBox="0 0 86 51">
+<svg xmlns="http://www.w3.org/2000/svg" width="94" height="59" viewBox="0 0 94 59">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="33" y1="6" x2="53" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="37" y1="10" x2="57" y2="10">
       <stop offset="0" stop-color="#CCE2A0"/>
       <stop offset="1" stop-color="#BFDB8A"/>
     </linearGradient>
   </defs>
-  <rect width="86" height="51" fill="#FFFFFF"/>
+  <rect width="94" height="59" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M56 19 C56 24.523 51.523 29 46 29 C40.477 29 36 24.523 36 19 C36 13.477 40.477 9 46 9 C51.523 9 56 13.477 56 19 Z" fill="#D1D1D1"/>
-    <path d="M53 16 C53 21.523 48.523 26 43 26 C37.477 26 33 21.523 33 16 C33 10.477 37.477 6 43 6 C48.523 6 53 10.477 53 16 Z" fill="url(#lg0)"/>
-    <path d="M52.5 16 C52.5 21.247 48.247 25.5 43 25.5 C37.753 25.5 33.5 21.247 33.5 16 C33.5 10.753 37.753 6.5 43 6.5 C48.247 6.5 52.5 10.753 52.5 16 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="40" y="19" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">H</text>
-    <text x="6" y="40" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">shallow history</text>
+    <path d="M60 23 C60 28.523 55.523 33 50 33 C44.477 33 40 28.523 40 23 C40 17.477 44.477 13 50 13 C55.523 13 60 17.477 60 23 Z" fill="#D1D1D1"/>
+    <path d="M57 20 C57 25.523 52.523 30 47 30 C41.477 30 37 25.523 37 20 C37 14.477 41.477 10 47 10 C52.523 10 57 14.477 57 20 Z" fill="url(#lg0)"/>
+    <path d="M56.5 20 C56.5 25.247 52.247 29.5 47 29.5 C41.753 29.5 37.5 25.247 37.5 20 C37.5 14.753 41.753 10.5 47 10.5 C52.247 10.5 56.5 14.753 56.5 20 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="44" y="23" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">H</text>
+    <text x="10" y="44" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">shallow history</text>
   </g>
 </svg>

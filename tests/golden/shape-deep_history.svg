@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="72" height="51" viewBox="0 0 72 51">
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="59" viewBox="0 0 80 59">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="26" y1="6" x2="46" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="30" y1="10" x2="50" y2="10">
       <stop offset="0" stop-color="#CCE2A0"/>
       <stop offset="1" stop-color="#BFDB8A"/>
     </linearGradient>
   </defs>
-  <rect width="72" height="51" fill="#FFFFFF"/>
+  <rect width="80" height="59" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M49 19 C49 24.523 44.523 29 39 29 C33.477 29 29 24.523 29 19 C29 13.477 33.477 9 39 9 C44.523 9 49 13.477 49 19 Z" fill="#D1D1D1"/>
-    <path d="M46 16 C46 21.523 41.523 26 36 26 C30.477 26 26 21.523 26 16 C26 10.477 30.477 6 36 6 C41.523 6 46 10.477 46 16 Z" fill="url(#lg0)"/>
-    <path d="M45.5 16 C45.5 21.247 41.247 25.5 36 25.5 C30.753 25.5 26.5 21.247 26.5 16 C26.5 10.753 30.753 6.5 36 6.5 C41.247 6.5 45.5 10.753 45.5 16 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="30" y="19" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">H*</text>
-    <text x="6" y="40" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">deep history</text>
+    <path d="M53 23 C53 28.523 48.523 33 43 33 C37.477 33 33 28.523 33 23 C33 17.477 37.477 13 43 13 C48.523 13 53 17.477 53 23 Z" fill="#D1D1D1"/>
+    <path d="M50 20 C50 25.523 45.523 30 40 30 C34.477 30 30 25.523 30 20 C30 14.477 34.477 10 40 10 C45.523 10 50 14.477 50 20 Z" fill="url(#lg0)"/>
+    <path d="M49.5 20 C49.5 25.247 45.247 29.5 40 29.5 C34.753 29.5 30.5 25.247 30.5 20 C30.5 14.753 34.753 10.5 40 10.5 C45.247 10.5 49.5 14.753 49.5 20 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="34" y="23" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">H*</text>
+    <text x="10" y="44" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">deep history</text>
   </g>
 </svg>

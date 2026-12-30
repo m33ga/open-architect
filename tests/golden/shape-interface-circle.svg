@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="51" viewBox="0 0 64 51">
-  <rect width="64" height="51" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="59" viewBox="0 0 72 59">
+  <rect width="72" height="59" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M42 16 C42 21.523 37.523 26 32 26 C26.477 26 22 21.523 22 16 C22 10.477 26.477 6 32 6 C37.523 6 42 10.477 42 16 Z" fill="#FDFAF7"/>
-    <path d="M41.5 16 C41.5 21.247 37.247 25.5 32 25.5 C26.753 25.5 22.5 21.247 22.5 16 C22.5 10.753 26.753 6.5 32 6.5 C37.247 6.5 41.5 10.753 41.5 16 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="6" y="40" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">Repository</text>
+    <path d="M46 20 C46 25.523 41.523 30 36 30 C30.477 30 26 25.523 26 20 C26 14.477 30.477 10 36 10 C41.523 10 46 14.477 46 20 Z" fill="#FDFAF7"/>
+    <path d="M45.5 20 C45.5 25.247 41.247 29.5 36 29.5 C30.753 29.5 26.5 25.247 26.5 20 C26.5 14.753 30.753 10.5 36 10.5 C41.247 10.5 45.5 14.753 45.5 20 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="10" y="44" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">Repository</text>
   </g>
 </svg>

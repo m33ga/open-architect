@@ -1,18 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="105" height="65" viewBox="0 0 105 65">
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="70" viewBox="0 0 110 70">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="96" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="100" y2="10">
       <stop offset="0" stop-color="#FDF1D9"/>
       <stop offset="1" stop-color="#FBE6BC"/>
     </linearGradient>
-    <clipPath id="clip0"><path d="M16 6 L86 6 C91.523 6 96 10.477 96 16 L96 46 C96 51.523 91.523 56 86 56 L16 56 C10.477 56 6 51.523 6 46 L6 16 C6 10.477 10.477 6 16 6 Z"/></clipPath>
+    <clipPath id="clip0"><path d="M20 10 L90 10 C95.523 10 100 14.477 100 20 L100 50 C100 55.523 95.523 60 90 60 L20 60 C14.477 60 10 55.523 10 50 L10 20 C10 14.477 14.477 10 20 10 Z"/></clipPath>
   </defs>
-  <rect width="105" height="65" fill="#FFFFFF"/>
+  <rect width="110" height="70" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M19 9 L89 9 C94.523 9 99 13.477 99 19 L99 49 C99 54.523 94.523 59 89 59 L19 59 C13.477 59 9 54.523 9 49 L9 19 C9 13.477 13.477 9 19 9 Z" fill="#D1D1D1"/>
-    <path d="M16 6 L86 6 C91.523 6 96 10.477 96 16 L96 46 C96 51.523 91.523 56 86 56 L16 56 C10.477 56 6 51.523 6 46 L6 16 C6 10.477 10.477 6 16 6 Z" fill="url(#lg0)"/>
+    <path d="M23 13 L93 13 C98.523 13 103 17.477 103 23 L103 53 C103 58.523 98.523 63 93 63 L23 63 C17.477 63 13 58.523 13 53 L13 23 C13 17.477 17.477 13 23 13 Z" fill="#D1D1D1"/>
+    <path d="M20 10 L90 10 C95.523 10 100 14.477 100 20 L100 50 C100 55.523 95.523 60 90 60 L20 60 C14.477 60 10 55.523 10 50 L10 20 C10 14.477 14.477 10 20 10 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
-      <text x="17" y="34" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Process Order</text>
+      <text x="21" y="38" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Process Order</text>
     </g>
-    <path d="M16.5 6.5 L85.5 6.5 C91.023 6.5 95.5 10.977 95.5 16.5 L95.5 45.5 C95.5 51.023 91.023 55.5 85.5 55.5 L16.5 55.5 C10.977 55.5 6.5 51.023 6.5 45.5 L6.5 16.5 C6.5 10.977 10.977 6.5 16.5 6.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M20.5 10.5 L89.5 10.5 C95.023 10.5 99.5 14.977 99.5 20.5 L99.5 49.5 C99.5 55.023 95.023 59.5 89.5 59.5 L20.5 59.5 C14.977 59.5 10.5 55.023 10.5 49.5 L10.5 20.5 C10.5 14.977 14.977 10.5 20.5 10.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

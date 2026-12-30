@@ -1,24 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="105" height="75" viewBox="0 0 105 75">
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="80" viewBox="0 0 110 80">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="96" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="100" y2="10">
       <stop offset="0" stop-color="#F9EAEA"/>
       <stop offset="1" stop-color="#F2D2D2"/>
     </linearGradient>
-    <clipPath id="clip0"><path d="M6 6 L96 6 L96 66 L6 66 Z"/></clipPath>
+    <clipPath id="clip0"><path d="M10 10 L100 10 L100 70 L10 70 Z"/></clipPath>
   </defs>
-  <rect width="105" height="75" fill="#FFFFFF"/>
+  <rect width="110" height="80" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M9 9 L99 9 L99 69 L9 69 Z" fill="#D1D1D1"/>
-    <path d="M6 6 L96 6 L96 66 L6 66 Z" fill="url(#lg0)"/>
+    <path d="M13 13 L103 13 L103 73 L13 73 Z" fill="#D1D1D1"/>
+    <path d="M10 10 L100 10 L100 70 L10 70 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
-      <text x="36" y="39" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Billing</text>
-      <path d="M81 11 L91 11 L91 26 L81 26 Z" fill="#F9EAEA"/>
-      <path d="M81.5 11.5 L90.5 11.5 L90.5 25.5 L81.5 25.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-      <path d="M78 14 L85 14 L85 17 L78 17 Z" fill="#F9EAEA"/>
-      <path d="M78.5 14.5 L84.5 14.5 L84.5 16.5 L78.5 16.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-      <path d="M78 20 L85 20 L85 23 L78 23 Z" fill="#F9EAEA"/>
-      <path d="M78.5 20.5 L84.5 20.5 L84.5 22.5 L78.5 22.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="40" y="43" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Billing</text>
+      <path d="M85 15 L95 15 L95 30 L85 30 Z" fill="#F9EAEA"/>
+      <path d="M85.5 15.5 L94.5 15.5 L94.5 29.5 L85.5 29.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M82 18 L89 18 L89 21 L82 21 Z" fill="#F9EAEA"/>
+      <path d="M82.5 18.5 L88.5 18.5 L88.5 20.5 L82.5 20.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M82 24 L89 24 L89 27 L82 27 Z" fill="#F9EAEA"/>
+      <path d="M82.5 24.5 L88.5 24.5 L88.5 26.5 L82.5 26.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     </g>
-    <path d="M6.5 6.5 L95.5 6.5 L95.5 65.5 L6.5 65.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M10.5 10.5 L99.5 10.5 L99.5 69.5 L10.5 69.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

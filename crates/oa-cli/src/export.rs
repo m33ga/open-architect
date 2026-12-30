@@ -94,16 +94,21 @@ pub struct ExportArgs {
     #[arg(long, value_enum)]
     pub format: Option<ExportFormat>,
     /// Bitmap scale; 1 is 100 percent. Defaults to 1.37, the baseline's
-    /// "Scale Saved Bitmaps" default (FR-VIS-304). Ignored for SVG.
+    /// "Scale Saved Bitmaps" default (FR-VIS-304); the image, its margins
+    /// and frame are the baseline's at that scale. Ignored for SVG.
     #[arg(long)]
     pub scale: Option<f64>,
     /// Visual profile overriding the scene's: VP-A, VP-B, VP-C or VP-D.
     #[arg(long, value_name = "VP-x")]
     pub profile: Option<String>,
-    /// Draw the diagram frame with its title tab around project diagrams
-    /// (FR-VIS-295).
-    #[arg(long)]
+    /// Draw the diagram frame with its title tab (FR-VIS-295). Project
+    /// diagrams have it by default, as the baseline's "Frame saved images"
+    /// option; a scene file says itself.
+    #[arg(long, conflicts_with = "no_frame")]
     pub frame: bool,
+    /// Leave the diagram frame out.
+    #[arg(long)]
+    pub no_frame: bool,
     /// Paper colour as `#RRGGBB`, instead of the visual profile's.
     #[arg(long, value_name = "#RRGGBB")]
     pub background: Option<Color>,
@@ -165,9 +170,13 @@ impl<'a> Exporter<'a> {
     }
 
     fn bytes(&self, scene: &DiagramScene, format: ExportFormat) -> Result<Vec<u8>, String> {
+        let scale = match format {
+            ExportFormat::Png => self.args.scale.unwrap_or(DEFAULT_SCALE),
+            ExportFormat::Svg | ExportFormat::DisplayList => 1.0,
+        };
         let list = self
             .renderer
-            .render(scene, self.profile)
+            .render_at(scene, self.profile, scale)
             .map_err(|e| e.to_string())?;
         Ok(match format {
             ExportFormat::Svg => {
@@ -179,7 +188,7 @@ impl<'a> Exporter<'a> {
             }
             ExportFormat::Png => to_png_with(
                 &list,
-                self.args.scale.unwrap_or(DEFAULT_SCALE),
+                1.0,
                 &RasterOptions {
                     text: match self.args.text_smoothing {
                         TextSmoothingChoice::Cleartype => TextSmoothing::ClearType,
@@ -215,6 +224,9 @@ pub fn export_scene(args: &ExportArgs) -> Result<(), String> {
         .map_err(|e| format!("parsing {}: {e}", scene_path.display()))?;
     if args.background.is_some() {
         scene.options.background = args.background;
+    }
+    if args.frame || args.no_frame {
+        scene.options.frame = args.frame;
     }
     exporter.write(&scene, format, output)
 }
@@ -277,7 +289,7 @@ pub fn export_project(args: &ExportArgs, out: &mut dyn Write) -> Result<(), Stri
         let mut projection = queries
             .diagram_scene(&job.diagram)
             .map_err(|e| format!("{}: {e}", job.label))?;
-        projection.scene.options.frame = args.frame;
+        projection.scene.options.frame = !args.no_frame;
         if args.background.is_some() {
             projection.scene.options.background = args.background;
         }

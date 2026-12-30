@@ -1,24 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="106" height="103" viewBox="0 0 106 103">
+<svg xmlns="http://www.w3.org/2000/svg" width="111" height="108" viewBox="0 0 111 108">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="97" y2="6">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="101" y2="10">
       <stop offset="0" stop-color="#FDFAF7"/>
       <stop offset="1" stop-color="#F6EADE"/>
     </linearGradient>
-    <clipPath id="clip0"><path d="M6 6 L97 6 L97 94 L6 94 Z"/></clipPath>
+    <clipPath id="clip0"><path d="M10 10 L101 10 L101 98 L10 98 Z"/></clipPath>
   </defs>
-  <rect width="106" height="103" fill="#FFFFFF"/>
+  <rect width="111" height="108" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M9 9 L100 9 L100 97 L9 97 Z" fill="#D1D1D1"/>
-    <path d="M6 6 L97 6 L97 94 L6 94 Z" fill="url(#lg0)"/>
+    <path d="M13 13 L104 13 L104 101 L13 101 Z" fill="#D1D1D1"/>
+    <path d="M10 10 L101 10 L101 98 L10 98 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
-      <text x="23" y="25" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">«dataType»</text>
-      <text x="28" y="41" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">data type</text>
-      <path d="M6 54.5 L97 54.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-      <text x="13" y="69" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">-</text>
-      <text x="28" y="69" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">id: int</text>
-      <text x="13" y="85" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">#</text>
-      <text x="28" y="85" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">name: String</text>
+      <text x="27" y="29" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">«dataType»</text>
+      <text x="32" y="45" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">data type</text>
+      <path d="M10 58.5 L101 58.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+      <text x="17" y="73" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">-</text>
+      <text x="32" y="73" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">id: int</text>
+      <text x="17" y="89" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">#</text>
+      <text x="32" y="89" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">name: String</text>
     </g>
-    <path d="M6.5 6.5 L96.5 6.5 L96.5 93.5 L6.5 93.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M10.5 10.5 L100.5 10.5 L100.5 97.5 L10.5 97.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

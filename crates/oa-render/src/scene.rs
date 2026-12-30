@@ -89,7 +89,9 @@ pub struct DiagramOptions {
     pub render_mode: RenderMode,
     /// Draw the export frame with its title tab (FR-VIS-295).
     pub frame: bool,
-    /// Margin around the content of an exported image (FR-VIS-303).
+    /// Margin around the content of an image without the frame
+    /// (FR-VIS-303); 10, as in the baseline's saved images. A framed image
+    /// has the baseline's fixed margins.
     pub margin: f64,
     /// Hide every connector label (FR-VIS-263).
     pub suppress_connector_labels: bool,
@@ -120,7 +122,7 @@ impl Default for DiagramOptions {
             connectors: ConnectorOptions::default(),
             render_mode: RenderMode::Enhanced,
             frame: false,
-            margin: 6.0,
+            margin: 10.0,
             suppress_connector_labels: false,
             opaque_labels: false,
             background: None,

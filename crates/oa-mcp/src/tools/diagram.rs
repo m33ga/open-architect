@@ -906,9 +906,10 @@ pub(crate) fn render(
             })
         })
         .transpose()?;
+    let failed = |e| ToolError::new(format!("rendering failed: {e}"));
     let list = renderer
         .render(&projection.scene, profile)
-        .map_err(|e| ToolError::new(format!("rendering failed: {e}")))?;
+        .map_err(failed)?;
     let mut scale = scale.unwrap_or(1.0);
     if !(0.1..=4.0).contains(&scale) {
         return Err(ToolError::new("scale must be between 0.1 and 4"));
@@ -919,7 +920,11 @@ pub(crate) fn render(
             if longer * scale > MAX_IMAGE_SIDE {
                 scale = MAX_IMAGE_SIDE / longer;
             }
-            let bytes = to_png_with(&list, scale, &RasterOptions::default())
+            // The page at the scale, as image export lays it out.
+            let scaled = renderer
+                .render_at(&projection.scene, profile, scale)
+                .map_err(failed)?;
+            let bytes = to_png_with(&scaled, 1.0, &RasterOptions::default())
                 .map_err(|e| ToolError::new(format!("rendering failed: {e}")))?;
             let (w, h) = png_size(&bytes);
             (bytes, w, h)

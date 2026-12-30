@@ -29,6 +29,7 @@ mod extras;
 mod hit;
 mod layout;
 mod lcd;
+mod page;
 mod raster;
 mod scene;
 mod sequence;
@@ -43,6 +44,7 @@ pub use hit::{
     HandlePosition, Hit, HitOptions, LineEnd, element_handles, point_handle, segment_distance,
 };
 pub use layout::{ConnectorPath, ElementBox, LabelBox, SceneLayout};
+pub use page::content_scale;
 pub use raster::{
     IMAGE_MEMORY_LIMIT, RasterOptions, RgbImage, TextSmoothing, rasterize, rasterize_with, to_png,
     to_png_with,
