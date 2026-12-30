@@ -10,9 +10,12 @@ publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+oa-model.workspace = true
+oa-repo.workspace = true
 cargo_metadata.workspace = true
 clap.workspace = true
 png.workspace = true
+rusqlite.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 zip.workspace = true

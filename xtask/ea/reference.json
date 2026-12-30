@@ -1,0 +1,322 @@
+{
+  "comment": "The reference constructs of `cargo xtask ea reference`: one of every construct Open Architect offers, built once by Enterprise Architect's automation interface (xtask/ea/reference.ps1) and once by Open Architect's MCP server (xtask/src/ea/reference.rs), with the same names and geometry. Element names are unique in the project, so rows match by name. `t` is the Open Architect type (what metamodel_describe lists); `ea` gives the type, subtype and stereotype Enterprise Architect's toolbox creates for it when they differ from `t`. Geometry is in diagram pixels, y downward.",
+  "package": "Reference",
+  "diagrams": [
+    {
+      "name": "Class diagram",
+      "type": "Class",
+      "ea": { "type": "Logical" },
+      "elements": [
+        {
+          "n": "Order", "t": "Class", "x": 40, "y": 40, "w": 200, "h": 150,
+          "alias": "ORD", "notes": "An order of a customer.", "status": "Approved", "stereotypes": ["entity"],
+          "tags": [{ "name": "table", "value": "orders" }],
+          "attributes": [
+            { "name": "id", "type": "int", "scope": "private" },
+            { "name": "placedAt", "type": "Date", "scope": "protected", "default": "now" },
+            { "name": "lines", "type": "OrderLine", "scope": "public", "multiplicity": "0..*" },
+            { "name": "count", "type": "int", "scope": "package", "is_static": true, "stereotypes": ["derived"] }
+          ],
+          "operations": [
+            { "name": "total", "return_type": "Money", "scope": "public" },
+            { "name": "addLine", "scope": "public", "parameters": [{ "name": "product", "type": "Product" }, { "name": "quantity", "type": "int", "default": "1" }] },
+            { "name": "cancel", "scope": "protected", "is_abstract": true, "parameters": [{ "name": "reason", "type": "String", "direction": "inout" }] },
+            { "name": "create", "return_type": "Order", "scope": "public", "is_static": true }
+          ]
+        },
+        { "n": "Customer", "t": "Class", "x": 340, "y": 40, "w": 120, "h": 70, "is_abstract": true },
+        { "n": "OrderLine", "t": "Class", "x": 40, "y": 260, "w": 120, "h": 70 },
+        { "n": "Product", "t": "Class", "x": 240, "y": 260, "w": 120, "h": 70 },
+        { "n": "Payable", "t": "Interface", "x": 540, "y": 40, "w": 120, "h": 70, "operations": [{ "name": "pay", "return_type": "bool" }] },
+        { "n": "Status", "t": "Enumeration", "x": 540, "y": 180, "w": 120, "h": 90, "attributes": [{ "name": "Open", "is_literal": true }, { "name": "Closed", "is_literal": true }] },
+        { "n": "Money", "t": "DataType", "x": 720, "y": 40, "w": 120, "h": 70 },
+        { "n": "Integer", "t": "PrimitiveType", "x": 720, "y": 160, "w": 120, "h": 70 },
+        { "n": "Paid", "t": "Signal", "x": 720, "y": 280, "w": 120, "h": 70 },
+        { "n": "anOrder", "t": "Object", "x": 440, "y": 300, "w": 120, "h": 70, "classifier": "Order" },
+        { "n": "OrderRule", "t": "Constraint", "x": 40, "y": 400, "w": 140, "h": 70 },
+        { "n": "Billing", "t": "Class", "x": 340, "y": 160, "w": 120, "h": 70 }
+      ],
+      "connectors": [
+        { "t": "Association", "s": "Customer", "d": "Order", "name": "places", "source_end": { "multiplicity": "1", "role": "buyer" }, "target_end": { "multiplicity": "0..*", "role": "orders", "navigability": "navigable" } },
+        { "t": "Composition", "s": "OrderLine", "d": "Order", "source_end": { "multiplicity": "1..*" } },
+        { "t": "Aggregation", "s": "Product", "d": "OrderLine" },
+        { "t": "Generalization", "s": "Billing", "d": "Customer" },
+        { "t": "Realization", "s": "Order", "d": "Payable" },
+        { "t": "Dependency", "s": "Order", "d": "Money" },
+        { "t": "Usage", "s": "Order", "d": "Status" },
+        { "t": "Abstraction", "s": "Billing", "d": "Payable" },
+        { "t": "Nesting", "s": "Paid", "d": "Money" },
+        { "t": "InformationFlow", "s": "Customer", "d": "Billing" },
+        { "t": "Dependency", "s": "anOrder", "d": "Order", "stereotypes": ["instantiate"] }
+      ],
+      "notes": [
+        { "text": "Orders are never deleted.", "x": 240, "y": 400, "w": 160, "h": 60, "attach_to": ["Order"] },
+        { "kind": "text", "text": "Free text", "x": 460, "y": 420, "w": 100, "h": 30 }
+      ],
+      "links": [
+        { "connector": ["Customer", "Order"], "line_style": "orthogonal_square" }
+      ],
+      "appearance": [
+        { "element": "Customer", "fill": "#FFEECC", "line_color": "#CC0000", "line_width": 2, "font_color": "#0000FF", "bold": true }
+      ]
+    },
+    {
+      "name": "Object diagram",
+      "type": "Object",
+      "elements": [
+        { "n": "Account", "t": "Class", "x": 40, "y": 40, "w": 120, "h": 70 },
+        { "n": "acc1", "t": "Object", "x": 240, "y": 40, "w": 120, "h": 70, "classifier": "Account" },
+        { "n": "acc2", "t": "Object", "x": 240, "y": 180, "w": 120, "h": 70 }
+      ],
+      "connectors": [
+        { "t": "Association", "s": "acc1", "d": "acc2" },
+        { "t": "Instantiation", "s": "acc2", "d": "Account" }
+      ]
+    },
+    {
+      "name": "Package diagram",
+      "type": "Package",
+      "packages": [
+        { "n": "Sales", "x": 40, "y": 40, "w": 160, "h": 100 },
+        { "n": "Inventory", "x": 300, "y": 40, "w": 160, "h": 100 }
+      ],
+      "connectors": [
+        { "t": "Dependency", "s": "Sales", "d": "Inventory", "stereotypes": ["import"] }
+      ]
+    },
+    {
+      "name": "Use case diagram",
+      "type": "Use Case",
+      "elements": [
+        { "n": "Shop system", "t": "Boundary", "x": 200, "y": 20, "w": 300, "h": 320 },
+        { "n": "Shopper", "t": "Actor", "x": 40, "y": 100, "w": 40, "h": 80 },
+        { "n": "Clerk", "t": "Actor", "x": 600, "y": 100, "w": 40, "h": 80 },
+        { "n": "Place order", "t": "UseCase", "x": 260, "y": 60, "w": 140, "h": 60 },
+        { "n": "Pay", "t": "UseCase", "x": 260, "y": 160, "w": 140, "h": 60 },
+        { "n": "Apply voucher", "t": "UseCase", "x": 260, "y": 260, "w": 140, "h": 60 }
+      ],
+      "connectors": [
+        { "t": "Association", "s": "Shopper", "d": "Place order" },
+        { "t": "Include", "s": "Place order", "d": "Pay" },
+        { "t": "Extend", "s": "Apply voucher", "d": "Pay" },
+        { "t": "Generalization", "s": "Clerk", "d": "Shopper" }
+      ]
+    },
+    {
+      "name": "Component diagram",
+      "type": "Component",
+      "elements": [
+        { "n": "OrderService", "t": "Component", "x": 40, "y": 40, "w": 160, "h": 100 },
+        { "n": "PaymentService", "t": "Component", "x": 400, "y": 40, "w": 160, "h": 100 },
+        { "n": "IPayment", "t": "Interface", "x": 400, "y": 220, "w": 120, "h": 70 },
+        { "n": "orders.jar", "t": "Artifact", "x": 40, "y": 220, "w": 120, "h": 70 }
+      ],
+      "embedded": [
+        { "n": "api", "t": "Port", "owner": "OrderService", "x": 192, "y": 80, "w": 15, "h": 15 },
+        { "n": "pays", "t": "ProvidedInterface", "owner": "PaymentService", "x": 392, "y": 80, "w": 15, "h": 15 },
+        { "n": "needs", "t": "RequiredInterface", "owner": "OrderService", "x": 32, "y": 80, "w": 15, "h": 15 }
+      ],
+      "connectors": [
+        { "t": "Assembly", "s": "needs", "d": "pays" },
+        { "t": "Realization", "s": "PaymentService", "d": "IPayment" },
+        { "t": "Usage", "s": "OrderService", "d": "IPayment" },
+        { "t": "Dependency", "s": "orders.jar", "d": "OrderService", "stereotypes": ["manifest"] }
+      ]
+    },
+    {
+      "name": "Composite structure diagram",
+      "type": "Composite Structure",
+      "ea": { "type": "CompositeStructure" },
+      "elements": [
+        { "n": "Car", "t": "Class", "x": 40, "y": 40, "w": 400, "h": 220 },
+        { "n": "Wheel", "t": "Class", "x": 520, "y": 40, "w": 120, "h": 70 },
+        { "n": "Repair", "t": "Collaboration", "x": 520, "y": 160, "w": 140, "h": 70 },
+        { "n": "aRepair", "t": "CollaborationOccurrence", "x": 520, "y": 280, "w": 140, "h": 70 }
+      ],
+      "embedded": [
+        { "n": "front", "t": "Part", "owner": "Car", "x": 80, "y": 100, "w": 120, "h": 60, "classifier": "Wheel" },
+        { "n": "rear", "t": "Part", "owner": "Car", "x": 280, "y": 100, "w": 120, "h": 60, "classifier": "Wheel" },
+        { "n": "axle", "t": "Port", "owner": "Car", "x": 432, "y": 140, "w": 15, "h": 15 }
+      ],
+      "connectors": [
+        { "t": "Connector", "s": "front", "d": "rear" },
+        { "t": "Delegate", "s": "axle", "d": "rear" }
+      ]
+    },
+    {
+      "name": "Deployment diagram",
+      "type": "Deployment",
+      "elements": [
+        { "n": "AppServer", "t": "Node", "x": 40, "y": 40, "w": 200, "h": 120 },
+        { "n": "Phone", "t": "Device", "x": 400, "y": 40, "w": 160, "h": 100 },
+        { "n": "JVM", "t": "ExecutionEnvironment", "x": 40, "y": 240, "w": 160, "h": 100 },
+        { "n": "shop.war", "t": "Artifact", "x": 400, "y": 240, "w": 120, "h": 70 },
+        { "n": "web.xml", "t": "DeploymentSpecification", "x": 600, "y": 240, "w": 120, "h": 70 },
+        { "n": "Web", "t": "Component", "x": 600, "y": 40, "w": 120, "h": 70 }
+      ],
+      "connectors": [
+        { "t": "CommunicationPath", "s": "AppServer", "d": "Phone" },
+        { "t": "Deployment", "s": "shop.war", "d": "JVM" },
+        { "t": "Manifest", "s": "shop.war", "d": "Web" },
+        { "t": "Association", "s": "JVM", "d": "AppServer" }
+      ]
+    },
+    {
+      "name": "Activity diagram",
+      "type": "Activity",
+      "elements": [
+        { "n": "Warehouse", "t": "ActivityPartition", "x": 20, "y": 20, "w": 300, "h": 560 },
+        { "n": "Courier", "t": "ActivityPartition", "x": 320, "y": 20, "w": 300, "h": 560 },
+        { "n": "Act start", "t": "Initial", "x": 150, "y": 60, "w": 20, "h": 20, "ea": { "type": "StateNode", "subtype": 100 } },
+        { "n": "Pick", "t": "Action", "x": 110, "y": 120, "w": 110, "h": 50 },
+        { "n": "Ready?", "t": "Decision", "x": 150, "y": 210, "w": 30, "h": 30 },
+        { "n": "Act merge", "t": "MergeNode", "x": 150, "y": 290, "w": 30, "h": 30 },
+        { "n": "Act fork", "t": "Synchronization", "x": 100, "y": 350, "w": 160, "h": 6 },
+        { "n": "Parcel", "t": "ObjectNode", "x": 400, "y": 120, "w": 110, "h": 50 },
+        { "n": "Buffer", "t": "CentralBufferNode", "x": 400, "y": 210, "w": 110, "h": 50 },
+        { "n": "Stock", "t": "DataStore", "x": 400, "y": 290, "w": 110, "h": 50 },
+        { "n": "Deliver", "t": "Activity", "x": 380, "y": 380, "w": 160, "h": 90 },
+        { "n": "Batch", "t": "ExpansionRegion", "x": 40, "y": 400, "w": 200, "h": 100 },
+        { "n": "Cancel zone", "t": "InterruptibleActivityRegion", "x": 360, "y": 490, "w": 200, "h": 70 },
+        { "n": "Act end", "t": "ActivityFinal", "x": 150, "y": 530, "w": 20, "h": 20, "ea": { "type": "StateNode", "subtype": 101 } },
+        { "n": "Flow end", "t": "FlowFinal", "x": 280, "y": 530, "w": 20, "h": 20, "ea": { "type": "StateNode", "subtype": 102 } }
+      ],
+      "embedded": [
+        { "n": "item", "t": "ActionPin", "owner": "Pick", "x": 214, "y": 138, "w": 12, "h": 12 },
+        { "n": "order", "t": "ActivityParameter", "owner": "Deliver", "x": 372, "y": 410, "w": 16, "h": 30 }
+      ],
+      "connectors": [
+        { "t": "ControlFlow", "s": "Act start", "d": "Pick" },
+        { "t": "ControlFlow", "s": "Pick", "d": "Ready?" },
+        { "t": "ControlFlow", "s": "Ready?", "d": "Act merge", "guard": "yes" },
+        { "t": "ControlFlow", "s": "Act merge", "d": "Act fork" },
+        { "t": "ObjectFlow", "s": "Parcel", "d": "Buffer" },
+        { "t": "ObjectFlow", "s": "Buffer", "d": "Stock" },
+        { "t": "InterruptFlow", "s": "Cancel zone", "d": "Flow end" },
+        { "t": "ControlFlow", "s": "Act fork", "d": "Act end" }
+      ]
+    },
+    {
+      "name": "State machine diagram",
+      "type": "State Machine",
+      "ea": { "type": "Statechart" },
+      "elements": [
+        { "n": "St initial", "t": "Initial", "x": 40, "y": 60, "w": 20, "h": 20, "ea": { "type": "StateNode", "subtype": 3 } },
+        { "n": "Idle", "t": "State", "x": 120, "y": 40, "w": 120, "h": 60 },
+        { "n": "Busy", "t": "State", "x": 320, "y": 40, "w": 260, "h": 200, "operands": ["Working", "Logging"] },
+        { "n": "St choice", "t": "Choice", "x": 160, "y": 180, "w": 30, "h": 30, "ea": { "type": "StateNode", "subtype": 11 } },
+        { "n": "St junction", "t": "Junction", "x": 60, "y": 180, "w": 15, "h": 15, "ea": { "type": "StateNode", "subtype": 10 } },
+        { "n": "St history", "t": "History", "x": 60, "y": 260, "w": 30, "h": 30, "ea": { "type": "StateNode", "subtype": 5 } },
+        { "n": "St deep history", "t": "DeepHistory", "x": 120, "y": 260, "w": 30, "h": 30, "ea": { "type": "StateNode", "subtype": 15 } },
+        { "n": "St terminate", "t": "Terminate", "x": 180, "y": 260, "w": 20, "h": 20, "ea": { "type": "StateNode", "subtype": 12 } },
+        { "n": "St fork", "t": "Synchronization", "x": 240, "y": 300, "w": 100, "h": 6 },
+        { "n": "Sub machine", "t": "StateMachine", "x": 400, "y": 300, "w": 160, "h": 100 },
+        { "n": "St final", "t": "Final", "x": 640, "y": 60, "w": 20, "h": 20, "ea": { "type": "StateNode", "subtype": 4 } }
+      ],
+      "embedded": [
+        { "n": "enter", "t": "EntryPoint", "owner": "Sub machine", "x": 392, "y": 340, "w": 16, "h": 16 },
+        { "n": "leave", "t": "ExitPoint", "owner": "Sub machine", "x": 552, "y": 340, "w": 16, "h": 16 }
+      ],
+      "connectors": [
+        { "t": "StateFlow", "s": "St initial", "d": "Idle" },
+        { "t": "StateFlow", "s": "Idle", "d": "Busy", "name": "start", "guard": "ready" },
+        { "t": "StateFlow", "s": "Busy", "d": "St final" },
+        { "t": "StateFlow", "s": "Idle", "d": "St choice" },
+        { "t": "StateFlow", "s": "St choice", "d": "St junction" }
+      ]
+    },
+    {
+      "name": "Sequence diagram",
+      "type": "Sequence",
+      "elements": [
+        { "n": "Buyer", "t": "Actor", "x": 40, "y": 50, "w": 90, "h": 300 },
+        { "n": "Shop", "t": "Sequence", "x": 220, "y": 50, "w": 90, "h": 300 },
+        { "n": "Bank", "t": "Sequence", "x": 400, "y": 50, "w": 90, "h": 300 },
+        { "n": "Retry", "t": "InteractionFragment", "x": 180, "y": 200, "w": 360, "h": 100, "operator": "loop", "operands": ["tries < 3"] },
+        { "n": "Audit", "t": "InteractionOccurrence", "x": 180, "y": 320, "w": 360, "h": 40 }
+      ],
+      "messages": [
+        { "s": "Buyer", "d": "Shop", "name": "checkout", "kind": "synchronous", "arguments": "cart" },
+        { "s": "Shop", "d": "Bank", "name": "charge", "kind": "asynchronous", "arguments": "total, card" },
+        { "s": "Bank", "d": "Shop", "name": "charged", "kind": "reply", "return_value": "receipt" },
+        { "s": "Shop", "d": "Shop", "name": "log", "kind": "synchronous" },
+        { "s": "Shop", "d": "Bank", "name": "retry", "kind": "synchronous", "fragment": "Retry" }
+      ]
+    },
+    {
+      "name": "Communication diagram",
+      "type": "Communication",
+      "ea": { "type": "Collaboration" },
+      "elements": [
+        { "n": "Client obj", "t": "Object", "x": 40, "y": 40, "w": 120, "h": 50 },
+        { "n": "Server obj", "t": "Object", "x": 340, "y": 40, "w": 120, "h": 50 },
+        { "n": "Operator", "t": "Actor", "x": 40, "y": 200, "w": 40, "h": 80 }
+      ],
+      "connectors": [
+        { "t": "Association", "s": "Client obj", "d": "Server obj" },
+        { "t": "Association", "s": "Operator", "d": "Client obj" }
+      ],
+      "messages": [
+        { "s": "Client obj", "d": "Server obj", "name": "request", "kind": "synchronous" },
+        { "s": "Operator", "d": "Client obj", "name": "start", "kind": "synchronous" }
+      ]
+    },
+    {
+      "name": "Interaction overview diagram",
+      "type": "Interaction Overview",
+      "ea": { "type": "InteractionOverview" },
+      "elements": [
+        { "n": "Io start", "t": "Initial", "x": 140, "y": 40, "w": 20, "h": 20, "ea": { "type": "StateNode", "subtype": 100 } },
+        { "n": "Login", "t": "Interaction", "x": 80, "y": 100, "w": 140, "h": 80 },
+        { "n": "Io ref", "t": "InteractionOccurrence", "x": 80, "y": 240, "w": 140, "h": 60 },
+        { "n": "Io decision", "t": "Decision", "x": 140, "y": 340, "w": 30, "h": 30 },
+        { "n": "Io end", "t": "Final", "x": 145, "y": 420, "w": 20, "h": 20, "ea": { "type": "StateNode", "subtype": 101 } }
+      ],
+      "connectors": [
+        { "t": "ControlFlow", "s": "Io start", "d": "Login" },
+        { "t": "ControlFlow", "s": "Login", "d": "Io ref" },
+        { "t": "ControlFlow", "s": "Io ref", "d": "Io decision" },
+        { "t": "ControlFlow", "s": "Io decision", "d": "Io end" }
+      ]
+    },
+    {
+      "name": "Timing diagram",
+      "type": "Timing",
+      "elements": [
+        { "n": "Door", "t": "StateLifeline", "x": 20, "y": 20, "w": 600, "h": 140, "ea": { "type": "TimeLine", "subtype": 0 }, "states": ["Closed", "Open"], "transitions": [{ "time": 0, "state": "Closed" }, { "time": 40, "state": "Open", "event": "unlock" }] },
+        { "n": "Lock", "t": "ValueLifeline", "x": 20, "y": 180, "w": 600, "h": 80, "ea": { "type": "TimeLine", "subtype": 1 }, "states": ["Locked", "Free"], "transitions": [{ "time": 0, "state": "Locked" }, { "time": 30, "state": "Free" }] }
+      ]
+    },
+    {
+      "name": "Analysis diagram",
+      "type": "Analysis",
+      "elements": [
+        { "n": "Invoice", "t": "Class", "x": 40, "y": 40, "w": 120, "h": 70 },
+        { "n": "Approve", "t": "Activity", "x": 240, "y": 40, "w": 120, "h": 70 },
+        { "n": "Requester", "t": "Actor", "x": 440, "y": 40, "w": 40, "h": 80 },
+        { "n": "Invoice rule", "t": "Requirement", "x": 40, "y": 200, "w": 140, "h": 70 }
+      ],
+      "connectors": [
+        { "t": "InformationFlow", "s": "Invoice", "d": "Approve" },
+        { "t": "Association", "s": "Requester", "d": "Approve" }
+      ]
+    },
+    {
+      "name": "Custom diagram",
+      "type": "Custom",
+      "elements": [
+        { "n": "Fast checkout", "t": "Requirement", "x": 40, "y": 40, "w": 140, "h": 70 },
+        { "n": "One click", "t": "Feature", "x": 260, "y": 40, "w": 140, "h": 70 },
+        { "n": "Slow page", "t": "Issue", "x": 480, "y": 40, "w": 140, "h": 70 },
+        { "n": "New button", "t": "Change", "x": 40, "y": 180, "w": 140, "h": 70 },
+        { "n": "Crash", "t": "Defect", "x": 260, "y": 180, "w": 140, "h": 70 },
+        { "n": "Outage", "t": "Risk", "x": 480, "y": 180, "w": 140, "h": 70 }
+      ],
+      "connectors": [
+        { "t": "Realization", "s": "One click", "d": "Fast checkout" },
+        { "t": "Trace", "s": "New button", "d": "Fast checkout" },
+        { "t": "Dependency", "s": "Crash", "d": "Slow page" }
+      ]
+    }
+  ]
+}
