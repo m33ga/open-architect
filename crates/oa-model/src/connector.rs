@@ -379,6 +379,14 @@ impl Connector {
                 end.scope.clear();
             }
         }
+        // Enterprise Architect draws an interrupt flow as a direct line
+        // (`RouteStyle` 1, as both of its example model's interrupt flows
+        // are) and a new connector of any other type as a custom line.
+        let route_style = if connector_type == ConnectorType::InterruptFlow {
+            1
+        } else {
+            3
+        };
         Self {
             id: ConnectorId(0),
             guid: Guid::new_random(),
@@ -395,7 +403,7 @@ impl Connector {
             stereotype: String::new(),
             source: source_end,
             target: target_end,
-            route_style: 3,
+            route_style,
             line_style: 0,
             head_style: 0,
             is_bold: false,

@@ -338,7 +338,7 @@ How UML concepts map [F unless noted]:
 * Navigability is stored twice: legacy integers `SourceIsNavigable` / `DestIsNavigable` (0/1) and `Navigable=Navigable|Non-Navigable|Unspecified` inside `SourceStyle` / `DestStyle`. The style key is the one Enterprise Architect reads; the legacy flag follows the connector type, not the navigability (an association navigable to its target keeps `DestIsNavigable` 0 in 170 of 178 example model rows). (One imported row in `lutaml_basic.qea` has 255, treat any non-zero as true.) [F][S][E]
 * `SourceStyle` / `DestStyle` grammar: `Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=<v>;` (`Owned` = ConnectorEnd.OwnedByClassifier). Generalization and ControlFlow rows omit `Owned` and `Navigable`; some NoteLink rows have no end styles at all. [F][S]
 * Roles: `SourceRole`/`DestRole`, `...RoleType`, `...RoleNote`, `...Card` (multiplicity text, values from `t_cardinality` or free), `...Access` (`Public` etc.), `...Containment` (`Unspecified`, `Reference`, `Value`), `...IsOrdered` 0/1, `...Qualifier`, `...Changeable` (`none`, `frozen`, `addOnly`), `...TS` (`instance` / `classifier`), `...Constraint`, `...Stereotype`. [F][S]
-* Defaults EA writes on a new connector: `SourceAccess/DestAccess 'Public'`, containment `'Unspecified'`, aggregate/ordered 0, `HeadStyle 0`, `LineStyle 0`, `RouteStyle 3`, `IsBold 0`, `LineColor -1`, `SourceIsNavigable 0`, `SourceChangeable/DestChangeable 'none'`, `SourceTS/DestTS 'instance'`, `Start_Edge/End_Edge/PtStartX/PtStartY/PtEndX/PtEndY/SeqNo/DiagramID/Target2 0`, `IsRoot/IsLeaf/IsSpec/IsSignal/IsStimulus 0`, `VirtualInheritance '0'` (Open Architect writes it on generalizations; the editor writes it on most types, the automation interface on none). [F][E]
+* Defaults EA writes on a new connector: `SourceAccess/DestAccess 'Public'`, containment `'Unspecified'`, aggregate/ordered 0, `HeadStyle 0`, `LineStyle 0`, `RouteStyle 3` (1 for an interrupt flow, which Enterprise Architect draws as a direct line, `Mode=1` on its links), `IsBold 0`, `LineColor -1`, `SourceIsNavigable 0`, `SourceChangeable/DestChangeable 'none'`, `SourceTS/DestTS 'instance'`, `Start_Edge/End_Edge/PtStartX/PtStartY/PtEndX/PtEndY/SeqNo/DiagramID/Target2 0`, `IsRoot/IsLeaf/IsSpec/IsSignal/IsStimulus 0`, `VirtualInheritance '0'` (Open Architect writes it on generalizations; the editor writes it on most types, the automation interface on none). [F][E]
 * Ends and direction per type, the majority of Enterprise Architect's editor rows in its example model [E]:
 
   | Types | `SourceStyle` / `DestStyle` | `Direction` | `DestIsNavigable` |
@@ -357,7 +357,7 @@ How UML concepts map [F unless noted]:
 
 ### 9.4 RouteStyle and line style ("Mode") values
 
-DiagramLink.LineStyle (Sparx guide) [S]: 1 Direct, 2 Auto Routing, 3 Custom Line, 4 Tree Vertical, 5 Tree Horizontal, 6 Lateral Vertical, 7 Lateral Horizontal, 8 Orthogonal Square, 9 Orthogonal Rounded. The same numbers appear as `Mode=` in `t_diagramlinks.Style` (only 3 observed, plus `TREE=` for tree/lateral styles) and as `t_connector.RouteStyle` (3 for most, 1 for sequence messages, 0 on two NoteLinks). [F][I for the equivalence of the three]
+DiagramLink.LineStyle (Sparx guide) [S]: 1 Direct, 2 Auto Routing, 3 Custom Line, 4 Tree Vertical, 5 Tree Horizontal, 6 Lateral Vertical, 7 Lateral Horizontal, 8 Orthogonal Square, 9 Orthogonal Rounded. The same numbers appear as `Mode=` in `t_diagramlinks.Style` (`EAExample.qea` holds 1, 2, 3 and 8; the tree, lateral and orthogonal styles are mostly `Mode=3` with `TREE=`, section 14.1) and as `t_connector.RouteStyle` (3 for most, 1 for sequence messages, 0 on two NoteLinks). [F][E]
 
 ### 9.5 t_connector.PDATA5 default geometry
 
@@ -457,9 +457,11 @@ A row exists for each connector shown on a diagram (and may exist with `Hidden=1
 | SOID / EOID | DUID of the source / target placement | [F] |
 | Color | line colour, -1 default | [F][S] |
 | LWidth | line width, 0 default | [F] |
-| TREE | tree/lateral orientation: `V`, `H`, `LV`, `LH` (tree vertical/horizontal, lateral vertical/horizontal) | [F][I] |
+| TREE | style of a custom line (`Mode=3`): `V`, `H`, `LV`, `LH` (tree vertical/horizontal, lateral vertical/horizontal), `OS`, `OR` (orthogonal square/rounded corners); read before `Mode` | [F][E] |
 | LSP / LEP | link start / end anchor on an edge, observed `050R`, `050B`, `050T` = 50% along the Right/Bottom/Top edge | [F][I] |
 | Hidden | hidden labels flag (DiagramLink.HiddenLabels) when present | [C][I] |
+
+The orthogonal styles have two forms. Of the 4 730 links of `EAExample.qea`, 264 are `Mode=8` (orthogonal square), every one with bends in `Path`; 204 are `Mode=3;TREE=OS` and 649 `Mode=3;TREE=OR`, 91 and 384 of them without bends; none is `Mode=9`. Enterprise Architect 17.2 keeps `TREE=OS` and `TREE=OR` on a line without bends when it saves, but rewrites `Mode=8` without bends to `Mode=3`, so the line loses its style, and it draws a `Mode=9` line with stray strokes at its ends. Open Architect stores both orthogonal styles in the `TREE` form and reads all four. `t_connector.RouteStyle` usually equals the link's `Mode` (4 110 of 4 730 links have both 3, 202 both 8), but Enterprise Architect does not rewrite either from the other when it saves. [E]
 
 ### 14.2 Geometry
 
@@ -584,7 +586,7 @@ The earlier samples agree with this except that they lack the 15 newer settings 
 3. **Undocumented keys**: Geometry `IRHS`/`ILHS`, label `DIR`, ObjectStyle `NSL`, `RzO`, `fontsz` units, `font` key name, Style `LSP`/`LEP` exact grammar, `PackageFlags` `VICON`/`VPK`/`VPKG`/`CRC`, `MOFProps` payload, `InteractionFragment.PDATA1`, Boundary PDATA1..3.
 4. **NType tables**: StateNode values other than 100 to 102, Text and UMLDiagram subtypes and InteractionFragment operators are community documented only; the Event subtype meaning conflicts between the Sparx guide and a community source.
 5. **t_xref kinds not in samples**: template parameters and bindings, diagram clones, element "parent" links, `operation property`/`diagram property`/`package property` stereotype rows.
-6. **RouteStyle vs Mode equivalence** and the `TREE` values beyond the observed four.
+6. **RouteStyle vs Mode**: they usually agree and neither is rewritten from the other on save (section 14.1); which one Enterprise Architect reads when they disagree is untested.
 7. **t_document payload formats** (linked documents, baselines: believed zip-compressed) and audit (`t_snapshot`) record formats.
 8. **Other file formats** (`.feap`, `.eap/.eapx`): same logical schema per Sparx, but their physical type mappings were not examined.
 

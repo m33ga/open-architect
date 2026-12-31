@@ -142,10 +142,14 @@ pub(crate) fn sync_links(x: &mut Exec<'_>, connector: ConnectorId) -> AppResult<
                             style,
                         )
                     } else {
-                        (
-                            LinkGeometry::new(edge_towards(s.rect, t.rect)),
-                            LinkStyle::new(sd, td),
-                        )
+                        let mut style = LinkStyle::new(sd, td);
+                        if c.route_style == LineStyle::Direct.code() {
+                            // The link takes its connector's direct line,
+                            // which Enterprise Architect writes as
+                            // `Mode=1` (an interrupt flow).
+                            style.set_line_style(LineStyle::Direct);
+                        }
+                        (LinkGeometry::new(edge_towards(s.rect, t.rect)), style)
                     };
                     x.w.insert_diagram_link(&DiagramLink {
                         id: DiagramLinkId(0),
@@ -320,28 +324,42 @@ fn partitioned_height(x: &Exec<'_>, element: &oa_model::Element) -> AppResult<Op
 /// Least height of a region or section.
 const MIN_REGION: f64 = 40.0;
 
-/// Sets the line style of a link. EA stores the tree and lateral styles as
-/// a custom line (`Mode=3`) with `TREE=V|H|LV|LH`, which the projection
-/// reads before `Mode`, so `TREE` is written for those styles and removed
-/// for every other one (docs/decisions/0003).
 /// The line style of a link as [`set_line_style`] stores it: the `Mode`,
-/// refined by `TREE` for the tree and lateral styles stored as Mode 3.
+/// refined by `TREE` for the styles stored as Mode 3.
 pub(crate) fn stored_line_style(link: &DiagramLink) -> Option<LineStyle> {
-    match link.style.tree() {
-        Some("V") => Some(LineStyle::TreeVertical),
-        Some("H") => Some(LineStyle::TreeHorizontal),
-        Some("LV") => Some(LineStyle::LateralVertical),
-        Some("LH") => Some(LineStyle::LateralHorizontal),
-        _ => link.style.line_style(),
+    link.style
+        .tree()
+        .and_then(tree_style)
+        .or_else(|| link.style.line_style())
+}
+
+/// The line style a link's `TREE` key names, if any.
+fn tree_style(tree: &str) -> Option<LineStyle> {
+    match tree {
+        "V" => Some(LineStyle::TreeVertical),
+        "H" => Some(LineStyle::TreeHorizontal),
+        "LV" => Some(LineStyle::LateralVertical),
+        "LH" => Some(LineStyle::LateralHorizontal),
+        "OS" => Some(LineStyle::OrthogonalSquare),
+        "OR" => Some(LineStyle::OrthogonalRounded),
+        _ => None,
     }
 }
 
+/// Sets the line style of a link. EA stores the tree, lateral and
+/// orthogonal styles as a custom line (`Mode=3`) with
+/// `TREE=V|H|LV|LH|OS|OR`, which the projection reads before `Mode`, so
+/// `TREE` is written for those styles and removed for every other one
+/// (docs/decisions/0003). It keeps `Mode=8` only for a line with bends
+/// and never writes `Mode=9` (research section 14.1).
 fn set_line_style(link: &mut DiagramLink, style: LineStyle) {
     let tree = match style {
         LineStyle::TreeVertical => Some("V"),
         LineStyle::TreeHorizontal => Some("H"),
         LineStyle::LateralVertical => Some("LV"),
         LineStyle::LateralHorizontal => Some("LH"),
+        LineStyle::OrthogonalSquare => Some("OS"),
+        LineStyle::OrthogonalRounded => Some("OR"),
         _ => None,
     };
     if let Some(t) = tree {
