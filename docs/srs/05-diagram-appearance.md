@@ -533,7 +533,7 @@ Table VIS-T5 - Connector notation
 | Control Flow | solid | none | open arrowhead | guard in brackets | measured (`activity-decision-6260.png`) |
 | Object Flow | solid | none | open arrowhead | | measured (`d-objectflow.png`) |
 | Interrupt Flow | solid zig-zag (lightning bolt) | none | open arrowhead | | measured (`d-interruptflow.png`) |
-| State Transition | solid | none | open arrowhead | trigger [guard] / effect | measured (`d-transition.png`) |
+| State Transition | solid | none | open arrowhead | trigger [guard] /effect on one line; an effect longer than 10 characters starts a line of its own | measured (`d-transition.png`; label lines from probe transitions, `docs/research/vis-measurements.md`) |
 | Sequence Message, synchronous | solid | none | filled closed arrowhead | sequence number and signature | measured (`d-message.png`) |
 | Sequence Message, asynchronous | solid | none | open arrowhead | | inferred (UML) |
 | Return Message | dashed | none | open arrowhead | | measured (`d-message.png`) |

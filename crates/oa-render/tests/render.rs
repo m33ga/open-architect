@@ -794,3 +794,25 @@ fn fr_vis_083_messages_on_sloping_links_are_placed_as_enterprise_architect_place
     );
     assert!(shaft.1.x > middle.x - 11.0 * link.x / link.y, "{shaft:?}");
 }
+
+/// SRS table of connector notation, State Transition: a Transition's effect joins its trigger and guard on one line
+/// up to the length Enterprise Architect 17.2 keeps there, and starts a line
+/// of its own beyond it.
+#[test]
+fn transition_long_effects_start_a_line_of_their_own() {
+    let renderer = Renderer::new(FontDb::bundled());
+    let mut scene = two_classes(ProfileId::Standard);
+    let c = &mut scene.connectors[0];
+    c.kind = ConnectorKind::Flow;
+    c.transition = true;
+    c.trigger = "ev".into();
+    c.guard = "g".into();
+    c.effect = "x".repeat(10);
+    let list = renderer.render(&scene, None).unwrap();
+    let _ = glyph_origin(&list, "ev [g] /xxxxxxxxxx");
+    scene.connectors[0].effect = "x".repeat(11);
+    let list = renderer.render(&scene, None).unwrap();
+    let first = glyph_origin(&list, "ev [g]");
+    let second = glyph_origin(&list, "/xxxxxxxxxxx");
+    assert!(second.y > first.y, "{first:?} {second:?}");
+}
