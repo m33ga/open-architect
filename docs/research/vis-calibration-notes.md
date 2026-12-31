@@ -154,8 +154,13 @@ With Enterprise Architect installed, its exports replace the documentation scree
 | Assembly (FR-VIS-163) | ball 12 px, socket 18 px, white ball at the route's middle | ball 13 px and socket 21 px apart (outline pixels), the ball filled with the element fill, at the middle of the middle segment | as measured |
 | Circle notation (FR-VIS-165) | never read; ball the bounds' width | `Lollipop=1` in the placement's style; ball at most the height less 14 px, with the gradient | as measured |
 | Parts in their classifier | gradient and shadow | flat, no shadow, a line above them closing the classifier's compartments | as measured |
+| Package contents icons (FR-VIS-137) | class, component, interface and folder drawn from rectangles, the class icon for every other kind | an icon per kind, drawn by Open Architect as the plain UML symbol at the cell size, offsets and colours measured on the exports (not copied from them) | as measured |
+| Package edges and width (FR-VIS-156, FR-VIS-158) | right and bottom lines inside the stored bounds, the stored width | lines a pixel outside; at least the tab plus 10 px or the widest contents line plus 3 px | as measured |
+| Deployment icons | a black outlined document for Artifacts; «server» and «DeploymentSpecification» as keywords | blue document icon, server icon, «deployment spec» | as measured |
 | Text in saved images (FR-VIS-304) | the 100 percent layout scaled (13.67 px em at 137 percent) | laid out again at the em rounded (14 px), whole pixel origins | as measured |
 | Text smoothing (FR-VIS-008) | ClearType: analytic coverage at three samples per pixel, 1-2-3-2-1 filter, contrast exponent 0.8; unhinted outlines | GDI ClearType: six bilevel samples per pixel across, one down; each stripe counts a one pixel window (seven levels); blend at gamma 1.2; black on white levels 00, 3A, 66, 90, B6, DB, FF; glyphs hinted by the font | as measured; hinted for the sub-pixel target without vertical supersampling |
+
+Icons are drawn by Open Architect at the measured geometry, not copied: the type icons of Package contents, the Artifact and «server» corner icons and the «subsystem» fork are plain UML symbols built from rectangles, lines and ellipses (`type_icons.rs`). Only their cell size, offsets and colours come from the exports, which are third party material (decision D-12). They match Enterprise Architect on the probe diagrams about as well as copied pixels would: q-tabs 0.9595 exact, against 0.9600 for the exported pixels.
 
 ### Remaining differences in text
 

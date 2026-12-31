@@ -75,6 +75,8 @@ element_kinds! {
     ExecutionEnvironment => "execution_environment", Other;
     /// UML Artifact.
     Artifact => "artifact", Other;
+    /// UML Deployment Specification: «deployment spec» over the name.
+    DeploymentSpecification => "deployment_specification", Other;
     /// Requirement.
     Requirement => "requirement", Requirement;
     /// Part (property of a structured classifier), `name : Type`

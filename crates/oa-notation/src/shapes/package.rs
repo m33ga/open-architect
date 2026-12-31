@@ -2,14 +2,14 @@
 
 use oa_geom::{Outline, Path, Point, Rect, Size};
 
-use super::icons::circle;
+use super::type_icons::{content_icon, subsystem_icon};
 use super::{
     Align, NativeShape, ShapeContext, TextLine, border_rect, display_name, gradient_paint,
-    layout_lines, lines_height, lines_width, stereotype_text,
+    layout_lines, lines_height, lines_width,
 };
-use crate::{Color, CompartmentKind, DrawOp, ElementContent, ElementKind, Paint, Stroke};
+use crate::{CompartmentKind, DrawOp, ElementContent, Paint};
 
-/// Left padding of the name in the tab (FR-VIS-156).
+/// Space after the widest contents line (FR-VIS-137).
 const TAB_HPAD: f64 = 6.0;
 /// Left offset of the 16 px contents icon cell.
 const ICON_X: f64 = 2.0;
@@ -20,20 +20,48 @@ const CONTENT_X: f64 = 23.0;
 const CONTENT_EXTRA: f64 = 3.0;
 /// Top padding of the contents list.
 const CONTENT_TOP: f64 = 4.0;
+/// Space Enterprise Architect leaves after the widest contents line when
+/// it widens a Package.
+const CONTENT_END: f64 = 3.0;
 /// How much wider than its tab Enterprise Architect draws a Package body
 /// at the least.
 const BODY_PAST_TAB: f64 = 10.0;
+/// Height of a tab showing the «subsystem» icon, and where the icon
+/// starts: 28 px before the tab's right line (29 px before the right of
+/// its drawn bounds), a pixel below its top.
+const SUBSYSTEM_TAB_HEIGHT: f64 = 25.0;
+const SUBSYSTEM_ICON_X: f64 = 29.0;
+const SUBSYSTEM_ICON_Y: f64 = 1.0;
+/// The keyword Enterprise Architect shows as an icon in the tab.
+const SUBSYSTEM: &str = "subsystem";
 
 /// The Package shape.
 #[derive(Debug)]
 pub(crate) struct PackageShape;
 
 impl PackageShape {
+    /// Whether the tab shows the «subsystem» icon in place of the keyword.
+    fn subsystem_icon(ctx: &ShapeContext<'_>, el: &ElementContent) -> bool {
+        ctx.profile.package.subsystem_icon
+            && ctx.options.show_stereotypes
+            && el
+                .stereotypes
+                .iter()
+                .any(|s| s.eq_ignore_ascii_case(SUBSYSTEM))
+    }
+
     fn tab_lines(ctx: &ShapeContext<'_>, el: &ElementContent) -> Vec<TextLine> {
         let mut lines = Vec::new();
-        if let Some(st) = stereotype_text(ctx, el) {
+        let icon = Self::subsystem_icon(ctx, el);
+        let keywords: Vec<&str> = el
+            .stereotypes
+            .iter()
+            .map(String::as_str)
+            .filter(|s| !(icon && s.eq_ignore_ascii_case(SUBSYSTEM)))
+            .collect();
+        if ctx.options.show_stereotypes && !keywords.is_empty() {
             lines.push(TextLine::new(
-                st,
+                ctx.options.guillemet(&keywords.join(",")),
                 ctx.style.font.clone(),
                 ctx.style.text,
                 Align::Left,
@@ -60,7 +88,9 @@ impl PackageShape {
 
     /// The width the tab asks for: the profile's least width or its text.
     fn tab_width(ctx: &ShapeContext<'_>, lines: &[TextLine]) -> f64 {
-        (lines_width(ctx.fonts, lines) + TAB_HPAD + ctx.profile.package.end_padding)
+        (lines_width(ctx.fonts, lines)
+            + ctx.profile.package.text_x
+            + ctx.profile.package.end_padding)
             .max(ctx.profile.package.min_width)
     }
 
@@ -71,11 +101,56 @@ impl PackageShape {
             .min(width)
             .ceil();
         let text_h = lines_height(ctx.fonts, &lines);
-        let h = match Self::tab_insets(ctx, &lines) {
+        let mut h = match Self::tab_insets(ctx, &lines) {
             Some([above, below]) => text_h + above + below,
             None => text_h + ctx.profile.package_tab_padding,
         };
+        if Self::subsystem_icon(ctx, el) {
+            h = h.max(SUBSYSTEM_TAB_HEIGHT);
+        }
         Size::new(w, h.ceil())
+    }
+
+    /// The bounds the Package is drawn in and its tab's size: in
+    /// Enterprise Architect's look the right and bottom lines, the tab's
+    /// right line among them, lie a pixel outside the stored bounds.
+    fn drawn_bounds(ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> (Rect, Size) {
+        let tab = Self::tab_size(ctx, el, rect.width());
+        if ctx.profile.package.outer_edges {
+            (
+                Rect::new(
+                    rect.left(),
+                    rect.top(),
+                    rect.width() + 1.0,
+                    rect.height() + 1.0,
+                ),
+                Size::new(tab.width + 1.0, tab.height),
+            )
+        } else {
+            (rect, tab)
+        }
+    }
+
+    /// The least body width Enterprise Architect draws: the tab plus 10 px,
+    /// or the widest contents line.
+    fn least_width(ctx: &ShapeContext<'_>, el: &ElementContent) -> f64 {
+        let lines = Self::tab_lines(ctx, el);
+        let tab_w = Self::tab_width(ctx, &lines);
+        let content_w = Self::contents(el)
+            .iter()
+            .map(|i| ctx.measure(&Self::content_text(i), &ctx.style.font))
+            .fold(0.0, f64::max)
+            + CONTENT_X
+            + CONTENT_END;
+        (tab_w.ceil() + BODY_PAST_TAB).max(content_w.ceil())
+    }
+
+    /// The text of a contents line: visibility and name.
+    fn content_text(item: &crate::Feature) -> String {
+        item.visibility.map_or_else(
+            || item.text.clone(),
+            |v| format!("{} {}", v.symbol(), item.text),
+        )
     }
 
     fn contents(el: &ElementContent) -> Vec<&crate::Feature> {
@@ -102,7 +177,7 @@ impl PackageShape {
 impl NativeShape for PackageShape {
     fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
         let mut ops = Vec::new();
-        let tab = Self::tab_size(ctx, el, rect.width());
+        let (rect, tab) = Self::drawn_bounds(ctx, el, rect);
         let tab_rect = Rect::new(rect.left(), rect.top(), tab.width, tab.height);
         let body = Rect::new(
             rect.left(),
@@ -157,8 +232,23 @@ impl NativeShape for PackageShape {
             Some([above, _]) => rect.top() + above,
             None => (rect.top() + (tab.height - text_h) / 2.0).round(),
         };
-        let (text_ops, _) = layout_lines(ctx.fonts, &lines, rect.left() + TAB_HPAD, tab.width, top);
+        let (text_ops, _) = layout_lines(
+            ctx.fonts,
+            &lines,
+            rect.left() + ctx.profile.package.text_x,
+            tab.width,
+            top,
+        );
         ops.extend(text_ops);
+        if Self::subsystem_icon(ctx, el) {
+            subsystem_icon(
+                Point::new(
+                    (tab_rect.right() - SUBSYSTEM_ICON_X).round(),
+                    rect.top() + SUBSYSTEM_ICON_Y,
+                ),
+                &mut ops,
+            );
+        }
         // Contents (FR-VIS-137).
         ops.push(DrawOp::PushClip({
             let mut c = Path::new();
@@ -171,15 +261,8 @@ impl NativeShape for PackageShape {
         for item in Self::contents(el) {
             let m = ctx.fonts.line_metrics(&ctx.style.font);
             // The icon's 16 px cell starts a pixel above the line.
-            content_icon(
-                item.kind,
-                Point::new(body.left() + ICON_X, y - 1.0),
-                &mut ops,
-            );
-            let text = item.visibility.map_or_else(
-                || item.text.clone(),
-                |v| format!("{} {}", v.symbol(), item.text),
-            );
+            content_icon(item.kind).draw(Point::new(body.left() + ICON_X, y - 1.0), &mut ops);
+            let text = Self::content_text(item);
             ops.push(DrawOp::Text {
                 origin: Point::new(
                     body.left() + CONTENT_X,
@@ -223,78 +306,16 @@ impl NativeShape for PackageShape {
         Size::new(width.ceil(), (tab.height + body_h.max(2.0 * pitch)).ceil())
     }
 
-    fn outline(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Outline {
-        let tab = Self::tab_size(ctx, el, rect.width());
-        Outline::Polygon(Self::outline_points(tab, rect))
+    fn drawn_size(&self, ctx: &ShapeContext<'_>, el: &ElementContent, stored: Size) -> Size {
+        if ctx.profile.package.min_width > 0.0 {
+            Size::new(stored.width.max(Self::least_width(ctx, el)), stored.height)
+        } else {
+            stored
+        }
     }
-}
 
-/// Fills the pixels from `(x0, y0)` to `(x1, y1)` inclusive of the 16 px
-/// icon cell at `o`.
-fn pixels(ops: &mut Vec<DrawOp>, o: Point, (x0, y0): (f64, f64), (x1, y1): (f64, f64), hex: u32) {
-    let mut p = Path::new();
-    p.rect(Rect::new(o.x + x0, o.y + y0, x1 - x0 + 1.0, y1 - y0 + 1.0));
-    ops.push(DrawOp::Fill {
-        path: p,
-        paint: Paint::Solid(Color::hex(hex)),
-    });
-}
-
-/// A small disc of the icon cell at `o`, centred on `(cx, cy)`.
-fn disc(ops: &mut Vec<DrawOp>, o: Point, (cx, cy): (f64, f64), r: f64, fill: u32, line: u32) {
-    let rect = Rect::new(o.x + cx - r, o.y + cy - r, 2.0 * r, 2.0 * r);
-    ops.push(DrawOp::Fill {
-        path: circle(rect),
-        paint: Paint::Solid(Color::hex(fill)),
-    });
-    ops.push(DrawOp::Stroke {
-        path: circle(border_rect(rect, 1.0)),
-        stroke: Stroke::solid(Color::hex(line), 1.0),
-    });
-}
-
-/// Frame colour of the class and component icons.
-const ICON_BLUE: u32 = 0x57_7AC1;
-
-/// The element type icon of a contents line in its 16 px cell at `o`, as
-/// Enterprise Architect 17.2 draws them at 100 percent (FR-VIS-137): a
-/// class box for classes and other classifiers, a component, a lollipop
-/// for interfaces and a folder for packages.
-fn content_icon(kind: Option<ElementKind>, o: Point, ops: &mut Vec<DrawOp>) {
-    match kind {
-        Some(ElementKind::Component) => {
-            pixels(ops, o, (5.0, 1.0), (14.0, 13.0), ICON_BLUE);
-            pixels(ops, o, (6.0, 2.0), (13.0, 12.0), 0xFE_E5E5);
-            for top in [3.0, 7.0] {
-                pixels(ops, o, (3.0, top), (7.0, top + 2.0), ICON_BLUE);
-                pixels(ops, o, (4.0, top + 1.0), (6.0, top + 1.0), 0xFE_E5E5);
-            }
-        }
-        Some(ElementKind::Interface) => {
-            disc(ops, o, (4.0, 7.0), 3.0, 0xFF_FFFF, 0x7E_7D7C);
-            pixels(ops, o, (6.0, 7.0), (8.0, 7.0), 0x4D_4D4D);
-            disc(ops, o, (12.0, 7.0), 4.0, 0xF0_E8FE, 0x58_5858);
-        }
-        Some(ElementKind::Package) => {
-            let (line, fill) = (0xB0_7F40, 0xFD_F2ED);
-            pixels(ops, o, (3.0, 1.0), (9.0, 3.0), line);
-            pixels(ops, o, (4.0, 2.0), (8.0, 3.0), fill);
-            pixels(ops, o, (2.0, 4.0), (14.0, 12.0), line);
-            pixels(ops, o, (3.0, 5.0), (13.0, 11.0), fill);
-        }
-        _ => {
-            pixels(ops, o, (3.0, 1.0), (13.0, 14.0), ICON_BLUE);
-            pixels(ops, o, (4.0, 2.0), (12.0, 3.0), 0xFF_FFFF);
-            pixels(ops, o, (4.0, 5.0), (12.0, 7.0), 0xFF_FAF5);
-            pixels(ops, o, (4.0, 9.0), (12.0, 13.0), 0xFF_FAF5);
-            let row = |ops: &mut Vec<DrawOp>, y: f64, core: u32, edge: u32| {
-                pixels(ops, o, (5.0, y), (9.0, y), edge);
-                pixels(ops, o, (6.0, y), (8.0, y), core);
-                pixels(ops, o, (11.0, y), (12.0, y), edge);
-            };
-            row(ops, 6.0, 0xEF_8585, 0xF7_BFBD);
-            row(ops, 10.0, 0x4D_4D4D, 0xA6_A3A1);
-            row(ops, 12.0, 0x4D_4D4D, 0xA6_A3A1);
-        }
+    fn outline(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Outline {
+        let (rect, tab) = Self::drawn_bounds(ctx, el, rect);
+        Outline::Polygon(Self::outline_points(tab, rect))
     }
 }

@@ -525,7 +525,7 @@ fn builtin_elements(m: &mut Metamodel) {
         (
             "DeploymentSpecification",
             C::Classifier,
-            None,
+            Some(K::DeploymentSpecification),
             None,
             Some(9),
         ),

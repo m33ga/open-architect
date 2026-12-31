@@ -589,16 +589,23 @@ impl<'a> Projector<'a> {
     /// Stereotype names as diagrams show them: unqualified, without the
     /// profile (`«entity»`, not `«Profile::entity»`).
     fn stereotypes(&self, owner: StereotypeOwner, fallback: &str) -> AppResult<Vec<String>> {
-        let list: Vec<String> = self
+        let mut list: Vec<String> = self
             .model
             .stereotypes(owner)?
             .iter()
             .map(|s| s.name().to_owned())
             .filter(|s| !s.is_empty())
             .collect();
-        if list.is_empty() && !fallback.is_empty() {
-            let name = fallback.rsplit("::").next().unwrap_or(fallback);
+        let name = fallback.rsplit("::").next().unwrap_or(fallback);
+        if list.is_empty() && !name.is_empty() {
             return Ok(vec![name.to_owned()]);
+        }
+        // Enterprise Architect shows the first stereotype as the element
+        // row spells it («service» for the profile's Service).
+        if let Some(first) = list.first_mut()
+            && first.eq_ignore_ascii_case(name)
+        {
+            name.clone_into(first);
         }
         Ok(list)
     }

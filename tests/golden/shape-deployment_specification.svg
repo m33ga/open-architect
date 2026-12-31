@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="123" height="80" viewBox="0 0 123 80">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="113" y2="10">
+      <stop offset="0" stop-color="#FDFAF7"/>
+      <stop offset="1" stop-color="#F6EADE"/>
+    </linearGradient>
+    <clipPath id="clip0"><path d="M10 10 L113 10 L113 70 L10 70 Z"/></clipPath>
+  </defs>
+  <rect width="123" height="80" fill="#FFFFFF"/>
+  <g id="e">
+    <path d="M13 13 L115 13 L115 72 L13 72 Z" fill="#D1D1D1"/>
+    <path d="M10 10 L113 10 L113 70 L10 70 Z" fill="url(#lg0)"/>
+    <g clip-path="url(#clip0)">
+      <text x="14" y="35" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">«deployment spec»</text>
+      <text x="40" y="51" font-family="Calibri" font-size="12" font-weight="bold" font-style="italic" fill="#595959" xml:space="preserve">web.xml</text>
+    </g>
+    <path d="M10.5 10.5 L112.5 10.5 L112.5 69.5 L10.5 69.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+  </g>
+</svg>

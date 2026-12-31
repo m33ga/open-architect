@@ -131,6 +131,10 @@ fn sample(kind: ElementKind) -> ElementContent {
         ElementKind::Actor => el.name = "Customer".into(),
         ElementKind::Component => el.name = "Billing".into(),
         ElementKind::Artifact => el.name = "billing.jar".into(),
+        ElementKind::DeploymentSpecification => {
+            el.name = "web.xml".into();
+            el.is_abstract = true;
+        }
         ElementKind::Requirement => el.name = "REQ-001 Secure login".into(),
         ElementKind::Node | ElementKind::Device | ElementKind::ExecutionEnvironment => {
             el.name = "Server".into();

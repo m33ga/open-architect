@@ -10,6 +10,7 @@ mod plain;
 mod state;
 mod structure;
 mod timing;
+mod type_icons;
 
 use oa_geom::{Outline, Path, Point, Rect, Size};
 use oa_text::{FontDb, TextStyle};
@@ -532,6 +533,13 @@ pub trait NativeShape: Send + Sync + std::fmt::Debug {
 
     /// The smallest size that shows all content (FR-VIS-149).
     fn content_size(&self, ctx: &ShapeContext<'_>, el: &ElementContent) -> Size;
+
+    /// The size the element is drawn at when stored at `stored`: the
+    /// stored size, unless the notation never draws the element smaller.
+    fn drawn_size(&self, ctx: &ShapeContext<'_>, el: &ElementContent, stored: Size) -> Size {
+        let _ = (ctx, el);
+        stored
+    }
 
     /// The outline connectors attach to (FR-VIS-268).
     fn outline(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Outline {

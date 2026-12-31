@@ -14,10 +14,11 @@
     <path d="M10.5 10.5 L86.5 10.5 L86.5 32.5 L10.5 32.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <text x="16" y="24" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">Domain</text>
     <g clip-path="url(#clip0)">
-      <path d="M15 36 L26 36 L26 50 L15 50 Z" fill="#577AC1"/>
+      <path d="M16 37 L25 37 L25 49 L16 49 Z" fill="#FFFAF5"/>
+      <path d="M15 36 L26 36 L26 37 L15 37 Z M15 49 L26 49 L26 50 L15 50 Z M15 37 L16 37 L16 49 L15 49 Z M25 37 L26 37 L26 49 L25 49 Z" fill="#577AC1"/>
       <path d="M16 37 L25 37 L25 39 L16 39 Z" fill="#FFFFFF"/>
-      <path d="M16 40 L25 40 L25 43 L16 43 Z" fill="#FFFAF5"/>
-      <path d="M16 44 L25 44 L25 49 L16 49 Z" fill="#FFFAF5"/>
+      <path d="M16 39 L25 39 L25 40 L16 40 Z" fill="#577AC1"/>
+      <path d="M16 43 L25 43 L25 44 L16 44 Z" fill="#577AC1"/>
       <path d="M17 41 L22 41 L22 42 L17 42 Z" fill="#F7BFBD"/>
       <path d="M18 41 L21 41 L21 42 L18 42 Z" fill="#EF8585"/>
       <path d="M23 41 L25 41 L25 42 L23 42 Z" fill="#F7BFBD"/>
@@ -28,10 +29,11 @@
       <path d="M18 47 L21 47 L21 48 L18 48 Z" fill="#4D4D4D"/>
       <path d="M23 47 L25 47 L25 48 L23 48 Z" fill="#A6A3A1"/>
       <text x="33" y="48" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">+ Customer</text>
-      <path d="M15 55 L26 55 L26 69 L15 69 Z" fill="#577AC1"/>
+      <path d="M16 56 L25 56 L25 68 L16 68 Z" fill="#FFFAF5"/>
+      <path d="M15 55 L26 55 L26 56 L15 56 Z M15 68 L26 68 L26 69 L15 69 Z M15 56 L16 56 L16 68 L15 68 Z M25 56 L26 56 L26 68 L25 68 Z" fill="#577AC1"/>
       <path d="M16 56 L25 56 L25 58 L16 58 Z" fill="#FFFFFF"/>
-      <path d="M16 59 L25 59 L25 62 L16 62 Z" fill="#FFFAF5"/>
-      <path d="M16 63 L25 63 L25 68 L16 68 Z" fill="#FFFAF5"/>
+      <path d="M16 58 L25 58 L25 59 L16 59 Z" fill="#577AC1"/>
+      <path d="M16 62 L25 62 L25 63 L16 63 Z" fill="#577AC1"/>
       <path d="M17 60 L22 60 L22 61 L17 61 Z" fill="#F7BFBD"/>
       <path d="M18 60 L21 60 L21 61 L18 61 Z" fill="#EF8585"/>
       <path d="M23 60 L25 60 L25 61 L23 61 Z" fill="#F7BFBD"/>
