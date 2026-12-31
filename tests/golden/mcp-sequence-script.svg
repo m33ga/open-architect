@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="339" height="300" viewBox="0 0 339 300">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="56" y1="120" x2="112" y2="120">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="56" y1="120" x2="111" y2="120">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.2" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#F9E3C3"/>
@@ -40,10 +40,11 @@
   </defs>
   <rect width="339" height="300" fill="#FFFFFF"/>
   <g id="object-4">
-    <path d="M56 120 L112 120 L112 125 L100 137 L56 137 Z" fill="url(#lg0)"/>
-    <path d="M56.5 120.5 L328.5 120.5 L328.5 214.5 L56.5 214.5 Z M111.5 120.5 L111.5 125 L99.5 136.5 L56.5 136.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="61" y="132" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">opt valid</text>
-    <text x="62" y="150" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">[password set]</text>
+    <path d="M329.5 122 L329.5 215.5 L58 215.5" fill="none" stroke="#5D5D5D" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M56 120 L111 120 L111 127 L99 141 L56 141 Z" fill="url(#lg0)"/>
+    <path d="M56.5 120.5 L328.5 120.5 L328.5 214.5 L56.5 214.5 Z M110.5 120.5 L110.5 127 L98.5 140.5 L56.5 140.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="61" y="133" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">opt valid</text>
+    <text x="61" y="153" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">[password set]</text>
   </g>
   <g id="object-3">
     <path d="M232 13 L321 13 L321 62 L232 62 Z" fill="#AEAEAE"/>

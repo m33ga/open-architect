@@ -152,14 +152,22 @@ impl ElementStyle {
             profile.text
         };
         // Frames, lanes and regions lie behind other elements and cast no
-        // shadow (`d-fragment.png`, `d-forkjoinacross.png`).
+        // shadow (`d-fragment.png`, `d-forkjoinacross.png`); in
+        // Enterprise Architect's look Interaction Uses cast the element
+        // shadow and Combined Fragments a thin one of their own.
+        let ea_frame = profile.id == ProfileId::Standard
+            && matches!(
+                kind,
+                ElementKind::CombinedFragment | ElementKind::InteractionUse
+            );
         let shadow = (options.shadows
             && !embedded
             && (profile.note_shadow || !note_like)
-            && !matches!(
-                family,
-                ElementFamily::Text | ElementFamily::Boundary | ElementFamily::Interaction
-            )
+            && (ea_frame
+                || !matches!(
+                    family,
+                    ElementFamily::Text | ElementFamily::Boundary | ElementFamily::Interaction
+                ))
             && !matches!(
                 kind,
                 ElementKind::Partition | ElementKind::ActivityRegion | ElementKind::ForkJoin

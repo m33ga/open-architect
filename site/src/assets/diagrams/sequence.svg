@@ -46,7 +46,7 @@
     <path id="g43" d="M155.273 -296.387 Q155.273 -396.973 129.639 -491.943 Q104.004 -586.914 55.176 -672.852 Q51.27 -680.176 50.537 -685.547 Q49.805 -690.918 51.27 -695.313 Q52.734 -699.707 55.664 -702.637 Q58.594 -705.566 62.5 -708.008 L100.586 -731.445 Q135.742 -676.758 160.4 -623.535 Q185.059 -570.313 200.439 -516.602 Q215.82 -462.891 222.9 -408.203 Q229.98 -353.516 229.98 -296.387 Q229.98 -239.258 222.9 -184.326 Q215.82 -129.395 200.439 -75.928 Q185.059 -22.461 160.4 31.006 Q135.742 84.473 100.586 138.672 L62.5 115.234 Q58.594 113.281 55.664 110.107 Q52.734 106.934 51.27 102.783 Q49.805 98.633 50.537 93.262 Q51.27 87.891 55.176 80.566 Q104.004 -5.371 129.639 -100.342 Q155.273 -195.313 155.273 -296.387 Z"/>
     <path id="g44" d="M225.586 -485.352 Q255.371 -485.352 281.25 -478.516 Q307.129 -471.68 328.125 -458.984 L453.125 -458.984 L453.125 -427.246 Q453.125 -410.156 433.594 -407.227 L382.813 -399.902 Q397.949 -368.652 397.949 -331.543 Q397.949 -296.387 385.01 -268.066 Q372.07 -239.746 349.121 -219.727 Q326.172 -199.707 294.678 -188.721 Q263.184 -177.734 225.586 -177.734 Q194.336 -177.734 167.969 -185.059 Q153.809 -175.781 146.973 -165.283 Q140.137 -154.785 140.137 -144.531 Q140.137 -127.441 153.32 -119.141 Q166.504 -110.84 187.988 -106.934 Q209.473 -103.027 236.816 -102.051 Q264.16 -101.074 292.725 -98.877 Q321.289 -96.68 348.633 -91.797 Q375.977 -86.914 397.461 -74.951 Q418.945 -62.988 432.129 -42.236 Q445.313 -21.484 445.313 11.719 Q445.313 42.48 430.664 71.289 Q416.016 100.098 388.428 122.559 Q360.84 145.02 321.045 158.447 Q281.25 171.875 230.957 171.875 Q180.664 171.875 143.066 161.621 Q105.469 151.367 80.566 133.789 Q55.664 116.211 43.457 93.262 Q31.25 70.313 31.25 45.41 Q31.25 10.254 52.002 -14.16 Q72.754 -38.574 109.375 -52.734 Q89.355 -62.012 77.637 -78.125 Q65.918 -94.238 65.918 -121.094 Q65.918 -141.602 80.566 -164.551 Q95.215 -187.5 124.512 -202.637 Q90.82 -222.656 71.533 -255.371 Q52.246 -288.086 52.246 -331.543 Q52.246 -366.699 65.186 -395.02 Q78.125 -423.34 101.074 -443.604 Q124.023 -463.867 155.762 -474.609 Q187.5 -485.352 225.586 -485.352 Z M366.211 25.879 Q366.211 8.789 357.178 -1.953 Q348.145 -12.695 332.52 -18.799 Q316.895 -24.902 296.387 -27.588 Q275.879 -30.273 252.93 -31.738 Q229.98 -33.203 206.299 -34.18 Q182.617 -35.156 160.645 -38.574 Q136.719 -25.879 121.582 -8.057 Q106.445 9.766 106.445 34.668 Q106.445 50.781 113.77 64.453 Q121.094 78.125 136.475 88.135 Q151.855 98.145 175.781 104.004 Q199.707 109.863 232.422 109.863 Q264.648 109.863 289.551 103.516 Q314.453 97.168 331.543 86.182 Q348.633 75.195 357.422 59.814 Q366.211 44.434 366.211 25.879 Z M225.586 -234.375 Q272.949 -234.375 297.119 -260.742 Q321.289 -287.109 321.289 -329.59 Q321.289 -373.047 297.119 -398.682 Q272.949 -424.316 225.586 -424.316 Q179.199 -424.316 155.029 -398.682 Q130.859 -373.047 130.859 -329.59 Q130.859 -308.594 136.963 -291.26 Q143.066 -273.926 155.029 -261.23 Q166.992 -248.535 184.814 -241.455 Q202.637 -234.375 225.586 -234.375 Z"/>
     <path id="g45" d="M83.008 0 L83.008 -405.762 L34.668 -412.109 Q24.414 -413.086 18.066 -418.457 Q11.719 -423.828 11.719 -433.594 L11.719 -468.75 L83.008 -468.75 L83.008 -514.16 Q83.008 -555.176 93.994 -587.158 Q104.98 -619.141 125.488 -640.869 Q145.996 -662.598 175.293 -674.072 Q204.59 -685.547 241.211 -685.547 Q256.348 -685.547 270.752 -683.105 Q285.156 -680.664 298.34 -676.27 L295.898 -633.301 Q294.922 -622.07 284.18 -620.85 Q273.438 -619.629 255.371 -619.629 Q234.863 -619.629 218.506 -614.258 Q202.148 -608.887 190.43 -596.191 Q178.711 -583.496 172.363 -562.744 Q166.016 -541.992 166.016 -511.719 L166.016 -468.75 L294.434 -468.75 L294.434 -406.25 L168.945 -406.25 L168.945 0 Z"/>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="209" y1="263" x2="260" y2="263">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="209" y1="263" x2="259" y2="263">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.2" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#F9E3C3"/>
@@ -105,11 +105,6 @@
       <stop offset="0.2" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#F9E3C3"/>
     </linearGradient>
-    <linearGradient id="lg11" gradientUnits="userSpaceOnUse" x1="35" y1="153" x2="225" y2="153">
-      <stop offset="0" stop-color="#FCF2E3"/>
-      <stop offset="0.2" stop-color="#FCF2E3"/>
-      <stop offset="1" stop-color="#F9E3C3"/>
-    </linearGradient>
   </defs>
   <rect width="650" height="618" fill="#FFFFFF"/>
   <path d="M6.5 6.5 L74.5 6.5 L74.5 12.5 L60.5 26.5 L6.5 26.5 Z" fill="#FFFFFF"/>
@@ -127,42 +122,43 @@
     <use href="#g9" transform="translate(56 19) scale(0.01)"/>
   </g>
   <g id="object-39">
-    <path d="M209 263 L260 263 L260 268 L248 280 L209 280 Z" fill="url(#lg0)"/>
-    <path d="M209.5 263.5 L614.5 263.5 L614.5 477.5 L209.5 477.5 Z M259.5 263.5 L259.5 268 L247.5 279.5 L209.5 279.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M615.5 265 L615.5 478.5 L211 478.5" fill="none" stroke="#5D5D5D" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M209 263 L259 263 L259 270 L247 284 L209 284 Z" fill="url(#lg0)"/>
+    <path d="M209.5 263.5 L614.5 263.5 L614.5 477.5 L209.5 477.5 Z M258.5 263.5 L258.5 270 L246.5 283.5 L209.5 283.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     <g fill="#000000">
-      <use href="#g10" transform="translate(214 275) scale(0.01)"/>
-      <use href="#g11" transform="translate(219 275) scale(0.01)"/>
-      <use href="#g12" transform="translate(221 275) scale(0.01)"/>
-      <use href="#g13" transform="translate(226 275) scale(0.01)"/>
-      <use href="#g10" transform="translate(231 275) scale(0.01)"/>
-      <use href="#g14" transform="translate(236 275) scale(0.01)"/>
-      <use href="#g15" transform="translate(238 275) scale(0.01)"/>
+      <use href="#g10" transform="translate(214 276) scale(0.01)"/>
+      <use href="#g11" transform="translate(219 276) scale(0.01)"/>
+      <use href="#g12" transform="translate(221 276) scale(0.01)"/>
+      <use href="#g13" transform="translate(226 276) scale(0.01)"/>
+      <use href="#g10" transform="translate(231 276) scale(0.01)"/>
+      <use href="#g14" transform="translate(236 276) scale(0.01)"/>
+      <use href="#g15" transform="translate(238 276) scale(0.01)"/>
     </g>
     <g fill="#000000">
-      <use href="#g16" transform="translate(215 293) scale(0.01)"/>
-      <use href="#g5" transform="translate(218 293) scale(0.01)"/>
-      <use href="#g17" transform="translate(222 293) scale(0.01)"/>
-      <use href="#g18" transform="translate(227 293) scale(0.01)"/>
-      <use href="#g1" transform="translate(230 293) scale(0.01)"/>
-      <use href="#g17" transform="translate(237 293) scale(0.01)"/>
-      <use href="#g5" transform="translate(242 293) scale(0.01)"/>
-      <use href="#g5" transform="translate(246 293) scale(0.01)"/>
-      <use href="#g4" transform="translate(250 293) scale(0.01)"/>
-      <use href="#g19" transform="translate(255 293) scale(0.01)"/>
-      <use href="#g9" transform="translate(260 293) scale(0.01)"/>
-      <use href="#g4" transform="translate(263 293) scale(0.01)"/>
-      <use href="#g1" transform="translate(268 293) scale(0.01)"/>
-      <use href="#g20" transform="translate(273 293) scale(0.01)"/>
+      <use href="#g16" transform="translate(214 296) scale(0.01)"/>
+      <use href="#g5" transform="translate(217 296) scale(0.01)"/>
+      <use href="#g17" transform="translate(221 296) scale(0.01)"/>
+      <use href="#g18" transform="translate(226 296) scale(0.01)"/>
+      <use href="#g1" transform="translate(229 296) scale(0.01)"/>
+      <use href="#g17" transform="translate(236 296) scale(0.01)"/>
+      <use href="#g5" transform="translate(241 296) scale(0.01)"/>
+      <use href="#g5" transform="translate(245 296) scale(0.01)"/>
+      <use href="#g4" transform="translate(249 296) scale(0.01)"/>
+      <use href="#g19" transform="translate(254 296) scale(0.01)"/>
+      <use href="#g9" transform="translate(259 296) scale(0.01)"/>
+      <use href="#g4" transform="translate(262 296) scale(0.01)"/>
+      <use href="#g1" transform="translate(267 296) scale(0.01)"/>
+      <use href="#g20" transform="translate(272 296) scale(0.01)"/>
     </g>
     <g fill="#000000">
-      <use href="#g16" transform="translate(215 416) scale(0.01)"/>
-      <use href="#g4" transform="translate(218 416) scale(0.01)"/>
-      <use href="#g21" transform="translate(223 416) scale(0.01)"/>
-      <use href="#g0" transform="translate(225 416) scale(0.01)"/>
-      <use href="#g4" transform="translate(229 416) scale(0.01)"/>
-      <use href="#g20" transform="translate(234 416) scale(0.01)"/>
+      <use href="#g16" transform="translate(214 418) scale(0.01)"/>
+      <use href="#g4" transform="translate(217 418) scale(0.01)"/>
+      <use href="#g21" transform="translate(222 418) scale(0.01)"/>
+      <use href="#g0" transform="translate(224 418) scale(0.01)"/>
+      <use href="#g4" transform="translate(228 418) scale(0.01)"/>
+      <use href="#g20" transform="translate(233 418) scale(0.01)"/>
     </g>
-    <path d="M209 403.5 L615 403.5" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
+    <path d="M209 403.5 L615 403.5" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="4 3" stroke-miterlimit="10"/>
   </g>
   <g id="object-37">
     <path d="M518 346 L607 346 L607 395 L518 395 Z" fill="#AEAEAE"/>
@@ -263,26 +259,27 @@
     <path d="M61.5 128.5 L70.5 128.5 L70.5 557.5 L61.5 557.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="object-38">
-    <path d="M35 153 L225 153 L225 203 L35 203 Z" fill="url(#lg11)"/>
-    <path d="M35.5 153.5 L224.5 153.5 L224.5 202.5 L35.5 202.5 Z M68.5 153.5 L68.5 158 L56.5 169.5 L35.5 169.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M38 156 L227 156 L227 205 L38 205 Z" fill="#AEAEAE"/>
+    <path d="M35 153 L225 153 L225 203 L35 203 Z" fill="#FCF2E3"/>
+    <path d="M35.5 153.5 L224.5 153.5 L224.5 202.5 L35.5 202.5 Z M67.5 153.5 L67.5 160 L55.5 173.5 L35.5 173.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     <g fill="#000000">
-      <use href="#g34" transform="translate(40 165) scale(0.01)"/>
-      <use href="#g35" transform="translate(44 165) scale(0.01)"/>
-      <use href="#g36" transform="translate(49 165) scale(0.01)"/>
+      <use href="#g34" transform="translate(40 166) scale(0.01)"/>
+      <use href="#g35" transform="translate(44 166) scale(0.01)"/>
+      <use href="#g36" transform="translate(49 166) scale(0.01)"/>
     </g>
     <g fill="#000000">
-      <use href="#g37" transform="translate(105 182) scale(0.01)"/>
-      <use href="#g38" transform="translate(111 182) scale(0.01)"/>
-      <use href="#g12" transform="translate(116 182) scale(0.01)"/>
-      <use href="#g39" transform="translate(119 182) scale(0.01)"/>
-      <use href="#g35" transform="translate(124 182) scale(0.01)"/>
-      <use href="#g40" transform="translate(129 182) scale(0.01)"/>
-      <use href="#g12" transform="translate(134 182) scale(0.01)"/>
-      <use href="#g14" transform="translate(137 182) scale(0.01)"/>
-      <use href="#g41" transform="translate(139 182) scale(0.01)"/>
-      <use href="#g10" transform="translate(143 182) scale(0.01)"/>
-      <use href="#g12" transform="translate(148 182) scale(0.01)"/>
-      <use href="#g35" transform="translate(151 182) scale(0.01)"/>
+      <use href="#g37" transform="translate(105 179) scale(0.01)"/>
+      <use href="#g38" transform="translate(111 179) scale(0.01)"/>
+      <use href="#g12" transform="translate(116 179) scale(0.01)"/>
+      <use href="#g39" transform="translate(119 179) scale(0.01)"/>
+      <use href="#g35" transform="translate(124 179) scale(0.01)"/>
+      <use href="#g40" transform="translate(129 179) scale(0.01)"/>
+      <use href="#g12" transform="translate(134 179) scale(0.01)"/>
+      <use href="#g14" transform="translate(137 179) scale(0.01)"/>
+      <use href="#g41" transform="translate(139 179) scale(0.01)"/>
+      <use href="#g10" transform="translate(143 179) scale(0.01)"/>
+      <use href="#g12" transform="translate(148 179) scale(0.01)"/>
+      <use href="#g35" transform="translate(151 179) scale(0.01)"/>
     </g>
   </g>
   <g id="message-29">
