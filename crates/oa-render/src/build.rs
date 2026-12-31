@@ -20,6 +20,11 @@ use crate::scene::{DiagramScene, RenderMode, SceneConnector};
 
 /// Spacing between parallel connectors of the same pair (FR-VIS-273).
 const PARALLEL_SPACING: f64 = 12.0;
+/// The longest Transition effect Enterprise Architect 17.2 keeps on the line
+/// of its trigger and guard: `ev [g] /xxxxxxxxxx` stays on one line, an
+/// eleventh `x` moves the effect to a line of its own, whatever the
+/// trigger's length.
+const EFFECT_ON_ONE_LINE: usize = 10;
 /// Half the width of the band around a lifeline stem that picks it.
 const STEM_HIT: f64 = 6.0;
 
@@ -996,9 +1001,10 @@ fn label_texts(
         middle_bottom.push(c.conveyed.join(", "));
     }
     // Flows show the guard below the line (FR-VIS-265,
-    // `activity-decision-6260.png`); Transitions show `trigger [guard]` with
-    // `/effect` on the next line in the name position, above or left of
-    // the line (FR-UML-151, `exampleofastatemachineorstatechart.png`).
+    // `activity-decision-6260.png`); Transitions show `trigger [guard]
+    // /effect` in the name position (FR-UML-151), the effect on a line of
+    // its own when it is longer than Enterprise Architect 17.2 keeps on one
+    // line (`docs/research/vis-measurements.md`, "Connectors").
     let mut parts = Vec::new();
     if !c.trigger.is_empty() {
         parts.push(c.trigger.clone());
@@ -1009,7 +1015,11 @@ fn label_texts(
     let mut behaviour = parts.join(" ");
     if !c.effect.is_empty() {
         if !behaviour.is_empty() {
-            behaviour.push('\n');
+            behaviour.push(if c.effect.chars().count() > EFFECT_ON_ONE_LINE {
+                '\n'
+            } else {
+                ' '
+            });
         }
         behaviour.push('/');
         behaviour.push_str(&c.effect);
