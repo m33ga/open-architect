@@ -19,7 +19,7 @@ All edits go through `oa-app` commands (D-04). The user interface sends an `Edit
 - Queries for an editor (`view.rs`): the Browser children of a node including attributes and operations, the ancestors of an item, the Browser name filter (on the repository's search), the diagram index that maps the projection's scene ids to model GUIDs, default element names `<Type><n>` counted per owner (FR-DGM-262), and the diagram display options.
 - `Session::check_connection` runs the create command's legality rules without changing anything, so a connector being drawn is refused while the pointer is still over the target, with the rule's message.
 
-New elements created on a diagram are brought to the front with `SetZOrder` in the same batch: `AddToDiagram` stacks later placements behind earlier ones (z-order 1 is in front, decision 0003), which is right for MCP batch placement but would hide a new element behind existing ones.
+New placements take Enterprise Architect's z-order (z-order 1 is in front, decision 0003; evidence in research section 13.1). `AddToDiagram` puts a new element in front of everything, with two exceptions: an element whose parent is on the diagram goes directly in front of its parent, and an element placed over others goes behind the ones it contains. Pasted elements go in front, in the order they have on the source diagram. The editor sends no `SetZOrder` after creating or pasting, so the desktop application and MCP clients stack new elements the same way. (Until milestone M6, `AddToDiagram` stacked later placements behind earlier ones, and the editor brought new elements to the front.)
 
 ## Hit testing from the renderer's geometry
 

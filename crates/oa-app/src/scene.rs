@@ -496,8 +496,10 @@ impl<'a> Projector<'a> {
                 let mut el = self.element(&mut ctx, p, e)?;
                 self.decorate(&ctx, p, &placed, e, &mut el)?;
                 match projection.scene.elements.iter_mut().find(|s| s.id == p.id) {
-                    Some(slot) => *slot = el,
-                    None => return Ok(None),
+                    // A placement that changed place in the z-order
+                    // changes the order of the scene's elements.
+                    Some(slot) if slot.z == el.z => *slot = el,
+                    _ => return Ok(None),
                 }
             }
         }

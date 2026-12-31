@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="424" height="240" viewBox="0 0 424 240">
   <defs>
-    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="390.5" y1="90.5" x2="408.5" y2="90.5">
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="20.5" y1="90.5" x2="38.5" y2="90.5">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.2" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#F9E3C3"/>
     </linearGradient>
-    <linearGradient id="lg1" gradientUnits="userSpaceOnUse" x1="134" y1="160" x2="224" y2="160">
+    <linearGradient id="lg1" gradientUnits="userSpaceOnUse" x1="390.5" y1="90.5" x2="408.5" y2="90.5">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.2" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#F9E3C3"/>
@@ -15,30 +15,31 @@
       <stop offset="0.2" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#F9E3C3"/>
     </linearGradient>
-    <linearGradient id="lg3" gradientUnits="userSpaceOnUse" x1="20.5" y1="90.5" x2="38.5" y2="90.5">
+    <linearGradient id="lg3" gradientUnits="userSpaceOnUse" x1="134" y1="160" x2="224" y2="160">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.2" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#F9E3C3"/>
     </linearGradient>
   </defs>
   <rect width="424" height="240" fill="#FFFFFF"/>
-  <g id="object-3">
-    <path d="M410.5 102 C410.5 106.694 406.694 110.5 402 110.5 C397.306 110.5 393.5 106.694 393.5 102 C393.5 97.306 397.306 93.5 402 93.5 C406.694 93.5 410.5 97.306 410.5 102 Z" fill="#AEAEAE"/>
-    <path d="M408.5 99.5 C408.5 104.471 404.471 108.5 399.5 108.5 C394.529 108.5 390.5 104.471 390.5 99.5 C390.5 94.529 394.529 90.5 399.5 90.5 C404.471 90.5 408.5 94.529 408.5 99.5 Z" fill="url(#lg0)"/>
-    <path d="M408.5 99.5 C408.5 104.471 404.471 108.5 399.5 108.5 C394.529 108.5 390.5 104.471 390.5 99.5 C390.5 94.529 394.529 90.5 399.5 90.5 C404.471 90.5 408.5 94.529 408.5 99.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M399.5 108.5 L399.5 125.5 M387.1 112.5 L410.9 112.5 M387.1 149.5 L399.5 125.5 L410.9 149.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="389" y="163" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Bank</text>
+  <g id="object-1">
+    <path d="M40.5 102 C40.5 106.694 36.694 110.5 32 110.5 C27.306 110.5 23.5 106.694 23.5 102 C23.5 97.306 27.306 93.5 32 93.5 C36.694 93.5 40.5 97.306 40.5 102 Z" fill="#AEAEAE"/>
+    <path d="M38.5 99.5 C38.5 104.471 34.471 108.5 29.5 108.5 C24.529 108.5 20.5 104.471 20.5 99.5 C20.5 94.529 24.529 90.5 29.5 90.5 C34.471 90.5 38.5 94.529 38.5 99.5 Z" fill="url(#lg0)"/>
+    <path d="M38.5 99.5 C38.5 104.471 34.471 108.5 29.5 108.5 C24.529 108.5 20.5 104.471 20.5 99.5 C20.5 94.529 24.529 90.5 29.5 90.5 C34.471 90.5 38.5 94.529 38.5 99.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M29.5 108.5 L29.5 125.5 M17.1 112.5 L40.9 112.5 M17.1 149.5 L29.5 125.5 L40.9 149.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="10" y="163" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Customer</text>
   </g>
   <g id="object-2">
     <path d="M114 10 L314 10 L314 230 L114 230 Z" fill="#FFFFFF"/>
     <text x="204" y="24" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">ATM</text>
     <path d="M114.5 10.5 L313.5 10.5 L313.5 229.5 L114.5 229.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
-  <g id="object-5">
-    <path d="M226 187.5 C226 201.031 206.077 212 181.5 212 C156.923 212 137 201.031 137 187.5 C137 173.969 156.923 163 181.5 163 C206.077 163 226 173.969 226 187.5 Z" fill="#AEAEAE"/>
-    <path d="M224 185 C224 198.807 203.853 210 179 210 C154.147 210 134 198.807 134 185 C134 171.193 154.147 160 179 160 C203.853 160 224 171.193 224 185 Z" fill="url(#lg1)"/>
-    <text x="154" y="189" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Authenticate</text>
-    <path d="M223.5 185 C223.5 198.531 203.577 209.5 179 209.5 C154.423 209.5 134.5 198.531 134.5 185 C134.5 171.469 154.423 160.5 179 160.5 C203.577 160.5 223.5 171.469 223.5 185 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+  <g id="object-3">
+    <path d="M410.5 102 C410.5 106.694 406.694 110.5 402 110.5 C397.306 110.5 393.5 106.694 393.5 102 C393.5 97.306 397.306 93.5 402 93.5 C406.694 93.5 410.5 97.306 410.5 102 Z" fill="#AEAEAE"/>
+    <path d="M408.5 99.5 C408.5 104.471 404.471 108.5 399.5 108.5 C394.529 108.5 390.5 104.471 390.5 99.5 C390.5 94.529 394.529 90.5 399.5 90.5 C404.471 90.5 408.5 94.529 408.5 99.5 Z" fill="url(#lg1)"/>
+    <path d="M408.5 99.5 C408.5 104.471 404.471 108.5 399.5 108.5 C394.529 108.5 390.5 104.471 390.5 99.5 C390.5 94.529 394.529 90.5 399.5 90.5 C404.471 90.5 408.5 94.529 408.5 99.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M399.5 108.5 L399.5 125.5 M387.1 112.5 L410.9 112.5 M387.1 149.5 L399.5 125.5 L410.9 149.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="389" y="163" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Bank</text>
   </g>
   <g id="object-4">
     <path d="M226 67.5 C226 81.031 206.077 92 181.5 92 C156.923 92 137 81.031 137 67.5 C137 53.969 156.923 43 181.5 43 C206.077 43 226 53.969 226 67.5 Z" fill="#AEAEAE"/>
@@ -46,12 +47,11 @@
     <text x="159" y="69" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Withdraw</text>
     <path d="M223.5 65 C223.5 78.531 203.577 89.5 179 89.5 C154.423 89.5 134.5 78.531 134.5 65 C134.5 51.469 154.423 40.5 179 40.5 C203.577 40.5 223.5 51.469 223.5 65 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
-  <g id="object-1">
-    <path d="M40.5 102 C40.5 106.694 36.694 110.5 32 110.5 C27.306 110.5 23.5 106.694 23.5 102 C23.5 97.306 27.306 93.5 32 93.5 C36.694 93.5 40.5 97.306 40.5 102 Z" fill="#AEAEAE"/>
-    <path d="M38.5 99.5 C38.5 104.471 34.471 108.5 29.5 108.5 C24.529 108.5 20.5 104.471 20.5 99.5 C20.5 94.529 24.529 90.5 29.5 90.5 C34.471 90.5 38.5 94.529 38.5 99.5 Z" fill="url(#lg3)"/>
-    <path d="M38.5 99.5 C38.5 104.471 34.471 108.5 29.5 108.5 C24.529 108.5 20.5 104.471 20.5 99.5 C20.5 94.529 24.529 90.5 29.5 90.5 C34.471 90.5 38.5 94.529 38.5 99.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M29.5 108.5 L29.5 125.5 M17.1 112.5 L40.9 112.5 M17.1 149.5 L29.5 125.5 L40.9 149.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="10" y="163" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Customer</text>
+  <g id="object-5">
+    <path d="M226 187.5 C226 201.031 206.077 212 181.5 212 C156.923 212 137 201.031 137 187.5 C137 173.969 156.923 163 181.5 163 C206.077 163 226 173.969 226 187.5 Z" fill="#AEAEAE"/>
+    <path d="M224 185 C224 198.807 203.853 210 179 210 C154.147 210 134 198.807 134 185 C134 171.193 154.147 160 179 160 C203.853 160 224 171.193 224 185 Z" fill="url(#lg3)"/>
+    <text x="154" y="189" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Authenticate</text>
+    <path d="M223.5 185 C223.5 198.531 203.577 209.5 179 209.5 C154.423 209.5 134.5 198.531 134.5 185 C134.5 171.469 154.423 160.5 179 160.5 C203.577 160.5 223.5 171.469 223.5 185 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="link-1">
     <path d="M41.5 115.5 L141.5 78.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>

@@ -248,14 +248,6 @@ fn place(x: &mut Exec<'_>, diagram: &Diagram, placement: &Placement) -> AppResul
         // dock in.
         object.style = ObjectStyle::parse(&format!("Dockable=on;{}", object.style.0));
     }
-    // A new element goes behind everything (EA's `Sequence` is 1-based,
-    // lowest in front), except that one inside a container goes in front
-    // of the innermost container, which moves back with everything
-    // behind it.
-    let container = objects
-        .iter()
-        .filter(|o| o.rect != rect && super::containers::inside_rect(o.rect, rect))
-        .min_by_key(|o| o.rect.width() * o.rect.height());
     // On a sequence diagram a ref or continuation goes in front of
     // everything: the baseline draws it opaque over the lifelines it
     // covers (`interactionocc.png`; the Interaction Occurrence page's
@@ -265,33 +257,18 @@ fn place(x: &mut Exec<'_>, diagram: &Diagram, placement: &Placement) -> AppResul
             super::sequence::role(x, &element),
             super::sequence::Role::Use | super::sequence::Role::Continuation
         );
-    // An element whose parent is on the diagram (a Port, Pin, Parameter,
-    // Entry or Exit Point, exposed interface or Part) goes directly in
-    // front of its parent, where Enterprise Architect puts an embedded
-    // element when it saves the diagram.
     let parent = element
         .parent
         .and_then(|p| objects.iter().find(|o| o.element == p));
-    let container = if in_front {
-        objects.iter().min_by_key(|o| o.z_order)
+    object.z_order = if in_front {
+        front_z_order(&objects)
     } else {
-        parent.or(container)
+        new_z_order(&objects, rect, parent)
     };
-    match container {
-        Some(c) => {
-            let at = c.z_order.max(1);
-            for o in &objects {
-                if o.z_order >= at {
-                    let mut back = o.clone();
-                    back.z_order += 1;
-                    x.w.update_diagram_object(&back)?;
-                }
-            }
-            object.z_order = at;
-        }
-        None => {
-            object.z_order = objects.iter().map(|o| o.z_order).max().unwrap_or(0) + 1;
-        }
+    for o in objects.iter().filter(|o| o.z_order >= object.z_order) {
+        let mut back = o.clone();
+        back.z_order += 1;
+        x.w.update_diagram_object(&back)?;
     }
     x.w.insert_diagram_object(&object)?;
     super::sequence::share_height(x, &element, rect.height())?;
@@ -319,6 +296,41 @@ fn partitioned_height(x: &Exec<'_>, element: &oa_model::Element) -> AppResult<Op
         .map(|p| p.size.unwrap_or(0.0).max(MIN_REGION).round() as i64)
         .sum();
     Ok(Some(header + regions))
+}
+
+/// Where a new placement at `rect` goes in the z-order of `objects`
+/// (`Sequence`, 1-based, lowest in front); what is there from that place
+/// back moves back one.
+///
+/// Enterprise Architect puts a new placement in front of everything: in
+/// its example model the later of two placements on a diagram is in front
+/// in 62 270 of 84 847 pairs. There are two exceptions:
+/// - an element whose parent is on the diagram (a Port, Pin, Parameter,
+///   Entry or Exit Point, exposed interface or Part) goes directly in
+///   front of its parent, where Enterprise Architect puts an embedded
+///   element when it saves the diagram;
+/// - an element placed over others (a boundary, partition or package)
+///   goes behind the ones it contains, as in 1 104 of 1 230 pairs.
+pub(crate) fn new_z_order(
+    objects: &[DiagramObject],
+    rect: DiagramRect,
+    parent: Option<&DiagramObject>,
+) -> i64 {
+    if let Some(parent) = parent {
+        return parent.z_order.max(1);
+    }
+    objects
+        .iter()
+        .filter(|o| o.rect != rect && super::containers::inside_rect(rect, o.rect))
+        .map(|o| o.z_order + 1)
+        .max()
+        .unwrap_or_else(|| front_z_order(objects))
+}
+
+/// The place in front of everything: 1, or less where a project stores
+/// lower values.
+fn front_z_order(objects: &[DiagramObject]) -> i64 {
+    objects.iter().map(|o| o.z_order).min().unwrap_or(1).min(1)
 }
 
 /// Least height of a region or section.
