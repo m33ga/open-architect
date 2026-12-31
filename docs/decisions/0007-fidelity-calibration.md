@@ -46,6 +46,7 @@ Heads, self messages and deletes follow `exampleofasequencediagram.png` element 
 - The ObjectStyle `LBL` slot moves (`OX`, `OY`, y down) or hides (`HDN`) the outside label of Ports, Pins, Activity Parameters and icon elements (observed grammar; the samples only hold zero offsets).
 
 - Formatted notes (`<b>`, `<i>`, `<u>`, `<font color>`, `<sup>`, `<sub>`, lists, entities; observed in `ea-idl_nafv4.qea` and `pymdg_sample.qea`) are kept as styled paragraphs and drawn with their styles, bullets and numbers. Since M6 the list layout follows Enterprise Architect 17.2's images: the bullet or number at the text's left edge, 11 px further in per nested level, the item's text 30 px in at every level; `<br>` and `<br/>` are shown as text, as Enterprise Architect shows them. The size and rise of superscripts are still inferred.
+- Element fonts: an element with a font face of its own lays its features out with a visibility column of 3.8 average lowercase advances of that font. Enterprise Architect 17.2's rule for that column is not identified (vis-measurements.md, "Feature column with an element font"); the approximation is the best fit of its 72 probe columns.
 
 Still inferred or not read: suppressed compartment items, the Interface circle notation flag, sequence notes, duration and time constraints, diagram frame images and legends.
 

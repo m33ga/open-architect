@@ -217,6 +217,30 @@ Measured from Enterprise Architect's exports at 100 percent of probe projects bu
 | Stereotyped features | grouped: the features without a stereotype first, then one heading `«stereotype»` per stereotype in name order, the features with it below and without the stereotype in their own line. The heading starts 12 px in, in the compartment's text colour; its baseline is 17 px below the previous baseline (4 px more than the pitch), the features below it keep the 13 px pitch. Operations are grouped the same way | probe Groups: `plain: int`, `«column»` (baseline 100 after 83), `col: String`, `«id»`, `idA: int`, `idB: int`; operations `run(): void`, `«Create»`, `make(): void`; probe Holder with one `«enum»` attribute |
 | Enumeration | every attribute is a literal: its name only, no visibility, stereotype, type or initial value, 22 px in, where the attributes go (operations follow in their own compartment), whatever its literal flag (`IsLiteral` in `t_attribute.StyleEx`), stereotype or type | probe Mixed: a flagged literal, `+ typed: int` and `- priv: String` all shown by name; example model OrderStatus, whose literals are private `«enum»` attributes typed `Integer` |
 | Instance names | `name: Classifier`, the colon on the instance name and one space after it, for Objects, Parts, Node, Device and Execution Environment instances and Lifelines | probe acc1 ("acc1: Account"), web1 ("web1: Server", underlined); example model "BookStock: Book[BookCount]", "records: Computer"; sequence head "web: WebShop" |
+## Feature column with an element font (Enterprise Architect 17.2, measured locally)
+
+A probe of 72 classes, each with one private attribute `nnnn` and its own font (`FontName`, `FontSize` through automation): Calibri, Arial, Tahoma, Verdana, Segoe UI, Times New Roman, Courier New, Consolas and Georgia at 8, 9, 10, 11, 12, 14, 16 and 20 pt, exported at 100 percent without a frame. The text origin is the first ink column minus GDI's hinted left side bearing of `n` (`GetCharABCWidths` at that size). The images are not stored (decision D-12).
+
+- The font's em is the point size times 96 / 72 cut to whole pixels (8 pt 10 px, 11 pt 14 px, 14 pt 18 px, 20 pt 26 px), as for the diagram font.
+- The visibility symbol stays 5 px in (4 to 6 px of ink with the symbol's own side bearing).
+- The column from the symbol's origin to the text's origin, in px, at 8 / 9 / 10 / 11 / 12 / 14 / 16 / 20 pt:
+
+| Face | Column |
+|---|---|
+| Calibri | 16, 21, 21, 24, 28, 31, 34, 45 |
+| Arial | 17, 20, 21, 22, 25, 29, 34, 40 |
+| Tahoma | 22, 28, 30, 31, 36, 40, 44, 55 |
+| Verdana | 26, 30, 33, 34, 39, 43, 50, 64 |
+| Segoe UI | 17, 20, 22, 24, 27, 32, 35, 44 |
+| Times New Roman | 19, 21, 24, 25, 28, 32, 36, 46 |
+| Courier New | 24, 28, 31, 31, 39, 44, 52, 64 |
+| Consolas | 20, 28, 28, 32, 36, 40, 47, 56 |
+| Georgia | 18, 23, 26, 26, 30, 33, 38, 48 |
+
+- Monospaced faces give 4 advances (GDI's `tmAveCharWidth` there) within a pixel. Proportional faces do not follow 4 `tmAveCharWidth`, the alphabet average of `GdiGetCharDimensions`, the em, or the GDI extent of any fixed string of up to five glyphs (an exhaustive search over printable ASCII finds none for Calibri, Arial or Segoe UI alone).
+- 3.8 times the average lowercase advance at the em fits best of the simple models tried: Calibri within 2 px at every size, 2.7 px off on average, worst Verdana 20 pt (9 px narrower) and Arial 20 pt (8 px wider).
+- The diagram font's column is 16 px for Calibri 8 pt here too; Open Architect keeps its calibrated 17 px for elements without a font of their own.
+
 ## Packages (Enterprise Architect 17.2, measured locally)
 
 Measured from Enterprise Architect's exports at 100 and 137 percent of probe projects: Packages 120 to 300 px wide with a one letter name, two long names, a stereotyped Package, and Packages listing classes, components, interfaces, actors, use cases, requirements, artifacts, data types, enumerations, nodes, objects, signals and a child Package. Offsets are from the Package's left border and the tab's top at 100 percent. The images are not stored (decision D-12).

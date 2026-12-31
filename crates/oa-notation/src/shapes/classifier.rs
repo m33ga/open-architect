@@ -18,6 +18,16 @@ pub(crate) const COMPARTMENT_PADDING: f64 = 4.0;
 pub(crate) const SYMBOL_X: f64 = 5.0;
 /// Left offset of feature text after a visibility column (FR-VIS-124).
 pub(crate) const FEATURE_X: f64 = 22.0;
+/// Width of the visibility column of an element with a font of its own,
+/// in average lowercase advances of that font (FR-VIS-124). Enterprise
+/// Architect 17.2 widens the column with the element font in a way that
+/// is not the extent of any short fixed string; this fits its 72 measured
+/// columns (nine faces, 8 to 20 pt) to 2.7 px on average and every
+/// Calibri size to 2 px (`vis-measurements.md`, "Feature column with an
+/// element font").
+const OWN_FONT_COLUMN: f64 = 3.8;
+/// The letters [`OWN_FONT_COLUMN`] averages.
+const LOWERCASE: &str = "abcdefghijklmnopqrstuvwxyz";
 /// Left offset of compartment lines without a visibility column.
 pub(crate) const PLAIN_X: f64 = 6.0;
 /// Left offset of a stereotype heading in a feature compartment
@@ -294,7 +304,7 @@ impl ClassifierShape {
         }
     }
 
-    fn item_x(c: &CompartmentLayout) -> f64 {
+    fn item_x(ctx: &ShapeContext<'_>, c: &CompartmentLayout) -> f64 {
         // Run state values and enumeration literals keep the feature
         // column free (`exampleofadeploymentdiagram.png`: 23 px in;
         // Enterprise Architect 17.2 starts a literal 22 px in).
@@ -303,7 +313,12 @@ impl ClassifierShape {
             CompartmentKind::RunState | CompartmentKind::Literals
         ) || c.items.iter().any(|i| i.symbol.is_some())
         {
-            FEATURE_X
+            if ctx.style.own_font {
+                let average = ctx.measure(LOWERCASE, &ctx.style.font) / 26.0;
+                SYMBOL_X + (OWN_FONT_COLUMN * average).round()
+            } else {
+                FEATURE_X
+            }
         } else {
             PLAIN_X
         }
@@ -429,7 +444,7 @@ impl NativeShape for ClassifierShape {
                 ops.extend(o);
                 ty += hh;
             }
-            let x = body.left() + Self::item_x(c);
+            let x = body.left() + Self::item_x(ctx, c);
             for item in &c.items {
                 let m = ctx.fonts.line_metrics(&item.line.style);
                 if item.group {
@@ -499,7 +514,7 @@ impl NativeShape for ClassifierShape {
         let mut height = lines_height(ctx.fonts, &name_lines) + pad + below;
         for c in &Self::visible_compartments(ctx, el) {
             let layout = Self::layout_compartment(ctx, c, f64::INFINITY);
-            let x = Self::item_x(&layout);
+            let x = Self::item_x(ctx, &layout);
             let items_w = layout
                 .items
                 .iter()

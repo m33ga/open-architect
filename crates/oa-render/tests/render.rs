@@ -582,3 +582,51 @@ fn fr_vis_015_element_font_applies_face_size_and_styles() {
         assert!(!bold && *italic, "{text}");
     }
 }
+
+/// FR-VIS-124: an element with a font of its own widens the visibility
+/// column with that font, as Enterprise Architect 17.2 does (31 px for
+/// Calibri 14 pt at 100 percent); other elements keep the 17 px column.
+#[test]
+fn fr_vis_124_element_font_widens_the_visibility_column() {
+    let class = |name: &str, x: f64, face: Option<&str>| {
+        let mut c = ElementContent::new(ElementKind::Class, name);
+        c.compartments.push(oa_notation::Compartment::new(
+            oa_notation::CompartmentKind::Attributes,
+            vec![oa_notation::Feature::new(
+                Some(oa_notation::Visibility::Private),
+                format!("{name}Field"),
+            )],
+        ));
+        let mut el = SceneElement::new(name, x, 0.0, c).sized(200.0, 90.0);
+        if let Some(face) = face {
+            el.appearance = oa_notation::Appearance {
+                font_family: Some(face.into()),
+                font_size_pt: Some(14.0),
+                ..oa_notation::Appearance::default()
+            };
+        }
+        el
+    };
+    let mut scene = DiagramScene::default();
+    scene.elements.push(class("Plain", 0.0, None));
+    scene.elements.push(class("Big", 300.0, Some("Carlito")));
+    let list = Renderer::new(FontDb::bundled())
+        .render(&scene, None)
+        .unwrap();
+    let runs = runs(&list);
+    let column = |name: &str| {
+        let text = runs
+            .iter()
+            .find(|r| r.0 == format!("{name}Field"))
+            .unwrap_or_else(|| panic!("no {name} feature"));
+        let mark = runs
+            .iter()
+            .filter(|r| r.0 == "-" && r.1 < text.1)
+            .map(|r| r.1)
+            .fold(f64::NEG_INFINITY, f64::max);
+        text.1 - mark
+    };
+    assert!((column("Plain") - 17.0).abs() < 1e-9, "{}", column("Plain"));
+    let big = column("Big");
+    assert!((29.0..=33.0).contains(&big), "{big}");
+}
