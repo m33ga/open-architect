@@ -290,6 +290,13 @@ pub struct LinkMessage {
     /// A synchronous call: filled arrowhead.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub synchronous: bool,
+    /// A reply: dashed, with an open arrowhead.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub reply: bool,
+    /// Where it was moved from the middle of the link, in pixels, y down
+    /// (`SX` and `-SY` of the Message's diagram link).
+    #[serde(skip_serializing_if = "is_default")]
+    pub offset: (i64, i64),
 }
 
 fn is_default<T: Default + PartialEq>(value: &T) -> bool {

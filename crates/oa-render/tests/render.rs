@@ -630,3 +630,72 @@ fn fr_vis_124_element_font_widens_the_visibility_column() {
     let big = column("Big");
     assert!((29.0..=33.0).contains(&big), "{big}");
 }
+
+/// FR-VIS-083, FR-VIS-084: Enterprise Architect's communication Messages
+/// are centred on the middle of their link, moved by their stored offset,
+/// coloured by their group, and a reply is dashed (8 px, a 3 px gap, then
+/// drawn to the head).
+#[test]
+fn fr_vis_083_communication_messages_are_drawn_as_enterprise_architect_draws_them() {
+    let renderer = Renderer::new(FontDb::bundled());
+    let mut scene = DiagramScene {
+        profile: Some(ProfileId::Standard),
+        ..DiagramScene::default()
+    };
+    scene.options.margin = 0.0;
+    for (id, x) in [("p", 0.0), ("q", 300.0)] {
+        scene.elements.push(
+            SceneElement::new(id, x, 0.0, ElementContent::new(ElementKind::Object, id))
+                .sized(90.0, 50.0),
+        );
+    }
+    let mut link = SceneConnector::new(ConnectorKind::Association, "p", "q");
+    link.messages = vec![
+        oa_render::LinkMessage {
+            label: "1: fwd()".into(),
+            synchronous: true,
+            ..oa_render::LinkMessage::default()
+        },
+        oa_render::LinkMessage {
+            label: "2: ok()".into(),
+            reverse: true,
+            reply: true,
+            offset: (0, 20),
+            ..oa_render::LinkMessage::default()
+        },
+    ];
+    scene.connectors.push(link);
+    let list = renderer.render(&scene, None).unwrap();
+    let run = |text: &str| {
+        list.items
+            .iter()
+            .find_map(|item| match item {
+                Item::Glyphs(run) if run.text == text => Some(run.clone()),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("no text {text}"))
+    };
+    let (first, second) = (run("1: fwd()"), run("2: ok()"));
+    assert_eq!(first.color, Color::hex(0x00_0000));
+    assert_eq!(second.color, Color::hex(0x80_0000));
+    // Both are centred on the middle of the link, the second 20 px lower.
+    let middle = |r: &oa_render::GlyphRun| r.origin.x + (r.width / 2.0).floor();
+    assert!(
+        (middle(&first) - middle(&second)).abs() <= 1.0,
+        "{first:?} {second:?}"
+    );
+    assert!((second.origin.y - first.origin.y - 20.0).abs() < 1e-9);
+    // The reply's shaft: two strokes in its colour, 8 px and then 13 px.
+    let lengths: Vec<f64> = list
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Stroke { path, stroke } if stroke.color == Color::hex(0x80_0000) => {
+                let b = path.bounds()?;
+                (b.height() < 1e-9).then_some(b.width())
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lengths, [8.0, 13.0], "{lengths:?}");
+}

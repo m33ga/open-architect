@@ -12,7 +12,7 @@ use oa_geom::{Outline, Path, PathEl, Point, Rect};
 use oa_layout::{JUMP_RADIUS, Route, interrupt_zigzag, jump_path};
 use oa_notation::{
     ConnectorKind, ConnectorTypeDef, DrawOp, ElementKind, ElementStyle, EndMarker, LinePattern,
-    Paint, ShapeOptions, Side, Stroke, VisualProfile, marker_ops,
+    Paint, ProfileId, ShapeOptions, Side, Stroke, VisualProfile, marker_ops,
 };
 use oa_text::TextStyle;
 
@@ -135,7 +135,11 @@ impl Renderer {
             });
         }
         if !c.messages.is_empty() {
-            ops.extend(self.link_messages(scene, c, routed, profile, color));
+            if profile.id == ProfileId::Standard {
+                ops.extend(self.link_messages_ea(scene, c, routed, profile));
+            } else {
+                ops.extend(self.link_messages(scene, c, routed, profile, color));
+            }
         }
         ops
     }
@@ -305,14 +309,155 @@ impl Renderer {
     }
 }
 
+/// Communication Message colours in Enterprise Architect 17.2, whose
+/// "Use Communication Message Coloring" is on by default: the colour of
+/// the group a Message's number starts with, repeating after nine (probe
+/// diagrams at 100 percent: 1 black, 2 #800000, 3 #008000, 4 #000080).
+const EA_MESSAGE_COLORS: [oa_notation::Color; 9] = [
+    oa_notation::Color::hex(0x00_0000),
+    oa_notation::Color::hex(0x80_0000),
+    oa_notation::Color::hex(0x00_8000),
+    oa_notation::Color::hex(0x00_0080),
+    oa_notation::Color::hex(0xFF_0000),
+    oa_notation::Color::hex(0x00_FF00),
+    oa_notation::Color::hex(0x00_00FF),
+    oa_notation::Color::hex(0x80_8000),
+    oa_notation::Color::hex(0x00_0000),
+];
+
+/// Enterprise Architect's communication Messages (probe diagrams at 100
+/// percent, `docs/research/vis-measurements.md`, "Communication
+/// messages"): 24 px arrows with 8 x 10 px heads, 14 px from the label
+/// beside a level link; beside an upright one 10 px off the link and
+/// 12 px from the label's middle.
+const EA_ARROW: f64 = 24.0;
+const EA_HEAD: (f64, f64) = (8.0, 5.0);
+const EA_LEVEL_GAP: f64 = 13.0;
+const EA_UPRIGHT_OFF: f64 = 10.0;
+const EA_UPRIGHT_NEAR: f64 = 12.0;
+/// A reply's dash: 8 px drawn, 3 px left out, then drawn to the head.
+const EA_REPLY_DASH: (f64, f64) = (8.0, 3.0);
+
+impl Renderer {
+    /// Communication Messages as Enterprise Architect 17.2 draws them:
+    /// every Message at the middle of its link, moved by its stored offset
+    /// (`SX`, `SY`), its label centred there and its arrow pointing the
+    /// way it goes, coloured by its group. Beside a level link the label
+    /// sits on the line and the arrow follows it; beside an upright link
+    /// the arrow runs 10 px off the line behind the label, which sits on
+    /// the other side.
+    fn link_messages_ea(
+        &self,
+        scene: &DiagramScene,
+        c: &SceneConnector,
+        routed: &Route,
+        profile: &VisualProfile,
+    ) -> Vec<DrawOp> {
+        let mut ops = Vec::new();
+        let (mid, dir) = oa_layout::middle_anchor(routed);
+        let horizontal = dir.y.abs() <= dir.x.abs();
+        let style = TextStyle::new(profile.font_family, profile.font_size_pt);
+        let metrics = self.fonts().line_metrics(&style);
+        let mut small = profile.clone();
+        (small.arrow_length, small.arrow_half_width) = EA_HEAD;
+        for m in &c.messages {
+            #[expect(clippy::cast_precision_loss, reason = "small offsets")]
+            let (x0, y0) = (
+                mid.x.floor() + m.offset.0 as f64,
+                mid.y.floor() + m.offset.1 as f64,
+            );
+            let color =
+                message_color_in(&EA_MESSAGE_COLORS, &m.label).unwrap_or(profile.label_text);
+            let d = if m.reverse { -dir } else { dir };
+            let labelled = !m.label.is_empty() && !scene.options.suppress_connector_labels;
+            let w = if labelled {
+                self.fonts().measure(&m.label, &style).round()
+            } else {
+                0.0
+            };
+            // Pixel edges of the shaft, from tail to tip, and of the label.
+            let (tail, tip, left) = if horizontal {
+                // Enterprise Architect halves the label's width in whole
+                // pixels on both sides.
+                let half = (w / 2.0).floor();
+                let left = x0 - half;
+                let y = y0 + 0.5;
+                if d.x >= 0.0 {
+                    let a = x0 + half + EA_LEVEL_GAP;
+                    (Point::new(a, y), Point::new(a + EA_ARROW, y), left)
+                } else {
+                    // The pixel edge right of the tail's column.
+                    let a = left - EA_LEVEL_GAP + 1.0;
+                    (Point::new(a, y), Point::new(a - EA_ARROW, y), left)
+                }
+            } else if d.y >= 0.0 {
+                let x = x0 + EA_UPRIGHT_OFF + 0.5;
+                let near = y0 - EA_UPRIGHT_NEAR + 1.0;
+                (Point::new(x, near - EA_ARROW), Point::new(x, near), x0 - w)
+            } else {
+                let x = x0 - EA_UPRIGHT_OFF + 0.5;
+                let near = y0 + EA_UPRIGHT_NEAR;
+                (Point::new(x, near + EA_ARROW), Point::new(x, near), x0)
+            };
+            let along = if horizontal {
+                Point::new((tip.x - tail.x).signum(), 0.0)
+            } else {
+                Point::new(0.0, (tip.y - tail.y).signum())
+            };
+            let solid = Stroke::solid(color, 1.0);
+            if m.reply {
+                let (on, off) = EA_REPLY_DASH;
+                for (from, to) in [(0.0, on), (on + off, EA_ARROW)] {
+                    let mut p = Path::new();
+                    p.move_to(tail + along * from).line_to(tail + along * to);
+                    ops.push(DrawOp::Stroke {
+                        path: p,
+                        stroke: solid.clone(),
+                    });
+                }
+            } else {
+                let mut p = Path::new();
+                p.move_to(tail).line_to(tip);
+                ops.push(DrawOp::Stroke {
+                    path: p,
+                    stroke: solid.clone(),
+                });
+            }
+            let marker = if m.synchronous && !m.reply {
+                EndMarker::FilledArrow
+            } else {
+                EndMarker::OpenArrow
+            };
+            ops.extend(marker_ops(marker, tip, along, color, 1.0, &small));
+            if !labelled {
+                continue;
+            }
+            // The label's middle is a pixel below the arrow.
+            let top = (y0 + 0.5 - metrics.height / 2.0).round();
+            ops.push(DrawOp::Text {
+                origin: Point::new(left, top + metrics.ascent),
+                text: m.label.clone(),
+                style: style.clone(),
+                color,
+            });
+        }
+        ops
+    }
+}
+
+/// The colour of the group a Communication Message's number starts with,
+/// from `colors`, repeating.
+fn message_color_in(colors: &[oa_notation::Color], label: &str) -> Option<oa_notation::Color> {
+    let digits: String = label.chars().take_while(char::is_ascii_digit).collect();
+    let group: usize = digits.parse().ok().filter(|g| *g > 0)?;
+    colors.get((group - 1) % colors.len().max(1)).copied()
+}
+
 /// The group colour of a Communication Message whose label starts with its
 /// number, when message colouring is on (`exampleofacommunicationdiagram.png`:
 /// groups 1, 2 and 3 purple, dark red and green, arrow and label alike).
 fn message_color(scene: &DiagramScene, label: &str) -> Option<oa_notation::Color> {
-    let colors = &scene.options.message_colors;
-    let digits: String = label.chars().take_while(char::is_ascii_digit).collect();
-    let group: usize = digits.parse().ok().filter(|g| *g > 0)?;
-    colors.get((group - 1) % colors.len().max(1)).copied()
+    message_color_in(&scene.options.message_colors, label)
 }
 
 /// Stems joining exposed interfaces to their owners (FR-VIS-162): a

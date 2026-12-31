@@ -195,7 +195,9 @@ pub(crate) fn rotated_text(
 impl IconShape {
     /// The box the figure occupies inside the element bounds.
     pub(crate) fn figure_box(&self, el: &ElementContent, rect: Rect) -> Rect {
-        if el.head && self.figure.named_classifier() {
+        // Heading a lifeline or naming a participant of a communication
+        // diagram, as Enterprise Architect 17.2 draws both.
+        if (el.head || el.participant) && self.figure.named_classifier() {
             return self.head_box(rect);
         }
         match self.figure.aspect() {
