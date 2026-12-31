@@ -6,8 +6,10 @@
 //! steps are not whole pixels (about 453.7 by 76.5 pixels at 137 percent),
 //! so consecutive copies are 453 or 454 pixels apart, and where the grid
 //! starts depends on the diagram's extent. Every copy of the stamp is the
-//! same bitmap; copies start inside the image (none is cut at the left or
-//! top edge), and one that would not show is left out.
+//! same bitmap. A copy may be cut at any edge: small images often show
+//! only the end of the first copy in a row ("7.2 Unregistered") at their
+//! left edge, or the bottom of a row at their top edge. One that would not
+//! show is left out.
 //!
 //! The harness captures the stamp once per run: Enterprise Architect
 //! exports a large diagram that shows nothing but two tiny empty text
@@ -269,8 +271,14 @@ impl Watermark {
                 image_columns[i % image.width] += 1;
             }
         }
-        let mut rows = fit_grid(&image_rows, &stamp_rows, self.step.1, 0, h);
-        let mut columns = fit_grid(&image_columns, &stamp_columns, self.step.0, 0, w);
+        // Copies cut at the left and top edges count: their first
+        // pixels lie outside the image.
+        let (sw, sh) = (
+            isize::try_from(self.stamp.width).unwrap_or(isize::MAX),
+            isize::try_from(self.stamp.height).unwrap_or(isize::MAX),
+        );
+        let mut rows = fit_grid(&image_rows, &stamp_rows, self.step.1, 1 - sh, h);
+        let mut columns = fit_grid(&image_columns, &stamp_columns, self.step.0, 1 - sw, w);
         // Refine each row and column by a pixel either way, by exact
         // matches of the stamp's ink.
         for _ in 0..2 {
@@ -452,16 +460,16 @@ mod tests {
     use crate::ea::image::Image;
 
     /// Pastes a 30 by 4 stamp with a few greys on a grid of 47.6 by 13.4
-    /// pixels starting at `offset`, inside the image only, as Enterprise
-    /// Architect does.
+    /// pixels starting at `offset`, copies cut at the edges included, as
+    /// Enterprise Architect does.
     fn stamped(width: usize, height: usize, offset: (f64, f64)) -> Image {
         let mut image = Image::filled(width, height, [255; 3]);
         let (w, h) = (
             isize::try_from(width).unwrap(),
             isize::try_from(height).unwrap(),
         );
-        for top in grid(offset.1, 13.4, 0, h) {
-            for left in grid(offset.0, 47.6, 0, w) {
+        for top in grid(offset.1, 13.4, -3, h) {
+            for left in grid(offset.0, 47.6, -29, w) {
                 for y in 0..4_isize {
                     for x in 0..30_isize {
                         let (px, py) = (left + x, top + y);
@@ -510,6 +518,21 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn copies_cut_at_the_left_and_top_edges_are_found() {
+        let capture = stamped(1500, 800, (3.3, 1.7));
+        let w = Watermark::from_capture(&capture)
+            .expect("measured")
+            .expect("a watermark");
+        // The first column starts 25 px left of the image and the first
+        // row 3 px above it: both show only their ends.
+        let image = stamped(300, 120, (22.6, 10.4));
+        let (layer, fit) = w.layer_for(&image);
+        assert_eq!(fit.columns.first(), Some(&-25), "{fit:?}");
+        assert_eq!(fit.rows.first(), Some(&-3), "{fit:?}");
+        assert_eq!(layer.pixels, image.pixels);
     }
 
     #[test]
