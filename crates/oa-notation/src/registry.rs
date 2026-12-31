@@ -341,6 +341,9 @@ impl NotationRegistry {
     }
 
     fn shape_for(&self, el: &ElementContent) -> Option<&dyn NativeShape> {
+        if el.frames_diagram {
+            return self.shape(crate::uml_shapes::OWNER_FRAME_SHAPE);
+        }
         if el.kind == ElementKind::Interface && el.circle_notation {
             return self.shape(INTERFACE_CIRCLE_SHAPE);
         }

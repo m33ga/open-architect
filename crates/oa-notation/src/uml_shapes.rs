@@ -6,12 +6,15 @@ use crate::registry::{ElementTypeDef, NotationRegistry};
 use crate::shapes::{
     ActionShape, ActivityRegionShape, BorderSquareShape, ClassifierShape, CollaborationShape,
     ContinuationShape, ExpansionNodeShape, ExposedInterfaceShape, FrameShape, Icon, IconFigure,
-    IconShape, PartitionShape, PentagonShape, StateShape, TimelineShape,
+    IconShape, OwnerFrameShape, PartitionShape, PentagonShape, StateShape, TimelineShape,
 };
 use crate::{ConnectorKind, ElementKind, Metamodel};
 
 /// Shape id of a Use Case in rectangle notation (FR-UML-064).
 pub(crate) const USE_CASE_RECTANGLE_SHAPE: &str = "use-case-rectangle";
+
+/// Shape id of the owner of a diagram drawn as its frame (`SF=1`).
+pub(crate) const OWNER_FRAME_SHAPE: &str = "owner-frame";
 
 /// The notations of the stored element types drawn by the shapes of this
 /// module (research section 7.1).
@@ -283,6 +286,7 @@ fn register_shapes(r: &mut NotationRegistry) {
             centred_name: false,
         },
     );
+    r.register_shape(OWNER_FRAME_SHAPE, OwnerFrameShape);
     r.register_shape("continuation", ContinuationShape);
     r.register_shape("timeline", TimelineShape);
 }

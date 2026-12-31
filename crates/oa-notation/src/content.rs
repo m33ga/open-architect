@@ -263,6 +263,13 @@ pub struct ElementContent {
     /// The states and timeline of a timing diagram lifeline.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timeline: Option<Timeline>,
+    /// The element is the owner of its own diagram drawn as the diagram's
+    /// frame (`StyleEx` `SF=1`): a transparent rectangle with a title tab
+    /// showing [`ElementContent::keyword`] (the diagram kind) and
+    /// [`ElementContent::name`] (the diagram name), its regions below
+    /// the tab. A diagram with such a frame has no export frame.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub frames_diagram: bool,
 }
 
 /// A State or Value Lifeline of a timing diagram (FR-UML-228 to
@@ -520,6 +527,7 @@ impl ElementContent {
             participant: false,
             note_style: NoteStyle::Folded,
             timeline: None,
+            frames_diagram: false,
         }
     }
 }

@@ -22,7 +22,7 @@ pub(crate) use activity::{
 pub(crate) use classifier::{ClassifierShape, Icon};
 pub(crate) use figures::{ActorShape, InterfaceCircleShape, UseCaseShape};
 pub(crate) use icons::{IconFigure, IconShape};
-pub(crate) use interaction::{ContinuationShape, FrameShape};
+pub(crate) use interaction::{ContinuationShape, FrameShape, OwnerFrameShape};
 pub(crate) use package::PackageShape;
 pub(crate) use plain::{BoundaryShape, NoteShape, TextShape};
 pub(crate) use state::StateShape;
