@@ -434,7 +434,25 @@ diagram: string | null,
 /**
  * Bend points inserted while drawing (FR-DGM-489).
  */
-waypoints: Array<[number, number]>, } | { "op": "rename",
+waypoints: Array<[number, number]>,
+/**
+ * Where the drawing started on a sequence diagram: a Message goes
+ * in at that height and pushes the Messages below it down, as in
+ * Enterprise Architect; below the others when `null`.
+ */
+atY: number | null, } | { "op": "moveMessage",
+/**
+ * Connector GUID.
+ */
+connector: string,
+/**
+ * The new height, y down.
+ */
+y: number,
+/**
+ * Let it pass other Messages (Shift held, FR-UML-195).
+ */
+reorder: boolean, } | { "op": "rename",
 /**
  * GUID.
  */

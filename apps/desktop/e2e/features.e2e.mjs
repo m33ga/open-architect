@@ -280,6 +280,202 @@ async function scenario(page, shot) {
   return { diagram, steps: total };
 }
 
+/**
+ * Editing a sequence diagram as in Enterprise Architect (FR-UML-195): a
+ * dragged Message takes the ones below it along, a Message drawn between
+ * two others pushes the later ones down, and a deleted one pulls them up.
+ */
+async function sequenceScenario(page, shot) {
+  const invoke = (command, args) =>
+    page.evaluate(([c, a]) => window.__TAURI_INTERNALS__.invoke(c, a), [command, args]);
+  step("sequence diagram: create two lifelines and three messages");
+  const root = (await invoke("browser_children", { parent: null }))[0];
+  const shop = (await invoke("browser_children", { parent: root.guid })).find(
+    (n) => n.name === "Shop",
+  );
+  const made = await invoke("edit_model", {
+    op: { op: "createDiagram", owner: shop.guid, diagramType: "Sequence", name: "Flow" },
+  });
+  const diagram = made.created.find((c) => c.kind === "diagram").guid;
+  const lifeline = async (name, x) =>
+    (
+      await invoke("edit_model", {
+        op: {
+          op: "createElement",
+          owner: shop.guid,
+          elementType: "Sequence",
+          subtype: null,
+          stereotype: null,
+          name,
+          place: { diagram, x, y: 50, width: null, height: null },
+        },
+      })
+    ).created.find((c) => c.kind === "element").guid;
+  const a = await lifeline("a", 60);
+  const b = await lifeline("b", 300);
+  const send = async (name) => {
+    const r = await invoke("edit_model", {
+      op: {
+        op: "createConnector",
+        connectorType: "Sequence",
+        stereotype: null,
+        aggregation: null,
+        directed: true,
+        source: a,
+        target: b,
+        diagram,
+        waypoints: [],
+        atY: null,
+      },
+    });
+    const guid = r.created.find((c) => c.kind === "connector").guid;
+    await invoke("edit_model", { op: { op: "rename", item: guid, name } });
+    return guid;
+  };
+  const m0 = await send("m0");
+  const m1 = await send("m1");
+  const m2 = await send("m2");
+  const tree = page.getByRole("tree", { name: "Project" });
+  await page.reload();
+  await page.waitForSelector('[role="tree"]', { timeout: 30_000 });
+  await tree.getByText("Shop", { exact: true }).dblclick();
+  await tree.getByText("Flow", { exact: true }).dblclick();
+  await page.getByRole("tab", { name: "Flow" }).waitFor();
+  const canvas = page.locator("[data-diagram-view]");
+  await canvas.waitFor();
+  await canvas.focus();
+  await page.keyboard.press("Control+0");
+  await page.keyboard.press("Home");
+  await page.waitForTimeout(500);
+  const box = await canvas.boundingBox();
+  const view = async () => {
+    await page.waitForTimeout(300);
+    return (
+      (await page.evaluate(
+        (id) =>
+          JSON.parse(localStorage.getItem("oa.workspace.v1")).tabs.find((t) => t.diagram.id === id)
+            ?.view,
+        diagram,
+      )) ?? { zoom: 1, x: 0, y: 0 }
+    );
+  };
+  const screen = async (x, y) => {
+    const v = await view();
+    return [box.x + v.x + x * v.zoom, box.y + v.y + y * v.zoom];
+  };
+  let steps = (await invoke("history", {})).undo.length;
+  const recorded = async () => {
+    for (let i = 0; i < 100; i += 1) {
+      const h = await invoke("history", {});
+      if (h.undo.length !== steps) {
+        steps = h.undo.length;
+        await page.waitForTimeout(400);
+        return h.undo[0];
+      }
+      await page.waitForTimeout(100);
+    }
+    throw new Error("the edit was not recorded");
+  };
+  const lines = async (guids) =>
+    (await invoke("selection_geometry", { diagram, selected: guids, zoom: 1 })).connectors;
+  const heights = async () => {
+    const all = await lines([m0, m1, m2]);
+    return Object.fromEntries(all.map((l) => [l.connector, l.points[0][1]]));
+  };
+  const before = await heights();
+  check(
+    before[m0] < before[m1] && before[m1] < before[m2],
+    `the messages should be drawn top down: ${JSON.stringify(before)}`,
+  );
+  await shot("features-sequence-before");
+
+  step("sequence diagram: select a message and drag it down");
+  const [line] = await lines([m1]);
+  const midX = (line.points[0][0] + line.points.at(-1)[0]) / 2;
+  await page.mouse.click(...(await screen(midX, line.points[0][1])));
+  await page.waitForTimeout(400);
+  const grab = await screen(midX, line.points[0][1]);
+  await page.mouse.move(...grab);
+  await page.mouse.down();
+  await page.mouse.move(grab[0] + 3, grab[1] + 20, { steps: 8 });
+  await page.waitForTimeout(300);
+  await shot("features-sequence-drag");
+  await page.mouse.up();
+  check((await recorded()) === "Move message", "the drag should be one Move message step");
+  const dragged = await heights();
+  check(
+    dragged[m0] === before[m0] &&
+      dragged[m1] === before[m1] + 20 &&
+      dragged[m2] === before[m2] + 20,
+    `the message and the one below it should move 20 down: ${JSON.stringify(dragged)}`,
+  );
+
+  step("sequence diagram: draw a message between the first two");
+  const heads = (await invoke("selection_geometry", { diagram, selected: [a, b], zoom: 1 }))
+    .elements;
+  const stem = (guid) => {
+    const r = heads.find((h) => h.element === guid).rect;
+    return r.x + r.w / 2;
+  };
+  const at = Math.round((dragged[m0] + dragged[m1]) / 2);
+  await canvas.focus();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+Alt+t");
+  await page
+    .locator(".toolbox__tool", { hasText: /^Message$/ })
+    .first()
+    .click();
+  const from = await screen(stem(a), at);
+  const to = await screen(stem(b), at);
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  await page.mouse.move(...to, { steps: 12 });
+  await page.waitForTimeout(300);
+  await shot("features-sequence-draw");
+  await page.mouse.up();
+  const insert = await recorded();
+  const status = await page.evaluate(() => document.querySelector(".statusbar")?.textContent ?? "");
+  const drawn = await invoke("items_within", { diagram, rect: null });
+  const added = drawn.connectors.find((c) => ![m0, m1, m2].includes(c));
+  check(
+    added !== undefined,
+    `a message should be added (${insert}; ${status}): ${JSON.stringify(drawn)}`,
+  );
+  const all = Object.fromEntries(
+    (await lines([m0, m1, m2, added])).map((l) => [l.connector, l.points[0][1]]),
+  );
+  const push = all[added] - dragged[m0];
+  check(
+    Math.abs(all[added] - at) <= 1 &&
+      all[m1] === dragged[m1] + push &&
+      all[m2] === dragged[m2] + push,
+    `the new message should go in at ${at} and push the later ones down by ${push}: ${JSON.stringify(all)}`,
+  );
+  await shot("features-sequence-inserted");
+
+  step("sequence diagram: delete the first message");
+  await page.keyboard.press("Escape");
+  const [first] = await lines([m0]);
+  await page.mouse.click(
+    ...(await screen((first.points[0][0] + first.points.at(-1)[0]) / 2, first.points[0][1])),
+  );
+  await page.waitForTimeout(400);
+  await canvas.focus();
+  await page.keyboard.press("Delete");
+  check((await recorded()) === "Delete message", "Delete should delete the message");
+  const left = Object.fromEntries(
+    (await lines([m1, m2, added])).map((l) => [l.connector, l.points[0][1]]),
+  );
+  check(
+    left[added] < all[added] &&
+      left[m1] - all[m1] === left[added] - all[added] &&
+      left[m2] - all[m2] === left[added] - all[added],
+    `the later messages should move up into its room: ${JSON.stringify(left)}`,
+  );
+  await shot("features-sequence-deleted");
+  return { sequenceDiagram: diagram };
+}
+
 async function connect() {
   const deadline = Date.now() + 60_000;
   for (;;) {
@@ -301,7 +497,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const shot = (name) => page.screenshot({ path: path.join(out, `${name}.png`) });
 try {
-  const result = await scenario(page, shot);
+  const result = { ...(await scenario(page, shot)), ...(await sequenceScenario(page, shot)) };
   if (errors.length > 0) {
     throw new Error(`the page reported errors: ${errors.join("; ")}`);
   }

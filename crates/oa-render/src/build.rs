@@ -267,7 +267,7 @@ impl Renderer {
         let mut placed =
             self.place_elements(scene, &profile, &options, &mut groups, layout, only)?;
         crate::extras::draw_owner_stems(scene, &profile, &options, &placed, &mut groups);
-        self.draw_sequence(scene, &profile, &options, &mut placed, &mut groups)?;
+        self.draw_sequence(scene, &profile, &options, &mut placed, &mut groups, layout)?;
         self.draw_connectors(scene, &profile, &mut placed, &mut groups, layout, only)?;
         if let Some(only) = only {
             groups.retain(|(id, _)| only.ids.contains(id));
@@ -549,21 +549,7 @@ impl Renderer {
                 );
                 ops.splice(0..0, line);
             }
-            let curved = routed
-                .path
-                .elements()
-                .iter()
-                .any(|el| matches!(el, PathEl::QuadTo(..) | PathEl::CubicTo(..)));
-            let points = if curved {
-                routed
-                    .path
-                    .flatten(0.25)
-                    .into_iter()
-                    .next()
-                    .map_or_else(|| routed.points.clone(), |(points, _)| points)
-            } else {
-                routed.points.clone()
-            };
+            let (points, curved) = drawn_points(&routed);
             layout.connectors.push(ConnectorPath {
                 id: name.clone(),
                 source: c.source.clone(),
@@ -572,6 +558,7 @@ impl Renderer {
                 curved,
                 waypoints: c.waypoints.clone(),
                 labels,
+                message: false,
             });
             drawn.push(crate::extras::polyline_of(&routed));
             // The middle of the line is where notes attach to the
@@ -791,13 +778,17 @@ impl Renderer {
             .elements
             .iter()
             .map(|e| e.stem.map_or(e.rect, |s| e.rect.union(&s)));
-        let routes = layout.connectors.iter().flat_map(|c| {
-            let route = c.points.iter().copied().fold(None, |r: Option<Rect>, p| {
-                let at = Rect::new(p.x, p.y, 0.0, 0.0);
-                Some(r.map_or(at, |r| r.union(&at)))
+        let routes = layout
+            .connectors
+            .iter()
+            .filter(|c| !c.message)
+            .flat_map(|c| {
+                let route = c.points.iter().copied().fold(None, |r: Option<Rect>, p| {
+                    let at = Rect::new(p.x, p.y, 0.0, 0.0);
+                    Some(r.map_or(at, |r| r.union(&at)))
+                });
+                route.into_iter().chain(c.labels.iter().map(|l| l.rect))
             });
-            route.into_iter().chain(c.labels.iter().map(|l| l.rect))
-        });
         let text = groups
             .iter()
             .flat_map(|(_, ops)| ops.iter())
@@ -1205,4 +1196,25 @@ fn shift_paint(paint: &Paint, shift: Affine) -> Paint {
             stops: stops.clone(),
         },
     }
+}
+
+/// The points a routed line is drawn through, a curve flattened, and
+/// whether it is a curve.
+fn drawn_points(routed: &oa_layout::Route) -> (Vec<Point>, bool) {
+    let curved = routed
+        .path
+        .elements()
+        .iter()
+        .any(|el| matches!(el, PathEl::QuadTo(..) | PathEl::CubicTo(..)));
+    let points = if curved {
+        routed
+            .path
+            .flatten(0.25)
+            .into_iter()
+            .next()
+            .map_or_else(|| routed.points.clone(), |(points, _)| points)
+    } else {
+        routed.points.clone()
+    };
+    (points, curved)
 }

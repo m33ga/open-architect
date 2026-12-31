@@ -15,6 +15,7 @@ use oa_notation::{
 use oa_text::{FontDb, TextStyle};
 
 use crate::build::{Placed, RenderError, Renderer};
+use crate::layout::{ConnectorPath, SceneLayout};
 use crate::scene::{DiagramScene, SceneElement};
 
 /// Lifeline dash: 7 px on, 4 px off, starting half a pixel below the head
@@ -94,6 +95,20 @@ struct Line {
     style: ElementStyle,
 }
 
+/// A sequence Message as the editor picks it: a line along its route.
+fn message_path(id: &str, m: &crate::scene::SceneMessage, route: Vec<Point>) -> ConnectorPath {
+    ConnectorPath {
+        id: id.to_owned(),
+        source: m.source.clone(),
+        target: m.target.clone(),
+        points: route,
+        curved: false,
+        waypoints: Vec::new(),
+        labels: Vec::new(),
+        message: true,
+    }
+}
+
 impl Renderer {
     /// Draws the stems, activations and Messages of a sequence diagram:
     /// stems and bars go into each lifeline's group, every Message gets a
@@ -106,6 +121,7 @@ impl Renderer {
         options: &ShapeOptions,
         placed: &mut HashMap<String, Placed>,
         groups: &mut Vec<(String, Vec<DrawOp>)>,
+        scene_layout: &mut SceneLayout,
     ) -> Result<(), RenderError> {
         if scene.elements.iter().any(|e| e.content.timeline.is_some()) {
             self.draw_timing(scene, profile, placed, groups);
@@ -200,6 +216,8 @@ impl Renderer {
             };
             let (ops, mid) = self.message_ops(scene, profile, m, &route, &number);
             placed.insert(id.clone(), Placed::point(mid));
+            // Picked and dragged like a line in the editor.
+            scene_layout.connectors.push(message_path(&id, m, route));
             groups.push((id, ops));
         }
         Ok(())

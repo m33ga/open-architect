@@ -40,6 +40,12 @@ New elements get a name like `Class1`; press `F2` to rename.
 - **Reverse Direction** swaps the source and the target.
 - Drag a label to move it; **Labels** in the context menu hides, shows or resets them.
 
+## Sequence diagrams
+
+- Draw a Message by dragging a Message tool from one lifeline's stem to another; it goes in at the height where you started, and the Messages, fragments and refs below it move down to make room, as in Enterprise Architect. Started on a lifeline's head, it goes below the other Messages.
+- Click a Message to select it, then drag it (or one of its ends) up or down to move it: everything below it moves by as much, and the fragments around it grow or shrink to keep it inside. It stops at the Message before it; hold `Shift` to drag it past other Messages and change their order.
+- `Delete` (or **Delete Message** in the context menu) deletes a selected Message, since a Message belongs to the diagram it is drawn on; what was below it moves up into its room.
+
 ## Names and properties
 
 Press `F2`, use **Edit Name** in the context menu, or click a selected element again after a moment to rename it in place; `Enter` commits, `Escape` cancels. Everything else about an element, a relationship or the diagram itself is in the [Inspector](inspector.md); double-click an element or choose **Properties** in its context menu to go there.

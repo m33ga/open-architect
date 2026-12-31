@@ -265,7 +265,7 @@ fn project_again(
         return Ok((projection, index));
     };
     let after = q.diagram_scene_after(reference, &before, &changes)?;
-    // The same placements and links: the same index.
+    // The same placements, links and Messages: the same index.
     let same = after.scene.elements.iter().map(|e| &e.id).eq(before
         .scene
         .elements
@@ -275,7 +275,12 @@ fn project_again(
             .scene
             .connectors
             .iter()
-            .map(|c| &c.id));
+            .map(|c| &c.id))
+        && after.scene.messages.iter().map(|m| &m.id).eq(before
+            .scene
+            .messages
+            .iter()
+            .map(|m| &m.id));
     let index = if same {
         index
     } else {

@@ -868,6 +868,15 @@ pub(super) struct ConnectorCreateArgs {
     /// Message: the operand of `fragment` it is in (0 first; default 0).
     #[serde(default)]
     pub operand: Option<usize>,
+    /// Message on a sequence diagram: the Message it goes in front of,
+    /// taking its place; that Message and everything below move down to
+    /// make room, as in Enterprise Architect.
+    #[serde(default)]
+    pub before: Option<String>,
+    /// Message on a sequence diagram: the Message it goes right after;
+    /// everything below moves down to make room.
+    #[serde(default)]
+    pub after: Option<String>,
     /// Message on a timing diagram: when it is sent (it leaves the
     /// sender's line there).
     #[serde(default)]
@@ -931,6 +940,8 @@ pub(crate) fn connector_command(a: &ConnectorCreateArgs) -> ToolResult<Command> 
                 fragment: a.fragment.as_deref().map(Ref::parse),
                 operand: a.operand,
                 y: None,
+                before: a.before.as_deref().map(Ref::parse),
+                after: a.after.as_deref().map(Ref::parse),
                 send_time: a.send_time,
                 receive_time: a.receive_time,
             },
@@ -944,6 +955,8 @@ pub(crate) fn connector_command(a: &ConnectorCreateArgs) -> ToolResult<Command> 
         ("diagram", a.diagram.is_some()),
         ("fragment", a.fragment.is_some()),
         ("operand", a.operand.is_some()),
+        ("before", a.before.is_some()),
+        ("after", a.after.is_some()),
         ("send_time", a.send_time.is_some()),
         ("receive_time", a.receive_time.is_some()),
     ];
@@ -1010,6 +1023,15 @@ pub(super) struct ConnectorUpdateArgs {
     /// Stereotypes, replacing the current list.
     #[serde(default)]
     pub stereotypes: Option<Vec<String>>,
+    /// Message on a sequence diagram: moves it in front of this Message.
+    /// What followed it moves up into the room it leaves and what follows
+    /// its new place moves down, as dragging it does in Enterprise
+    /// Architect.
+    #[serde(default)]
+    pub before: Option<String>,
+    /// Message on a sequence diagram: moves it right after this Message.
+    #[serde(default)]
+    pub after: Option<String>,
 }
 
 fn connector_update(_: &Ctx<'_>, a: ConnectorUpdateArgs) -> ToolResult<Plan> {
@@ -1027,9 +1049,18 @@ fn connector_update(_: &Ctx<'_>, a: ConnectorUpdateArgs) -> ToolResult<Plan> {
     }];
     if let Some(stereotypes) = a.stereotypes {
         commands.push(Command::SetStereotypes {
-            owner: connector,
+            owner: connector.clone(),
             end: None,
             stereotypes,
+        });
+    }
+    if a.before.is_some() || a.after.is_some() {
+        commands.push(Command::MoveMessage {
+            connector,
+            y: None,
+            reorder: true,
+            before: a.before.as_deref().map(Ref::parse),
+            after: a.after.as_deref().map(Ref::parse),
         });
     }
     plan("Update connector", commands)
@@ -1424,7 +1455,9 @@ pub(super) fn tools() -> Vec<ToolDef> {
              A Message (type Message) instead belongs to one sequence, communication or timing \
              diagram and goes below the messages already there: create messages in time \
              order with `kind`, `arguments` and `fragment`, then call diagram_layout once to \
-             space the lifelines for their labels. On a communication diagram a Message is \
+             space the lifelines for their labels. `before` or `after` inserts a Message \
+             between others of a sequence diagram; what follows moves down to make room. On a \
+             communication diagram a Message is \
              drawn along the link between its ends; an Association is made when there is \
              none. Rules of the metamodel are checked; the error says why a pair is not \
              allowed.",
@@ -1435,7 +1468,9 @@ pub(super) fn tools() -> Vec<ToolDef> {
             "Update connector",
             Effect::Write,
             "Changes the name, direction, guard, stereotypes or end properties of a \
-             connector; omitted properties stay as they are.",
+             connector; omitted properties stay as they are. `before` or `after` moves a \
+             Message of a sequence diagram in front of or after another; what followed it \
+             moves up and what follows its new place moves down.",
             connector_update,
         ),
         write(

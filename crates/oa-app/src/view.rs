@@ -487,6 +487,24 @@ impl Queries<'_> {
                 name: c.name,
             });
         }
+        // The Messages of a sequence diagram are picked like lines.
+        for message in &projection.scene.messages {
+            let Some(id) = message
+                .id
+                .strip_prefix("message-")
+                .and_then(|n| n.parse::<i64>().ok())
+            else {
+                continue;
+            };
+            let c = m.connector(oa_model::ConnectorId(id))?;
+            links.push(IndexedLink {
+                scene_id: message.id.clone(),
+                connector: c.guid,
+                connector_type: c.connector_type.to_string(),
+                name: c.name,
+                reversed: false,
+            });
+        }
         Ok(DiagramIndex {
             diagram: d.guid,
             objects: indexed,
