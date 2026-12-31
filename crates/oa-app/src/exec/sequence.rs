@@ -11,7 +11,9 @@
 //! Message belongs to a Combined Fragment because its y lies inside the
 //! fragment's rectangle, to an operand because it lies between the
 //! operand's dividers. New Messages and interaction elements are appended
-//! below what is there (inside a fragment when asked to), and the layout
+//! below what is there (inside a fragment when asked to) or inserted
+//! between the Messages, pushing what follows down as Enterprise Architect
+//! does; a deleted or moved Message pulls what followed it up. The layout
 //! ([`layout`]) reads the structure back from the geometry and spaces it
 //! the way the baseline's screenshots show (`exampleofasequencediagram.png`
 //! and decision 0007): lifelines side by side with their heads at one
@@ -86,6 +88,13 @@ const MIN_LIFELINE: i64 = 200;
 const LANE_GAP: i64 = 40;
 /// Room around a message label between two lifelines.
 const LABEL_ROOM: f64 = 30.0;
+/// Smallest height of a block or an operand that a removed Message
+/// shrinks.
+const MIN_BLOCK: i64 = 20;
+
+/// Least room a dragged Message keeps below the Message before it (or
+/// the heads).
+const MIN_GAP: i64 = 10;
 /// Fragment border beyond the lifelines it covers, per nesting level.
 const FRAGMENT_PAD: i64 = 10;
 /// Half the width of an activation bar.
@@ -253,6 +262,151 @@ fn bound_messages(x: &Exec<'_>, d: DiagramId, elements: &[Element]) -> AppResult
     }
     out.sort_by_key(|c| (c.sequence, c.id.0));
     Ok(out)
+}
+
+/// The y one pitch above the first Message: Enterprise Architect measures
+/// the first Message from the top margin, `FIRST_MESSAGE` below it.
+const fn before_first(it: &Interaction) -> i64 {
+    it.margin + FIRST_MESSAGE - PITCH
+}
+
+/// Moves what lies below `at` on a sequence diagram by `push` pixels (up
+/// when negative), as a Message inserted or removed at `at` moves what
+/// follows it in Enterprise Architect, whose Messages count their offsets
+/// from the Message before: the Messages below `at`, the blocks and
+/// message ends below it move; a block across it grows or shrinks in the
+/// operand holding it; the lifelines stretch or shorten. Returns the new
+/// heights of `it.messages` (`ys` moved); stores no Message.
+fn push_below(
+    x: &mut Exec<'_>,
+    it: &Interaction,
+    ys: &[i64],
+    at: i64,
+    push: i64,
+) -> AppResult<Vec<i64>> {
+    let moved = ys
+        .iter()
+        .map(|&y| if y > at { y + push } else { y })
+        .collect();
+    if push == 0 {
+        return Ok(moved);
+    }
+    for (i, o) in it.objects.iter().enumerate() {
+        let mut r = o.rect;
+        match it.roles[i] {
+            Role::Lane if r.bottom > at => {
+                r.bottom = (r.bottom + push).max(r.top + MIN_LIFELINE.min(r.height()));
+            }
+            Role::Endpoint if i64::midpoint(r.top, r.bottom) > at => {
+                r.top += push;
+                r.bottom += push;
+            }
+            role if role.is_block() => {
+                if r.top >= at {
+                    r.top += push;
+                    r.bottom += push;
+                } else if r.bottom > at {
+                    let height = if role == Role::Fragment {
+                        resize_operand(x, &it.elements[i], r, at, push)?
+                    } else {
+                        (r.height() + push).max(MIN_BLOCK)
+                    };
+                    r.bottom = r.top + height;
+                }
+            }
+            _ => {}
+        }
+        move_object(x, o, r)?;
+    }
+    Ok(moved)
+}
+
+/// Grows (or shrinks) the operand of fragment `e` (drawn at `rect`) that
+/// holds `at` by `by` pixels; returns the fragment's new height.
+fn resize_operand(
+    x: &mut Exec<'_>,
+    e: &Element,
+    rect: DiagramRect,
+    at: i64,
+    by: i64,
+) -> AppResult<i64> {
+    let mut parts = partitions_of(x, e)?;
+    if parts.is_empty() {
+        return Ok((rect.height() + by).max(MIN_BLOCK));
+    }
+    let divs = dividers(&parts, rect.height());
+    let mut sizes = operand_sizes(&divs, parts.len(), rect.height());
+    let k = divs.iter().filter(|&&d| rect.top + d < at).count();
+    sizes[k] = (sizes[k] + by).max(MIN_BLOCK);
+    set_sizes(&mut parts, &sizes);
+    x.w.set_partitions(e.id, &parts)?;
+    Ok(sizes.iter().sum())
+}
+
+/// The heights of a fragment's `n` operands from its dividers.
+fn operand_sizes(divs: &[i64], n: usize, height: i64) -> Vec<i64> {
+    let mut sizes = Vec::with_capacity(n);
+    let mut prev = 0;
+    for k in 0..n {
+        let end = divs.get(k).copied().unwrap_or(height);
+        sizes.push(end - prev);
+        prev = end;
+    }
+    sizes
+}
+
+/// The place among the Messages of `it` (other than `moving`) that a
+/// Message put `before` or `after` another takes: the index, in
+/// `others`, of the Message it goes in front of (`others.len()` for the
+/// end).
+fn slot_of(
+    x: &Exec<'_>,
+    it: &Interaction,
+    d: &Diagram,
+    others: &[usize],
+    before: Option<&Ref>,
+    after: Option<&Ref>,
+) -> AppResult<Option<usize>> {
+    let find = |r: &Ref| -> AppResult<usize> {
+        let c = x.resolver().connector(r)?;
+        others
+            .iter()
+            .position(|&m| it.messages[m].id == c.id)
+            .ok_or_else(|| {
+                AppError::invalid(format!(
+                    "{} is not another Message of diagram {}; `before` and `after` name a                      Message of the same sequence diagram",
+                    if c.name.is_empty() { c.guid.as_str() } else { c.name.as_str() },
+                    d.name
+                ))
+            })
+    };
+    match (before, after) {
+        (Some(_), Some(_)) => Err(AppError::invalid("give `before` or `after`, not both")),
+        (Some(b), None) => Ok(Some(find(b)?)),
+        (None, Some(a)) => Ok(Some(find(a)? + 1)),
+        (None, None) => Ok(None),
+    }
+}
+
+/// Where a Message goes in front of `others[slot]` (or after the last of
+/// `others`) on a diagram drawn with Messages at `ys`, and how far it
+/// pushes what follows: one pitch, the room a Message takes.
+fn slot_y(
+    it: &Interaction,
+    ys: &[i64],
+    others: &[usize],
+    slot: usize,
+    kind: MessageKind,
+) -> (i64, i64) {
+    let y = match (
+        others.get(slot),
+        slot.checked_sub(1).and_then(|p| others.get(p)),
+    ) {
+        (Some(&next), _) => ys[next],
+        (None, Some(&last)) => ys[last] + pitch_after(message_kind(&it.messages[last])),
+        (None, None) => before_first(it) + PITCH,
+    };
+    (y, pitch_after(kind))
 }
 
 /// The operand dividers of a fragment, as offsets below its top.
@@ -437,21 +591,6 @@ pub(crate) fn point_message(
     Ok(())
 }
 
-/// The fragments (by object index) whose rectangles contain `inner`'s,
-/// innermost last.
-fn enclosing(it: &Interaction, inner: usize) -> Vec<usize> {
-    let r = it.objects[inner].rect;
-    let mut out: Vec<usize> = (0..it.objects.len())
-        .filter(|&i| i != inner && it.roles[i] == Role::Fragment)
-        .filter(|&i| {
-            let o = it.objects[i].rect;
-            o.top <= r.top && o.bottom >= r.bottom && o.left <= r.left && o.right >= r.right
-        })
-        .collect();
-    out.sort_by_key(|&i| std::cmp::Reverse(it.objects[i].rect.height()));
-    out
-}
-
 /// Makes room in fragment `f` (object index) for something at `y` that
 /// needs `below` pixels under it, in operand `operand`: adds operands up
 /// to it, grows the fragment and the fragments around it. Returns the y
@@ -465,7 +604,7 @@ fn room_in_fragment(
     block: bool,
     height: i64,
 ) -> AppResult<i64> {
-    let mut rect = it.objects[f].rect;
+    let rect = it.objects[f].rect;
     let e = &it.elements[f];
     let mut parts = partitions_of(x, e)?;
     while parts.len() <= operand {
@@ -519,38 +658,18 @@ fn room_in_fragment(
             FRAGMENT_TAIL
         };
     let grow = (needed_bottom - op_bottom(operand)).max(0);
+    if grow > 0 || parts.len() != partitions_of(x, e)?.len() {
+        let sizes = operand_sizes(&divs, parts.len(), rect.height());
+        set_sizes(&mut parts, &sizes);
+        x.w.set_partitions(e.id, &parts)?;
+    }
     if grow > 0 {
-        // Operands below move down; this one grows.
-        let mut sizes: Vec<i64> = Vec::new();
-        let mut prev = 0;
-        for k in 0..parts.len() {
-            let end = divs.get(k).copied().unwrap_or(rect.height());
-            sizes.push(end - prev);
-            prev = end;
-        }
-        sizes[operand] += grow;
-        rect.bottom += grow;
-        set_sizes(&mut parts, &sizes);
-        x.w.set_partitions(e.id, &parts)?;
-        move_object(x, &it.objects[f], rect)?;
-        // Enclosing fragments grow by the same amount.
-        for g in enclosing(it, f) {
-            let mut outer = it.objects[g].rect;
-            if outer.bottom < rect.bottom + FRAGMENT_PAD {
-                outer.bottom = rect.bottom + FRAGMENT_TAIL;
-                move_object(x, &it.objects[g], outer)?;
-            }
-        }
-    } else if parts.len() != partitions_of(x, e)?.len() {
-        let mut sizes: Vec<i64> = Vec::new();
-        let mut prev = 0;
-        for k in 0..parts.len() {
-            let end = divs.get(k).copied().unwrap_or(rect.height());
-            sizes.push(end - prev);
-            prev = end;
-        }
-        set_sizes(&mut parts, &sizes);
-        x.w.set_partitions(e.id, &parts)?;
+        // The operand grows and everything below it moves down: the
+        // operands after it, the fragments around it, the Messages and
+        // blocks that follow, as a Message inserted there pushes them in
+        // Enterprise Architect.
+        let moved = push_below(x, it, ys, op_bottom(operand) - 1, grow)?;
+        store_ys(x, it, &moved)?;
     }
     Ok(y)
 }
@@ -962,9 +1081,28 @@ pub(crate) fn create_message(
         }
         if d.diagram_type.as_str() == "Sequence" {
             let ys = it.message_ys();
-            let y = match (spec.y, &spec.fragment) {
-                (Some(y), _) => y,
-                (None, Some(fragment)) => {
+            let all: Vec<usize> = (0..it.messages.len()).collect();
+            let slot = slot_of(x, &it, d, &all, spec.before.as_ref(), spec.after.as_ref())?;
+            let y = match (spec.y, slot, &spec.fragment) {
+                (Some(y), ..) if y > it.head_bottom() => {
+                    // As in Enterprise Architect: the Messages after it
+                    // move down as far as it is below the one before it.
+                    // (Drawn from a head, it goes below the others.)
+                    let before = all.iter().filter(|&&m| ys[m] <= y).count();
+                    let prev = before.checked_sub(1).map_or(before_first(&it), |p| ys[p]);
+                    let moved = push_below(x, &it, &ys, y, (y - prev).max(0))?;
+                    store_ys(x, &it, &moved)?;
+                    y
+                }
+                (_, Some(slot), _) => {
+                    // It takes the place of the Message it goes before,
+                    // which moves down with what follows by one pitch.
+                    let (y, push) = slot_y(&it, &ys, &all, slot, spec.kind);
+                    let moved = push_below(x, &it, &ys, y - 1, push)?;
+                    store_ys(x, &it, &moved)?;
+                    y
+                }
+                (_, None, Some(fragment)) => {
                     let fe = x.resolver().element(fragment)?;
                     let Some(f) = it
                         .index_of(fe.id)
@@ -979,7 +1117,7 @@ pub(crate) fn create_message(
                     let below = if s.id == t.id { SELF_DROP } else { 0 };
                     room_in_fragment(x, &it, &ys, f, spec.operand.unwrap_or(0), false, below)?
                 }
-                (None, None) => append_y(&it, &ys, false, &[]),
+                (_, None, None) => append_y(&it, &ys, false, &[]),
             };
             let it = Interaction::read(x, d)?;
             let rect = |e: ElementId| {
@@ -1056,6 +1194,120 @@ fn store_ys(x: &mut Exec<'_>, it: &Interaction, ys: &[i64]) -> AppResult<()> {
         previous = Some(y);
     }
     Ok(())
+}
+
+/// The sequence diagram a Message is drawn on, if it is on one.
+fn sequence_diagram_of(x: &Exec<'_>, c: &Connector) -> AppResult<Option<Diagram>> {
+    if !is_message_type(&c.connector_type) {
+        return Ok(None);
+    }
+    let Some(id) = c.diagram else {
+        return Ok(None);
+    };
+    let d = x.model().diagram(id)?;
+    Ok((d.diagram_type.as_str() == "Sequence").then_some(d))
+}
+
+/// Deletes a connector; a Message of a sequence diagram takes the room it
+/// had with it: what followed moves up as far as it was below the Message
+/// before, as Enterprise Architect draws the rest.
+pub(crate) fn delete_connector(x: &mut Exec<'_>, c: &Connector) -> AppResult<()> {
+    let Some(d) = sequence_diagram_of(x, c)? else {
+        return Ok(x.w.delete_connector(c.id)?);
+    };
+    let it = Interaction::read(x, &d)?;
+    let ys = it.message_ys();
+    let Some(m) = it.messages.iter().position(|k| k.id == c.id) else {
+        return Ok(x.w.delete_connector(c.id)?);
+    };
+    let prev = m.checked_sub(1).map_or(before_first(&it), |p| ys[p]);
+    let moved = push_below(x, &it, &ys, ys[m], (prev - ys[m]).min(0))?;
+    x.w.delete_connector(c.id)?;
+    let it = Interaction::read(x, &d)?;
+    let rest: Vec<i64> = moved
+        .iter()
+        .enumerate()
+        .filter(|&(k, _)| k != m)
+        .map(|(_, &y)| y)
+        .collect();
+    store_ys(x, &it, &rest)
+}
+
+/// Moves a Message of a sequence diagram to `y`, or in front of or after
+/// another Message (see [`crate::Command::MoveMessage`]).
+pub(crate) fn move_message(
+    x: &mut Exec<'_>,
+    connector: &Ref,
+    y: Option<i64>,
+    reorder: bool,
+    before: Option<&Ref>,
+    after: Option<&Ref>,
+) -> AppResult<()> {
+    let c = x.resolver().connector(connector)?;
+    let Some(d) = sequence_diagram_of(x, &c)? else {
+        return Err(AppError::invalid(format!(
+            "{} is not a Message of a sequence diagram; only those move up and down",
+            if c.name.is_empty() {
+                c.guid.as_str()
+            } else {
+                c.name.as_str()
+            }
+        )));
+    };
+    let it = Interaction::read(x, &d)?;
+    let ys = it.message_ys();
+    let Some(m) = it.messages.iter().position(|k| k.id == c.id) else {
+        return Ok(());
+    };
+    let prev = m.checked_sub(1).map_or(before_first(&it), |p| ys[p]);
+    if let (Some(y), false, None, None) = (y, reorder, before, after) {
+        // Dragged, it takes what is below it along and stays below the
+        // Message before it, clear of its line.
+        let floor = if m == 0 { it.head_bottom() } else { prev };
+        let y = y.max(floor + MIN_GAP);
+        let mut moved = push_below(x, &it, &ys, ys[m], y - ys[m])?;
+        moved[m] = y;
+        let bottom = moved.iter().copied().max().unwrap_or(y);
+        store_ys(x, &it, &moved)?;
+        let it = Interaction::read(x, &d)?;
+        return stretch_lanes(x, &it, bottom + TAIL);
+    }
+    let others: Vec<usize> = (0..it.messages.len()).filter(|&k| k != m).collect();
+    let slot = slot_of(x, &it, &d, &others, before, after)?;
+    let (slot, target) = match (y, slot) {
+        (Some(y), None) => (others.iter().filter(|&&k| ys[k] <= y).count(), Some(y)),
+        (None, Some(slot)) => (slot, None),
+        _ => {
+            return Err(AppError::invalid(
+                "give the height `y`, or `before` or `after` another Message",
+            ));
+        }
+    };
+    // Taken out, the Message leaves no room: what followed moves up.
+    let pull = (prev - ys[m]).min(0);
+    let out = push_below(x, &it, &ys, ys[m], pull)?;
+    let it = Interaction::read(x, &d)?;
+    // Put back, it pushes what follows down.
+    let (y, push, at) = if let Some(target) = target {
+        let new_prev = slot.checked_sub(1).map(|p| others[p]);
+        // Dropped below Messages that have moved up, it moves up with them.
+        let y = match new_prev {
+            Some(p) if p > m => target + pull,
+            _ => target,
+        };
+        let base = new_prev.map_or(before_first(&it), |p| out[p]);
+        let y = y.max(base);
+        (y, y - base, y)
+    } else {
+        let (y, push) = slot_y(&it, &out, &others, slot, message_kind(&c));
+        (y, push, y - 1)
+    };
+    let mut moved = push_below(x, &it, &out, at, push)?;
+    moved[m] = y;
+    let bottom = moved.iter().copied().max().unwrap_or(y);
+    store_ys(x, &it, &moved)?;
+    let it = Interaction::read(x, &d)?;
+    stretch_lanes(x, &it, bottom + TAIL)
 }
 
 /// Height of a Message label's line box as Enterprise Architect caches it.

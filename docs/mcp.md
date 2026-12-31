@@ -213,6 +213,8 @@ return oa.diagram_get({item: d}).messages.length;
 
 Each Message is stored on the diagram below the ones before it, the way Enterprise Architect stores it, and the diagram draws as a sequence diagram: lifelines with their activations, synchronous calls with filled arrowheads, replies dashed. `diagram_layout` spaces the lifelines for the message labels.
 
+To add a Message between others later, pass `before` (the Message it goes in front of) or `after` to `connector_create`: it takes that place and the Messages, fragments and refs below it move down to make room, as in Enterprise Architect. `connector_update` with `before` or `after` moves an existing Message the same way, and `connector_delete` on a Message moves what was below it up into its room.
+
 ### Reviewing a model
 
 ```text
@@ -568,7 +570,7 @@ Moves an attribute, operation or parameter to a position in its list. (changes t
 
 ### `connector_create`: Create connector
 
-Creates a relationship between two elements: Association (with roles and multiplicities in source_end and target_end), Aggregation or Composition (source = part, target = whole), Generalization (source = specific, target = general), Realization (source implements target), Dependency, Usage, NoteLink and the others of the schema. It appears on every diagram that shows both ends. A Message (type Message) instead belongs to one sequence, communication or timing diagram and goes below the messages already there: create messages in time order with `kind`, `arguments` and `fragment`, then call diagram_layout once to space the lifelines for their labels. On a communication diagram a Message is drawn along the link between its ends; an Association is made when there is none. Rules of the metamodel are checked; the error says why a pair is not allowed. (changes the model)
+Creates a relationship between two elements: Association (with roles and multiplicities in source_end and target_end), Aggregation or Composition (source = part, target = whole), Generalization (source = specific, target = general), Realization (source implements target), Dependency, Usage, NoteLink and the others of the schema. It appears on every diagram that shows both ends. A Message (type Message) instead belongs to one sequence, communication or timing diagram and goes below the messages already there: create messages in time order with `kind`, `arguments` and `fragment`, then call diagram_layout once to space the lifelines for their labels. `before` or `after` inserts a Message between others of a sequence diagram; what follows moves down to make room. On a communication diagram a Message is drawn along the link between its ends; an Association is made when there is none. Rules of the metamodel are checked; the error says why a pair is not allowed. (changes the model)
 
 | Argument | Type | Description |
 |----------|------|-------------|
@@ -588,13 +590,15 @@ Creates a relationship between two elements: Association (with roles and multipl
 | `diagram` | string | Message: the sequence, communication or timing diagram it belongs to; the one showing both ends when omitted. |
 | `fragment` | string | Message: the `CombinedFragment` that contains it. |
 | `operand` | integer | Message: the operand of `fragment` it is in (0 first; default 0). |
+| `before` | string | Message on a sequence diagram: the Message it goes in front of, taking its place; that Message and everything below move down to make room, as in Enterprise Architect. |
+| `after` | string | Message on a sequence diagram: the Message it goes right after; everything below moves down to make room. |
 | `send_time` | number | Message on a timing diagram: when it is sent (it leaves the sender's line there). |
 | `receive_time` | number | Message on a timing diagram: when it is received (it reaches the receiver's line there, usually at one of its transitions); the send time when omitted. |
 | `as` | string | Alias for later references in the same batch (`$alias`). |
 
 ### `connector_update`: Update connector
 
-Changes the name, direction, guard, stereotypes or end properties of a connector; omitted properties stay as they are. (changes the model)
+Changes the name, direction, guard, stereotypes or end properties of a connector; omitted properties stay as they are. `before` or `after` moves a Message of a sequence diagram in front of or after another; what followed it moves up and what follows its new place moves down. (changes the model)
 
 | Argument | Type | Description |
 |----------|------|-------------|
@@ -606,6 +610,8 @@ Changes the name, direction, guard, stereotypes or end properties of a connector
 | `source_end` | object | Source end properties to change. |
 | `target_end` | object | Target end properties to change. |
 | `stereotypes` | array of string | Stereotypes, replacing the current list. |
+| `before` | string | Message on a sequence diagram: moves it in front of this Message. |
+| `after` | string | Message on a sequence diagram: moves it right after this Message. |
 
 ### `connector_reverse`: Reverse connector
 

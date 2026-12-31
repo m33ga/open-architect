@@ -367,6 +367,7 @@ mod tests {
                 ],
                 curved: false,
                 waypoints: vec![Point::new(150.0, 30.0), Point::new(150.0, 10.0)],
+                message: false,
                 labels: vec![LabelBox {
                     slot: LabelSlot::MiddleTop,
                     rect: Rect::new(140.0, -20.0, 30.0, 15.0),

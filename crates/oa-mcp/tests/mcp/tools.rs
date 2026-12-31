@@ -799,3 +799,64 @@ async fn fr_mcp_066_render_limits_and_regions() {
     )
     .await;
 }
+
+/// FR-UML-195: over MCP, `before` and `after` insert a Message between
+/// others and move one, and deleting one pulls the rest up, as editing a
+/// sequence diagram does in Enterprise Architect.
+#[tokio::test]
+async fn fr_uml_195_messages_are_inserted_moved_and_deleted_in_place() {
+    let f = start(Options::default()).await;
+    f.ok(
+        "diagram_build",
+        json!({"package": "Model", "name": "D", "type": "Sequence", "image": "none",
+               "elements": [{"name": "a", "type": "Sequence"}, {"name": "b", "type": "Sequence"}],
+               "connectors": [{"type": "Message", "source": "a", "target": "b", "name": "m0"},
+                              {"type": "Message", "source": "a", "target": "b", "name": "m1"}]}),
+    )
+    .await;
+    let messages = |shown: &Value| -> Vec<(String, i64, String)> {
+        shown["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| {
+                (
+                    m["name"].as_str().unwrap().to_owned(),
+                    m["y"].as_i64().unwrap(),
+                    m["connector"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect()
+    };
+    let before = messages(&f.ok("diagram_get", json!({"item": "Model/D"})).await);
+    let (y0, y1) = (before[0].1, before[1].1);
+    f.ok(
+        "connector_create",
+        json!({"type": "Message", "source": "Model/a", "target": "Model/b", "name": "x",
+               "diagram": "Model/D", "before": before[1].2}),
+    )
+    .await;
+    let now = messages(&f.ok("diagram_get", json!({"item": "Model/D"})).await);
+    let names: Vec<&str> = now.iter().map(|m| m.0.as_str()).collect();
+    assert_eq!(names, ["m0", "x", "m1"]);
+    assert_eq!((now[1].1, now[2].1), (y1, y1 + (y1 - y0)));
+    f.ok(
+        "connector_update",
+        json!({"connector": now[0].2, "after": now[2].2}),
+    )
+    .await;
+    let moved = messages(&f.ok("diagram_get", json!({"item": "Model/D"})).await);
+    let names: Vec<&str> = moved.iter().map(|m| m.0.as_str()).collect();
+    assert_eq!(names, ["x", "m1", "m0"]);
+    f.ok(
+        "connector_delete",
+        json!({"item": moved[0].2, "confirm": true}),
+    )
+    .await;
+    let left = messages(&f.ok("diagram_get", json!({"item": "Model/D"})).await);
+    assert_eq!(
+        left.iter().map(|m| m.1).collect::<Vec<_>>(),
+        [y0, y1],
+        "{left:?}"
+    );
+}

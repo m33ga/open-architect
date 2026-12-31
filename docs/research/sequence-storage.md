@@ -103,6 +103,8 @@ The lifeline heads are at `SeqTopMargin`. A lifeline created by a create message
 
 Open Architect reads Message heights with this rule and stores the heights its layout chooses as `SY` offsets from it (none for a Message 35 px below the one before), with `SeqNo` in top to bottom order and the caches Enterprise Architect writes. The showcase "Checkout" diagram and the MCP golden sequence diagrams built that way keep every Message, lifeline, fragment and operand row when Enterprise Architect opens and saves them; only the label widths change (Enterprise Architect's font). Enterprise Architect's own diagrams, whose caches are often stale (diagram 29 above), are drawn by Open Architect at Enterprise Architect's heights.
 
+Because each offset counts from the Message before, a Message inserted between two others moves the ones after it down as far as it is below the one before it, and a deleted one moves them up as far as it was below the one before; their offsets stay as they were. Open Architect edits this way and moves the fragments, refs, message ends and lifeline bottoms below the change by as much, growing or shrinking a fragment across it in the operand that holds it (FR-UML-195, FR-UML-213). A Message dragged up or down takes everything below it along; with Shift held (or with `before` and `after` over MCP) it may pass other Messages, which renumbers `SeqNo`.
+
 Sequence Messages have no `t_diagramlinks` row: the example model has none on its sequence diagrams and Enterprise Architect adds none when it saves one. On communication diagrams every Message has a link row, `Style='Mode=1;EOID=..;SOID=..;Color=-1;LWidth=0;'`, with the same point part as its `PDATA5` and the eight label slots.
 
 ## 5. Lifeline heads and participant names

@@ -390,6 +390,24 @@ pub enum EditOp {
         /// Bend points inserted while drawing (FR-DGM-489).
         #[ts(type = "Array<[number, number]>")]
         waypoints: Vec<[i64; 2]>,
+        /// Where the drawing started on a sequence diagram: a Message goes
+        /// in at that height and pushes the Messages below it down, as in
+        /// Enterprise Architect; below the others when `null`.
+        #[serde(default)]
+        #[ts(type = "number | null")]
+        at_y: Option<i64>,
+    },
+    /// Moves a Message of a sequence diagram to another height, as
+    /// dragging it does in Enterprise Architect: what followed it moves
+    /// up, what follows its new place moves down.
+    MoveMessage {
+        /// Connector GUID.
+        connector: String,
+        /// The new height, y down.
+        #[ts(type = "number")]
+        y: i64,
+        /// Let it pass other Messages (Shift held, FR-UML-195).
+        reorder: bool,
     },
     /// Renames a package, element, diagram, connector or feature.
     Rename {
@@ -1191,11 +1209,13 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
             target,
             diagram,
             waypoints,
+            at_y,
         } => {
             let ct = ConnectorType::parse(connector_type);
             if oa_app::is_message_type(&ct) {
                 // A Message belongs to the diagram it is drawn on and goes
-                // below the messages already there (FR-UML-181).
+                // in where it was drawn on a sequence diagram, below the
+                // messages already there otherwise (FR-UML-181).
                 return Ok((
                     "Create message".to_owned(),
                     vec![Command::CreateMessage {
@@ -1207,6 +1227,7 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
                         notes: String::new(),
                         spec: oa_app::MessageSpec {
                             diagram: diagram.as_deref().map(guid),
+                            y: *at_y,
                             ..oa_app::MessageSpec::default()
                         },
                         local: Some("new".into()),
@@ -1341,20 +1362,36 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
         EditOp::HideConnectors {
             diagram,
             connectors,
-        } => (
-            "Hide connector".to_owned(),
-            connectors
-                .iter()
-                .map(|c| Command::SetDiagramLink {
-                    diagram: guid(diagram),
-                    connector: guid(c),
-                    hidden: Some(true),
-                    line_style: None,
-                    waypoints: None,
-                    labels_hidden: None,
-                })
-                .collect(),
-        ),
+        } => {
+            let resolver = Resolver::new(session.model(), None);
+            let mut commands = Vec::with_capacity(connectors.len());
+            let mut messages = 0;
+            for c in connectors {
+                // A Message belongs to the diagram it is drawn on: taken
+                // off it, it is deleted, and the Messages below it move up,
+                // as in Enterprise Architect.
+                if resolver.connector(&guid(c))?.is_message() {
+                    messages += 1;
+                    commands.push(Command::DeleteConnector { connector: guid(c) });
+                } else {
+                    commands.push(Command::SetDiagramLink {
+                        diagram: guid(diagram),
+                        connector: guid(c),
+                        hidden: Some(true),
+                        line_style: None,
+                        waypoints: None,
+                        labels_hidden: None,
+                    });
+                }
+            }
+            let name = match messages {
+                0 => "Hide connector",
+                1 if connectors.len() == 1 => "Delete message",
+                _ if messages == connectors.len() => "Delete messages",
+                _ => "Hide connectors and delete messages",
+            };
+            (name.to_owned(), commands)
+        }
         EditOp::MoveObjects {
             diagram,
             objects,
@@ -1631,6 +1668,20 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
                 diagram: guid(diagram),
                 elements: guids(elements),
                 horizontal: *horizontal,
+            }],
+        ),
+        EditOp::MoveMessage {
+            connector,
+            y,
+            reorder,
+        } => (
+            "Move message".to_owned(),
+            vec![Command::MoveMessage {
+                connector: guid(connector),
+                y: Some(*y),
+                reorder: *reorder,
+                before: None,
+                after: None,
             }],
         ),
         EditOp::MoveLabel {

@@ -169,6 +169,7 @@ fn builds_a_class_diagram_through_edits() {
         target: b.clone(),
         diagram: Some(diagram.clone()),
         waypoints: Vec::new(),
+        at_y: None,
     });
     let connector = link.created[0].guid.clone();
     let events: Vec<ProjectChanged> = f.events.try_iter().collect();
@@ -342,6 +343,7 @@ fn illegal_connections_are_refused_with_a_reason() {
                     target: c,
                     diagram: None,
                     waypoints: Vec::new(),
+                    at_y: None,
                 },
             )
         })

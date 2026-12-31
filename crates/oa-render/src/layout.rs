@@ -66,6 +66,10 @@ pub struct ConnectorPath {
     pub waypoints: Vec<Point>,
     /// The boxes of the drawn labels.
     pub labels: Vec<LabelBox>,
+    /// A sequence diagram Message: picked and selected like a line, but
+    /// left out of a saved image's extent, which Enterprise Architect
+    /// measures from the lifelines.
+    pub message: bool,
 }
 
 /// A drawn connector label.

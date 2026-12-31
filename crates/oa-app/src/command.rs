@@ -525,8 +525,15 @@ pub struct MessageSpec {
     /// The operand of `fragment` (0 first).
     pub operand: Option<usize>,
     /// Vertical position on a sequence diagram; below everything else
-    /// when absent.
+    /// when absent. The Messages below move down as far as it is below
+    /// the Message before it, as in Enterprise Architect.
     pub y: Option<i64>,
+    /// On a sequence diagram: the Message it goes in front of, taking its
+    /// place; that Message and what follows move down to make room.
+    pub before: Option<Ref>,
+    /// On a sequence diagram: the Message it goes right after; what
+    /// follows moves down to make room.
+    pub after: Option<Ref>,
     /// On a timing diagram: when the message is sent.
     pub send_time: Option<f64>,
     /// On a timing diagram: when it is received; the send time when
@@ -785,6 +792,29 @@ pub enum Command {
         /// Local alias.
         #[serde(default, rename = "as")]
         local: Option<String>,
+    },
+    /// Moves a Message of a sequence diagram up or down, as dragging it
+    /// does in Enterprise Architect (FR-UML-195, FR-UML-213): to `y`, with
+    /// the Messages, fragments and other blocks below it moved by as much
+    /// and the fragments around it resized; with `reorder` (or `before`
+    /// or `after`) it may pass other Messages and change places with them
+    /// (`SeqNo`): what followed it moves up into the room it leaves and
+    /// what follows its new place moves down to make room.
+    MoveMessage {
+        /// The Message.
+        connector: Ref,
+        /// Its new height on the diagram.
+        #[serde(default)]
+        y: Option<i64>,
+        /// Let it pass other Messages (Shift held while dragging).
+        #[serde(default)]
+        reorder: bool,
+        /// The Message it goes in front of.
+        #[serde(default)]
+        before: Option<Ref>,
+        /// The Message it goes right after.
+        #[serde(default)]
+        after: Option<Ref>,
     },
     /// Updates a connector.
     UpdateConnector {
@@ -1186,6 +1216,7 @@ impl Command {
             Self::MoveFeature { .. } => "Move feature".to_owned(),
             Self::CreateConnector { connector_type, .. } => format!("Create {connector_type}"),
             Self::CreateMessage { name, .. } => format!("Create message {name}"),
+            Self::MoveMessage { .. } => "Move message".to_owned(),
             Self::UpdateConnector { .. } => "Update connector".to_owned(),
             Self::ReverseConnector { .. } => "Reverse connector".to_owned(),
             Self::ChangeConnectorType { connector_type, .. } => {

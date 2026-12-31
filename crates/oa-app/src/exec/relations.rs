@@ -380,7 +380,7 @@ pub(super) fn run(x: &mut Exec<'_>, command: &Command) -> AppResult<()> {
         }
         Command::DeleteConnector { connector } => {
             let c = x.resolver().connector(connector)?;
-            Ok(x.w.delete_connector(c.id)?)
+            super::sequence::delete_connector(x, &c)
         }
         Command::SetTaggedValue {
             owner,

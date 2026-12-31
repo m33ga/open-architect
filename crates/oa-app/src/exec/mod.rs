@@ -187,6 +187,20 @@ impl Exec<'_> {
                 spec,
                 local.as_ref(),
             ),
+            C::MoveMessage {
+                connector,
+                y,
+                reorder,
+                before,
+                after,
+            } => sequence::move_message(
+                self,
+                connector,
+                *y,
+                *reorder,
+                before.as_ref(),
+                after.as_ref(),
+            ),
             C::CreateConnector { .. }
             | C::UpdateConnector { .. }
             | C::ReverseConnector { .. }

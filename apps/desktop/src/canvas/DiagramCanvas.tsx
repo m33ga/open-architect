@@ -156,6 +156,8 @@ type Gesture =
   | (Press & { kind: "band"; current: Pt })
   | (Press & { kind: "connect"; tool: Tool; source: ElementGeometry; current: Pt; bends: Pt[] })
   | (Press & { kind: "bend"; connector: ConnectorGeometry; index: number; waypoints: Pt[] })
+  /** A sequence diagram Message dragged up or down. */
+  | (Press & { kind: "message"; connector: ConnectorGeometry; current: Pt })
   | (Press & {
       kind: "reattach";
       connector: ConnectorGeometry;
@@ -169,6 +171,11 @@ type Gesture =
       slot: LabelSlotName;
       current: Pt;
     });
+
+/** A Message of a sequence diagram: dragged, it moves up or down. */
+function isSequenceMessage(diagramType: string | null, connector: ConnectorGeometry): boolean {
+  return diagramType === "Sequence" && connector.connectorType === "Sequence";
+}
 
 /** The element under a dragged connector end and whether it may connect. */
 interface DropTarget {
@@ -619,6 +626,7 @@ export function DiagramCanvas({
                   target: target.element,
                   diagram: e.diagram,
                   waypoints: [],
+                  atY: null,
                 })
                 .then((result) => {
                   const created = result?.created.find((c) => c.kind === "connector");
@@ -1313,6 +1321,11 @@ export function DiagramCanvas({
       }
       case "lineEnd": {
         const connector = lineOf(hit.connector);
+        if (connector !== undefined && isSequenceMessage(e.diagramType, connector)) {
+          // The end of a Message moves the Message up or down.
+          gesture.current = { ...base, kind: "message", connector, current: g.at };
+          return;
+        }
         gesture.current = connector
           ? { ...base, kind: "reattach", connector, end: hit.end, current: g.at }
           : null;
@@ -1337,6 +1350,12 @@ export function DiagramCanvas({
         const connector = lineOf(hit.connector);
         if (connector === undefined) {
           gesture.current = null;
+          return;
+        }
+        if (isSequenceMessage(e.diagramType, connector)) {
+          // A Message moves up or down as in Enterprise Architect; it
+          // has no line points.
+          gesture.current = { ...base, kind: "message", connector, current: g.at };
           return;
         }
         const waypoints = connector.waypoints.map((w) => [w[0], w[1]] as Pt);
@@ -1402,7 +1421,16 @@ export function DiagramCanvas({
         return;
       case "connect":
         g.current = at;
-        setOverlay({ line: [center(g.source.rect), ...g.bends, at] });
+        setOverlay({
+          line:
+            e?.diagramType === "Sequence" && g.bends.length === 0
+              ? // A Message is drawn level from where it starts.
+                [
+                  [center(g.source.rect)[0], g.at[1]],
+                  [at[0], g.at[1]],
+                ]
+              : [center(g.source.rect), ...g.bends, at],
+        });
         trackTarget(at, g.source.element, true, g.tool.typeName, g.tool.stereotype ?? "");
         return;
       case "bend": {
@@ -1416,6 +1444,15 @@ export function DiagramCanvas({
           objects: [],
           lines: [{ connector: g.connector.connector, points: g.waypoints.map((p) => whole(p)) }],
           labels: [],
+        });
+        return;
+      }
+      case "message": {
+        g.current = at;
+        const dy = at[1] - g.at[1];
+        setOverlay({
+          line: g.connector.points.map((p) => [p[0], p[1] + dy] as Pt),
+          dragging: true,
         });
         return;
       }
@@ -1765,12 +1802,30 @@ export function DiagramCanvas({
           target: target.element.element,
           diagram: e.diagram,
           waypoints: g.bends.map((p) => whole(p)),
+          atY: g.bends.length === 0 ? Math.round(g.at[1]) : null,
         }).then((result) => {
           const created = result?.created.find((c) => c.kind === "connector");
           if (created) {
             e.setSelection({ elements: [], connectors: [created.guid], context: null });
           }
         });
+        return;
+      }
+      case "message": {
+        const dy = Math.round(g.current[1] - g.at[1]);
+        const y = g.connector.points[0]?.[1];
+        if (dy === 0 || y === undefined) {
+          clearPreview();
+          return;
+        }
+        keep({ line: g.connector.points.map((p) => [p[0], p[1] + dy] as Pt) });
+        // Shift lets it pass other Messages (FR-UML-195).
+        e.run({
+          op: "moveMessage",
+          connector: g.connector.connector,
+          y: Math.round(y + dy),
+          reorder: g.constrain,
+        }).then(settle);
         return;
       }
       case "bend":
@@ -2142,6 +2197,33 @@ export function DiagramCanvas({
         command("diagram.layout", "Layout Diagram", writable),
         { kind: "divider" },
         { ...properties, label: "Diagram Properties" },
+      ];
+    }
+    const lines = geometry.current?.connectors ?? [];
+    const messages =
+      s.connectors.length > 0 &&
+      s.elements.length === 0 &&
+      s.connectors.every((id) => {
+        const line = lines.find((l) => l.connector === id);
+        return line !== undefined && isSequenceMessage(e.diagramType, line);
+      });
+    if (messages) {
+      // A Message has no line style or labels of its own to change; it
+      // belongs to the diagram, so taking it off deletes it.
+      return [
+        command(
+          "edit.rename",
+          "Edit Name",
+          s.connectors.length === 1 ? writable : "Select one message.",
+        ),
+        { kind: "divider" },
+        command(
+          "edit.removeFromDiagram",
+          s.connectors.length === 1 ? "Delete Message" : "Delete Messages",
+          writable,
+        ),
+        { kind: "divider" },
+        properties,
       ];
     }
     if (s.connectors.length > 0 && s.elements.length === 0) {
