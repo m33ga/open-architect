@@ -688,4 +688,65 @@ mod tests {
         el.show_attributes = Some(true);
         assert!(has_x(&el));
     }
+
+    /// FR-VIS-183: Enterprise Architect's fragments: a 21 px tab, dividers
+    /// dashed 4 on 3 off, the first guard 2 px below the tab and a thin
+    /// dark shadow; Interaction Uses filled flat with the element shadow.
+    #[test]
+    fn fr_vis_183_enterprise_architect_fragments_and_refs() {
+        use crate::{Color, Paint, Region};
+        let r = NotationRegistry::builtin();
+        let fonts = FontDb::bundled();
+        let p = VisualProfile::get(ProfileId::Standard);
+        let o = ShapeOptions::default();
+        let rect = Rect::new(0.0, 0.0, 200.0, 120.0);
+        let c = ctx(&fonts, &p, &o, ElementKind::CombinedFragment);
+        let mut el = ElementContent::new(ElementKind::CombinedFragment, "");
+        el.keyword = Some("alt".into());
+        el.regions = vec![Region::new("ok"), Region::new("else")];
+        let ops = r.draw(&c, &el, rect);
+        let tab = ops
+            .iter()
+            .find_map(|op| match op {
+                DrawOp::Fill { path, .. } => path.bounds(),
+                _ => None,
+            })
+            .expect("tab fill");
+        assert!((tab.height() - 21.0).abs() < 1e-9, "{tab:?}");
+        let strokes: Vec<_> = ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Stroke { stroke, .. } => Some(stroke),
+                _ => None,
+            })
+            .collect();
+        assert!(strokes.iter().any(|s| s.color == Color::hex(0x5D_5D5D)));
+        assert!(strokes.iter().any(|s| s.dash == vec![4.0, 3.0]));
+        let guard_top = ops
+            .iter()
+            .find_map(|op| match op {
+                DrawOp::Text { text, origin, .. } if text == "[ok]" => Some(origin.y),
+                _ => None,
+            })
+            .expect("guard");
+        let m = fonts.line_metrics(&c.style.font);
+        assert!((guard_top - m.ascent - 23.0).abs() < 1.0, "{guard_top}");
+
+        let c = ctx(&fonts, &p, &o, ElementKind::InteractionUse);
+        let el = ElementContent::new(ElementKind::InteractionUse, "Login");
+        let ops = r.draw(&c, &el, Rect::new(0.0, 0.0, 200.0, 50.0));
+        let fills: Vec<_> = ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Fill { paint, .. } => Some(paint),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            fills[0],
+            &Paint::Solid(Color::hex(0xAE_AEAE)),
+            "shadow first"
+        );
+        assert_eq!(fills[1], &Paint::Solid(Color::hex(0xFC_F2E3)), "flat body");
+    }
 }

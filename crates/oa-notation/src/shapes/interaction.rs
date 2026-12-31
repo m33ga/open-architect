@@ -11,15 +11,76 @@ use super::{
     Align, NativeShape, ShapeContext, TextLine, border_rect, layout_lines, lines_height,
     lines_width,
 };
-use crate::{DrawOp, ElementContent, Stroke};
+use crate::{Color, DrawOp, ElementContent, Paint, ProfileId, Stroke};
 
-/// Padding left and right of the tab text.
-const TAB_PAD: f64 = 5.0;
-/// Height of the vertical part of the tab's right side; the rest is the
-/// 45 degree chamfer (`d-fragment.png`).
-const TAB_VERTICAL: f64 = 5.0;
-/// Gap between an operand divider and its guard.
-const GUARD_GAP: f64 = 3.0;
+/// How a frame's title tab, guards and dividers are measured.
+#[derive(Debug, Clone, Copy)]
+struct FrameMetrics {
+    /// Padding left of the tab text.
+    pad_left: f64,
+    /// Padding right of the tab text, before the chamfer.
+    pad_right: f64,
+    /// Tab height beyond the line height.
+    tab_extra: f64,
+    /// Height of the vertical part of the tab's right side.
+    vertical: f64,
+    /// Horizontal run of the chamfer; 45 degrees when absent.
+    run: Option<f64>,
+    /// How far above the tab's middle its text is centred.
+    text_raise: f64,
+    /// Gap between the tab and the first guard.
+    first_guard: f64,
+    /// Gap between an operand divider and its guard.
+    guard_gap: f64,
+    /// Left of the guards.
+    guard_x: f64,
+    /// Dash of the operand dividers; the profile's when absent.
+    divider_dash: Option<[f64; 2]>,
+}
+
+impl FrameMetrics {
+    fn of(ctx: &ShapeContext<'_>) -> Self {
+        if ctx.profile.id == ProfileId::Standard {
+            // Enterprise Architect 17.2 at 100 percent
+            // (`docs/research/vis-measurements.md`, "Fragments"): the tab's
+            // bottom line 20 px below its top line, its right side 7 px down
+            // and then 12 px left to the bottom; the first guard 2 px below
+            // the tab, the others 5 px below their divider, 5 px from the
+            // left; dividers dashed 4 px on, 3 off.
+            Self {
+                pad_left: 5.0,
+                pad_right: 4.0,
+                tab_extra: 8.0,
+                vertical: 7.0,
+                run: Some(12.0),
+                text_raise: 1.0,
+                first_guard: 2.0,
+                guard_gap: 5.0,
+                guard_x: 5.0,
+                divider_dash: Some([4.0, 3.0]),
+            }
+        } else {
+            // `d-fragment.png`: the right side 5 px down and then a 45
+            // degree chamfer.
+            Self {
+                pad_left: 5.0,
+                pad_right: 5.0,
+                tab_extra: 4.0,
+                vertical: 5.0,
+                run: None,
+                text_raise: 0.0,
+                first_guard: 3.0,
+                guard_gap: 3.0,
+                guard_x: PLAIN_X,
+                divider_dash: None,
+            }
+        }
+    }
+}
+
+/// Colour of the one pixel shadow Enterprise Architect draws right of and
+/// below a Combined Fragment.
+const FRAGMENT_SHADOW: Color = Color::hex(0x5D_5D5D);
 
 /// A frame with a title tab in the top left corner and a transparent body:
 /// Combined Fragment (operator keyword and name, operands with guards),
@@ -47,11 +108,12 @@ impl FrameShape {
 
     /// Size of the tab and the points of its outline.
     fn tab(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> (Size, Vec<Point>) {
+        let m = FrameMetrics::of(ctx);
         let style = ctx.style.font.clone().with_bold(true);
         let text_w = ctx.measure(&self.tab_text(el), &style);
-        let h = (ctx.line_height() + 4.0).ceil();
-        let chamfer = h - TAB_VERTICAL;
-        let w = (TAB_PAD + text_w + TAB_PAD + chamfer)
+        let h = (ctx.line_height() + m.tab_extra).ceil();
+        let run = m.run.unwrap_or(h - m.vertical);
+        let w = (m.pad_left + text_w + m.pad_right + run)
             .ceil()
             .min(rect.width());
         let (l, t) = (rect.left(), rect.top());
@@ -60,8 +122,8 @@ impl FrameShape {
             vec![
                 Point::new(l, t),
                 Point::new(l + w, t),
-                Point::new(l + w, t + TAB_VERTICAL),
-                Point::new(l + w - chamfer, t + h),
+                Point::new(l + w, t + m.vertical),
+                Point::new(l + w - run, t + h),
                 Point::new(l, t + h),
             ],
         )
@@ -72,6 +134,8 @@ impl NativeShape for FrameShape {
     fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
         let mut ops = Vec::new();
         let lw = ctx.style.line_width;
+        let metrics = FrameMetrics::of(ctx);
+        let ea = ctx.profile.id == ProfileId::Standard;
         let (tab, points) = self.tab(ctx, el, rect);
         let mut tab_path = Path::new();
         tab_path.polygon(&points);
@@ -79,14 +143,36 @@ impl NativeShape for FrameShape {
         if self.centred_name {
             // An Interaction Use is filled like other elements
             // (`exampleofaninteractionoverviewdiagram.png`: the `ref` frames
-            // carry the classic gradient across the whole body).
+            // carry the classic gradient across the whole body); Enterprise
+            // Architect fills it flat and casts the element shadow.
             let mut body = Path::new();
             body.rect(rect);
+            if let Some(s) = ctx.shadow(&body) {
+                ops.push(s);
+            }
             ops.push(DrawOp::Fill {
                 path: body,
-                paint: ctx.style.fill_paint(rect),
+                paint: if ea {
+                    Paint::Solid(ctx.style.fill_start)
+                } else {
+                    ctx.style.fill_paint(rect)
+                },
             });
         } else {
+            if ctx.style.shadow.is_some() {
+                // Enterprise Architect's fragment shadow: one dark pixel
+                // right of the right edge from 2 px below the top and below
+                // the bottom edge from 2 px right of the left.
+                let (r, b) = (rect.right() + 0.5, rect.bottom() + 0.5);
+                let mut p = Path::new();
+                p.move_to(Point::new(r, rect.top() + 2.0))
+                    .line_to(Point::new(r, b))
+                    .line_to(Point::new(rect.left() + 2.0, b));
+                ops.push(DrawOp::Stroke {
+                    path: p,
+                    stroke: Stroke::solid(FRAGMENT_SHADOW, 1.0),
+                });
+            }
             // FR-VIS-184: a fragment's body stays transparent, only the tab
             // is filled.
             ops.push(DrawOp::Fill {
@@ -110,8 +196,10 @@ impl NativeShape for FrameShape {
         let m = ctx.fonts.line_metrics(&style);
         ops.push(DrawOp::Text {
             origin: Point::new(
-                rect.left() + TAB_PAD,
-                rect.top() + ((tab.height - m.height) / 2.0).round() + m.ascent,
+                rect.left() + metrics.pad_left,
+                rect.top()
+                    + ((tab.height - 2.0 * metrics.text_raise - m.height) / 2.0).round()
+                    + m.ascent,
             ),
             text: self.tab_text(el),
             style,
@@ -120,9 +208,16 @@ impl NativeShape for FrameShape {
         if self.centred_name && !el.name.is_empty() {
             let lines = name_block(ctx, el, None, rect.width() - 2.0 * PLAIN_X);
             let h = lines_height(ctx.fonts, &lines);
-            let top = (rect.top() + (rect.height() - h) / 2.0)
-                .round()
-                .max(rect.top() + tab.height);
+            let top = if ea {
+                // Enterprise Architect puts the name about 3/10 of the way
+                // down, over the tab's height when the frame is low
+                // (probe refs 30, 50 and 80 px high).
+                (rect.top() + 0.3 * rect.height() + 1.0).round()
+            } else {
+                (rect.top() + (rect.height() - h) / 2.0)
+                    .round()
+                    .max(rect.top() + tab.height)
+            };
             ops.extend(
                 layout_lines(
                     ctx.fonts,
@@ -134,7 +229,7 @@ impl NativeShape for FrameShape {
                 .0,
             );
         }
-        ops.extend(operands(ctx, el, rect, tab.height));
+        ops.extend(operands(ctx, el, rect, tab.height, metrics));
         ops
     }
 
@@ -151,14 +246,20 @@ impl NativeShape for FrameShape {
 /// Operand dividers and guards of a Combined Fragment (FR-VIS-183): dashed
 /// lines across the frame, each guard in brackets at the top left of its
 /// operand, the first one below the tab.
-fn operands(ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect, tab_h: f64) -> Vec<DrawOp> {
+fn operands(
+    ctx: &ShapeContext<'_>,
+    el: &ElementContent,
+    rect: Rect,
+    tab_h: f64,
+    m: FrameMetrics,
+) -> Vec<DrawOp> {
     let mut ops = Vec::new();
     let lw = ctx.style.line_width;
     let mut p = Path::new();
     for (i, (r, operand)) in region_rects(el, rect).iter().zip(&el.regions).enumerate() {
-        let mut label_top = r.top() + GUARD_GAP;
+        let mut label_top = r.top() + m.guard_gap;
         if i == 0 {
-            label_top = rect.top() + tab_h + GUARD_GAP;
+            label_top = rect.top() + tab_h + m.first_guard;
         } else {
             let y = r.top().round() + lw / 2.0;
             p.move_to(Point::new(rect.left(), y))
@@ -175,7 +276,7 @@ fn operands(ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect, tab_h: f64)
                 layout_lines(
                     ctx.fonts,
                     std::slice::from_ref(&line),
-                    rect.left() + PLAIN_X,
+                    rect.left() + m.guard_x,
                     rect.width(),
                     label_top,
                 )
@@ -186,7 +287,8 @@ fn operands(ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect, tab_h: f64)
     if !p.is_empty() {
         ops.push(DrawOp::Stroke {
             path: p,
-            stroke: Stroke::solid(ctx.style.line, lw).dashed(&ctx.profile.dash),
+            stroke: Stroke::solid(ctx.style.line, lw)
+                .dashed(&m.divider_dash.unwrap_or(ctx.profile.dash)),
         });
     }
     ops
