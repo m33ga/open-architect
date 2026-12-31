@@ -577,6 +577,21 @@ impl Projector<'_> {
         // Architect draws it: from the order and the stored offsets, not
         // from the cached `PtStartY` (`docs/research/sequence-storage.md`).
         let sequence = d.diagram_type.as_str() == "Sequence";
+        // A communication Message is drawn moved by the offset of its
+        // diagram link, which Enterprise Architect keeps when the cached
+        // `PDATA5` of the Message is stale (example model diagram 27).
+        let moved: HashMap<ConnectorId, (i64, i64)> = if bound
+            .iter()
+            .any(|c| c.connector_type.as_str() == "Collaboration")
+        {
+            self.model
+                .diagram_links(d.id)?
+                .into_iter()
+                .map(|l| (l.connector, l.geometry.start_offset()))
+                .collect()
+        } else {
+            HashMap::new()
+        };
         let drawn: HashMap<ConnectorId, i64> = if sequence {
             let calls: Vec<Connector> = bound
                 .iter()
@@ -603,6 +618,10 @@ impl Projector<'_> {
             };
             if c.connector_type.as_str() == "Collaboration" {
                 let label = format!("{}: {}", c.message_number(), c.message_label());
+                let offset = moved
+                    .get(&c.id)
+                    .copied()
+                    .unwrap_or_else(|| LinkGeometry::parse(&c.default_geometry).start_offset());
                 let found = scene.connectors.iter_mut().find(|sc| {
                     (sc.source == source && sc.target == target)
                         || (sc.source == target && sc.target == source)
@@ -613,6 +632,8 @@ impl Projector<'_> {
                         label,
                         reverse,
                         synchronous: c.pdata[0] == "Synchronous",
+                        reply: c.is_reply(),
+                        offset,
                     });
                 } else {
                     // No link joins the ends: the baseline draws the
@@ -627,6 +648,8 @@ impl Projector<'_> {
                         label,
                         reverse: false,
                         synchronous: c.pdata[0] == "Synchronous",
+                        reply: c.is_reply(),
+                        offset,
                     });
                     scene.connectors.push(sc);
                 }
