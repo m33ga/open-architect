@@ -539,7 +539,7 @@ Table VIS-T5 - Connector notation
 | Return Message | dashed | none | open arrowhead | | measured (`d-message.png`) |
 | Create Message | dashed [unverified] | none | open arrowhead to the lifeline head | | inferred |
 | Lost / Found Message | solid | filled circle at the endpoint (found at source, lost at target) | | | inferred |
-| Communication Message | short arrow parallel to the Association | | filled arrowhead | number : signature | inferred |
+| Communication Message | short arrow parallel to the Association, 24 px along a level or upright one and 22 px along a sloping one; a reply dashed | | filled arrowhead (open for asynchronous calls and replies) | number : signature | measured (probe communication diagrams, `docs/research/vis-measurements.md`) |
 | Note Link | dashed | none | none | | measured (`d-note.png`) |
 | Role Binding, Represents, Occurrence | dashed | none | open arrowhead with keyword | | measured (`d-rolebinding.png`, `d-occurrence.png`) |
 | Deployment, Manifest | dashed | none | open arrowhead «deploy», «manifest» | | inferred |

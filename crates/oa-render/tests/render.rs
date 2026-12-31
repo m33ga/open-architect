@@ -699,3 +699,98 @@ fn fr_vis_083_communication_messages_are_drawn_as_enterprise_architect_draws_the
         .collect();
     assert_eq!(lengths, [8.0, 13.0], "{lengths:?}");
 }
+
+/// The shaft of the only Message on a link from `p` to `q` placed `(dx, dy)`
+/// apart, its label's left and right edges, and the link's middle and
+/// direction.
+fn sloping_message(
+    dx: f64,
+    dy: f64,
+) -> (
+    (oa_geom::Point, oa_geom::Point),
+    (f64, f64),
+    oa_geom::Point,
+    oa_geom::Point,
+) {
+    let renderer = Renderer::new(FontDb::bundled());
+    let mut scene = DiagramScene {
+        profile: Some(ProfileId::Standard),
+        ..DiagramScene::default()
+    };
+    scene.options.margin = 0.0;
+    for (id, x, y) in [("p", 300.0, 300.0), ("q", 300.0 + dx, 300.0 + dy)] {
+        scene.elements.push(
+            SceneElement::new(id, x, y, ElementContent::new(ElementKind::Object, id))
+                .sized(90.0, 50.0),
+        );
+    }
+    let mut link = SceneConnector::new(ConnectorKind::Association, "p", "q");
+    link.messages = vec![oa_render::LinkMessage {
+        label: "1: fwd()".into(),
+        synchronous: true,
+        ..oa_render::LinkMessage::default()
+    }];
+    scene.connectors.push(link);
+    let list = renderer.render(&scene, None).expect("renders");
+    // Straight strokes: the link, then the Message's shaft.
+    let lines: Vec<(oa_geom::Point, oa_geom::Point)> = list
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Stroke { path, .. } => match path.elements() {
+                [oa_geom::PathEl::MoveTo(a), oa_geom::PathEl::LineTo(b)] => Some((*a, *b)),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    let (link, shaft) = (lines[0], lines[1]);
+    assert!(link.0.distance_to(link.1) > 100.0, "{lines:?}");
+    let label = list
+        .items
+        .iter()
+        .find_map(|item| match item {
+            Item::Glyphs(run) if run.text == "1: fwd()" => {
+                Some((run.origin.x, run.origin.x + run.width))
+            }
+            _ => None,
+        })
+        .expect("a label");
+    let middle = link.0.midpoint(link.1);
+    (shaft, label, middle, (link.1 - link.0).normalize())
+}
+
+#[test]
+fn fr_vis_083_messages_on_sloping_links_are_placed_as_enterprise_architect_places_them() {
+    let along = |(a, b): (oa_geom::Point, oa_geom::Point), link: oa_geom::Point| {
+        let u = (b - a).normalize();
+        assert!((u - link).length() < 1e-9, "{u:?} along {link:?}");
+        a.distance_to(b)
+    };
+    // A link rising 0.2: the arrow follows the link past the label.
+    let (shaft, (_, right), _, link) = sloping_message(250.0, 50.0);
+    assert!((along(shaft, link) - 22.0).abs() < 1e-9);
+    assert!(shaft.0.x > right, "{shaft:?} past {right}");
+    // Rising 0.4 going down: the arrow points at the label's lower left
+    // corner, below the link.
+    let (shaft, (left, _), middle, link) = sloping_message(250.0, 100.0);
+    along(shaft, link);
+    assert!(
+        (left - 5.0 - shaft.1.x).abs() < 1.0,
+        "{shaft:?} before {left}"
+    );
+    assert!(shaft.1.y > middle.y.floor(), "{shaft:?} below {middle:?}");
+    // Rising 2.2: the label beside the link on the left, the arrow on the
+    // right, before the middle as beside an upright link.
+    let (shaft, (_, right), middle, link) = sloping_message(100.0, 220.0);
+    along(shaft, link);
+    assert!(
+        right <= middle.x.floor() + 1.0,
+        "{right} left of {middle:?}"
+    );
+    assert!(
+        (shaft.1.y - (middle.y.floor() - 11.0)).abs() < 1.0,
+        "{shaft:?}"
+    );
+    assert!(shaft.1.x > middle.x - 11.0 * link.x / link.y, "{shaft:?}");
+}
