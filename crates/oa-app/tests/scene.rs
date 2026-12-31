@@ -169,8 +169,9 @@ fn elements_keep_their_stored_geometry() {
         .find(|e| e.content.name == "Customer")
         .unwrap();
     assert_eq!((customer.width, customer.height), (Some(90.0), Some(70.0)));
-    // New placements go behind: a later placement has a lower z.
-    assert!(customer.z < order.z);
+    // New placements go in front, as in Enterprise Architect: a later
+    // placement has a higher z.
+    assert!(customer.z > order.z);
 }
 
 /// FR-VIS-124 to FR-VIS-129: compartments with formatted features listed

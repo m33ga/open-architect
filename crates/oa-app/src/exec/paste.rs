@@ -171,21 +171,31 @@ fn keep_nesting(
 }
 
 /// Places the pasted elements, with the size and local appearance they
-/// have on the source diagram.
+/// have on the source diagram, in front of everything as Enterprise
+/// Architect places new elements, in the order they have there.
 fn place(
     x: &mut Exec<'_>,
     target: &Diagram,
     placed: &[Pasted<'_>],
     source_objects: &[DiagramObject],
 ) -> AppResult<()> {
-    let mut back = x
-        .model()
-        .diagram_objects(target.id)?
-        .iter()
-        .map(|o| o.z_order)
-        .max()
-        .unwrap_or(0);
-    for &(p, original, shown) in placed {
+    let existing = x.model().diagram_objects(target.id)?;
+    let mut z = existing.iter().map(|o| o.z_order).min().unwrap_or(1).min(1);
+    let count = i64::try_from(placed.len()).unwrap_or(i64::MAX);
+    for o in &existing {
+        let mut back = o.clone();
+        back.z_order += count;
+        x.w.update_diagram_object(&back)?;
+    }
+    let source_z = |original: ElementId| {
+        source_objects
+            .iter()
+            .find(|o| o.element == original)
+            .map_or(i64::MAX, |o| o.z_order)
+    };
+    let mut ordered = placed.to_vec();
+    ordered.sort_by_key(|&(_, original, _)| source_z(original));
+    for (p, original, shown) in ordered {
         let from = source_objects.iter().find(|o| o.element == original);
         let size = x
             .notation
@@ -206,8 +216,8 @@ fn place(
             style.0.set("DUID", oa_model::new_duid());
             object.style = style;
         }
-        back += 1;
-        object.z_order = back;
+        object.z_order = z;
+        z += 1;
         x.w.insert_diagram_object(&object)?;
     }
     Ok(())

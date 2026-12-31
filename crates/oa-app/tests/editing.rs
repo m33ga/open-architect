@@ -126,35 +126,75 @@ fn round_trip<T: PartialEq + std::fmt::Debug>(
 #[test]
 fn fr_dgm_382_z_order_commands() {
     let mut s = fixture();
-    // AddToDiagram stacks later placements behind earlier ones.
+    // AddToDiagram stacks later placements in front of earlier ones, as
+    // Enterprise Architect does.
     let start = front_to_back(&s);
-    let c = Ref::parse("Model/P/C");
+    assert_eq!(start, ["C", "B", "A"]);
+    let a = Ref::parse("Model/P/A");
     let (_, after) = round_trip(
         &mut s,
         &Command::SetZOrder {
             diagram: diagram(),
-            elements: vec![c.clone()],
+            elements: vec![a.clone()],
             order: ZOrder::BringToTop,
         },
         front_to_back,
     );
-    assert_eq!(after[0], "C");
+    assert_eq!(after[0], "A");
     s.execute(&Command::SetZOrder {
         diagram: diagram(),
-        elements: vec![c.clone()],
+        elements: vec![a.clone()],
         order: ZOrder::SendToBottom,
     })
     .unwrap();
-    assert_eq!(front_to_back(&s).last().map(String::as_str), Some("C"));
+    assert_eq!(front_to_back(&s).last().map(String::as_str), Some("A"));
     s.execute(&Command::SetZOrder {
         diagram: diagram(),
-        elements: vec![c],
+        elements: vec![a],
         order: ZOrder::BringForward,
     })
     .unwrap();
-    assert_eq!(front_to_back(&s)[1], "C");
+    assert_eq!(front_to_back(&s)[1], "A");
     assert_eq!(s.undo_names()[0], "Bring forward");
-    assert_eq!(start.len(), 3);
+}
+
+/// New placements stack as in Enterprise Architect: in front of
+/// everything, except that an element placed over others goes behind the
+/// ones it contains.
+#[test]
+fn new_placements_stack_as_enterprise_architect_stacks_them() {
+    let mut s = fixture();
+    let element = |kind: ElementType, name: &str| Command::CreateElement {
+        owner: Ref::parse("Model/P"),
+        spec: ElementSpec::new(kind, name),
+        local: None,
+    };
+    let place = |name: &str, x: i64, y: i64, size: Option<(i64, i64)>| Placement {
+        element: Ref::parse(&format!("Model/P/{name}")),
+        x: Some(x),
+        y: Some(y),
+        width: size.map(|s| s.0),
+        height: size.map(|s| s.1),
+        inside: None,
+        operand: None,
+        covers: Vec::new(),
+    };
+    s.execute_batch(
+        "stack",
+        &[
+            element(ElementType::Boundary, "Zone"),
+            element(ElementType::Class, "Late"),
+            Command::AddToDiagram {
+                diagram: diagram(),
+                elements: vec![
+                    place("Zone", -20, -20, Some((380, 140))),
+                    place("Late", 600, 0, None),
+                ],
+            },
+        ],
+    )
+    .unwrap();
+    assert_eq!(front_to_back(&s), ["Late", "C", "B", "A", "Zone"]);
 }
 
 /// FR-DGM-367, FR-DGM-363: alignment and size matching follow the context

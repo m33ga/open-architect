@@ -344,12 +344,13 @@ How UML concepts map [F unless noted]:
   | Types | `SourceStyle` / `DestStyle` | `Direction` | `DestIsNavigable` |
   |---|---|---|---|
   | Association, Connector | `Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Unspecified;` on both | `Unspecified`; an association follows its ends: `Source -> Destination` when only the target is navigable, `Destination -> Source` when only the source is, `Bi-Directional` when both are | 0 |
-  | Abstraction, Aggregation, CommunicationPath, InformationFlow, Nesting, Usage, UseCase | `...Owned=0;Navigable=Non-Navigable;` / `...Owned=0;Navigable=Navigable;` | `Source -> Destination` | 0 |
+  | Aggregation (shared and composite) | `...Owned=0;Navigable=Navigable;` / `...Owned=0;Navigable=Unspecified;` | `Source -> Destination` | 0 |
+  | Abstraction, CommunicationPath, InformationFlow, Nesting, Usage, UseCase | `...Owned=0;Navigable=Non-Navigable;` / `...Owned=0;Navigable=Navigable;` | `Source -> Destination` | 0 |
   | Dependency, Realisation, Assembly, Delegate, Extension, Package and the other directed types | as above | `Source -> Destination` | 1 |
   | ControlFlow, ObjectFlow, StateFlow, InterruptFlow, Generalization | `Union=0;Derived=0;AllowDuplicates=0;` on both, then `Navigable=Non-Navigable;` / `Navigable=Navigable;` | `Source -> Destination` | 1 |
   | NoteLink | `Navigable=Non-Navigable;` / `Navigable=Navigable;`; `...Changeable`, `...Containment` and `...TS` NULL | `Source -> Destination` | 0 |
 
-  A use case relationship also names its kind in `SubType` (`Includes`, `Extends`), and an extend gets a `MOFProps` cross reference (`Type 'connector property'`, `Behavior 'extensionLocation'`, `Description '-1;0;0'`). The automation interface writes other forms (only `Navigable=..;` in the end styles, NULL changeable, containment and scope, aggregations and nestings `Destination -> Source` with a navigable source); Enterprise Architect draws an arrowhead at the part end of such an aggregation, which its editor's form does not. The editor leaves out the `Navigable=` key on flows and generalizations (949 of 1011 ControlFlow rows) and writes NULL ends and direction on most note links (201 of 219), but Enterprise Architect adds `Navigable=` to every end it updates, so Open Architect writes it from the start and the rows stay as they are when Enterprise Architect saves them. [E]
+  A use case relationship also names its kind in `SubType` (`Includes`, `Extends`), and an extend gets a `MOFProps` cross reference (`Type 'connector property'`, `Behavior 'extensionLocation'`, `Description '-1;0;0'`). The automation interface writes other forms (only `Navigable=..;` in the end styles, NULL changeable, containment and scope, aggregations and nestings `Destination -> Source` with a navigable source). Enterprise Architect draws an aggregation's arrowhead at an end that is navigable and that `Direction` points to: at the part for the automation interface's form, beside the diamond for `Source -> Destination` with a navigable whole (the example model's majority, 95 of 164, older rows), and none for the form of its model patterns, a navigable part with `Source -> Destination` (273 of the 327 unstereotyped aggregations in the 75 patterns that have one, among them the SysML 1.4 and code engineering starter models). Open Architect writes the model patterns' form, the plain diamond its editor draws. Updating such a connector through the automation interface rewrites its direction to `Destination -> Source` (section 18.1). The editor leaves out the `Navigable=` key on flows and generalizations (949 of 1011 ControlFlow rows) and writes NULL ends and direction on most note links (201 of 219), but Enterprise Architect adds `Navigable=` to every end it updates, so Open Architect writes it from the start and the rows stay as they are when Enterprise Architect saves them. [E]
 
 ### 9.3 Cached labels
 
@@ -408,7 +409,7 @@ Mapping from UI types [S][F][C]: Class diagram -> `Logical`; Communication -> `C
 
 Origin is the top-left corner of the diagram; X grows right; Y is **negative** and grows more negative downward. The guide: "Y-axis values (Top and Bottom) should always be negative." So `RectTop > RectBottom` (example: `RectTop -203, RectBottom -295`), width = `RectRight - RectLeft`, height = `RectTop - RectBottom`. To render with screen Y down: `screenY = -RectTop`. [S][F]
 
-`Sequence` is the z-order: "one-based and the lowest value is in the foreground" (guide). Observed values are 1..n per diagram. [S][F]
+`Sequence` is the z-order: "one-based and the lowest value is in the foreground" (guide). Observed values are 1..n per diagram. [S][F] Enterprise Architect puts a new placement in front of everything. Of the 84 847 pairs of placements on one diagram in `EAExample.qea`, the later one (higher `Instance_ID`) is in front in 62 270, and its automation interface does the same (362 of 387 pairs in the reference project). The exceptions are an element placed over others, which stays behind the ones it contains (in 1 104 of the 1 230 pairs where the later placement contains the earlier one), and an embedded element (Port, Pin, Part and the like), which sits directly in front of its parent (339 of 380 are 1 to 3 places in front of it). [E]
 
 ### 13.2 ObjectStyle
 
@@ -571,7 +572,7 @@ The earlier samples agree with this except that they lack the 15 newer settings 
 
 ### 18.1 What still differs from Enterprise Architect's rows
 
-`cargo xtask ea reference` builds the same constructs with Enterprise Architect's automation interface and with Open Architect, and compares the rows. `cargo xtask ea roundtrip` saves Open Architect's project in Enterprise Architect and lists what it rewrote. What still differs is listed below with the reason. Measured on 2026-12-31: 997 reference differences, and 130 rows rewritten on save. [E]
+`cargo xtask ea reference` builds the same constructs with Enterprise Architect's automation interface and with Open Architect, and compares the rows. `cargo xtask ea roundtrip` saves Open Architect's project in Enterprise Architect and lists what it rewrote. What still differs is listed below with the reason. Measured on 2026-12-31: 935 reference differences, and 132 rows rewritten on save. [E]
 
 Reference differences where Open Architect keeps the editor's form and the automation interface writes another (decision 0013, "What the automation interface builds differently"). Enterprise Architect keeps both forms when it saves:
 
@@ -589,7 +590,7 @@ Reference differences where Open Architect keeps the editor's form and the autom
 
 Reference differences for other reasons:
 
-- **Z-order** (`t_diagramobjects.Sequence`, 91): the automation interface puts each new placement in front, Open Architect behind the ones already there (decision 0005). Enterprise Architect keeps both orders.
+- **Z-order** (`t_diagramobjects.Sequence`, 29): both put a new placement in front (section 13.1). The numbers still differ where the automation interface could not place an element (below), which shifts everything placed before it by one, and for embedded Ports and Parts, which the automation interface stacks by order of creation and Open Architect directly in front of their parent, as the editor does.
 - **Placement ids** (`t_diagramlinks.Style`, 55): `SOID` and `EOID` name the DUIDs of the placements, which are random on both sides. The comparison masks DUIDs in `ObjectStyle` but not in link styles.
 - **Text metric caches** (`t_diagramobjects.ObjectStyle` `LBL=`, 23): Enterprise Architect measures embedded element labels with its own text metrics when it draws them. Open Architect leaves them out and Enterprise Architect fills them in on save.
 - **Rectangles** (`RectLeft`, `RectRight`, `RectBottom`, 18): the automation interface sizes ports, pins and some elements to its own minimum sizes.
@@ -601,6 +602,7 @@ Rows Enterprise Architect rewrites when it saves Open Architect's project, and w
 
 - **Caches it fills when it draws**: label sizes in `t_diagramlinks.Geometry` and `t_diagramobjects.ObjectStyle` (45), the bend of an orthogonal line in `Path` (1), message label positions in `t_connector.PDATA5` (5), and resized rectangles (21).
 - **Values it rewrites in its own projects too**: an operation's `Abstract` and `IsStatic` `'0'` become NULL (8), the root package's empty texts and flags (9), the `CustomProperties` cross reference of every diagram (15, it appends to the description on every save), a state machine diagram's `OPTIONS_<id>` style entry (1), and a state's region `Partitions` (1).
+- **The direction of an aggregation** (2): the round trip updates every connector through the automation interface, which derives an aggregation's `Direction` from its navigable part end (`Destination -> Source`) and then draws an arrowhead at the part. The editor writes `Source -> Destination` (section 9.2) and keeps it.
 - **Items the round trip adds** on purpose (24 rows): an EA package with a class, an interface, a note, features, a tag, a diagram and its links.
 
 ## 19. Notes against the SRS (section 2.10)

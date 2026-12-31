@@ -1172,12 +1172,6 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
                         covers: Vec::new(),
                     }],
                 });
-                // A new element is drawn in front of the others.
-                commands.push(Command::SetZOrder {
-                    diagram: guid(&p.diagram),
-                    elements: vec![Ref::Alias("new".into())],
-                    order: ZOrder::BringToTop,
-                });
             }
             (format!("Create {element_type} {name}"), commands)
         }
@@ -1484,11 +1478,6 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
                 as_new: *as_new,
                 include_connectors: *include_connectors,
             }];
-            commands.push(Command::SetZOrder {
-                diagram: guid(diagram),
-                elements: aliases.iter().map(|a| Ref::Alias(a.clone())).collect(),
-                order: ZOrder::BringToTop,
-            });
             if let Some(from) = cut_from.as_deref().filter(|f| f != diagram) {
                 commands.insert(
                     0,
@@ -1574,11 +1563,6 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
                     covers: Vec::new(),
                 }],
             });
-            commands.push(Command::SetZOrder {
-                diagram: guid(&place.diagram),
-                elements: vec![Ref::Alias("new".into())],
-                order: ZOrder::BringToTop,
-            });
             (format!("Create {element_type} {name}"), commands)
         }
         EditOp::CopyInBrowser { item, parent } => (
@@ -1621,11 +1605,6 @@ fn plan(session: &Session, views: &ViewCache, op: &EditOp) -> BridgeResult<(Stri
                         operand: None,
                         covers: Vec::new(),
                     }],
-                },
-                Command::SetZOrder {
-                    diagram: guid(&place.diagram),
-                    elements: vec![Ref::Alias("new".into())],
-                    order: ZOrder::BringToTop,
                 },
                 Command::CreateConnector {
                     connector_type: ConnectorType::parse(connector_type),
