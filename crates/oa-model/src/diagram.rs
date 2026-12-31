@@ -137,8 +137,9 @@ impl Diagram {
             show_package_contents: true,
             locked: false,
             orientation: "P".to_owned(),
-            page_width: 850,
-            page_height: 1098,
+            // The page Enterprise Architect 17.2 gives a new diagram.
+            page_width: 800,
+            page_height: 1100,
             scale: 100,
             position: None,
             html_path: String::new(),

@@ -394,11 +394,11 @@ Mapping from UI types [S][F][C]: Class diagram -> `Logical`; Communication -> `C
 ### 12.2 Columns and option strings
 
 * `ParentID` = owning element for child/composite diagrams (activity graph under an Activity, scenario diagram under a use case). [F][S]
-* `cx`, `cy` page size (guide defaults 800 x 1100; files show 795 x 1138, 850 x 1098); `Scale` zoom percent; `Orientation` `P`/`L`. [S][F]
+* `cx`, `cy` page size (guide defaults 800 x 1100, which Enterprise Architect 17.2 writes for a new diagram; files show the page of the printer set up where they were made: 827 x 1169, A4, for 269 of the 1 128 example model diagrams, 795 x 1138, 850 x 1098); `Scale` zoom percent; `Orientation` `P`/`L`. [S][F]
 * `ShowDetails` 1 shows the diagram details note. `AttPub/AttPri/AttPro` show public/private/protected features. `ShowForeign` is the "show namespace" flag. [S]
 * `PDATA` (Diagram.ExtendedStyle) keys observed [F]: `HideRel, ShowTags, ShowReqs, ShowCons, OpParams, ShowSN, ScalePI, PPgs.cx, PPgs.cy, PSize, ShowIcons, SuppCN, HideProps, HideParents, UseAlias, HideAtts, HideOps, HideStereo, HideEStereo, ShowRec, ShowRes, ShowShape, FormName`. Value written by EA on new diagrams: `HideRel=0;ShowTags=0;ShowReqs=0;ShowCons=0;OpParams=1;ShowSN=0;ScalePI=0;PPgs.cx=0;PPgs.cy=0;PSize=9;ShowIcons=1;SuppCN=0;HideProps=0;HideParents=0;UseAlias=0;HideAtts=0;HideOps=0;HideStereo=0;HideEStereo=0;ShowRec=1;ShowRes=0;ShowShape=1;FormName=;`.
 * `StyleEx` keys observed [F]: `ExcludeRTF, DocAll, HideQuals, AttPkg, ShowTests, ShowMaint, SuppressFOC, MatrixActive, SwimlanesActive, KanbanActive, MatrixLineWidth, MatrixLineClr, MatrixLocked, TConnectorNotation (UML 2.1), TExplicitNavigability, AdvancedElementProps, AdvancedFeatureProps, AdvancedConnectorProps, m_bElementClassifier, SPT, MDGDgm, MDGView, STBLDgm, ShowNotes, VisibleAttributeDetail, ShowOpRetType, SuppressBrackets, SuppConnectorLabels, PrintPageHeadFoot, ShowAsList, SuppressedCompartments, Theme (:119), SaveTag (8 hex, EA computes on save), HandDraw, NoFullScope, ProfileData, INT_ARGS, INT_RET, INT_ATT, SeqTopMargin`. `SaveTag` can be omitted when writing; EA fills it. [F][C]
-* `StyleEx` Enterprise Architect writes on a new diagram, the same through the automation interface and the editor, and filled in this form when it saves a diagram without one [E]: `ExcludeRTF=0;DocAll=0;HideQuals=0;AttPkg=1;ShowTests=0;ShowMaint=0;SuppressFOC=1;MatrixActive=0;SwimlanesActive=1;KanbanActive=0;MatrixLineWidth=1;MatrixLineClr=0;MatrixLocked=0;TConnectorNotation=UML 2.1;TExplicitNavigability=0;AdvancedElementProps=1;AdvancedFeatureProps=1;AdvancedConnectorProps=1;m_bElementClassifier=1;SPT=1;MDGDgm=;STBLDgm=;ShowNotes=0;VisibleAttributeDetail=0;ShowOpRetType=1;SuppressBrackets=0;SuppConnectorLabels=0;PrintPageHeadFoot=0;ShowAsList=0;SuppressedCompartments=;Theme=:119;`. A sequence diagram has `SuppressFOC=0;INT_ARGS=;INT_RET=;INT_ATT=;SeqTopMargin=50;` in place of `SuppressFOC=1;`, a timing diagram `SuppressFOC=1;TDurLow=0;TDurHigh=100;TDurUnit=;TDurHide=0;StartPos=80;TimeIntervalList=;INT_ARGS=;INT_RET=;INT_ATT=;`, and a state machine diagram adds `OPTIONS_CA564E64=6E228=79:4CCAC=100:;` after `ShowNotes=0;`.
+* `StyleEx` Enterprise Architect writes on a new diagram, the same through the automation interface and the editor, and filled in this form when it saves a diagram without one [E]: `ExcludeRTF=0;DocAll=0;HideQuals=0;AttPkg=1;ShowTests=0;ShowMaint=0;SuppressFOC=1;MatrixActive=0;SwimlanesActive=1;KanbanActive=0;MatrixLineWidth=1;MatrixLineClr=0;MatrixLocked=0;TConnectorNotation=UML 2.1;TExplicitNavigability=0;AdvancedElementProps=1;AdvancedFeatureProps=1;AdvancedConnectorProps=1;m_bElementClassifier=1;SPT=1;MDGDgm=;STBLDgm=;ShowNotes=0;VisibleAttributeDetail=0;ShowOpRetType=1;SuppressBrackets=0;SuppConnectorLabels=0;PrintPageHeadFoot=0;ShowAsList=0;SuppressedCompartments=;Theme=:119;`. A sequence diagram has `SuppressFOC=0;INT_ARGS=;INT_RET=;INT_ATT=;SeqTopMargin=50;` in place of `SuppressFOC=1;`, a timing diagram `SuppressFOC=1;TDurLow=0;TDurHigh=100;TDurUnit=;TDurHide=0;StartPos=80;TimeIntervalList=;INT_ARGS=;INT_RET=;INT_ATT=;`, and a state machine diagram adds `OPTIONS_CA564E64=6E228=79:4CCAC=100:;` after `ShowNotes=0;`. That entry is a cache: Enterprise Architect recomputes its key and values when it saves a state machine diagram another program wrote (section 18.1).
 * `Swimlanes` (legacy) grammar: `locked=false;orientation=0;width=0;inbar=false;names=false;color=-1;bold=false;fcol=0;tcol=-1;ofCol=-1;ufCol=-1;hl=1;ufh=0;hh=0;cls=0;bw=0;hli=0;bro=0;`, mirrored and extended in the `diagram properties` t_xref row. [F]
 * Diagrams also get a `t_xref` `CustomProperties` / `diagram properties` row (11 of 11 EA-made diagrams in nafv4). Enterprise Architect 17.2 adds it to every new diagram and to any diagram it saves without one [E]: `Visibility 'Public'`, `Partition '0'`, `Supplier` NULL, `Description` `DGS=On=0:CNT=8:W=120:H=40:SG=0:SGH=0:AEB=0:;AR=0;DCL=0;Swimlanes=<the Swimlanes value>SwimlaneFont=lfh:-13,lfw:0,lfi:0,lfu:0,lfs:0,lfface:Calibri,lfe:0,lfo:0,lfchar:1,lfop:0,lfcp:0,lfq:0,lfpf=0,lfWidth=0;;`. Each later save appends a second, slightly different copy of the swimlane part to the description, for its own diagrams as well, so the row never settles. [F][E]
 
@@ -568,6 +568,40 @@ The earlier samples agree with this except that they lack the 15 newer settings 
 8. **Show connector**: `t_diagramlinks` with Style `Mode=3;EOID=..;SOID=..;Color=-1;LWidth=0;`, Geometry `SX=0;SY=0;EX=0;EY=0;EDGE=<n>;$LLB=;LLT=;LMT=;LMB=;LRT=;LRB=;IRHS=;ILHS=;`, `Hidden 0`, Path empty unless bent.
 9. Update `ModifiedDate` on the owning element/diagram; keep `t_package`/`t_object` twins in sync.
 10. Never drop unknown columns, rows, keys in style strings or t_xref records (FR-REPO-144).
+
+### 18.1 What still differs from Enterprise Architect's rows
+
+`cargo xtask ea reference` builds the same constructs with Enterprise Architect's automation interface and with Open Architect, and compares the rows. `cargo xtask ea roundtrip` saves Open Architect's project in Enterprise Architect and lists what it rewrote. What still differs is listed below with the reason. Measured on 2026-12-31: 997 reference differences, and 130 rows rewritten on save. [E]
+
+Reference differences where Open Architect keeps the editor's form and the automation interface writes another (decision 0013, "What the automation interface builds differently"). Enterprise Architect keeps both forms when it saves:
+
+| Rows | Automation interface | Open Architect, as the editor writes |
+|---|---|---|
+| `t_object.TPos` (101) | NULL | 0 (7 957 of 11 035 example model elements) |
+| connector end `Style`, `Changeable`, `Containment`, `TS` (8 x 52), `DestIsNavigable` (32), `Direction` (3), `VirtualInheritance` (2), `RouteStyle` of an interrupt flow (1) | short or NULL forms | section 9.2 |
+| cached connector labels `Top_*_Label`, `Btm_*_Label` (15) | NULL | the label text, section 9.3 |
+| `t_diagramlinks.Geometry` (55) | no `SX`/`SY`/`EX`/`EY` | `SX=0;SY=0;EX=0;EY=0;` first (3 862 of 4 730 example model links) |
+| `t_diagram.Version` (15), `t_package.Version` and package `t_object.Version` (6) | `'1'` or NULL | `'1.0'` (1 125 of 1 128 diagrams) |
+| `t_attribute.StyleEx` (6) | NULL | `volatile=0;`, `IsLiteral=1;volatile=0;` for literals (1 039 of 1 783 example model attributes) |
+| `t_operation.Type` (2) | NULL | `'void'` (514 example model operations, 196 NULL) |
+| `t_operation.Classifier` (5), `t_operationparams.Default` (2) | NULL, `'<none>'` | `'0'`, NULL: Enterprise Architect rewrites the automation forms on save (decision 0014) |
+| enumeration literal `Stereotypes` cross reference (1) | with the definition `GUID` | without it (302 of 375) |
+
+Reference differences for other reasons:
+
+- **Z-order** (`t_diagramobjects.Sequence`, 91): the automation interface puts each new placement in front, Open Architect behind the ones already there (decision 0005). Enterprise Architect keeps both orders.
+- **Placement ids** (`t_diagramlinks.Style`, 55): `SOID` and `EOID` name the DUIDs of the placements, which are random on both sides. The comparison masks DUIDs in `ObjectStyle` but not in link styles.
+- **Text metric caches** (`t_diagramobjects.ObjectStyle` `LBL=`, 23): Enterprise Architect measures embedded element labels with its own text metrics when it draws them. Open Architect leaves them out and Enterprise Architect fills them in on save.
+- **Rectangles** (`RectLeft`, `RectRight`, `RectBottom`, 18): the automation interface sizes ports, pins and some elements to its own minimum sizes.
+- **Placements the automation interface cannot make** (`t_diagramobjects` rows, 3): it fails on an ActivityParameter, an EntryPoint and an ExitPoint (`RPC_E_SERVERFAULT` in `ea-log.json`).
+- **Sequence and communication messages** (139 connector columns) and **timing lifelines** (`RunState`, `Partitions`, 4): the automation interface cannot build them as the editor does. Their rows are documented in [`sequence-storage.md`](sequence-storage.md) and [`timing-diagrams.md`](timing-diagrams.md).
+- **Region sizes** (`Partitions` `Size`, 2): what Enterprise Architect stores for the regions of a state and the operands of a fragment.
+
+Rows Enterprise Architect rewrites when it saves Open Architect's project, and why:
+
+- **Caches it fills when it draws**: label sizes in `t_diagramlinks.Geometry` and `t_diagramobjects.ObjectStyle` (45), the bend of an orthogonal line in `Path` (1), message label positions in `t_connector.PDATA5` (5), and resized rectangles (21).
+- **Values it rewrites in its own projects too**: an operation's `Abstract` and `IsStatic` `'0'` become NULL (8), the root package's empty texts and flags (9), the `CustomProperties` cross reference of every diagram (15, it appends to the description on every save), a state machine diagram's `OPTIONS_<id>` style entry (1), and a state's region `Partitions` (1).
+- **Items the round trip adds** on purpose (24 rows): an EA package with a class, an interface, a note, features, a tag, a diagram and its links.
 
 ## 19. Notes against the SRS (section 2.10)
 
@@ -921,7 +955,7 @@ Diagrams. Automation: Diagram. usysTables: "Diagrams", load order 5, introduced 
 | 12 | `AttPri` | INTEGER | NO | `1` | int NOT NULL DEFAULT ((1)) | Show private features (1). [F][S] |
 | 13 | `AttPro` | INTEGER | NO | `1` | int NOT NULL DEFAULT ((1)) | Show protected features (1). [F][S] |
 | 14 | `Orientation` | TEXT | yes | `'P'` | nvarchar(1) DEFAULT ('P') | 'P' portrait / 'L' landscape. [S] |
-| 15 | `cx` | INTEGER | yes | `0` | int DEFAULT ((0)) | Page width (default 800 per guide; EA files show 795/850). [S][F] |
+| 15 | `cx` | INTEGER | yes | `0` | int DEFAULT ((0)) | Page width (default 800 per guide and as EA 17.2 writes; EA files show 795/827/850). [S][F][E] |
 | 16 | `cy` | INTEGER | yes | `0` | int DEFAULT ((0)) | Page height (default 1100; files show 1138/1098). [S][F] |
 | 17 | `Scale` | INTEGER | yes | `100` | int DEFAULT ((100)) | Zoom percent, default 100. [S] |
 | 18 | `CreatedDate` | TEXT | yes | `datetime('now','localtime')` | datetime DEFAULT (CONVERT([datetime],CONVERT([varchar],getdate(),(1)),(1))) | Created (local time). [F] |
