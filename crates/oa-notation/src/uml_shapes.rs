@@ -66,7 +66,10 @@ const NOTATIONS: &[(&str, ElementKind)] = &[
 ];
 
 /// Notations selected by `t_object.NType` (research section 7.2):
-/// `StateNode` pseudostates and `Event` senders and receivers.
+/// `StateNode` pseudostates and `Event` senders and receivers: Enterprise
+/// Architect 17.2 draws an Event with `NType` 0 as a send signal and one
+/// with 1 as an accept event (probe events and the example model's "Order
+/// Cancel Request", diagram 46), the reverse of its user guide.
 const SUBTYPE_NOTATIONS: &[(&str, i64, ElementKind)] = &[
     ("StateNode", 3, ElementKind::Initial),
     ("StateNode", 4, ElementKind::FinalNode),
@@ -81,8 +84,8 @@ const SUBTYPE_NOTATIONS: &[(&str, i64, ElementKind)] = &[
     ("StateNode", 100, ElementKind::Initial),
     ("StateNode", 101, ElementKind::FinalNode),
     ("StateNode", 102, ElementKind::FlowFinal),
-    ("Event", 0, ElementKind::AcceptEvent),
-    ("Event", 1, ElementKind::SendSignal),
+    ("Event", 0, ElementKind::SendSignal),
+    ("Event", 1, ElementKind::AcceptEvent),
 ];
 
 /// Connector notations of this module: stored connector type, default

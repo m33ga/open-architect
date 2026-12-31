@@ -149,6 +149,12 @@ With Enterprise Architect installed, its exports replace the documentation scree
 | Simple states | name centred | name 3 px below the top, no divider | as measured |
 | Node faces (FR-VIS-160) | top: fill 60 percent towards white; right: gradient middle times 0.92 | the fill plus and minus 35 per channel (#FFFFFF and #D9CFC0 for #FCF2E3) | as measured, every profile |
 | Diagrams showing their frame (FR-VIS-300) | the owner drawn as an element inside the export frame (sequence diagrams: the owner hidden) | `SF=1`: the owner placed on its own diagram is the frame, titled with the diagram's kind and name, tab #F7F3F7, regions in brackets, grown over elements sticking out of it; no export frame | as measured; sequence diagrams unchanged |
+| Event subtype | NType 0 accept, 1 send (the user guide) | 0 drawn as a send signal, 1 as an accept event | as measured, read and written |
+| Send and accept pentagons | inside the bounds | stroked through the corners, the point and bottom line on the right and bottom edges; name 2 px right, 1 px up | as measured |
+| Fork and Join bars (Table VIS-T4) | black, the stored thickness, no shadow | #404040, 6 px at the top or left whatever the stored thickness, the element shadow | as measured |
+| Decision names (FR-VIS-155) | right of the diamond | centred above it, the baseline 4 px above the top corner | as measured |
+| Activities | radius 10, name centred below 90 px height | radius 15, name always at the top | as measured |
+| Lanes (FR-VIS-186) | vertical when subtype 1, 19 px band, 1 px lines inside the bounds | vertical when the placement has `VPartition=1`, 20 px band, bold vertical names, 1.3 px lines on the edges shared by adjoining lanes | as measured |
 | Frame keywords (FR-VIS-298) | dep, obj, cmp for composite structures | deployment, object, composite structure, custom | as measured |
 | Exposed interfaces (FR-VIS-162) | ball or socket centred in the box | at the box's far end from the owner, the stem running to it; the ball with the gradient and a shadow | as measured |
 | Ports (FR-VIS-161) | flat fill, label centred below | the gradient and a shadow; labels beside the Port's middle on the left and right sides, above and right of it on the top | as measured |

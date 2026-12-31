@@ -13,13 +13,21 @@ use super::{
     Align, NativeShape, ShapeContext, TextLine, border_rect, display_name, layout_lines,
     lines_height, lines_width, stereotype_text,
 };
-use crate::{Color, DrawOp, ElementContent, Paint};
+use crate::{Color, DrawOp, ElementContent, Paint, ProfileId};
 
 /// Gap between a figure and its label.
 const LABEL_GAP: f64 = 3.0;
 /// Distance of a Decision label from the diamond's right vertex
 /// (`d-decision.png`, FR-VIS-155).
 const DECISION_LABEL_GAP: f64 = 5.0;
+/// Enterprise Architect 17.2: from a Decision's name's last baseline up to
+/// the diamond's top corner (probe Dec, Dec30, Mrg at 100 percent: ink
+/// bottom 5 px above the top corner).
+const DECISION_LABEL_RAISE: f64 = 4.0;
+/// Enterprise Architect 17.2 draws Fork and Join bars 6 px thick at the
+/// top or left of their bounds whatever their stored thickness (probe
+/// bars stored 6 and 10 px thick).
+const BAR_THICKNESS: f64 = 6.0;
 
 /// The figure an [`IconShape`] draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -339,6 +347,13 @@ impl IconShape {
             }
             IconFigure::Bar => {
                 let mut p = Path::new();
+                let b = if ctx.profile.id != ProfileId::Standard {
+                    b
+                } else if b.width() >= b.height() {
+                    Rect::new(b.left(), b.top(), b.width(), b.height().min(BAR_THICKNESS))
+                } else {
+                    Rect::new(b.left(), b.top(), b.width().min(BAR_THICKNESS), b.height())
+                };
                 p.rect(b);
                 shaded(&mut ops, p, Paint::Solid(ctx.profile.bar));
             }
@@ -450,7 +465,18 @@ impl NativeShape for IconShape {
             return ops;
         }
         let lines = label_lines(ctx, el, self.figure.named_classifier());
-        if self.figure == IconFigure::Diamond && el.stereotypes.is_empty() {
+        if self.figure == IconFigure::Diamond && ctx.profile.id == ProfileId::Standard {
+            // Enterprise Architect 17.2 centres the name above the diamond,
+            // its last baseline 4 px above the top corner.
+            let h = lines_height(ctx.fonts, &lines);
+            let w = lines_width(ctx.fonts, &lines);
+            let m = ctx.fonts.line_metrics(&ctx.style.font);
+            let top = b.top() - DECISION_LABEL_RAISE - m.ascent - (h - m.height);
+            ops.extend(super::stored_label(
+                el,
+                layout_lines(ctx.fonts, &lines, (b.center().x - w / 2.0).floor(), w, top).0,
+            ));
+        } else if self.figure == IconFigure::Diamond && el.stereotypes.is_empty() {
             // FR-VIS-155: upper right of the diamond.
             let h = lines_height(ctx.fonts, &lines);
             let left = b.right() + DECISION_LABEL_GAP;

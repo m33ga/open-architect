@@ -99,7 +99,7 @@ const PARALLEL_SPACING: f64 = 30.0;
 fn stack_lanes(
     nodes_of: &[usize],
     kinds: &[ElementKind],
-    elements: &[oa_model::Element],
+    objects: &[DiagramObject],
     rects: &mut [DiagramRect],
 ) {
     for vertical in [false, true] {
@@ -107,7 +107,8 @@ fn stack_lanes(
             .iter()
             .copied()
             .filter(|&i| {
-                kinds[i] == ElementKind::Partition && (elements[i].subtype == 1) == vertical
+                kinds[i] == ElementKind::Partition
+                    && (objects[i].style.0.get_int("VPartition") == Some(1)) == vertical
             })
             .collect();
         if lanes.len() < 2 {
@@ -604,7 +605,7 @@ pub(super) fn run(
         rects[i] = rect;
     }
     if entire {
-        stack_lanes(&nodes_of, &kinds, &elements, &mut rects);
+        stack_lanes(&nodes_of, &kinds, &objects, &mut rects);
         // Content follows its container, outermost first.
         let mut nested: Vec<usize> = offsets.keys().copied().collect();
         let depth = |mut i: usize| {

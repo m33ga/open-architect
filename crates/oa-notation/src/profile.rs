@@ -417,7 +417,7 @@ impl VisualProfile {
                 package_tab_padding: 7.0,
                 package_tab_fraction: 0.0,
                 package: PackageLook::ENTERPRISE_ARCHITECT,
-                bar: Color::BLACK,
+                bar: Color::hex(0x40_4040),
             },
             ProfileId::Classic => Self {
                 id,

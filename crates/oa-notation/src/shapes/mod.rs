@@ -184,12 +184,12 @@ impl ElementStyle {
                     family,
                     ElementFamily::Text | ElementFamily::Boundary | ElementFamily::Interaction
                 ))
-            && !matches!(
-                kind,
-                ElementKind::Partition | ElementKind::ActivityRegion | ElementKind::ForkJoin
-            ))
-        .then_some(profile.shadow)
-        .flatten();
+            && !matches!(kind, ElementKind::Partition | ElementKind::ActivityRegion)
+            // Enterprise Architect 17.2 shades Fork and Join bars; the
+            // documentation screenshots of the other profiles do not.
+            && (kind != ElementKind::ForkJoin || profile.id == ProfileId::Standard))
+            .then_some(profile.shadow)
+            .flatten();
         let font = TextStyle::new(
             overrides
                 .font_family

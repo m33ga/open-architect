@@ -454,9 +454,11 @@ impl Projector<'_> {
                 }
             }
             ElementKind::Partition => {
-                // Subtype 1 is a vertical lane [inferred]; EA creates
-                // horizontal lanes by default (FR-UML-127, `d-partition.png`).
-                content.vertical = e.subtype == 1;
+                // A vertical lane has `VPartition=1` in its placement's
+                // style; lanes are horizontal by default (FR-UML-127). The
+                // example model's eight vertical lanes all have it and
+                // NType 0.
+                content.vertical = me.object.style.0.get_int("VPartition") == Some(1);
             }
             ElementKind::Action => {
                 // A call behaviour Action references its behaviour as its

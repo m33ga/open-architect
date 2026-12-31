@@ -1324,7 +1324,8 @@ mod tests {
         assert_eq!(m.element_kind("Screen"), ElementKind::Placeholder);
         assert_eq!(m.element_kind_for("StateNode", 11), ElementKind::Decision);
         assert_eq!(m.element_kind_for("StateNode", 100), ElementKind::Initial);
-        assert_eq!(m.element_kind_for("Event", 1), ElementKind::SendSignal);
+        assert_eq!(m.element_kind_for("Event", 0), ElementKind::SendSignal);
+        assert_eq!(m.element_kind_for("Event", 1), ElementKind::AcceptEvent);
         assert_eq!(m.element_kind("ArchiMate_Actor"), ElementKind::Placeholder);
         let dep = m.connector_type("Dependency").unwrap();
         assert_eq!(dep.kind_for(""), Some(ConnectorKind::Dependency));

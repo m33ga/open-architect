@@ -545,3 +545,61 @@ fn enterprise_architect_owner_draws_the_frame_of_its_diagram() {
         (100.0, 100.0, Some(467.0), Some(200.0))
     );
 }
+
+/// Enterprise Architect 17.2 (`docs/research/vis-measurements.md`,
+/// "Activity nodes"): a lane is vertical when its placement has
+/// `VPartition=1`, whatever its subtype; an Event with `NType` 0 is a send
+/// signal and one with 1 an accept event.
+#[test]
+fn enterprise_architect_lane_orientation_and_event_kinds() {
+    use oa_model::codec::{DiagramRect, KvList, ObjectStyle};
+    use oa_model::{Diagram, DiagramObject, Element};
+    use oa_repo::{ModelRead, ModelWrite, Repository, SqliteRepository};
+
+    let mut repo = SqliteRepository::create_in_memory().unwrap();
+    let model = repo.root_packages().unwrap()[0].id;
+    repo.transact(&mut |w: &mut dyn ModelWrite| {
+        let d = w.insert_diagram(&Diagram::new(DiagramType::parse("Activity"), "Flow", model))?;
+        let column = w.insert_element(&Element::new(
+            ElementType::parse("ActivityPartition"),
+            "Column",
+            model,
+        ))?;
+        let row = w.insert_element(&Element::new(
+            ElementType::parse("ActivityPartition"),
+            "Row",
+            model,
+        ))?;
+        let mut send = Element::new(ElementType::Event, "send", model);
+        send.subtype = 0;
+        let send = w.insert_element(&send)?;
+        let mut accept = Element::new(ElementType::Event, "accept", model);
+        accept.subtype = 1;
+        let accept = w.insert_element(&accept)?;
+        let mut o = DiagramObject::new(d, column, DiagramRect::from_xywh(400, 20, 150, 300));
+        o.style = ObjectStyle(KvList::parse("Dockable=on;VPartition=1;"));
+        w.insert_diagram_object(&o)?;
+        for (e, rect) in [
+            (row, DiagramRect::from_xywh(20, 20, 300, 100)),
+            (send, DiagramRect::from_xywh(20, 200, 100, 40)),
+            (accept, DiagramRect::from_xywh(150, 200, 100, 40)),
+        ] {
+            w.insert_diagram_object(&DiagramObject::new(d, e, rect))?;
+        }
+        Ok(())
+    })
+    .unwrap();
+    let s = Session::new(Box::new(repo));
+    let p = s.query().diagram_scene(&Ref::parse("Model/Flow")).unwrap();
+    let find = |name: &str| {
+        p.scene
+            .elements
+            .iter()
+            .find(|e| e.content.name == name)
+            .unwrap()
+    };
+    assert!(find("Column").content.vertical);
+    assert!(!find("Row").content.vertical);
+    assert_eq!(find("send").content.kind, ElementKind::SendSignal);
+    assert_eq!(find("accept").content.kind, ElementKind::AcceptEvent);
+}

@@ -175,14 +175,14 @@ pub const ELEMENT_ALIASES: &[ElementAlias] = &[
     row(
         "AcceptEvent",
         "Event",
-        Some(0),
+        Some(1),
         &[],
         "accept event action (notched pentagon)",
     ),
     row(
         "SendSignal",
         "Event",
-        Some(1),
+        Some(0),
         &[],
         "send signal action (pentagon)",
     ),
