@@ -289,6 +289,13 @@ impl Projector<'_> {
         Ok(None)
     }
 
+    /// Whether a Port is conjugated: its `isConjugated` custom property,
+    /// which Enterprise Architect writes as `true` or `-1`. A conjugated
+    /// Port shows its type as `~Type` (FR-VIS-161).
+    pub(super) fn is_conjugated(&self, e: &Element) -> AppResult<bool> {
+        Ok(conjugated(&self.model.cross_references(&e.guid)?))
+    }
+
     /// The internal behaviours of a State (FR-VIS-177): its operations
     /// stereotyped `entry`, `do` or `exit` (or other internal triggers),
     /// listed as `kind / behaviour`. `None` for kinds without them.
@@ -341,6 +348,12 @@ impl Projector<'_> {
             );
             if ox != 0 || oy != 0 {
                 content.label_offset = Some(oa_geom::Point::new(px(ox), LABEL_OFFSET_Y * px(oy)));
+            }
+            if let (Some(cx), Some(cy)) = (slot.get_int("CX"), slot.get_int("CY"))
+                && cx > 0
+                && cy > 0
+            {
+                content.label_size = Some(oa_geom::Size::new(px(cx), px(cy)));
             }
         }
         // The states and transitions of a timing diagram lifeline (see
@@ -766,6 +779,23 @@ fn message_sort(c: &Connector) -> MessageSort {
     }
 }
 
+/// Whether cross references hold `isConjugated` set in a
+/// `CustomProperties` row.
+fn conjugated(xrefs: &[oa_repo::CrossReference]) -> bool {
+    xrefs
+        .iter()
+        .filter(|x| x.name == "CustomProperties")
+        .filter_map(|x| oa_model::codec::CustomProperties::parse(&x.description))
+        .flat_map(|p| p.items)
+        .any(|p| {
+            p.name == "isConjugated"
+                && matches!(
+                    p.value.trim().to_ascii_lowercase().as_str(),
+                    "true" | "-1" | "1"
+                )
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use oa_model::ConnectorId;
@@ -773,7 +803,7 @@ mod tests {
     use oa_model::codec::DiagramRect;
     use oa_notation::{ElementKind, Side};
 
-    use super::{border_side, note_refs, run_state_lines};
+    use super::{border_side, conjugated, note_refs, run_state_lines};
 
     fn rect(left: i64, top: i64, right: i64, bottom: i64) -> DiagramRect {
         DiagramRect {
@@ -809,6 +839,23 @@ mod tests {
             border_side(ElementKind::ProvidedInterface, port, left),
             Side::Left
         );
+    }
+
+    #[test]
+    fn fr_vis_161_a_port_is_conjugated_by_its_custom_property() {
+        let row = |value: &str| oa_repo::CrossReference {
+            name: "CustomProperties".to_owned(),
+            kind: "element property".to_owned(),
+            description: format!(
+                "@PROP=@NAME=isConjugated@ENDNAME;@TYPE=Boolean@ENDTYPE;@VALU={value}@ENDVALU;@PRMT=@ENDPRMT;@ENDPROP;"
+            ),
+            supplier: "<none>".to_owned(),
+            behavior: String::new(),
+        };
+        assert!(conjugated(&[row("true")]));
+        assert!(conjugated(&[row("-1")]));
+        assert!(!conjugated(&[row("false")]));
+        assert!(!conjugated(&[]));
     }
 
     #[test]

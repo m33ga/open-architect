@@ -541,6 +541,14 @@ pub trait NativeShape: Send + Sync + std::fmt::Debug {
         stored
     }
 
+    /// The area Enterprise Architect counts for the element's own label
+    /// when it sizes a saved image, where that is not the drawn text;
+    /// `None` counts the text as drawn.
+    fn page_label(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Option<Rect> {
+        let _ = (ctx, el, rect);
+        None
+    }
+
     /// The outline connectors attach to (FR-VIS-268).
     fn outline(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Outline {
         let _ = el;

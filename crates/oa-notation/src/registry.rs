@@ -389,6 +389,17 @@ impl NotationRegistry {
             .map_or(stored, |s| s.drawn_size(ctx, el, stored))
     }
 
+    /// The area Enterprise Architect counts for the label of an element in
+    /// `rect` when it sizes a saved image, if not the drawn text.
+    pub fn page_label(
+        &self,
+        ctx: &ShapeContext<'_>,
+        el: &ElementContent,
+        rect: Rect,
+    ) -> Option<Rect> {
+        self.shape_for(el)?.page_label(ctx, el, rect)
+    }
+
     /// Autosize (FR-VIS-149): the default size, or the content size where
     /// that is larger. Fixed-proportion icon shapes keep their default.
     pub fn auto_size(&self, ctx: &ShapeContext<'_>, el: &ElementContent) -> Size {
@@ -524,6 +535,30 @@ mod tests {
         assert!((moved.x - at.x - 7.0).abs() < 1e-9 && (moved.y - at.y + 3.0).abs() < 1e-9);
         el.label_hidden = true;
         assert_eq!(origin(&el), None);
+    }
+
+    /// FR-VIS-303: the page counts a Port's label as its stored box near
+    /// the Port (probe5, Enterprise Architect 17.2 at 100 percent).
+    #[test]
+    fn fr_vis_303_a_port_label_counts_as_its_stored_box() {
+        let r = NotationRegistry::builtin();
+        let fonts = FontDb::bundled();
+        let p = VisualProfile::get(ProfileId::Standard);
+        let o = ShapeOptions::default();
+        let c = ctx(&fonts, &p, &o, ElementKind::Port);
+        let rect = Rect::new(92.0, 150.0, 15.0, 15.0);
+        let mut el = ElementContent::new(ElementKind::Port, "averyveryverylongname");
+        el.label_size = Some(Size::new(100.0, 14.0));
+        el.side = Some(crate::Side::Left);
+        assert_eq!(r.page_label(&c, &el, rect).map(|b| b.left()), Some(5.0));
+        el.side = Some(crate::Side::Right);
+        assert_eq!(r.page_label(&c, &el, rect).map(|b| b.right()), Some(197.0));
+        el.side = Some(crate::Side::Top);
+        assert_eq!(r.page_label(&c, &el, rect).map(|b| b.top()), Some(148.0));
+        el.side = Some(crate::Side::Bottom);
+        assert_eq!(r.page_label(&c, &el, rect).map(|b| b.bottom()), Some(177.0));
+        el.label_hidden = true;
+        assert_eq!(r.page_label(&c, &el, rect), None);
     }
 
     /// FR-VIS-182: classic sequence heads (`exampleofasequencediagram.png`):

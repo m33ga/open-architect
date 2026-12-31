@@ -690,6 +690,8 @@ impl<'a> Projector<'a> {
             let multiplicity = e.multiplicity.trim();
             content.classifier = Some(if kind == ElementKind::Part && !multiplicity.is_empty() {
                 format!("{name}[{multiplicity}]")
+            } else if kind == ElementKind::Port && self.is_conjugated(e)? {
+                format!("~{name}")
             } else {
                 name
             });

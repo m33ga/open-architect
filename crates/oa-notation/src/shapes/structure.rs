@@ -17,17 +17,27 @@ use crate::{DrawOp, ElementContent, ElementKind, Side, Stroke};
 
 /// Gap between an embedded element and its label (FR-VIS-203).
 const LABEL_GAP: f64 = 2.0;
+/// How much wider than its text a label counts for the page.
+const PAGE_LABEL_PAD: f64 = 2.0;
 /// How far a left side label reaches past the element's left end.
 const SIDE_LABEL_INSET: f64 = 5.0;
 /// How far a right side label starts past the element's middle.
 const SIDE_LABEL_START: f64 = 4.0;
 /// Gap between a side label and the top of its element.
 const SIDE_LABEL_GAP: f64 = 5.0;
-/// How far the label of a Port on the left or right side reaches past
-/// the Port's middle, and of an exposed interface past its owner's edge
-/// (Enterprise Architect 17.2 at 100 percent: 3 and 4 px).
+/// Where the label of a Port on the right side starts past the Port's
+/// middle, and of an exposed interface past its left edge (Enterprise
+/// Architect 17.2 at 100 percent: 3 and 4 px).
 const PORT_LABEL_SHIFT: f64 = 3.0;
 const INTERFACE_LABEL_SHIFT: f64 = 4.0;
+/// Where the label of a Port or exposed interface on the left side ends:
+/// 9 or 3 px before its right edge (Enterprise Architect 17.2 at 100
+/// percent).
+const LEFT_PORT_LABEL_END: f64 = 9.0;
+const LEFT_INTERFACE_LABEL_END: f64 = 3.0;
+/// The gap above a left or right side label, below its Port or exposed
+/// interface.
+const SIDE_LABEL_DROP: f64 = 3.0;
 /// Gap between a Port and its label below.
 const PORT_LABEL_GAP: f64 = 3.0;
 /// Gap between an exposed interface on the top side and its label above.
@@ -133,12 +143,12 @@ fn structure_label(
     let (left, top) = match el.side {
         Some(Side::Left) => {
             let right = if port {
-                rect.center().x - PORT_LABEL_SHIFT
+                rect.right() - LEFT_PORT_LABEL_END
             } else {
-                rect.right() - INTERFACE_LABEL_SHIFT
+                rect.right() - LEFT_INTERFACE_LABEL_END
             };
-            let gap = if port { PORT_LABEL_GAP } else { LABEL_GAP };
-            (right - w, rect.bottom() + gap)
+            // Right aligned on the label's width in whole pixels.
+            (right - w.floor(), rect.bottom() + SIDE_LABEL_DROP)
         }
         Some(Side::Right) => {
             let left = if port {
@@ -146,8 +156,7 @@ fn structure_label(
             } else {
                 rect.left() + INTERFACE_LABEL_SHIFT
             };
-            let gap = if port { PORT_LABEL_GAP } else { LABEL_GAP };
-            (left, rect.bottom() + gap)
+            (left, rect.bottom() + SIDE_LABEL_DROP)
         }
         Some(Side::Top) if port => (
             rect.right() + TOP_PORT_LABEL_X,
@@ -161,6 +170,56 @@ fn structure_label(
         _ => (rect.center().x - w / 2.0, rect.bottom() + LABEL_GAP),
     };
     super::stored_label(el, layout_lines(ctx.fonts, &lines, left, w, top).0)
+}
+
+/// The label area Enterprise Architect 17.2 counts for the page of a saved
+/// image (FR-VIS-161, FR-VIS-162): not where it draws the label but a box
+/// of the label's stored size, nearer the element. Measured on single
+/// labelled Ports and interfaces on each side; the edge of the box facing
+/// away from the element is the image's edge when the label is outermost.
+fn structure_page_label(
+    ctx: &ShapeContext<'_>,
+    el: &ElementContent,
+    rect: Rect,
+    port: bool,
+) -> Option<Rect> {
+    if el.label_hidden {
+        return None;
+    }
+    let side = el.side?;
+    let align = match side {
+        Side::Left => Align::Right,
+        Side::Right => Align::Left,
+        _ => Align::Center,
+    };
+    let lines = label_lines(ctx, el, align);
+    if lines.is_empty() {
+        return None;
+    }
+    // Enterprise Architect keeps the label's size in whole pixels
+    // (`LBL=CX=..:CY=..`): the text's width plus two, its height plus one.
+    let (w, h) = el.label_size.map_or_else(
+        || {
+            (
+                lines_width(ctx.fonts, &lines).round() + PAGE_LABEL_PAD,
+                lines_height(ctx.fonts, &lines).round() + 1.0,
+            )
+        },
+        |s| (s.width, s.height),
+    );
+    let below = rect.bottom() + SIDE_LABEL_DROP;
+    let centred = rect.center().x - w / 2.0;
+    let (left, top) = match (side, port) {
+        (Side::Left, true) => (rect.right() - 2.0 - w, below),
+        (Side::Left, false) => (rect.right() + 4.0 - w, below),
+        (Side::Right, true) => (rect.left() + 5.0, below),
+        (Side::Right, false) => (rect.left() - 2.0, below),
+        (Side::Top, true) => (rect.right() - 2.0, rect.top() - 2.0),
+        (Side::Top, false) => (centred, rect.top() - 9.0),
+        (Side::Bottom, _) => (centred, rect.bottom() - 2.0),
+    };
+    let o = el.label_offset.unwrap_or_default();
+    Some(Rect::new(left + o.x, top + o.y, w, h))
 }
 
 /// Port, Action Pin and Activity Parameter: a small filled square on the
@@ -196,6 +255,12 @@ impl NativeShape for BorderSquareShape {
 
     fn content_size(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent) -> Size {
         Size::new(6.0, 6.0)
+    }
+
+    fn page_label(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Option<Rect> {
+        (el.kind == ElementKind::Port)
+            .then(|| structure_page_label(ctx, el, rect, true))
+            .flatten()
     }
 
     fn outline(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent, rect: Rect) -> Outline {
@@ -280,6 +345,10 @@ impl NativeShape for ExposedInterfaceShape {
 
     fn outline(&self, _ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Outline {
         Outline::Ellipse(Self::disc(rect, el.side))
+    }
+
+    fn page_label(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Option<Rect> {
+        structure_page_label(ctx, el, rect, false)
     }
 }
 

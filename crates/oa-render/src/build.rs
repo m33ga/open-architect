@@ -103,6 +103,9 @@ pub(crate) struct Placed {
     /// Centre of the stored bounds, which stored attach points are
     /// relative to (for a lifeline, the whole lifeline, not its head).
     pub(crate) center: Point,
+    /// The area Enterprise Architect counts for the element's label when
+    /// it sizes a saved image, where that is not the drawn text.
+    pub(crate) page_label: Option<Rect>,
 }
 
 impl Placed {
@@ -114,6 +117,7 @@ impl Placed {
             ball: false,
             bar: false,
             center: p,
+            page_label: None,
         }
     }
 }
@@ -291,10 +295,15 @@ impl Renderer {
                 1.0,
             )
         } else {
+            let page_labels: HashMap<&str, Rect> = placed
+                .iter()
+                .filter_map(|(id, p)| p.page_label.map(|r| (id.as_str(), r)))
+                .collect();
             self.page(
                 scene,
                 &profile,
                 &groups,
+                &page_labels,
                 layout,
                 content,
                 scale,
@@ -455,6 +464,7 @@ impl Renderer {
                         ball,
                         bar: el.content.kind == ElementKind::ForkJoin,
                         center: bounds.center(),
+                        page_label: self.registry.page_label(&ctx, content, rect),
                     },
                 )
                 .is_some()
@@ -728,12 +738,13 @@ impl Renderer {
         scene: &DiagramScene,
         profile: &VisualProfile,
         groups: &[(String, Vec<DrawOp>)],
+        page_labels: &HashMap<&str, Rect>,
         layout: &mut SceneLayout,
         content: Rect,
         scale: f64,
         frame_ops: &mut Vec<DrawOp>,
     ) -> (Affine, f64, f64, f64) {
-        let extent = self.extent(groups, layout).unwrap_or(content);
+        let extent = self.extent(groups, page_labels, layout).unwrap_or(content);
         let (left, top) = (extent.left().floor(), extent.top().floor());
         let (cw, ch) = (
             (extent.right().ceil() - left).max(0.0),
@@ -773,7 +784,14 @@ impl Renderer {
     /// page of a saved image: the elements' bounds, connector routes and
     /// labels, and text (names drawn outside their element), but not
     /// shadows or the overhang of strokes. A lifeline counts with its stem.
-    fn extent(&self, groups: &[(String, Vec<DrawOp>)], layout: &SceneLayout) -> Option<Rect> {
+    /// Labels a notation counts elsewhere (`page_labels`, FR-VIS-161)
+    /// count there instead of as drawn.
+    fn extent(
+        &self,
+        groups: &[(String, Vec<DrawOp>)],
+        page_labels: &HashMap<&str, Rect>,
+        layout: &SceneLayout,
+    ) -> Option<Rect> {
         let elements = layout
             .elements
             .iter()
@@ -791,12 +809,14 @@ impl Renderer {
             });
         let text = groups
             .iter()
+            .filter(|(id, _)| !page_labels.contains_key(id.as_str()))
             .flat_map(|(_, ops)| ops.iter())
             .filter(|op| matches!(op, DrawOp::Text { .. }))
             .filter_map(|op| self.op_bounds(op));
         elements
             .chain(routes)
             .chain(text)
+            .chain(page_labels.values().copied())
             .filter(|r| r.width().is_finite() && r.height().is_finite())
             .reduce(|a, b| a.union(&b))
     }
