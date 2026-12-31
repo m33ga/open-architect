@@ -11,7 +11,7 @@
       <stop offset="1" stop-color="#F9E3C3"/>
     </linearGradient>
     <clipPath id="clip0"><path d="M229 10 L319 10 L319 60 L229 60 Z"/></clipPath>
-    <linearGradient id="lg2" gradientUnits="userSpaceOnUse" x1="270" y1="155" x2="280" y2="155">
+    <linearGradient id="lg2" gradientUnits="userSpaceOnUse" x1="269" y1="155" x2="279" y2="155">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.2" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#F9E3C3"/>
@@ -22,7 +22,7 @@
       <stop offset="1" stop-color="#F9E3C3"/>
     </linearGradient>
     <clipPath id="clip1"><path d="M99 10 L189 10 L189 60 L99 60 Z"/></clipPath>
-    <linearGradient id="lg4" gradientUnits="userSpaceOnUse" x1="140" y1="95" x2="150" y2="95">
+    <linearGradient id="lg4" gradientUnits="userSpaceOnUse" x1="139" y1="95" x2="149" y2="95">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.2" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#F9E3C3"/>
@@ -32,7 +32,7 @@
       <stop offset="0.2" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#F9E3C3"/>
     </linearGradient>
-    <linearGradient id="lg6" gradientUnits="userSpaceOnUse" x1="26" y1="95" x2="36" y2="95">
+    <linearGradient id="lg6" gradientUnits="userSpaceOnUse" x1="25" y1="95" x2="35" y2="95">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.2" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#F9E3C3"/>
@@ -54,8 +54,8 @@
     </g>
     <path d="M229.5 10.5 L318.5 10.5 L318.5 59.5 L229.5 59.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     <path d="M274.5 60.5 L274.5 290" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
-    <path d="M270 155 L280 155 L280 200 L270 200 Z" fill="url(#lg2)"/>
-    <path d="M270.5 155.5 L279.5 155.5 L279.5 199.5 L270.5 199.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M269 155 L279 155 L279 205 L269 205 Z" fill="url(#lg2)"/>
+    <path d="M269.5 155.5 L278.5 155.5 L278.5 204.5 L269.5 204.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="object-2">
     <path d="M102 13 L191 13 L191 62 L102 62 Z" fill="#AEAEAE"/>
@@ -65,8 +65,8 @@
     </g>
     <path d="M99.5 10.5 L188.5 10.5 L188.5 59.5 L99.5 59.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     <path d="M144.5 60.5 L144.5 290" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
-    <path d="M140 95 L150 95 L150 260 L140 260 Z" fill="url(#lg4)"/>
-    <path d="M140.5 95.5 L149.5 95.5 L149.5 259.5 L140.5 259.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M139 95 L149 95 L149 265 L139 265 Z" fill="url(#lg4)"/>
+    <path d="M139.5 95.5 L148.5 95.5 L148.5 264.5 L139.5 264.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="object-1">
     <path d="M37.5 18 C37.5 20.485 35.485 22.5 33 22.5 C30.515 22.5 28.5 20.485 28.5 18 C28.5 15.515 30.515 13.5 33 13.5 C35.485 13.5 37.5 15.515 37.5 18 Z" fill="#AEAEAE"/>
@@ -75,8 +75,8 @@
     <path d="M30.5 20.5 L30.5 30.5 M25 25.5 L35 25.5 M25 40.5 L30.5 30.5 L35 40.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     <text x="21" y="54" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">User</text>
     <path d="M30.5 59.5 L30.5 290" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
-    <path d="M26 95 L36 95 L36 260 L26 260 Z" fill="url(#lg6)"/>
-    <path d="M26.5 95.5 L35.5 95.5 L35.5 259.5 L26.5 259.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M25 95 L35 95 L35 265 L25 265 Z" fill="url(#lg6)"/>
+    <path d="M25.5 95.5 L34.5 95.5 L34.5 264.5 L25.5 264.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="message-1">
     <path d="M36 95.5 L140 95.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>

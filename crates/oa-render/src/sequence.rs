@@ -159,6 +159,7 @@ impl Renderer {
                 target: end(&m.target, sx),
                 y: m.y,
                 sort: m.sort,
+                synchronous: m.synchronous,
                 flags: m.flags,
             });
         }
@@ -458,8 +459,10 @@ fn stem_ops(line: &Line, layout: &SequenceLayout, index: usize, bar_width: f64) 
     bars.sort_by_key(|a| a.level);
     for a in bars {
         let (left, _) = SequenceLayout::bar_span(s, a.level, bar_width);
+        // Enterprise Architect puts a bar's left edge 5 px left of the
+        // stem's pixel column (`docs/research/sequence-storage.md`).
         let r = Rect::new(
-            left.round(),
+            left.floor(),
             a.top.round(),
             bar_width.round(),
             (a.bottom - a.top).round().max(1.0),
