@@ -19,12 +19,12 @@
     </linearGradient>
     <clipPath id="clip2"><path d="M55 243 L205 243 L205 303 L55 303 Z"/></clipPath>
     <clipPath id="clip3"><path d="M395 223 L554 223 L565 234 L565 283 L395 283 Z"/></clipPath>
-    <linearGradient id="lg3" gradientUnits="userSpaceOnUse" x1="675" y1="43" x2="785" y2="43">
+    <linearGradient id="lg3" gradientUnits="userSpaceOnUse" x1="675" y1="43" x2="786" y2="43">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.2" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#F9E3C3"/>
     </linearGradient>
-    <clipPath id="clip4"><path d="M675 63 L795 63 L795 133 L675 133 Z"/></clipPath>
+    <clipPath id="clip4"><path d="M675 63 L796 63 L796 134 L675 134 Z"/></clipPath>
     <linearGradient id="lg4" gradientUnits="userSpaceOnUse" x1="675" y1="223" x2="785" y2="223">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.2" stop-color="#FCF2E3"/>
@@ -85,16 +85,17 @@
     <path d="M395.5 223.5 L553.5 223.5 L564.5 234.5 L564.5 282.5 L395.5 282.5 Z M553.5 223.5 L553.5 234.5 L564.5 234.5" fill="none" stroke="#B0B0B0" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="object-5">
-    <path d="M678 46 L787.083 46 L787.083 65.778 L797 65.778 L797 135 L678 135 Z" fill="#AEAEAE"/>
-    <path d="M675 43 L785 43 L785 63 L675 63 Z" fill="url(#lg3)"/>
-    <path d="M675 63 L795 63 L795 133 L675 133 Z" fill="#FCF2E3"/>
-    <path d="M675.5 43.5 L784.5 43.5 L784.5 63.5 L675.5 63.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="681" y="57" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Billing</text>
+    <path d="M678 46 L788.083 46 L788.083 65.78 L798 65.78 L798 136 L678 136 Z" fill="#AEAEAE"/>
+    <path d="M675 43 L786 43 L786 63 L675 63 Z" fill="url(#lg3)"/>
+    <path d="M675 63 L796 63 L796 134 L675 134 Z" fill="#FCF2E3"/>
+    <path d="M675.5 43.5 L785.5 43.5 L785.5 63.5 L675.5 63.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="680" y="56" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Billing</text>
     <g clip-path="url(#clip4)">
-      <path d="M680 67 L691 67 L691 81 L680 81 Z" fill="#577AC1"/>
+      <path d="M681 68 L690 68 L690 80 L681 80 Z" fill="#FFFAF5"/>
+      <path d="M680 67 L691 67 L691 68 L680 68 Z M680 80 L691 80 L691 81 L680 81 Z M680 68 L681 68 L681 80 L680 80 Z M690 68 L691 68 L691 80 L690 80 Z" fill="#577AC1"/>
       <path d="M681 68 L690 68 L690 70 L681 70 Z" fill="#FFFFFF"/>
-      <path d="M681 71 L690 71 L690 74 L681 74 Z" fill="#FFFAF5"/>
-      <path d="M681 75 L690 75 L690 80 L681 80 Z" fill="#FFFAF5"/>
+      <path d="M681 70 L690 70 L690 71 L681 71 Z" fill="#577AC1"/>
+      <path d="M681 74 L690 74 L690 75 L681 75 Z" fill="#577AC1"/>
       <path d="M682 72 L687 72 L687 73 L682 73 Z" fill="#F7BFBD"/>
       <path d="M683 72 L686 72 L686 73 L683 73 Z" fill="#EF8585"/>
       <path d="M688 72 L690 72 L690 73 L688 73 Z" fill="#F7BFBD"/>
@@ -106,7 +107,7 @@
       <path d="M688 78 L690 78 L690 79 L688 79 Z" fill="#A6A3A1"/>
       <text x="698" y="78" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">+ Invoice</text>
     </g>
-    <path d="M675.5 63.5 L794.5 63.5 L794.5 132.5 L675.5 132.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M675.5 63.5 L795.5 63.5 L795.5 133.5 L675.5 133.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="object-6">
     <path d="M678 226 L787 226 L787 285 L678 285 Z" fill="#AEAEAE"/>

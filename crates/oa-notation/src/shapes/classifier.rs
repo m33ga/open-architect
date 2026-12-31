@@ -4,6 +4,7 @@
 
 use oa_geom::{Outline, Path, Point, Rect, Size};
 
+use super::type_icons::{artifact_icon, server_icon};
 use super::{
     Align, NativeShape, ShapeContext, TextLine, border_rect, display_name, layout_lines,
     lines_height, lines_width, stereotype_text, wrapped,
@@ -46,6 +47,16 @@ pub(crate) const NAME_HPAD: f64 = 4.0;
 pub(crate) const NODE_DEPTH: f64 = 8.0;
 /// Inset of corner icons (Table VIS-T4).
 pub(crate) const ICON_INSET: f64 = 5.0;
+/// Where the Artifact document starts: 18 px before the right edge, 7 px
+/// below the top (Enterprise Architect 17.2 at 100 percent).
+const ARTIFACT_ICON_RIGHT: f64 = 18.0;
+const ARTIFACT_ICON_TOP: f64 = 7.0;
+/// Where the «server» Node icon starts: 26 px before the right edge,
+/// 15 px below the top (7 px below the front face's top).
+const SERVER_ICON_RIGHT: f64 = 26.0;
+const SERVER_ICON_TOP: f64 = 15.0;
+/// The Node stereotype Enterprise Architect shows as an icon.
+const SERVER: &str = "server";
 
 /// A corner icon.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,7 +76,7 @@ impl Icon {
         match self {
             Self::None => Size::ZERO,
             Self::Component => Size::new(13.0, 15.0),
-            Self::Artifact => Size::new(10.0, 13.0),
+            Self::Artifact => Size::new(12.0, 14.0),
             Self::UseCase => Size::new(18.0, 10.0),
         }
     }
@@ -153,18 +164,45 @@ impl ClassifierShape {
     /// Enterprise Architect moves the text up when a stereotype or keyword
     /// line stands above the name.
     fn name_paddings(&self, ctx: &ShapeContext<'_>, el: &ElementContent) -> (f64, f64) {
-        let above_name =
-            stereotype_text(ctx, el).is_some() || el.keyword.is_some() || self.keyword.is_some();
+        let above_name = self.stereotype_line(ctx, el).is_some()
+            || el.keyword.is_some()
+            || self.keyword.is_some();
         match ctx.profile.stereotype_padding {
             Some([above, below]) if above_name => (above, below),
             _ => (ctx.profile.name_padding, ctx.profile.name_padding_below),
         }
     }
 
+    /// Whether a Node shows the «server» icon in its corner in place of
+    /// the keyword, as Enterprise Architect 17.2 does.
+    fn server_icon(node: bool, el: &ElementContent) -> bool {
+        node && el.kind == ElementKind::Node
+            && el
+                .stereotypes
+                .iter()
+                .any(|s| s.eq_ignore_ascii_case(SERVER))
+    }
+
+    /// The stereotype line over the name, without a stereotype drawn as
+    /// an icon.
+    fn stereotype_line(&self, ctx: &ShapeContext<'_>, el: &ElementContent) -> Option<String> {
+        if !Self::server_icon(self.node, el) {
+            return stereotype_text(ctx, el);
+        }
+        let rest: Vec<&str> = el
+            .stereotypes
+            .iter()
+            .map(String::as_str)
+            .filter(|s| !s.eq_ignore_ascii_case(SERVER))
+            .collect();
+        (ctx.options.show_stereotypes && !rest.is_empty())
+            .then(|| ctx.options.guillemet(&rest.join(",")))
+    }
+
     fn name_lines(&self, ctx: &ShapeContext<'_>, el: &ElementContent, width: f64) -> Vec<TextLine> {
         let regular = ctx.style.font.clone();
         let mut lines = Vec::new();
-        if let Some(st) = stereotype_text(ctx, el) {
+        if let Some(st) = self.stereotype_line(ctx, el) {
             lines.extend(wrapped(
                 ctx.fonts,
                 &st,
@@ -325,6 +363,24 @@ impl ClassifierShape {
     }
 
     /// The body rectangle (the front face of a Node).
+    /// Where a Node's front face is filled and outlined: its right and
+    /// bottom lines are the edges of the depth faces, a pixel further out
+    /// than a plain box's (Enterprise Architect 17.2: the right line of a
+    /// Node stored 160 px wide 152 px from its left, the bottom line at its
+    /// stored bottom). Text keeps to `body`.
+    fn frame(&self, body: Rect) -> Rect {
+        if self.node {
+            Rect::new(
+                body.left(),
+                body.top(),
+                body.width() + 1.0,
+                body.height() + 1.0,
+            )
+        } else {
+            body
+        }
+    }
+
     fn body(&self, rect: Rect) -> Rect {
         if self.node {
             Rect::new(
@@ -368,8 +424,9 @@ impl NativeShape for ClassifierShape {
         let body = self.body(rect);
         let lw = ctx.style.line_width;
         let border = ctx.style.border();
+        let frame = self.frame(body);
         let mut body_path = Path::new();
-        body_path.rounded_rect(body, ctx.style.corner_radius);
+        body_path.rounded_rect(frame, ctx.style.corner_radius);
         ops.push(DrawOp::Fill {
             path: body_path,
             paint: ctx.style.fill_paint(body),
@@ -378,10 +435,10 @@ impl NativeShape for ClassifierShape {
             node_faces(ctx, rect, &mut ops);
         }
         let mut border_path = Path::new();
-        border_path.rounded_rect(border_rect(body, lw), ctx.style.corner_radius);
+        border_path.rounded_rect(border_rect(frame, lw), ctx.style.corner_radius);
         ops.push(DrawOp::PushClip({
             let mut clip = Path::new();
-            clip.rounded_rect(body, ctx.style.corner_radius);
+            clip.rounded_rect(frame, ctx.style.corner_radius);
             clip
         }));
         // Name compartment.
@@ -491,6 +548,15 @@ impl NativeShape for ClassifierShape {
         }
         if self.icon != Icon::None {
             corner_icon(ctx, self.icon, body, &mut ops);
+        }
+        if Self::server_icon(self.node, el) {
+            server_icon(
+                Point::new(
+                    (rect.right() - SERVER_ICON_RIGHT).round(),
+                    (rect.top() + SERVER_ICON_TOP).round(),
+                ),
+                &mut ops,
+            );
         }
         ops.push(DrawOp::PopClip);
         ops.push(DrawOp::Stroke {
@@ -621,29 +687,15 @@ fn corner_icon(ctx: &ShapeContext<'_>, icon: Icon, body: Rect, ops: &mut Vec<Dra
             rect_op(Rect::new(x, y + 9.0, 7.0, 3.0));
         }
         Icon::Artifact => {
-            let fold = 4.0;
-            let (l, t, r, b) = (
-                x + 0.5,
-                y + 0.5,
-                x + size.width - 0.5,
-                y + size.height - 0.5,
+            // Enterprise Architect 17.2's document, 6 px in from the right
+            // and 7 px down.
+            artifact_icon(
+                Point::new(
+                    (body.right() - ARTIFACT_ICON_RIGHT).round(),
+                    (body.top() + ARTIFACT_ICON_TOP).round(),
+                ),
+                ops,
             );
-            let mut p = Path::new();
-            p.polygon(&[
-                Point::new(l, t),
-                Point::new(r - fold, t),
-                Point::new(r, t + fold),
-                Point::new(r, b),
-                Point::new(l, b),
-            ]);
-            ops.push(DrawOp::Fill {
-                path: p.clone(),
-                paint: fill,
-            });
-            p.move_to(Point::new(r - fold, t))
-                .line_to(Point::new(r - fold, t + fold))
-                .line_to(Point::new(r, t + fold));
-            ops.push(DrawOp::Stroke { path: p, stroke });
         }
         Icon::UseCase => {
             let r = Rect::new(x + 0.5, y + 0.5, size.width - 1.0, size.height - 1.0);

@@ -12,8 +12,18 @@
     <path d="M10 10 L100 10 L100 70 L10 70 Z" fill="url(#lg0)"/>
     <g clip-path="url(#clip0)">
       <text x="32" y="43" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">billing.jar</text>
-      <path d="M85.5 15.5 L90.5 15.5 L94.5 19.5 L94.5 27.5 L85.5 27.5 Z" fill="#FDFAF7"/>
-      <path d="M85.5 15.5 L90.5 15.5 L94.5 19.5 L94.5 27.5 L85.5 27.5 Z M90.5 15.5 L90.5 19.5 L94.5 19.5" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M82.5 17.5 L90.5 17.5 L93.5 20.5 L93.5 30.5 L82.5 30.5 Z" fill="#DDF8F0"/>
+      <path d="M82.5 17.5 L90.5 17.5 L93.5 20.5 L93.5 30.5 L82.5 30.5 Z" fill="none" stroke="#577AC1" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M90.5 17.5 L93.5 20.5 L90.5 20.5 Z" fill="#BBD8E4"/>
+      <path d="M90.5 17.5 L90.5 20.5 L93.5 20.5" fill="none" stroke="#577AC1" stroke-width="1" stroke-miterlimit="10"/>
+      <path d="M84 19 L89 19 L89 20 L84 20 Z" fill="#B4C2BE"/>
+      <path d="M85 19 L88 19 L88 20 L85 20 Z" fill="#8C8C8C"/>
+      <path d="M84 21 L89 21 L89 22 L84 22 Z" fill="#B4C2BE"/>
+      <path d="M85 21 L88 21 L88 22 L85 22 Z" fill="#8C8C8C"/>
+      <path d="M84 23 L92 23 L92 24 L84 24 Z" fill="#B4C2BE"/>
+      <path d="M85 23 L91 23 L91 24 L85 24 Z" fill="#8C8C8C"/>
+      <path d="M84 25 L92 25 L92 26 L84 26 Z" fill="#B4C2BE"/>
+      <path d="M85 25 L91 25 L91 26 L85 26 Z" fill="#8C8C8C"/>
     </g>
     <path d="M10.5 10.5 L99.5 10.5 L99.5 69.5 L10.5 69.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>

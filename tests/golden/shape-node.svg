@@ -4,12 +4,12 @@
       <stop offset="0" stop-color="#FDFAF7"/>
       <stop offset="1" stop-color="#F6EADE"/>
     </linearGradient>
-    <clipPath id="clip0"><path d="M10 18 L92 18 L92 100 L10 100 Z"/></clipPath>
+    <clipPath id="clip0"><path d="M10 18 L93 18 L93 101 L10 101 Z"/></clipPath>
   </defs>
   <rect width="110" height="110" fill="#FFFFFF"/>
   <g id="e">
     <path d="M13 20.911 L20.911 13 L102 13 L102 94.089 L94.089 102 L13 102 Z" fill="#D1D1D1"/>
-    <path d="M10 18 L92 18 L92 100 L10 100 Z" fill="url(#lg0)"/>
+    <path d="M10 18 L93 18 L93 101 L10 101 Z" fill="url(#lg0)"/>
     <path d="M10 18 L18 10 L100 10 L92 18 Z" fill="#FFFFFF"/>
     <path d="M10.5 18.5 L18.5 10.5 L100.5 10.5 L92.5 18.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
     <path d="M92 18 L100 10 L100 92 L92 100 Z" fill="#DAD7D4"/>
@@ -20,6 +20,6 @@
       <text x="41" y="65" font-family="Calibri" font-size="12" font-style="italic" fill="#595959" xml:space="preserve">tags</text>
       <text x="16" y="81" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">os = Linux</text>
     </g>
-    <path d="M10.5 18.5 L91.5 18.5 L91.5 99.5 L10.5 99.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M10.5 18.5 L92.5 18.5 L92.5 100.5 L10.5 100.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

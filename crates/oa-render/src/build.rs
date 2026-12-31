@@ -404,7 +404,7 @@ impl Renderer {
                 style,
             };
             let size = match (el.width, el.height) {
-                (Some(w), Some(h)) => Size::new(w, h),
+                (Some(w), Some(h)) => self.registry.drawn_size(&ctx, &el.content, Size::new(w, h)),
                 (w, h) => {
                     let auto = self.registry.auto_size(&ctx, &el.content);
                     Size::new(w.unwrap_or(auto.width), h.unwrap_or(auto.height))

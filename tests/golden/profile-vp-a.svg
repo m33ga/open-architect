@@ -64,10 +64,11 @@
     <path d="M35.5 203.5 L83.5 203.5 L83.5 218.5 L35.5 218.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     <text x="41" y="213" font-family="Tahoma" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Domain</text>
     <g clip-path="url(#clip2)">
-      <path d="M40 222 L51 222 L51 236 L40 236 Z" fill="#577AC1"/>
+      <path d="M41 223 L50 223 L50 235 L41 235 Z" fill="#FFFAF5"/>
+      <path d="M40 222 L51 222 L51 223 L40 223 Z M40 235 L51 235 L51 236 L40 236 Z M40 223 L41 223 L41 235 L40 235 Z M50 223 L51 223 L51 235 L50 235 Z" fill="#577AC1"/>
       <path d="M41 223 L50 223 L50 225 L41 225 Z" fill="#FFFFFF"/>
-      <path d="M41 226 L50 226 L50 229 L41 229 Z" fill="#FFFAF5"/>
-      <path d="M41 230 L50 230 L50 235 L41 235 Z" fill="#FFFAF5"/>
+      <path d="M41 225 L50 225 L50 226 L41 226 Z" fill="#577AC1"/>
+      <path d="M41 229 L50 229 L50 230 L41 230 Z" fill="#577AC1"/>
       <path d="M42 227 L47 227 L47 228 L42 228 Z" fill="#F7BFBD"/>
       <path d="M43 227 L46 227 L46 228 L43 228 Z" fill="#EF8585"/>
       <path d="M48 227 L50 227 L50 228 L48 228 Z" fill="#F7BFBD"/>
@@ -78,10 +79,11 @@
       <path d="M43 233 L46 233 L46 234 L43 234 Z" fill="#4D4D4D"/>
       <path d="M48 233 L50 233 L50 234 L48 234 Z" fill="#A6A3A1"/>
       <text x="58" y="232" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+ Customer</text>
-      <path d="M40 238 L51 238 L51 252 L40 252 Z" fill="#577AC1"/>
+      <path d="M41 239 L50 239 L50 251 L41 251 Z" fill="#FFFAF5"/>
+      <path d="M40 238 L51 238 L51 239 L40 239 Z M40 251 L51 251 L51 252 L40 252 Z M40 239 L41 239 L41 251 L40 251 Z M50 239 L51 239 L51 251 L50 251 Z" fill="#577AC1"/>
       <path d="M41 239 L50 239 L50 241 L41 241 Z" fill="#FFFFFF"/>
-      <path d="M41 242 L50 242 L50 245 L41 245 Z" fill="#FFFAF5"/>
-      <path d="M41 246 L50 246 L50 251 L41 251 Z" fill="#FFFAF5"/>
+      <path d="M41 241 L50 241 L50 242 L41 242 Z" fill="#577AC1"/>
+      <path d="M41 245 L50 245 L50 246 L41 246 Z" fill="#577AC1"/>
       <path d="M42 243 L47 243 L47 244 L42 244 Z" fill="#F7BFBD"/>
       <path d="M43 243 L46 243 L46 244 L43 244 Z" fill="#EF8585"/>
       <path d="M48 243 L50 243 L50 244 L48 244 Z" fill="#F7BFBD"/>

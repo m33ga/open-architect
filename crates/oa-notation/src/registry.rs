@@ -117,6 +117,7 @@ impl NotationRegistry {
             ("device", "device"),
             ("execution-environment", "executionEnvironment"),
             ("requirement", "requirement"),
+            ("deployment-specification", "deployment spec"),
         ] {
             let node = matches!(id, "device" | "execution-environment");
             r.register_shape(id, classifier(Some(kw), Icon::None, node));
@@ -246,6 +247,14 @@ impl NotationRegistry {
                 "artifact",
             ),
             def(
+                K::DeploymentSpecification,
+                "Deployment Specification",
+                Some("deployment spec"),
+                (90.0, 60.0),
+                rect_min,
+                "deployment-specification",
+            ),
+            def(
                 K::Requirement,
                 "Requirement",
                 None,
@@ -371,6 +380,13 @@ impl NotationRegistry {
         let min = self.element(el.kind).map_or(Size::ZERO, |d| d.min_size);
         self.shape_for(el)
             .map_or(min, |s| s.content_size(ctx, el).max(min))
+    }
+
+    /// The size an element stored at `stored` is drawn at: Enterprise
+    /// Architect draws a Package no narrower than its tab and contents.
+    pub fn drawn_size(&self, ctx: &ShapeContext<'_>, el: &ElementContent, stored: Size) -> Size {
+        self.shape_for(el)
+            .map_or(stored, |s| s.drawn_size(ctx, el, stored))
     }
 
     /// Autosize (FR-VIS-149): the default size, or the content size where

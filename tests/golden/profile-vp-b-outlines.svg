@@ -177,10 +177,11 @@
       <use href="#g30" transform="translate(74 221) scale(0.012)"/>
     </g>
     <g clip-path="url(#clip2)">
-      <path d="M40 233 L51 233 L51 247 L40 247 Z" fill="#577AC1"/>
+      <path d="M41 234 L50 234 L50 246 L41 246 Z" fill="#FFFAF5"/>
+      <path d="M40 233 L51 233 L51 234 L40 234 Z M40 246 L51 246 L51 247 L40 247 Z M40 234 L41 234 L41 246 L40 246 Z M50 234 L51 234 L51 246 L50 246 Z" fill="#577AC1"/>
       <path d="M41 234 L50 234 L50 236 L41 236 Z" fill="#FFFFFF"/>
-      <path d="M41 237 L50 237 L50 240 L41 240 Z" fill="#FFFAF5"/>
-      <path d="M41 241 L50 241 L50 246 L41 246 Z" fill="#FFFAF5"/>
+      <path d="M41 236 L50 236 L50 237 L41 237 Z" fill="#577AC1"/>
+      <path d="M41 240 L50 240 L50 241 L41 241 Z" fill="#577AC1"/>
       <path d="M42 238 L47 238 L47 239 L42 239 Z" fill="#F7BFBD"/>
       <path d="M43 238 L46 238 L46 239 L43 239 Z" fill="#EF8585"/>
       <path d="M48 238 L50 238 L50 239 L48 239 Z" fill="#F7BFBD"/>
@@ -201,10 +202,11 @@
         <use href="#g9" transform="translate(104 245) scale(0.012)"/>
         <use href="#g5" transform="translate(110 245) scale(0.012)"/>
       </g>
-      <path d="M40 252 L51 252 L51 266 L40 266 Z" fill="#577AC1"/>
+      <path d="M41 253 L50 253 L50 265 L41 265 Z" fill="#FFFAF5"/>
+      <path d="M40 252 L51 252 L51 253 L40 253 Z M40 265 L51 265 L51 266 L40 266 Z M40 253 L41 253 L41 265 L40 265 Z M50 253 L51 253 L51 265 L50 265 Z" fill="#577AC1"/>
       <path d="M41 253 L50 253 L50 255 L41 255 Z" fill="#FFFFFF"/>
-      <path d="M41 256 L50 256 L50 259 L41 259 Z" fill="#FFFAF5"/>
-      <path d="M41 260 L50 260 L50 265 L41 265 Z" fill="#FFFAF5"/>
+      <path d="M41 255 L50 255 L50 256 L41 256 Z" fill="#577AC1"/>
+      <path d="M41 259 L50 259 L50 260 L41 260 Z" fill="#577AC1"/>
       <path d="M42 257 L47 257 L47 258 L42 258 Z" fill="#F7BFBD"/>
       <path d="M43 257 L46 257 L46 258 L43 258 Z" fill="#EF8585"/>
       <path d="M48 257 L50 257 L50 258 L48 258 Z" fill="#F7BFBD"/>

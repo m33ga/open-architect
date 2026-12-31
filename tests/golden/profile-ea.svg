@@ -12,12 +12,12 @@
       <stop offset="1" stop-color="#F9E3C3"/>
     </linearGradient>
     <clipPath id="clip1"><path d="M295 43 L385 43 L385 113 L295 113 Z"/></clipPath>
-    <linearGradient id="lg2" gradientUnits="userSpaceOnUse" x1="35" y1="203" x2="145" y2="203">
+    <linearGradient id="lg2" gradientUnits="userSpaceOnUse" x1="35" y1="203" x2="146" y2="203">
       <stop offset="0" stop-color="#FCF2E3"/>
       <stop offset="0.2" stop-color="#FCF2E3"/>
       <stop offset="1" stop-color="#F9E3C3"/>
     </linearGradient>
-    <clipPath id="clip2"><path d="M35 223 L155 223 L155 273 L35 273 Z"/></clipPath>
+    <clipPath id="clip2"><path d="M35 223 L156 223 L156 274 L35 274 Z"/></clipPath>
     <clipPath id="clip3"><path d="M295 203 L424 203 L435 214 L435 263 L295 263 Z"/></clipPath>
   </defs>
   <rect width="470" height="303" fill="#FFFFFF"/>
@@ -49,16 +49,17 @@
     <path d="M295.5 43.5 L384.5 43.5 L384.5 112.5 L295.5 112.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="pkg">
-    <path d="M38 206 L147.083 206 L147.083 225.714 L157 225.714 L157 275 L38 275 Z" fill="#AEAEAE"/>
-    <path d="M35 203 L145 203 L145 223 L35 223 Z" fill="url(#lg2)"/>
-    <path d="M35 223 L155 223 L155 273 L35 273 Z" fill="#FCF2E3"/>
-    <path d="M35.5 203.5 L144.5 203.5 L144.5 223.5 L35.5 223.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="41" y="217" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Domain</text>
+    <path d="M38 206 L148.083 206 L148.083 225.718 L158 225.718 L158 276 L38 276 Z" fill="#AEAEAE"/>
+    <path d="M35 203 L146 203 L146 223 L35 223 Z" fill="url(#lg2)"/>
+    <path d="M35 223 L156 223 L156 274 L35 274 Z" fill="#FCF2E3"/>
+    <path d="M35.5 203.5 L145.5 203.5 L145.5 223.5 L35.5 223.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="40" y="216" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Domain</text>
     <g clip-path="url(#clip2)">
-      <path d="M40 227 L51 227 L51 241 L40 241 Z" fill="#577AC1"/>
+      <path d="M41 228 L50 228 L50 240 L41 240 Z" fill="#FFFAF5"/>
+      <path d="M40 227 L51 227 L51 228 L40 228 Z M40 240 L51 240 L51 241 L40 241 Z M40 228 L41 228 L41 240 L40 240 Z M50 228 L51 228 L51 240 L50 240 Z" fill="#577AC1"/>
       <path d="M41 228 L50 228 L50 230 L41 230 Z" fill="#FFFFFF"/>
-      <path d="M41 231 L50 231 L50 234 L41 234 Z" fill="#FFFAF5"/>
-      <path d="M41 235 L50 235 L50 240 L41 240 Z" fill="#FFFAF5"/>
+      <path d="M41 230 L50 230 L50 231 L41 231 Z" fill="#577AC1"/>
+      <path d="M41 234 L50 234 L50 235 L41 235 Z" fill="#577AC1"/>
       <path d="M42 232 L47 232 L47 233 L42 233 Z" fill="#F7BFBD"/>
       <path d="M43 232 L46 232 L46 233 L43 233 Z" fill="#EF8585"/>
       <path d="M48 232 L50 232 L50 233 L48 233 Z" fill="#F7BFBD"/>
@@ -69,10 +70,11 @@
       <path d="M43 238 L46 238 L46 239 L43 239 Z" fill="#4D4D4D"/>
       <path d="M48 238 L50 238 L50 239 L48 239 Z" fill="#A6A3A1"/>
       <text x="58" y="238" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">+ Customer</text>
-      <path d="M40 243 L51 243 L51 257 L40 257 Z" fill="#577AC1"/>
+      <path d="M41 244 L50 244 L50 256 L41 256 Z" fill="#FFFAF5"/>
+      <path d="M40 243 L51 243 L51 244 L40 244 Z M40 256 L51 256 L51 257 L40 257 Z M40 244 L41 244 L41 256 L40 256 Z M50 244 L51 244 L51 256 L50 256 Z" fill="#577AC1"/>
       <path d="M41 244 L50 244 L50 246 L41 246 Z" fill="#FFFFFF"/>
-      <path d="M41 247 L50 247 L50 250 L41 250 Z" fill="#FFFAF5"/>
-      <path d="M41 251 L50 251 L50 256 L41 256 Z" fill="#FFFAF5"/>
+      <path d="M41 246 L50 246 L50 247 L41 247 Z" fill="#577AC1"/>
+      <path d="M41 250 L50 250 L50 251 L41 251 Z" fill="#577AC1"/>
       <path d="M42 248 L47 248 L47 249 L42 249 Z" fill="#F7BFBD"/>
       <path d="M43 248 L46 248 L46 249 L43 249 Z" fill="#EF8585"/>
       <path d="M48 248 L50 248 L50 249 L48 249 Z" fill="#F7BFBD"/>
@@ -84,7 +86,7 @@
       <path d="M48 254 L50 254 L50 255 L48 255 Z" fill="#A6A3A1"/>
       <text x="58" y="254" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">+ Order</text>
     </g>
-    <path d="M35.5 223.5 L154.5 223.5 L154.5 272.5 L35.5 272.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M35.5 223.5 L155.5 223.5 L155.5 273.5 L35.5 273.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="note">
     <path d="M295 203 L424 203 L435 214 L435 263 L295 263 Z" fill="#F7F3F7"/>

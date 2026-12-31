@@ -247,14 +247,27 @@ Measured from Enterprise Architect's exports at 100 and 137 percent of probe pro
 
 | What | Value | Source |
 |---|---|---|
-| Tab width | 110 px for every short name, whatever the body width; a longer name gets its width plus 21 px (ink from 5 px, 16 px of space after it) | tabs of 110 px over bodies of 120, 130 and 300 px; "Wide package name here" 123 px, "A rather long package name" 134 px |
-| Least body width | the tab plus 10 px, or the widest contents line: Enterprise Architect draws a Package stored narrower than that wider | Packages stored 60, 90, 100 and 110 px wide drawn 120, 120, 144 and 149 px wide (Open Architect draws the stored width; new Packages get the least width) |
-| Tab height | 20 px for a name (the tab's bottom line is the body's top line); 36 px with a stereotype line, whose baseline is 12 px below the top, the name's 13 px lower | "Empty": lines at 43 and 63; "Stereo" with «framework»: lines at 223 and 259 |
+| Tab width | 110 px for every short name, whatever the body width; a longer name gets its width plus 20 px (ink from 5 px, 15 px of space after it); the tab's right line lies at the tab width from the left line | tabs of 110 px over bodies of 120, 130 and 300 px; "Wide package name here" 123 px, "A rather long package name" 134 px |
+| Least body width | the tab plus 10 px, or the widest contents line plus 3 px: Enterprise Architect draws a Package stored narrower than that wider | Packages stored 60, 90, 100 and 110 px wide drawn 120, 120, 144 and 149 px wide |
+| Edges | the right and bottom border lines lie at the stored width and height from the left and top lines, one pixel further out than a Class's | probe "P" bodies 120 px wide: lines at x 135 and 255, rows 43, 63 and 103 |
+| Tab height | 20 px for a name (the tab's bottom line is the body's top line), the text line 3 px below the top and 5 px in; 36 px with a stereotype line, the stereotype line 3 px below the top | "Empty": lines at 43 and 63; "Stereo" with «framework»: lines at 223 and 259 |
 | Fill | the tab has the element gradient over its own width (flat over its left 20 percent); the body is #FCF2E3 throughout | rows through the tab and body of each probe Package |
 | Shadow | the outline of tab and body together | probe Packages |
 | Contents | one line per child, by name ignoring case, 16 px apart from 4 px below the tab; a 16 px icon cell 2 px in and starting a pixel above the line; "+ Name" from 23 px; Interfaces in italics; a child Package with a folder icon and "+" | probe "Full", "Items", "Kinds", "Sub" |
-| Icons | class: an 11 x 14 px box framed #577AC1 with a white top band, a pink #EF8585 line and two grey #4D4D4D lines in #FFFAF5; component: a 10 x 13 px #FEE5E5 box framed #577AC1 with two tabs; interface: a white 6 px circle and a lavender #F0E8FE 8 px circle joined by a short line; package: a 13 x 12 px #FDF2ED folder framed #B07F40. Actors, use cases, requirements, artifacts, data types, enumerations, nodes, objects and signals have icons of their own | probe contents |
-| «subsystem» | an icon in the tab instead of the keyword, tab 25 px tall | probe "Stereotyped" (not reproduced) |
+| Icons | 16 px cells; Open Architect draws its own symbols at the measured geometry and colours (`crates/oa-notation/src/shapes/type_icons.rs`): class and other classifiers, component, interface, package folder, actor, use case, requirement, artifact, data type, enumeration, node, object and signal | probe "Full", "Items", "Kinds", "Sub" |
+| «subsystem» | the keyword gives way to a fork icon (13 x 17 px) 28 px before the tab's right line and a pixel below its top; the tab is 25 px tall, the name where it is in a plain tab | probe "Stereotyped": legs at x 638 and 648 under a tab line at 665 |
+
+## Deployment elements (Enterprise Architect 17.2, measured locally)
+
+Measured from Enterprise Architect's exports at 100 percent of probe Nodes, Devices, Execution Environments, Artifacts and Deployment Specifications. The images are not stored (decision D-12).
+
+| What | Value | Source |
+|---|---|---|
+| Artifact icon | a 12 x 14 px document framed #577AC1 on #DDF8F0 with grey lines and a folded corner, 18 px before the right edge and 7 px below the top | probe app.jar: x 137 to 148, rows 230 to 243 on a box from x 35 to 154 and row 223 |
+| Deployment Specification | «deployment spec» over the name, which is bold italic | probe web.xml, spec |
+| «server» Node | a 9 x 14 px server icon, black outline on white with blue and red marks, 26 px before the right edge and 15 px below the top, in place of the keyword; the name stays where it is without a keyword | probe Stereo: x 550 to 558, rows 378 to 391 on a Node from x 415 to 575 and row 363 |
+| Node edges | the front face's right line on the depth faces' left edge (152 px from the left of a Node 160 px wide), its bottom line at the stored bottom | probe Server: lines at x 187 and 195, row 143 |
+| Stereotype spelling | the first stereotype as the element row spells it: «executable» and «service» although the profile names them Executable and Service | probe stereo.jar and Stereo |
 
 ## Ports and exposed interfaces (Enterprise Architect 17.2, measured locally)
 

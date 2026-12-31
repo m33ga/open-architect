@@ -242,6 +242,8 @@ pub struct VisualProfile {
 pub struct PackageLook {
     /// Least tab width, 0 for none (FR-VIS-158).
     pub min_width: f64,
+    /// Space in the tab before the name (FR-VIS-156).
+    pub text_x: f64,
     /// Space in the tab after the name (FR-VIS-158).
     pub end_padding: f64,
     /// Space above and below the tab's text, without and with a stereotype
@@ -250,27 +252,41 @@ pub struct PackageLook {
     /// The body is filled with the plain element colour, only the tab with
     /// the gradient (FR-VIS-157).
     pub body_flat: bool,
+    /// The right and bottom border lines lie one pixel outside the stored
+    /// bounds, as Enterprise Architect draws Packages (FR-VIS-156).
+    pub outer_edges: bool,
+    /// A «subsystem» Package shows the subsystem icon in its tab instead
+    /// of the keyword (FR-VIS-156).
+    pub subsystem_icon: bool,
 }
 
 impl PackageLook {
     /// Enterprise Architect 17.2's default look, measured at 100 percent:
-    /// tabs at least 110 px wide, else 15 px past the name; 20 px tall for
-    /// a name, 36 px with a stereotype line; a flat body
-    /// (`docs/research/vis-measurements.md`, "Packages").
+    /// tabs at least 110 px wide, else the name from 5 px with 15 px after
+    /// it; 20 px tall for
+    /// a name, 36 px with a stereotype line, 25 px with the «subsystem»
+    /// icon; a flat body whose right and bottom lines lie a pixel outside
+    /// the stored bounds (`docs/research/vis-measurements.md`, "Packages").
     pub const ENTERPRISE_ARCHITECT: Self = Self {
         min_width: 110.0,
+        text_x: 5.0,
         end_padding: 15.0,
-        insets: Some([[4.0, 3.0], [2.0, 8.0]]),
+        insets: Some([[3.0, 4.0], [3.0, 7.0]]),
         body_flat: true,
+        outer_edges: true,
+        subsystem_icon: true,
     };
 
     /// The guide screenshots' look: tabs sized by the name and the tab
     /// fraction, text centred, the body filled like other elements.
     pub const SCREENSHOTS: Self = Self {
         min_width: 0.0,
+        text_x: 6.0,
         end_padding: 6.0,
         insets: None,
         body_flat: false,
+        outer_edges: false,
+        subsystem_icon: false,
     };
 }
 
