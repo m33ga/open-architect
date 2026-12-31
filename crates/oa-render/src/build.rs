@@ -750,7 +750,11 @@ impl Renderer {
             (extent.right().ceil() - left).max(0.0),
             (extent.bottom().ceil() - top).max(0.0),
         );
-        let (offset, page) = if scene.options.frame {
+        // A diagram whose owner is drawn as its frame (`SF=1`) has no
+        // frame of its own.
+        let framed =
+            scene.options.frame && !scene.elements.iter().any(|e| e.content.frames_diagram);
+        let (offset, page) = if framed {
             let em = TextStyle::new(profile.font_family, profile.font_size_pt).em_px();
             let tab = FrameTab::at(1.0, em);
             let x = page::FRAME_OUTSET + page::FRAME_INSET_X;
@@ -768,7 +772,7 @@ impl Renderer {
             page::round(page.width * scale).max(1.0),
             page::round(page.height * scale).max(1.0),
         );
-        if scene.options.frame {
+        if framed {
             self.frame(scene, profile, scale, page, frame_ops);
         }
         layout.origin = Point::new(left - offset.x, top - offset.y);

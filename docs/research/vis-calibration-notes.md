@@ -148,6 +148,7 @@ With Enterprise Architect installed, its exports replace the documentation scree
 | Classifiers without compartments | name centred in the body | name at the top, as in the name compartment | at the top |
 | Simple states | name centred | name 3 px below the top, no divider | as measured |
 | Node faces (FR-VIS-160) | top: fill 60 percent towards white; right: gradient middle times 0.92 | the fill plus and minus 35 per channel (#FFFFFF and #D9CFC0 for #FCF2E3) | as measured, every profile |
+| Diagrams showing their frame (FR-VIS-300) | the owner drawn as an element inside the export frame (sequence diagrams: the owner hidden) | `SF=1`: the owner placed on its own diagram is the frame, titled with the diagram's kind and name, tab #F7F3F7, regions in brackets, grown over elements sticking out of it; no export frame | as measured; sequence diagrams unchanged |
 | Frame keywords (FR-VIS-298) | dep, obj, cmp for composite structures | deployment, object, composite structure, custom | as measured |
 | Exposed interfaces (FR-VIS-162) | ball or socket centred in the box | at the box's far end from the owner, the stem running to it; the ball with the gradient and a shadow | as measured |
 | Ports (FR-VIS-161) | flat fill, label centred below | the gradient and a shadow; labels beside the Port's middle on the left and right sides, above and right of it on the top | as measured |

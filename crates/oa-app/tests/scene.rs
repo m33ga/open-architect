@@ -483,3 +483,65 @@ fn enterprise_architect_sequence_heads_frames_and_note_styles() {
     assert_eq!(user.content.classifier.as_deref(), Some("Person"));
     assert_eq!(p.scene.elements[1].content.note_style, NoteStyle::Pinned);
 }
+
+/// Enterprise Architect 17.2 (`docs/research/vis-measurements.md`,
+/// "Diagram frames drawn by the owner"): a framed state machine diagram
+/// (`SF=1`) draws its owner as the diagram's frame, titled with the
+/// diagram's kind and name and grown over an element sticking out of it;
+/// an entry point on its border does not grow it.
+#[test]
+fn enterprise_architect_owner_draws_the_frame_of_its_diagram() {
+    use oa_model::codec::{DiagramRect, KvList};
+    use oa_model::{Diagram, DiagramObject, Element};
+    use oa_repo::{ModelRead, ModelWrite, Repository, SqliteRepository};
+
+    let mut repo = SqliteRepository::create_in_memory().unwrap();
+    let model = repo.root_packages().unwrap()[0].id;
+    repo.transact(&mut |w: &mut dyn ModelWrite| {
+        let owner = w.insert_element(&Element::new(
+            ElementType::parse("StateMachine"),
+            "Machine",
+            model,
+        ))?;
+        let mut diagram = Diagram::new(DiagramType::parse("Statechart"), "Lifecycle", model);
+        diagram.parent = Some(owner);
+        diagram.style_ex = KvList::parse("SF=1;");
+        let d = w.insert_diagram(&diagram)?;
+        let mut inside = Element::new(ElementType::State, "Idle", model);
+        inside.parent = Some(owner);
+        let inside = w.insert_element(&inside)?;
+        let outside = w.insert_element(&Element::new(ElementType::State, "Away", model))?;
+        let mut entry = Element::new(ElementType::parse("EntryPoint"), "in", model);
+        entry.parent = Some(owner);
+        let entry = w.insert_element(&entry)?;
+        for (e, rect) in [
+            (owner, DiagramRect::from_xywh(100, 100, 300, 200)),
+            (inside, DiagramRect::from_xywh(150, 150, 100, 50)),
+            (outside, DiagramRect::from_xywh(350, 150, 180, 40)),
+            (entry, DiagramRect::from_xywh(93, 193, 15, 15)),
+        ] {
+            w.insert_diagram_object(&DiagramObject::new(d, e, rect))?;
+        }
+        Ok(())
+    })
+    .unwrap();
+    let s = Session::new(Box::new(repo));
+    let p = s
+        .query()
+        .diagram_scene(&Ref::parse("Model/Machine/Lifecycle"))
+        .unwrap();
+    let frame = p
+        .scene
+        .elements
+        .iter()
+        .find(|e| e.content.frames_diagram)
+        .expect("the owner draws the frame");
+    assert_eq!(frame.content.keyword.as_deref(), Some("stm"));
+    assert_eq!(frame.content.name, "Lifecycle");
+    assert_eq!(frame.content.regions.len(), 0);
+    // Right side 37 px past the State sticking out; the bottom stays.
+    assert_eq!(
+        (frame.x, frame.y, frame.width, frame.height),
+        (100.0, 100.0, Some(467.0), Some(200.0))
+    );
+}

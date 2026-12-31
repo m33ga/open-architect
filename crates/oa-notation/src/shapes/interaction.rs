@@ -330,3 +330,130 @@ impl NativeShape for ContinuationShape {
         }
     }
 }
+
+/// The frame of a diagram drawn by its owner (`StyleEx` `SF=1`): the
+/// owner placed on its own diagram becomes a transparent frame with a
+/// title tab showing the diagram kind and name, and its regions below the
+/// tab with their names in brackets (`docs/research/vis-measurements.md`,
+/// "Diagram frames").
+#[derive(Debug)]
+pub(crate) struct OwnerFrameShape;
+
+/// Enterprise Architect 17.2 at 100 percent: the tab's bottom line 20 px
+/// below the top line, its right side 6 px down and then a 45 degree
+/// chamfer; the title 7 px right of the frame line and its line box 3 px
+/// below the top line, the tab's right side 20 px after the title's
+/// advance from the frame line; the first region 3 px below the tab.
+const OWNER_TAB_HEIGHT: f64 = 20.0;
+const OWNER_TAB_VERTICAL: f64 = 6.0;
+const OWNER_TITLE_LEFT: f64 = 7.0;
+const OWNER_TITLE_TOP: f64 = 3.0;
+const OWNER_TAB_AFTER_TITLE: f64 = 20.0;
+/// The frame's line: 1.3 line widths wide, its middle 0.35 line widths
+/// right of and below the frame's edges (at 100 percent a 30 percent grey
+/// pixel outside the left and top edges, inside the right and bottom
+/// ones, then a black one).
+const OWNER_LINE_WIDTH: f64 = 1.3;
+const OWNER_LINE_SHIFT: f64 = 0.35;
+const OWNER_FIRST_REGION: f64 = 3.0;
+/// Fill of the owner frame's tab (Enterprise Architect's frame colour).
+const OWNER_TAB_FILL: Color = Color::hex(0xF7_F3F7);
+/// Region dividers: dashed 4 px on, 3 off, as fragment operands.
+const OWNER_DIVIDER_DASH: [f64; 2] = [4.0, 3.0];
+
+impl OwnerFrameShape {
+    fn title(el: &ElementContent) -> String {
+        match (el.keyword.as_deref().unwrap_or_default(), el.name.as_str()) {
+            (k, "") => k.to_owned(),
+            ("", n) => n.to_owned(),
+            (k, n) => format!("{k} {n}"),
+        }
+    }
+
+    fn title_style(ctx: &ShapeContext<'_>) -> oa_text::TextStyle {
+        ctx.style.font.clone().with_bold(false)
+    }
+
+    /// The width of the tab, the chamfer included.
+    fn tab_width(ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> f64 {
+        let w = ctx
+            .measure(&Self::title(el), &Self::title_style(ctx))
+            .round();
+        (w + OWNER_TAB_AFTER_TITLE).min(rect.width())
+    }
+}
+
+impl NativeShape for OwnerFrameShape {
+    fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
+        let mut ops = Vec::new();
+        let lw = ctx.style.line_width;
+        let (l, t) = (rect.left(), rect.top());
+        let w = Self::tab_width(ctx, el, rect);
+        let h = OWNER_TAB_HEIGHT.min(rect.height());
+        let chamfer = h - OWNER_TAB_VERTICAL;
+        let mut tab = Path::new();
+        tab.polygon(&[
+            Point::new(l, t),
+            Point::new(l + w, t),
+            Point::new(l + w, t + OWNER_TAB_VERTICAL),
+            Point::new(l + w - chamfer, t + h),
+            Point::new(l, t + h),
+        ]);
+        let fill = if ctx.profile.id == ProfileId::Standard {
+            OWNER_TAB_FILL
+        } else {
+            ctx.profile.frame.tab_fill.unwrap_or(ctx.profile.paper)
+        };
+        ops.push(DrawOp::Fill {
+            path: tab,
+            paint: Paint::Solid(fill),
+        });
+        // The frame's lines are a little wider than other lines and run
+        // just right of and below its edges; the tab's run through the
+        // pixels right of and below its own.
+        let mut frame = Path::new();
+        let shift = OWNER_LINE_SHIFT * lw;
+        frame.rect(Rect::new(l + shift, t + shift, rect.width(), rect.height()));
+        ops.push(DrawOp::Stroke {
+            path: frame,
+            stroke: Stroke::solid(ctx.style.line, OWNER_LINE_WIDTH * lw),
+        });
+        let off = lw / 2.0;
+        let mut p = Path::new();
+        p.move_to(Point::new(l + w + off, t + off))
+            .line_to(Point::new(l + w + off, t + OWNER_TAB_VERTICAL + off))
+            .line_to(Point::new(l + w + off - chamfer, t + h + off))
+            .line_to(Point::new(l + off, t + h + off));
+        ops.push(DrawOp::Stroke {
+            path: p,
+            stroke: Stroke::solid(ctx.style.line, lw),
+        });
+        let style = Self::title_style(ctx);
+        let m = ctx.fonts.line_metrics(&style);
+        ops.push(DrawOp::Text {
+            origin: Point::new(l + OWNER_TITLE_LEFT, t + OWNER_TITLE_TOP + m.ascent),
+            text: Self::title(el),
+            style,
+            color: ctx.style.text,
+        });
+        let top = t + h + OWNER_FIRST_REGION;
+        let area = Rect::new(l, top, rect.width(), (rect.bottom() - top).max(0.0));
+        ops.extend(super::state::region_ops(
+            ctx,
+            el,
+            area,
+            &OWNER_DIVIDER_DASH,
+            true,
+        ));
+        ops
+    }
+
+    fn content_size(&self, ctx: &ShapeContext<'_>, el: &ElementContent) -> Size {
+        let w = Self::tab_width(ctx, el, Rect::new(0.0, 0.0, f64::INFINITY, f64::INFINITY));
+        Size::new(w + 10.0, OWNER_TAB_HEIGHT + 10.0)
+    }
+
+    fn outline(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent, rect: Rect) -> Outline {
+        Outline::Rect(rect)
+    }
+}

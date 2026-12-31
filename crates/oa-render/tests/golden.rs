@@ -468,3 +468,48 @@ fn every_uml_scene() {
     }
     assert_all(failures);
 }
+
+/// A framed diagram's owner drawn as the frame (`SF=1`): the title tab with
+/// the diagram kind and name, the regions with bracketed names below it,
+/// and no export frame even when one is asked for.
+#[test]
+fn owner_frame() {
+    let mut scene = DiagramScene {
+        name: "Lifecycle".into(),
+        kind: Some("stm".into()),
+        ..DiagramScene::default()
+    };
+    scene.options.frame = true;
+    let mut owner = ElementContent::new(ElementKind::State, "Lifecycle");
+    owner.keyword = Some("stm".into());
+    owner.frames_diagram = true;
+    owner.regions = vec![
+        oa_notation::Region {
+            label: "Upper".into(),
+            size: Some(80.0),
+        },
+        oa_notation::Region {
+            label: "Lower".into(),
+            size: None,
+        },
+    ];
+    scene
+        .elements
+        .push(SceneElement::new("owner", 20.0, 20.0, owner).sized(300.0, 200.0));
+    scene.elements.push(
+        SceneElement::new(
+            "idle",
+            80.0,
+            60.0,
+            ElementContent::new(ElementKind::State, "Idle"),
+        )
+        .sized(90.0, 40.0),
+    );
+    let list = renderer()
+        .render(&scene, Some(ProfileId::Standard))
+        .expect("renders");
+    assert_all(vec![check(
+        "owner-frame",
+        &to_svg(&list, &SvgOptions::default()),
+    )]);
+}

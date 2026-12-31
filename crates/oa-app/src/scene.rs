@@ -324,14 +324,61 @@ struct Placed<'d> {
     id: String,
 }
 
-/// The element a diagram frame stands for, which Enterprise Architect does
-/// not draw: a sequence diagram's own Interaction when the diagram is
-/// framed (`StyleEx` `SF=1`; `docs/research/sequence-storage.md`,
-/// section 5).
-fn framed_owner(d: &Diagram) -> Option<ElementId> {
-    (d.diagram_type.as_str() == "Sequence" && d.style_ex.get_int("SF") == Some(1))
-        .then_some(d.parent)
-        .flatten()
+/// How far Enterprise Architect 17.2 grows a diagram's owner frame past
+/// an element outside it: right of the rightmost and below the lowest
+/// (probe frames grown by elements right of, below and across their
+/// stored rectangle, `docs/research/vis-measurements.md`, "Diagram
+/// frames").
+const OWNER_FRAME_GROW_RIGHT: f64 = 37.0;
+const OWNER_FRAME_GROW_BOTTOM: f64 = 63.0;
+
+/// Grows a diagram's owner frame over the elements outside its stored
+/// rectangle, as Enterprise Architect 17.2 draws it without storing the
+/// grown rectangle: to the leftmost element's left, past the rightmost
+/// element's right and below the lowest element's bottom. Elements on the
+/// owner's border (entry and exit points, ports, pins) do not grow it.
+fn grow_owner_frame(
+    scene: &mut DiagramScene,
+    placed: &[Placed<'_>],
+    elements: &HashMap<ElementId, Element>,
+) {
+    let Some(index) = scene
+        .elements
+        .iter()
+        .position(|el| el.content.frames_diagram)
+    else {
+        return;
+    };
+    let owner = placed
+        .iter()
+        .find(|p| p.id == scene.elements[index].id)
+        .map(|p| p.object.element);
+    let frame = &scene.elements[index];
+    let top = frame.y;
+    let stored_right = frame.x + frame.width.unwrap_or(0.0);
+    let stored_bottom = top + frame.height.unwrap_or(0.0);
+    let (mut left, mut right, mut bottom) = (frame.x, stored_right, stored_bottom);
+    for (other, p) in scene.elements.iter().zip(placed) {
+        let on_border = elements
+            .get(&p.object.element)
+            .is_some_and(|e| e.parent == owner && uml::embedded_on_border(other.content.kind));
+        if other.content.frames_diagram || on_border {
+            continue;
+        }
+        let other_right = other.x + other.width.unwrap_or(0.0);
+        let other_bottom = other.y + other.height.unwrap_or(0.0);
+        left = left.min(other.x);
+        if other_right > stored_right {
+            right = right.max(other_right + OWNER_FRAME_GROW_RIGHT);
+        }
+        if other_bottom > stored_bottom {
+            bottom = bottom.max(other_bottom + OWNER_FRAME_GROW_BOTTOM);
+        }
+    }
+    let frame = &mut scene.elements[index];
+    frame.x = left;
+    frame.width = Some(right - left);
+    frame.height = Some(bottom - top);
 }
 
 impl<'a> Projector<'a> {
@@ -356,7 +403,13 @@ impl<'a> Projector<'a> {
             messages: Vec::new(),
         };
         let mut objects = m.diagram_objects(d.id)?;
-        if let Some(owner) = framed_owner(d) {
+        let owner = self.framed_owner(d)?;
+        if d.diagram_type.as_str() == "Sequence"
+            && let Some(owner) = owner
+        {
+            // A framed sequence diagram is drawn without its own
+            // Interaction, the image's frame standing for it
+            // (`docs/research/sequence-storage.md`, section 5).
             objects.retain(|o| o.element != owner);
         }
         let mut elements: HashMap<ElementId, Element> = HashMap::new();
@@ -382,6 +435,9 @@ impl<'a> Projector<'a> {
             let e = &elements[&p.object.element];
             let mut el = self.element(&mut ctx, p, e)?;
             self.decorate(&ctx, p, &placed, e, &mut el)?;
+            if owner == Some(e.id) && d.diagram_type.as_str() != "Sequence" {
+                self.owner_frame(d, &scene, e, &mut el)?;
+            }
             if el.content.kind == ElementKind::Placeholder {
                 approximations.push(format!(
                     "{} `{}` is drawn as a placeholder: the {} notation is not implemented yet",
@@ -390,6 +446,7 @@ impl<'a> Projector<'a> {
             }
             scene.elements.push(el);
         }
+        grow_owner_frame(&mut scene, &placed, &elements);
         let mut links = HashMap::new();
         for link in m.diagram_links(d.id)? {
             if link.hidden {
@@ -421,6 +478,44 @@ impl<'a> Projector<'a> {
             scene,
             approximations,
         })
+    }
+
+    /// The owner a framed diagram (`StyleEx` `SF=1`) draws as its frame:
+    /// the diagram's parent element, or for a diagram owned by a package
+    /// the package's element twin.
+    fn framed_owner(&self, d: &Diagram) -> AppResult<Option<ElementId>> {
+        if d.style_ex.get_int("SF") != Some(1) {
+            return Ok(None);
+        }
+        Ok(match d.parent {
+            Some(parent) => Some(parent),
+            None => self.model.package(d.package)?.element,
+        })
+    }
+
+    /// Turns the placement of a framed diagram's owner into the diagram's
+    /// frame, as Enterprise Architect 17.2 draws it: titled with the
+    /// diagram's kind and name and showing the owner's regions. The image
+    /// then has no frame of its own.
+    fn owner_frame(
+        &self,
+        d: &Diagram,
+        scene: &DiagramScene,
+        e: &Element,
+        el: &mut SceneElement,
+    ) -> AppResult<()> {
+        let mut content = ElementContent::new(el.content.kind, d.name.clone());
+        content.keyword.clone_from(&scene.kind);
+        content.frames_diagram = true;
+        content.regions = oa_repo::partitions(&self.model.cross_references(&e.guid)?)
+            .into_iter()
+            .map(|p| oa_notation::Region {
+                label: p.name,
+                size: p.size,
+            })
+            .collect();
+        el.content = content;
+        Ok(())
     }
 
     /// The projection of `d` after `changes`, built from `previous` (its

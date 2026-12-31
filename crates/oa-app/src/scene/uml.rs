@@ -85,7 +85,7 @@ pub(super) const fn has_feature_compartments(kind: ElementKind) -> bool {
 }
 
 /// Kinds that sit on their owner's border.
-const fn embedded_on_border(kind: ElementKind) -> bool {
+pub(super) const fn embedded_on_border(kind: ElementKind) -> bool {
     matches!(
         kind,
         ElementKind::Port
