@@ -270,10 +270,13 @@ fn every_shape() {
     }
     let mut circle = sample(ElementKind::Interface);
     circle.circle_notation = true;
+    // Interface names are upright; the ball fills the box above a 14 px
+    // name band (FR-VIS-165).
+    circle.is_abstract = false;
     let mut scene = DiagramScene::default();
     scene
         .elements
-        .push(SceneElement::new("e", 20.0, 20.0, circle));
+        .push(SceneElement::new("e", 20.0, 20.0, circle).sized(40.0, 40.0));
     failures.push(check("shape-interface-circle", &svg(&scene)));
     assert_all(failures);
 }

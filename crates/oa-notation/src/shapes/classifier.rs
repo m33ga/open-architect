@@ -454,6 +454,24 @@ impl NativeShape for ClassifierShape {
             }
             y += c.height;
         }
+        // A structured classifier closes its compartments, or its name
+        // compartment, with a line above the Parts it shows inside
+        // (Enterprise Architect 17.2).
+        if el.composite
+            && matches!(
+                el.kind,
+                ElementKind::Class | ElementKind::Component | ElementKind::Node
+            )
+        {
+            let line_y = y + lw / 2.0;
+            let mut d = Path::new();
+            d.move_to(Point::new(body.left(), line_y))
+                .line_to(Point::new(body.right(), line_y));
+            ops.push(DrawOp::Stroke {
+                path: d,
+                stroke: divider.clone(),
+            });
+        }
         if self.icon != Icon::None {
             corner_icon(ctx, self.icon, body, &mut ops);
         }

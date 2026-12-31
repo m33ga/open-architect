@@ -146,6 +146,44 @@ fn nearest_side(owner: oa_model::codec::DiagramRect, r: oa_model::codec::Diagram
         .map_or(Side::Bottom, |(_, s)| s)
 }
 
+/// The side of `owner` whose border an element of `kind` stands on.
+fn border_side(
+    kind: ElementKind,
+    owner: oa_model::codec::DiagramRect,
+    r: oa_model::codec::DiagramRect,
+) -> Side {
+    match kind {
+        ElementKind::ProvidedInterface | ElementKind::RequiredInterface => interface_side(owner, r),
+        _ => nearest_side(owner, r),
+    }
+}
+
+/// The side of `owner` an exposed interface stands on: its box runs
+/// out from the owner's edge, so a wide box stands on the left or right
+/// and a tall one on the top or bottom, on the side its centre lies
+/// beyond. On a small owner such as a Port the box's centre can be nearer
+/// another edge than the one it starts at.
+fn interface_side(owner: oa_model::codec::DiagramRect, r: oa_model::codec::DiagramRect) -> Side {
+    let (w, h) = (r.right - r.left, r.bottom - r.top);
+    if w == h {
+        return nearest_side(owner, r);
+    }
+    let centre = |a: i64, b: i64| i64::midpoint(a, b);
+    if w > h {
+        if centre(r.left, r.right) < centre(owner.left, owner.right) {
+            Side::Left
+        } else {
+            Side::Right
+        }
+    } else {
+        if centre(r.top, r.bottom) > centre(owner.top, owner.bottom) {
+            Side::Bottom
+        } else {
+            Side::Top
+        }
+    }
+}
+
 /// `idref1=12;idref2=40;` of a Note linked to connectors.
 fn note_refs(text: &str) -> Vec<ConnectorId> {
     text.split(';')
@@ -348,9 +386,23 @@ impl Projector<'_> {
         Ok(())
     }
 
+    /// Whether the diagram shows elements owned by `e` inside it, other
+    /// than those on its border: the Parts of a structured classifier.
+    fn shows_parts(&self, ctx: &ElementContext<'_>, placed: &[Placed<'_>], e: &Element) -> bool {
+        placed.iter().any(|p| {
+            ctx.elements.get(&p.object.element).is_some_and(|c| {
+                c.parent == Some(e.id)
+                    && !embedded_on_border(
+                        self.registry
+                            .metamodel()
+                            .element_kind_for(c.element_type.as_str(), c.subtype),
+                    )
+            })
+        })
+    }
+
     /// Notation details that depend on the subtype, the owner, the diagram
     /// type or other placements.
-    #[expect(clippy::too_many_lines, reason = "one match arm per notation")]
     pub(super) fn decorate(
         &self,
         ctx: &ElementContext<'_>,
@@ -420,35 +472,11 @@ impl Projector<'_> {
                 }
             }
             ElementKind::Class | ElementKind::Component | ElementKind::Node
-                if placed.iter().any(|p| {
-                    ctx.elements.get(&p.object.element).is_some_and(|c| {
-                        c.parent == Some(e.id)
-                            && !embedded_on_border(
-                                self.registry
-                                    .metamodel()
-                                    .element_kind_for(c.element_type.as_str(), c.subtype),
-                            )
-                    })
-                }) =>
+                if self.shows_parts(ctx, placed, e) =>
             {
                 // A structured classifier shows its Parts inside, under
-                // its name; empty feature compartments would cut through
-                // them.
+                // its name and compartments.
                 content.composite = true;
-                if !content
-                    .compartments
-                    .iter()
-                    .any(|c| c.kind == CompartmentKind::Attributes)
-                {
-                    content.show_attributes = Some(false);
-                }
-                if !content
-                    .compartments
-                    .iter()
-                    .any(|c| c.kind == CompartmentKind::Operations)
-                {
-                    content.show_operations = Some(false);
-                }
             }
             ElementKind::Object => {
                 let lines = run_state_lines(&e.run_state);
@@ -479,7 +507,7 @@ impl Projector<'_> {
             && let Some(owner) = placed.iter().find(|p| p.object.element == parent)
         {
             el.owner = Some(owner.id.clone());
-            el.content.side = Some(nearest_side(owner.object.rect, me.object.rect));
+            el.content.side = Some(border_side(kind, owner.object.rect, me.object.rect));
         }
         // A Lifeline element, and every instance on a communication
         // diagram, is named as a lifeline (not underlined).
@@ -719,7 +747,46 @@ fn message_sort(c: &Connector) -> MessageSort {
 mod tests {
     use oa_model::ConnectorId;
 
-    use super::{note_refs, run_state_lines};
+    use oa_model::codec::DiagramRect;
+    use oa_notation::{ElementKind, Side};
+
+    use super::{border_side, note_refs, run_state_lines};
+
+    fn rect(left: i64, top: i64, right: i64, bottom: i64) -> DiagramRect {
+        DiagramRect {
+            left,
+            top,
+            right,
+            bottom,
+        }
+    }
+
+    #[test]
+    fn fr_vis_162_an_interface_on_a_port_stands_on_the_side_it_runs_out_of() {
+        // Probe p-components: a 40 x 13 px provided interface right of a
+        // 15 x 15 px Port, its centre nearer the Port's top than its right.
+        let port = rect(165, 434, 180, 449);
+        let provided = rect(180, 435, 220, 448);
+        assert_eq!(
+            border_side(ElementKind::ProvidedInterface, port, provided),
+            Side::Right
+        );
+        let below = rect(166, 449, 179, 489);
+        assert_eq!(
+            border_side(ElementKind::RequiredInterface, port, below),
+            Side::Bottom
+        );
+        let above = rect(166, 394, 179, 434);
+        assert_eq!(
+            border_side(ElementKind::ProvidedInterface, port, above),
+            Side::Top
+        );
+        let left = rect(125, 435, 165, 448);
+        assert_eq!(
+            border_side(ElementKind::ProvidedInterface, port, left),
+            Side::Left
+        );
+    }
 
     #[test]
     fn fr_uml_270_run_state_lines() {

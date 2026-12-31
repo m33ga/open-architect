@@ -9,7 +9,7 @@
   <g id="e">
     <path d="M104 37.5 C104 51.031 83.629 62 58.5 62 C33.371 62 13 51.031 13 37.5 C13 23.969 33.371 13 58.5 13 C83.629 13 104 23.969 104 37.5 Z" fill="#D1D1D1"/>
     <path d="M102 35 C102 48.807 81.405 60 56 60 C30.595 60 10 48.807 10 35 C10 21.193 30.595 10 56 10 C81.405 10 102 21.193 102 35 Z" fill="url(#lg0)"/>
-    <text x="20" y="38" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">sync: Observer</text>
+    <text x="20" y="35" font-family="Calibri" font-size="12" font-weight="bold" fill="#595959" xml:space="preserve">sync: Observer</text>
     <path d="M101.5 35 C101.5 48.531 81.129 59.5 56 59.5 C30.871 59.5 10.5 48.531 10.5 35 C10.5 21.469 30.871 10.5 56 10.5 C81.129 10.5 101.5 21.469 101.5 35 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
   </g>
 </svg>

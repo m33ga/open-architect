@@ -1,9 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="62" height="56" viewBox="0 0 62 56">
-  <rect width="62" height="56" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="60" viewBox="0 0 64 60">
+  <defs>
+    <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="18" y1="10" x2="45" y2="10">
+      <stop offset="0" stop-color="#FCF2E3"/>
+      <stop offset="0.2" stop-color="#FCF2E3"/>
+      <stop offset="1" stop-color="#F9E3C3"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="60" fill="#FFFFFF"/>
   <g id="e">
-    <path d="M43 22.5 C43 27.747 38.747 32 33.5 32 C28.253 32 24 27.747 24 22.5 C24 17.253 28.253 13 33.5 13 C38.747 13 43 17.253 43 22.5 Z" fill="#AEAEAE"/>
-    <path d="M41 20 C41 25.523 36.523 30 31 30 C25.477 30 21 25.523 21 20 C21 14.477 25.477 10 31 10 C36.523 10 41 14.477 41 20 Z" fill="#FCF2E3"/>
-    <path d="M40.5 20 C40.5 25.247 36.247 29.5 31 29.5 C25.753 29.5 21.5 25.247 21.5 20 C21.5 14.753 25.753 10.5 31 10.5 C36.247 10.5 40.5 14.753 40.5 20 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="10" y="43" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">Repository</text>
+    <path d="M47 26 C47 33.18 41.18 39 34 39 C26.82 39 21 33.18 21 26 C21 18.82 26.82 13 34 13 C41.18 13 47 18.82 47 26 Z" fill="#AEAEAE"/>
+    <path d="M45 23.5 C45 30.956 38.956 37 31.5 37 C24.044 37 18 30.956 18 23.5 C18 16.044 24.044 10 31.5 10 C38.956 10 45 16.044 45 23.5 Z" fill="url(#lg0)"/>
+    <path d="M44.5 23.5 C44.5 30.68 38.68 36.5 31.5 36.5 C24.32 36.5 18.5 30.68 18.5 23.5 C18.5 16.32 24.32 10.5 31.5 10.5 C38.68 10.5 44.5 16.32 44.5 23.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="10" y="47" font-family="Calibri" font-size="10" font-weight="bold" fill="#000000" xml:space="preserve">Repository</text>
   </g>
 </svg>

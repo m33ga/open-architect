@@ -231,3 +231,21 @@ Measured from Enterprise Architect's exports at 100 and 137 percent of probe pro
 | Contents | one line per child, by name ignoring case, 16 px apart from 4 px below the tab; a 16 px icon cell 2 px in and starting a pixel above the line; "+ Name" from 23 px; Interfaces in italics; a child Package with a folder icon and "+" | probe "Full", "Items", "Kinds", "Sub" |
 | Icons | class: an 11 x 14 px box framed #577AC1 with a white top band, a pink #EF8585 line and two grey #4D4D4D lines in #FFFAF5; component: a 10 x 13 px #FEE5E5 box framed #577AC1 with two tabs; interface: a white 6 px circle and a lavender #F0E8FE 8 px circle joined by a short line; package: a 13 x 12 px #FDF2ED folder framed #B07F40. Actors, use cases, requirements, artifacts, data types, enumerations, nodes, objects and signals have icons of their own | probe contents |
 | «subsystem» | an icon in the tab instead of the keyword, tab 25 px tall | probe "Stereotyped" (not reproduced) |
+
+## Ports and exposed interfaces (Enterprise Architect 17.2, measured locally)
+
+Measured from Enterprise Architect's exports at 100 percent of probe Components with Ports and provided and required interfaces on every side, an Assembly between a Port's provided interface and a Component, and Interfaces in circle notation of 10 x 10 to 100 x 40 px. The images are not stored (decision D-12).
+
+| What | Value | Source |
+|---|---|---|
+| Port | stored 15 x 15 px, centred on the owner's border, with the element gradient and a shadow | probe pTop: x 104 to 118, y 83 to 97 on a border at 91, shadow columns 119 and 120 |
+| Port label | left side: below, its right end 3 px before the Port's middle; right side: below, from 3 px past the middle; top side: from 3 px right of the Port, its line 8 px above the Port's top; bottom side: below, centred; the line 3 px below the Port on the bottom, left and right sides | probe p1, p2, pTop, pBottom |
+| Exposed interface box | 40 x 13 px along the owner's side (13 x 40 on top and bottom), from the owner's edge outwards | `t_diagramobjects` rectangles Enterprise Architect writes |
+| Ball | 13 px across at the far end of the box, the element gradient, black outline, a shadow; the stem a 1 px black line from the owner's edge | probe ILeft: ball x 35 to 48, stem x 49 to 74 on row 137 |
+| Socket | a half circle of 13 px at the far end, opening away from the owner, the stem up to it | probe IRight: arc x 260 to 267, rows 131 to 144 |
+| Interface label | left and right sides: below the box (line 2 px below), its end 4 px inside the owner's edge on the left side and its start 4 px outside it on the right; top side: above the ball, centred, the line ending 1 px above it; bottom side: below, centred (line 2 px below) | probe ILeft, IRight, ITop, IBottom |
+| Assembly | ball 14 px across with its outline (outline pixels 13 apart), filled flat #FCF2E3, inside a socket 21 px across, centred on the pixel corner before the middle of the middle segment (the second of two) | probe p-components: ball outline at x 278 and 291 and rows 441 and 454, socket outline at x 295 |
+| Interface in circle notation | `Lollipop=1;` in `t_diagramobjects.ObjectStyle`; a ball at the top of the bounds, as wide as them but at most the height less 14 px (outline pixels that far apart), centred, with the element gradient and a shadow; the name right under it, bold | probe p-ball: IBall in 40 x 20 px (outline 7 px), IBig in 100 x 40 px (outline x 502 to 528, name cap at row 73 under the outline at 69) |
+| Exposed interface on a Port | the box runs out from the Port's edge as from a Component's; a wide box stands on the left or right, a tall one on the top or bottom | probe p-components: IP2 right of Port pp |
+| Structured class | a Class, Component or Node with Parts shown inside draws a line closing its compartments (or its name compartment) above them; a Part inside it is flat #FCF2E3 without a shadow | probe q-parts: Stock and WithAttr |
+| Collaboration | the name's first line 14 px below the top of the ellipse (cap 11 px below) | probe q-parts: Tiny and "Big collaboration name" |

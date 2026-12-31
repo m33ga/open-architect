@@ -145,6 +145,11 @@ With Enterprise Architect installed, its exports replace the documentation scree
 | Simple states | name centred | name 3 px below the top, no divider | as measured |
 | Node faces (FR-VIS-160) | top: fill 60 percent towards white; right: gradient middle times 0.92 | the fill plus and minus 35 per channel (#FFFFFF and #D9CFC0 for #FCF2E3) | as measured, every profile |
 | Frame keywords (FR-VIS-298) | dep, obj, cmp for composite structures | deployment, object, composite structure, custom | as measured |
+| Exposed interfaces (FR-VIS-162) | ball or socket centred in the box | at the box's far end from the owner, the stem running to it; the ball with the gradient and a shadow | as measured |
+| Ports (FR-VIS-161) | flat fill, label centred below | the gradient and a shadow; labels beside the Port's middle on the left and right sides, above and right of it on the top | as measured |
+| Assembly (FR-VIS-163) | ball 12 px, socket 18 px, white ball at the route's middle | ball 13 px and socket 21 px apart (outline pixels), the ball filled with the element fill, at the middle of the middle segment | as measured |
+| Circle notation (FR-VIS-165) | never read; ball the bounds' width | `Lollipop=1` in the placement's style; ball at most the height less 14 px, with the gradient | as measured |
+| Parts in their classifier | gradient and shadow | flat, no shadow, a line above them closing the classifier's compartments | as measured |
 | Text in saved images (FR-VIS-304) | the 100 percent layout scaled (13.67 px em at 137 percent) | laid out again at the em rounded (14 px), whole pixel origins | as measured |
 | Text smoothing (FR-VIS-008) | ClearType: analytic coverage at three samples per pixel, 1-2-3-2-1 filter, contrast exponent 0.8; unhinted outlines | GDI ClearType: six bilevel samples per pixel across, one down; each stripe counts a one pixel window (seven levels); blend at gamma 1.2; black on white levels 00, 3A, 66, 90, B6, DB, FF; glyphs hinted by the font | as measured; hinted for the sub-pixel target without vertical supersampling |
 
