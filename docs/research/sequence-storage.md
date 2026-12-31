@@ -115,3 +115,14 @@ Measured on a probe project (Enterprise Architect 17.2, exports at 100 and 137 p
 - **Name.** Rectangle heads read `name: Classifier` (`:Classifier` without a name, `name` without a classifier) in regular type, not underlined. Icon heads read the same, bold; an Object's icon name is underlined, a Lifeline's is not. On a communication diagram every instance (Object or Lifeline) is named the same way, bold and not underlined; an Actor element stays bold, an Actor figure standing for an instance is regular.
 - **Stems.** Every stem runs down to the lowest lifeline bottom of the diagram, whatever the lifeline's own stored bottom; the dashes are 7 px with 4 px gaps, starting half a pixel below the head.
 - **Framed diagrams.** A sequence diagram with `SF=1` in its `StyleEx` (the SysML diagrams 780 to 782 and 894 to 897 of the example model) is drawn without its own Interaction (`t_diagram.ParentID`) even when that element is placed on it, at the size of the whole diagram; the diagram frame stands for it. Without `SF=1` the Interaction is drawn as a frame titled `int <name>`, and another Interaction on the diagram is drawn with or without `SF=1` (probe project, both cases). Enterprise Architect sizes the image of such a diagram close to its other elements; for the 89x diagrams it is exactly the size of the hidden Interaction, for 780 to 782 narrower.
+
+## 6. Activations
+
+Enterprise Architect 17.2 derives the activation bars from the Messages and stores none. Measured on the probe diagram "Activations" at 100 percent (Messages at 135, 170, ... 415: `call1` a to b, `call2` b to c, `self1` on c, `back` reply c to b, `self2` on b, `done` reply b to a, `async1` asynchronous a to c, `cb` c to a, `last` a to b):
+
+- a bar ends 15 px below the last Message it takes part in after it starts (b 135 to 325 after `done` at 310, c 170 to 255 after `back` at 240), and is 10 px high when no later Message touches it (b 415 to 425 for `last`);
+- the bar a self message returns into is 11 px high, starting where the loop returns 15 px below the Message (c 220 to 231, b 290 to 301);
+- an asynchronous call ends the sender's bar 15 px below it (a 135 to 360 for `async1` at 345); the receiver's bar lasts to the end of the group (c 345 to 430), and a later call to the sender starts a new bar at level 0 (a 380 to 430 for `cb`), not a nested one;
+- a bar's left edge is 5 px left of the stem's pixel column and its right border 4 px right of it (stem at x 80: bar columns 75 to 84); a nested bar starts on the stem column.
+
+Open Architect's layout (`oa-layout`, `layout_sequence`) follows these rules.

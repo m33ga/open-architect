@@ -6,9 +6,10 @@
 //! The baseline stores the vertical position of each message and derives
 //! the activations from the message order. The rules here follow the
 //! public screenshots (`exampleofasequencediagram.png`, `d-message.png`,
-//! `d-selfmessage.png`, `sequencediagramselfmessages.png`) and UML's
-//! implicit return semantics; they are recorded as inferred in
-//! `docs/decisions/0006-uml-coverage.md`:
+//! `d-selfmessage.png`, `sequencediagramselfmessages.png`), UML's
+//! implicit return semantics and Enterprise Architect 17.2's own drawings
+//! (`docs/research/sequence-storage.md`, section 6); they are recorded as
+//! inferred in `docs/decisions/0006-uml-coverage.md`:
 //!
 //! - Messages are processed top down. A message whose sender is not in the
 //!   current call chain (or a found message, or one flagged "Start New
@@ -19,9 +20,13 @@
 //!   active.
 //! - A call from a lifeline lower in the chain implicitly returns from the
 //!   activations above it; a reply ends the sender's activation at the
-//!   reply. An activation ends at least `min_height` after it starts and
-//!   `tail` after the last message it took part in.
-//! - A self message opens a short nested activation where the loop returns.
+//!   reply. An activation ends `tail` after the last message it took part
+//!   in after it started, or `min_height` after it starts when there is
+//!   none.
+//! - An asynchronous call ends the sender's activation `tail` below it; a
+//!   later call to the sender starts a new activation.
+//! - A self message opens a short nested activation, `self_height` high,
+//!   where the loop returns.
 //! - An activation reaches `tail` below every activation nested in it.
 //! - A delete message activates its target like a call; the target's
 //!   lifeline ends with a cross `destroy_gap` below that activation.
@@ -91,6 +96,9 @@ pub struct SequenceMessage {
     pub y: f64,
     /// What the message does.
     pub sort: MessageSort,
+    /// A synchronous call (the caller waits); `false` for an
+    /// asynchronous one.
+    pub synchronous: bool,
     /// Activation overrides.
     pub flags: ActivationFlags,
 }
@@ -100,11 +108,13 @@ pub struct SequenceMessage {
 pub struct SequenceOptions {
     /// Width of an activation bar (focus of control, FR-VIS-181).
     pub activation_width: f64,
-    /// Smallest height of an activation (`exampleofasequencediagram.png`:
-    /// 10 px squares).
+    /// Height of an activation no later message takes part in
+    /// (`exampleofasequencediagram.png`: 10 px squares).
     pub min_height: f64,
     /// Length of an activation beyond its last message.
     pub tail: f64,
+    /// Height of the nested activation a self message returns into.
+    pub self_height: f64,
     /// Drop of a self message from where it leaves to where it returns.
     pub self_drop: f64,
     /// Horizontal reach of a self message loop from the edge it leaves.
@@ -121,7 +131,11 @@ impl Default for SequenceOptions {
         Self {
             activation_width: 10.0,
             min_height: 10.0,
-            tail: 10.0,
+            // Enterprise Architect 17.2 ends a bar 15 px below its last
+            // message and draws the bar a self message returns into 11 px
+            // high (`exampleofasequencediagram.png` "check" too).
+            tail: 15.0,
+            self_height: 11.0,
             // `exampleofasequencediagram.png`: "addItem" and "check" loop
             // 40 px out from the bar and return 15 to 16 px lower.
             self_drop: 15.0,
@@ -211,10 +225,17 @@ impl Builder<'_> {
         Some(open.index)
     }
 
-    /// Ends a closed-by-chain activation with its natural length.
+    /// Ends a closed-by-chain activation with its natural length: `tail`
+    /// below the last message after its start, `min_height` when there is
+    /// none.
     fn finish(&mut self, open: Open) {
         let a = &mut self.activations[open.index];
-        a.bottom = (open.last + self.options.tail).max(a.top + self.options.min_height);
+        let min = a.top + self.options.min_height;
+        a.bottom = if open.last > a.top {
+            (open.last + self.options.tail).max(min)
+        } else {
+            min
+        };
     }
 
     /// Ends every open activation: the callers waiting in the chain stay
@@ -383,8 +404,9 @@ pub fn layout_sequence(
             b.touch(s, back);
             let nested = b.start(s, back);
             // A self call returns at once (`d-selfmessage.png`).
-            if let Some(open) = b.open[s].pop() {
-                b.finish(open);
+            if b.open[s].pop().is_some() {
+                let a = &mut b.activations[nested];
+                a.bottom = a.top + options.self_height;
             }
             let x1 = b.end_x(m.target, Some(nested), f64::INFINITY);
             let reach = x0 + options.self_reach;
@@ -449,6 +471,15 @@ pub fn layout_sequence(
         };
         group_last = route.iter().map(|p| p.y).fold(m.y, f64::max);
         routes.push(route);
+        // An asynchronous call does not wait: the sender's activation ends
+        // below it (Enterprise Architect 17.2).
+        if !m.synchronous
+            && m.sort == MessageSort::Call
+            && !self_message
+            && let Some(s) = src
+        {
+            b.end_innermost(s, m.y + options.tail);
+        }
         if m.flags.end_target
             && let Some(t) = tgt
             && !self_message
@@ -506,6 +537,7 @@ mod tests {
             target: MessageEnd::Lifeline(to),
             y,
             sort,
+            synchronous: true,
             flags: ActivationFlags::default(),
         }
     }
@@ -550,11 +582,57 @@ mod tests {
             .unwrap();
         assert!((nested.top - 130.0).abs() < 1e-9);
         // A reply ends the activation one tail length below it.
-        assert!((nested.bottom - 170.0).abs() < 1e-9);
+        assert!((nested.bottom - 175.0).abs() < 1e-9);
         let (left, _) = SequenceLayout::bar_span(&l[0], 1, 10.0);
         assert!((left - 100.0).abs() < 1e-9);
         let callee = layout.activations.iter().find(|a| a.lifeline == 1).unwrap();
-        assert!((callee.bottom - 210.0).abs() < 1e-9);
+        assert!((callee.bottom - 215.0).abs() < 1e-9);
+    }
+
+    /// FR-VIS-180: Enterprise Architect's bar lengths: 15 px below the
+    /// last message, 10 px with no later message, 11 px for the bar a self
+    /// message returns into; an asynchronous call ends the sender's bar
+    /// and a later call to it starts a new one at level 0.
+    #[test]
+    fn fr_vis_180_enterprise_architect_bar_lengths() {
+        let l = lines(3);
+        let mut async_call = msg(0, 2, 345.0, MessageSort::Call);
+        async_call.synchronous = false;
+        let layout = layout_sequence(
+            &l,
+            &[
+                msg(0, 1, 135.0, MessageSort::Call),
+                msg(1, 2, 170.0, MessageSort::Call),
+                msg(2, 2, 205.0, MessageSort::Call),
+                msg(2, 1, 240.0, MessageSort::Reply),
+                msg(1, 1, 275.0, MessageSort::Call),
+                msg(1, 0, 310.0, MessageSort::Reply),
+                async_call,
+                msg(2, 0, 380.0, MessageSort::Call),
+                msg(0, 1, 415.0, MessageSort::Call),
+            ],
+            &SequenceOptions::default(),
+        );
+        let bars = |line: usize| -> Vec<(u32, f64, f64)> {
+            let mut v: Vec<_> = layout
+                .activations
+                .iter()
+                .filter(|a| a.lifeline == line)
+                .map(|a| (a.level, a.top, a.bottom))
+                .collect();
+            v.sort_by(|x, y| x.1.total_cmp(&y.1));
+            v
+        };
+        // Probe diagram "Activations" in Enterprise Architect 17.2.
+        assert_eq!(bars(0), [(0, 135.0, 360.0), (0, 380.0, 430.0)]);
+        assert_eq!(
+            bars(1),
+            [(0, 135.0, 325.0), (1, 290.0, 301.0), (0, 415.0, 425.0)]
+        );
+        assert_eq!(
+            bars(2),
+            [(0, 170.0, 255.0), (1, 220.0, 231.0), (0, 345.0, 430.0)]
+        );
     }
 
     /// FR-VIS-241: a self message loops to the right and returns into a
