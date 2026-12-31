@@ -335,3 +335,16 @@ Measured from Enterprise Architect's exports at 100 percent of two probe project
 | End labels on the left or right side | both extend away from the element from 4 px beyond an end on a left side (2 px on a right side), the role's box 6 px above the line, the multiplicity's 4 px below | second probe lab-out and lab-in |
 | Public role scope | the `+` before a public role shows only on diagrams storing `SPT=1` in `StyleEx` (written on new diagrams) | example model "Actual Organizations" (no `SPT`: `member`), "Domain Modeling" (`SPT=1`: `+billing`); the SysML "Design" diagram hides it although it stores `SPT=1` |
 | Transition labels | `trigger [guard] /effect` on one line when short (`ev [g] /x...x` with 10 x); with 20 x the effect starts a second line | second probe wrap |
+
+## Activity nodes (Enterprise Architect 17.2, measured locally)
+
+Measured from Enterprise Architect's exports at 100 percent of probe diagrams built through its automation in a copy of the base project ("act nodes", "lanes"), and from the example model at 137 percent. The images are not stored (decision D-12).
+
+| What | Value | Source |
+|---|---|---|
+| Event subtype | `NType` 1 is drawn as an accept event (notched on the left), 0 as a send signal (pointed on the right), against the user guide | probe Sig (1) notched, Acc (0) pointed; the example's accept event "Order Cancel Request" (diagram 46) has 1 |
+| Send and accept pentagons | the point or notch half the height deep; stroked through the corners, so the point and the bottom line fall in the pixels of the right and bottom edges (a rectangle's are one pixel inside); the name centred 2 px right of the middle of the part beside the point or notch and 1 px higher than centred | probe 100 x 40 events: top line y 43 and bottom 83 for edges at 40 and 80 (offset 3); notch apex x 435 for left 415; "Sig" ink x 471 to 481 |
+| Fork and Join bars | #404040, the element shadow (#AEAEAE 3 px right and down), 6 px thick at the top or left of the bounds whatever the stored thickness | probe bars stored 100 x 6, 100 x 10 and 6 x 100: rows 223 to 228 for each horizontal one, columns 315 to 320 for the vertical; the example model's 25 bars are all stored 6 thick |
+| Decision and Merge names | centred above the diamond, the baseline 4 px above the top corner (ink bottom 5 px above it); the same for a Choice | probe Dec (40 px), Dec30 (30 px), Mrg: ink x 48 to 61 over a diamond 35 to 75, ink y 113 to 118 over a top corner at 123; the MCP golden activity diagram's "ok?" |
+| Activity | corner radius 15 px for 120 x 70 and 200 x 120 (an Action's is 10); the name always at the top, caps 12 px below the top line | probe "Act" and "Big activity": curve 5 px in 4 rows down, 7.5 px in 2 rows down |
+| Lanes | a vertical lane has `VPartition=1` in its placement's `ObjectStyle` (the example model's eight vertical lanes, NType 0); the name band 20 px; a vertical lane's name bold and centred, caps 6 px below the top line; lines about 1.3 px: a #B4B4B4 pixel then a black one on the edge, so the right edge of a lane and the left edge of the next share one line; vertical lanes have no bottom line, horizontal ones no right line | probe lanes: lines at x 574/575, 724/725, 874/875 for lanes from 560, 710 and 860 (offset 15); band lines 20 px from the top and left lines |

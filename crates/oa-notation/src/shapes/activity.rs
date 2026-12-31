@@ -7,11 +7,12 @@ use std::f64::consts::FRAC_PI_2;
 use oa_geom::{Outline, Path, Point, Rect, Size};
 
 use super::icons::{polygon, rotated_text};
+use super::interaction::{FRAME_LINE_SHIFT, FRAME_LINE_WIDTH};
 use super::{
     Align, NativeShape, ShapeContext, TextLine, border_rect, display_name, layout_lines,
     lines_height, lines_width, stereotype_text, wrapped,
 };
-use crate::{DrawOp, ElementContent, Stroke};
+use crate::{DrawOp, ElementContent, ProfileId, Stroke};
 
 /// Corner radius of Actions and Activities (Table VIS-T4: about 10 px).
 pub(crate) const ACTION_RADIUS: f64 = 10.0;
@@ -20,6 +21,11 @@ const TEXT_PAD: f64 = 6.0;
 /// Activities taller than this show their name at the top, as containers
 /// do (`activitydiagram-activitypartition.png`) [inferred threshold].
 const ACTIVITY_NAME_TOP_HEIGHT: f64 = 90.0;
+/// Enterprise Architect 17.2 rounds Activities by 15 px whatever their size
+/// and always shows their name at the top, 8 px down (probe activities of
+/// 120 x 70 and 200 x 120 at 100 percent: caps 12 px below the top).
+const EA_ACTIVITY_RADIUS: f64 = 15.0;
+const EA_ACTIVITY_NAME_TOP: f64 = 8.0;
 /// Size of the call behaviour rake (UML 2.5.1 figure 16.4).
 const RAKE: Size = Size::new(10.0, 10.0);
 /// Inset of the rake from the bottom right corner.
@@ -112,24 +118,31 @@ pub(crate) struct ActionShape {
 }
 
 impl ActionShape {
-    fn radius(rect: Rect) -> f64 {
-        ACTION_RADIUS
-            .min(rect.height() / 2.0)
-            .min(rect.width() / 2.0)
+    fn radius(&self, ctx: &ShapeContext<'_>, rect: Rect) -> f64 {
+        let r = if self.activity && ctx.profile.id == ProfileId::Standard {
+            EA_ACTIVITY_RADIUS
+        } else {
+            ACTION_RADIUS
+        };
+        r.min(rect.height() / 2.0).min(rect.width() / 2.0)
     }
 }
 
 impl NativeShape for ActionShape {
     fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
-        let r = Self::radius(rect);
+        let r = self.radius(ctx, rect);
         let mut outline = Path::new();
         outline.rounded_rect(rect, r);
         let mut border = Path::new();
         border.rounded_rect(border_rect(rect, ctx.style.line_width), r);
         let area = rect.inflate(-TEXT_PAD);
         let lines = name_block(ctx, el, self.keyword, area.width());
-        let top = (self.activity && rect.height() > ACTIVITY_NAME_TOP_HEIGHT)
-            .then(|| rect.top() + ctx.profile.name_padding);
+        let top = if self.activity && ctx.profile.id == ProfileId::Standard {
+            Some(rect.top() + EA_ACTIVITY_NAME_TOP)
+        } else {
+            (self.activity && rect.height() > ACTIVITY_NAME_TOP_HEIGHT)
+                .then(|| rect.top() + ctx.profile.name_padding)
+        };
         let mut ops = boxed(ctx, &outline, &border, area, &lines, top);
         if el.composite {
             ops.push(rake(ctx, rect));
@@ -145,10 +158,10 @@ impl NativeShape for ActionShape {
         )
     }
 
-    fn outline(&self, _ctx: &ShapeContext<'_>, _el: &ElementContent, rect: Rect) -> Outline {
+    fn outline(&self, ctx: &ShapeContext<'_>, _el: &ElementContent, rect: Rect) -> Outline {
         Outline::RoundedRect {
             rect,
-            radius: Self::radius(rect),
+            radius: self.radius(ctx, rect),
         }
     }
 }
@@ -213,22 +226,49 @@ impl PentagonShape {
         }
     }
 
-    fn text_area(&self, rect: Rect) -> Rect {
+    fn text_area(&self, ctx: &ShapeContext<'_>, rect: Rect) -> Rect {
         let d = Self::depth(rect);
         let inner = if self.send {
             Rect::new(rect.left(), rect.top(), rect.width() - d, rect.height())
         } else {
             Rect::new(rect.left() + d, rect.top(), rect.width() - d, rect.height())
         };
-        inner.inflate(-3.0)
+        let area = inner.inflate(-3.0);
+        if ctx.profile.id == ProfileId::Standard {
+            // Enterprise Architect 17.2 centres the name 2 px right of the
+            // middle of the part left of the point (or right of the notch)
+            // and 1 px higher (probe Sig and Acc at 100 percent).
+            area.translate(2.0, -1.0)
+        } else {
+            area
+        }
     }
 }
 
 impl NativeShape for PentagonShape {
     fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
-        let outline = polygon(&self.points(rect));
-        let border = polygon(&self.points(border_rect(rect, ctx.style.line_width)));
-        let area = self.text_area(rect);
+        // Enterprise Architect strokes the pentagon through its corners
+        // as a polygon, its right and bottom lines in the pixels of the
+        // right and bottom edges (a rectangle's are one pixel inside).
+        let (outline, border) = if ctx.profile.id == ProfileId::Standard {
+            let half = ctx.style.line_width / 2.0;
+            let shifted = Rect::new(
+                rect.left() + half,
+                rect.top() + half,
+                rect.width(),
+                rect.height(),
+            );
+            (
+                polygon(&self.points(shifted)),
+                polygon(&self.points(shifted)),
+            )
+        } else {
+            (
+                polygon(&self.points(rect)),
+                polygon(&self.points(border_rect(rect, ctx.style.line_width))),
+            )
+        };
+        let area = self.text_area(ctx, rect);
         let lines = name_block(ctx, el, None, area.width());
         boxed(ctx, &outline, &border, area, &lines, None)
     }
@@ -304,6 +344,9 @@ pub(crate) struct PartitionShape;
 
 /// Padding around the name in the band.
 const BAND_PAD: f64 = 3.0;
+/// Enterprise Architect 17.2's name band is 1 px wider: 20 px for one
+/// line of 8 point Calibri (probe lanes at 100 percent).
+const EA_BAND_EXTRA: f64 = 1.0;
 
 impl PartitionShape {
     fn lines(ctx: &ShapeContext<'_>, el: &ElementContent) -> Vec<TextLine> {
@@ -342,12 +385,40 @@ impl NativeShape for PartitionShape {
     fn draw(&self, ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect) -> Vec<DrawOp> {
         let mut ops = Vec::new();
         let lw = ctx.style.line_width;
-        let i = border_rect(rect, lw);
-        let band = Self::band(ctx, el);
-        let lines = Self::lines(ctx, el);
+        let ea = ctx.profile.id == ProfileId::Standard;
+        // Enterprise Architect draws a lane's lines with the frame pen on
+        // its edges, so adjoining lanes share one line (probe lanes at 100
+        // percent: x 574 grey and 575 black for both the right edge of one
+        // lane and the left edge of the next).
+        let (i, pen) = if ea {
+            let shift = FRAME_LINE_SHIFT * lw;
+            (
+                Rect::new(
+                    rect.left() + shift,
+                    rect.top() + shift,
+                    rect.width(),
+                    rect.height(),
+                ),
+                Stroke::solid(ctx.style.line, FRAME_LINE_WIDTH * lw),
+            )
+        } else {
+            (border_rect(rect, lw), ctx.style.border())
+        };
+        let band = Self::band(ctx, el) + if ea { EA_BAND_EXTRA } else { 0.0 };
+        let mut lines = Self::lines(ctx, el);
         let mut p = Path::new();
         if el.vertical {
-            let y = (i.top() + band).round() + 0.5;
+            let y = if ea {
+                (rect.top() + band).round() + FRAME_LINE_SHIFT * lw
+            } else {
+                (i.top() + band).round() + 0.5
+            };
+            if ea {
+                // The name of a vertical lane is bold.
+                for l in &mut lines {
+                    l.style = l.style.clone().with_bold(true);
+                }
+            }
             p.move_to(Point::new(i.left(), i.bottom()))
                 .line_to(Point::new(i.left(), i.top()))
                 .line_to(Point::new(i.right(), i.top()))
@@ -365,7 +436,11 @@ impl NativeShape for PartitionShape {
                 .0,
             );
         } else {
-            let x = (i.left() + band).round() + 0.5;
+            let x = if ea {
+                (rect.left() + band).round() + FRAME_LINE_SHIFT * lw
+            } else {
+                (i.left() + band).round() + 0.5
+            };
             p.move_to(Point::new(i.right(), i.top()))
                 .line_to(Point::new(i.left(), i.top()))
                 .line_to(Point::new(i.left(), i.bottom()))
@@ -393,7 +468,7 @@ impl NativeShape for PartitionShape {
         }
         ops.push(DrawOp::Stroke {
             path: p,
-            stroke: ctx.style.border(),
+            stroke: pen,
         });
         ops
     }

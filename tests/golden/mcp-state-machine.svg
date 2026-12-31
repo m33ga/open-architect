@@ -78,7 +78,7 @@
     <path d="M134.5 543 L154 562.5 L134.5 582 L115 562.5 Z" fill="#AEAEAE"/>
     <path d="M132 540 L152 560 L132 580 L112 560 Z" fill="url(#lg4)"/>
     <path d="M132 540.5 L151.5 560 L132 579.5 L112.5 560 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="157" y="557" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">c</text>
+    <text x="130" y="536" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">c</text>
   </g>
   <g id="object-5">
     <path d="M144 662.5 C144 667.747 139.747 672 134.5 672 C129.253 672 125 667.747 125 662.5 C125 657.253 129.253 653 134.5 653 C139.747 653 144 657.253 144 662.5 Z" fill="#AEAEAE"/>

@@ -121,14 +121,14 @@
     <path d="M150 163 L170 183 L150 203 L130 183 Z" fill="url(#lg1)"/>
     <path d="M150 163.5 L169.5 183 L150 202.5 L130.5 183 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     <g fill="#000000">
-      <use href="#g20" transform="translate(175 180) scale(0.01)"/>
-      <use href="#g21" transform="translate(178 180) scale(0.01)"/>
-      <use href="#g22" transform="translate(185 180) scale(0.01)"/>
-      <use href="#g2" transform="translate(189 180) scale(0.01)"/>
-      <use href="#g8" transform="translate(192 180) scale(0.01)"/>
-      <use href="#g1" transform="translate(197 180) scale(0.01)"/>
-      <use href="#g23" transform="translate(201 180) scale(0.01)"/>
-      <use href="#g24" transform="translate(206 180) scale(0.01)"/>
+      <use href="#g20" transform="translate(132 159) scale(0.01)"/>
+      <use href="#g21" transform="translate(135 159) scale(0.01)"/>
+      <use href="#g22" transform="translate(142 159) scale(0.01)"/>
+      <use href="#g2" transform="translate(146 159) scale(0.01)"/>
+      <use href="#g8" transform="translate(149 159) scale(0.01)"/>
+      <use href="#g1" transform="translate(154 159) scale(0.01)"/>
+      <use href="#g23" transform="translate(158 159) scale(0.01)"/>
+      <use href="#g24" transform="translate(163 159) scale(0.01)"/>
     </g>
   </g>
   <g id="object-29">
@@ -173,11 +173,11 @@
     <path d="M150 393 L170 413 L150 433 L130 413 Z" fill="url(#lg4)"/>
     <path d="M150 393.5 L169.5 413 L150 432.5 L130.5 413 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
     <g fill="#000000">
-      <use href="#g33" transform="translate(175 410) scale(0.01)"/>
-      <use href="#g11" transform="translate(184 410) scale(0.01)"/>
-      <use href="#g9" transform="translate(189 410) scale(0.01)"/>
-      <use href="#g34" transform="translate(192 410) scale(0.01)"/>
-      <use href="#g11" transform="translate(197 410) scale(0.01)"/>
+      <use href="#g33" transform="translate(136 389) scale(0.01)"/>
+      <use href="#g11" transform="translate(145 389) scale(0.01)"/>
+      <use href="#g9" transform="translate(150 389) scale(0.01)"/>
+      <use href="#g34" transform="translate(153 389) scale(0.01)"/>
+      <use href="#g11" transform="translate(158 389) scale(0.01)"/>
     </g>
   </g>
   <g id="object-32">

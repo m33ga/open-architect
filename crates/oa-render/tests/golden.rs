@@ -513,3 +513,72 @@ fn owner_frame() {
         &to_svg(&list, &SvgOptions::default()),
     )]);
 }
+
+/// Activity nodes in Enterprise Architect's look: send and accept
+/// pentagons, a Fork bar 6 px thick whatever its bounds, a Decision named
+/// above, an Activity with its name at the top and a vertical lane.
+#[test]
+fn ea_activity_nodes() {
+    let mut scene = DiagramScene {
+        name: "Nodes".into(),
+        kind: Some("act".into()),
+        ..DiagramScene::default()
+    };
+    let named = |kind: ElementKind, name: &str| ElementContent::new(kind, name);
+    let mut lane = named(ElementKind::Partition, "Lane");
+    lane.vertical = true;
+    for (id, x, y, w, h, content) in [
+        (
+            "send",
+            20.0,
+            20.0,
+            100.0,
+            40.0,
+            named(ElementKind::SendSignal, "Sig"),
+        ),
+        (
+            "accept",
+            140.0,
+            20.0,
+            100.0,
+            40.0,
+            named(ElementKind::AcceptEvent, "Acc"),
+        ),
+        (
+            "fork",
+            20.0,
+            90.0,
+            100.0,
+            10.0,
+            named(ElementKind::ForkJoin, ""),
+        ),
+        (
+            "decision",
+            160.0,
+            90.0,
+            40.0,
+            40.0,
+            named(ElementKind::Decision, "ok?"),
+        ),
+        (
+            "activity",
+            20.0,
+            150.0,
+            120.0,
+            70.0,
+            named(ElementKind::Activity, "Act"),
+        ),
+        ("lane", 260.0, 20.0, 150.0, 200.0, lane),
+    ] {
+        scene
+            .elements
+            .push(SceneElement::new(id, x, y, content).sized(w, h));
+    }
+    let list = renderer()
+        .render(&scene, Some(ProfileId::Standard))
+        .expect("renders");
+    assert_all(vec![check(
+        "ea-activity-nodes",
+        &to_svg(&list, &SvgOptions::default()),
+    )]);
+}

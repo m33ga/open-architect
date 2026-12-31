@@ -349,12 +349,11 @@ const OWNER_TAB_VERTICAL: f64 = 6.0;
 const OWNER_TITLE_LEFT: f64 = 7.0;
 const OWNER_TITLE_TOP: f64 = 3.0;
 const OWNER_TAB_AFTER_TITLE: f64 = 20.0;
-/// The frame's line: 1.3 line widths wide, its middle 0.35 line widths
-/// right of and below the frame's edges (at 100 percent a 30 percent grey
-/// pixel outside the left and top edges, inside the right and bottom
-/// ones, then a black one).
-const OWNER_LINE_WIDTH: f64 = 1.3;
-const OWNER_LINE_SHIFT: f64 = 0.35;
+/// The line of frames and swimlanes: 1.3 line widths wide, its middle 0.35
+/// line widths right of and below the edge it draws (at 100 percent a 30
+/// percent grey pixel before the edge's pixel, then a black one in it).
+pub(crate) const FRAME_LINE_WIDTH: f64 = 1.3;
+pub(crate) const FRAME_LINE_SHIFT: f64 = 0.35;
 const OWNER_FIRST_REGION: f64 = 3.0;
 /// Fill of the owner frame's tab (Enterprise Architect's frame colour).
 const OWNER_TAB_FILL: Color = Color::hex(0xF7_F3F7);
@@ -412,11 +411,11 @@ impl NativeShape for OwnerFrameShape {
         // just right of and below its edges; the tab's run through the
         // pixels right of and below its own.
         let mut frame = Path::new();
-        let shift = OWNER_LINE_SHIFT * lw;
+        let shift = FRAME_LINE_SHIFT * lw;
         frame.rect(Rect::new(l + shift, t + shift, rect.width(), rect.height()));
         ops.push(DrawOp::Stroke {
             path: frame,
-            stroke: Stroke::solid(ctx.style.line, OWNER_LINE_WIDTH * lw),
+            stroke: Stroke::solid(ctx.style.line, FRAME_LINE_WIDTH * lw),
         });
         let off = lw / 2.0;
         let mut p = Path::new();

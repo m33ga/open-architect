@@ -232,7 +232,7 @@ Conventions [S][F]: proper case, case sensitive. A sequence-diagram lifeline is 
 | Object_Type | NType | Meaning | Tag |
 |---|---|---|---|
 | (most) | 0 | default | [F] |
-| Event | 0 / 1 | Sparx guide: 0 = Receiver, 1 = Sender. A community source says 0 = send, 1 = receive, 2 = accept timer; the guide wins. | [S] vs [C] |
+| Event | 0 / 1 | 0 = send signal, 1 = accept event: Enterprise Architect 17.2 draws an Event with NType 1 with the notch of an accept event and one with 0 with the point of a send signal (probe events; the example model's accept event "Order Cancel Request" has 1). The Sparx guide says the reverse (0 = Receiver, 1 = Sender); a community source agrees with the drawing. | measured |
 | Class | 0 / 1 / 2 / 3 / 17 | neither / parameterised / instantiated / both / association class | [S] |
 | Note | 0 / 1 / 2 | plain note / note linked to connector / constraint linked to connector. A note linked to a connector has `PDATA4='idref1=<Connector_ID>;'` (observed). | [S][F] |
 | Activity (and other composites: UseCase, Class, State, ...) | 0 / 8 | plain / composite (has child diagram) | [S] |
@@ -620,7 +620,7 @@ Rows Enterprise Architect rewrites when it saves Open Architect's project, and w
 1. **What EA requires vs what EA writes.** Settled for what Open Architect writes: EA 17.2 opens, updates and saves its projects without an error, missing `t_xref` diagram rows, ObjectStyle keys and `SaveTag` included (it adds them when it saves). The minimum seed set was not explored, since Open Architect writes EA's full seed (section 17). The Project Integrity Check cannot be run through the automation interface and stays a manual step (decision 0013). [E]
 2. **EA 17.x as last writer.** Settled: EA 17.2's base project is schema 1558 with 625 data types and 109 `usys_system` rows (section 17). [E]
 3. **Undocumented keys**: Geometry `IRHS`/`ILHS`, label `DIR`, ObjectStyle `NSL`, `RzO`, Style `LSP`/`LEP` exact grammar, `PackageFlags` `VICON`/`VPK`/`VPKG`/`CRC`, `MOFProps` payload, `InteractionFragment.PDATA1`, Boundary PDATA1..3.
-4. **NType tables**: StateNode values other than 100 to 102, Text and UMLDiagram subtypes and InteractionFragment operators are community documented only; the Event subtype meaning conflicts between the Sparx guide and a community source.
+4. **NType tables**: StateNode values other than 100 to 102, Text and UMLDiagram subtypes and InteractionFragment operators are community documented only. The Event subtype is settled by what Enterprise Architect 17.2 draws (0 send, 1 accept), against the Sparx guide.
 5. **t_xref kinds not in samples**: template parameters and bindings, diagram clones, element "parent" links, `operation property`/`diagram property`/`package property` stereotype rows.
 6. **RouteStyle vs Mode**: they usually agree and neither is rewritten from the other on save (section 14.1); which one Enterprise Architect reads when they disagree is untested.
 7. **t_document payload formats** (linked documents, baselines: believed zip-compressed) and audit (`t_snapshot`) record formats.
