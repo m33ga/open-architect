@@ -335,17 +335,60 @@ const EA_HEAD: (f64, f64) = (8.0, 5.0);
 const EA_LEVEL_GAP: f64 = 13.0;
 const EA_UPRIGHT_OFF: f64 = 10.0;
 const EA_UPRIGHT_NEAR: f64 = 12.0;
+/// The length of an arrow along a sloping link, which Enterprise
+/// Architect draws shorter.
+const EA_SLOPED_ARROW: f64 = 22.0;
 /// A reply's dash: 8 px drawn, 3 px left out, then drawn to the head.
 const EA_REPLY_DASH: (f64, f64) = (8.0, 3.0);
+/// The steepest link, rise over run, whose Messages Enterprise Architect
+/// places as on a level link, their arrows following the link.
+const EA_LEVEL_SLOPE: f64 = 0.3;
+/// The steepest link whose Message labels sit on the link; steeper links
+/// have them beside it, as upright links do.
+const EA_SHALLOW_SLOPE: f64 = 0.5;
+/// From this slope on, arrows sit as beside an upright link, following it.
+const EA_STEEP_SLOPE: f64 = 1.5;
+
+/// How Enterprise Architect places a Message on its link, by the link's
+/// slope.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LinkPlacement {
+    /// Up to a rise of 0.3: label on the link, arrow past it.
+    Level,
+    /// Up to 0.5: label on the link, arrow beside it below the link.
+    Shallow,
+    /// Up to 1.5: label beside the link, arrow on the other side.
+    Middle,
+    /// Steeper: as beside an upright link.
+    Upright,
+}
+
+impl LinkPlacement {
+    fn of(dir: Point) -> Self {
+        let (run, rise) = (dir.x.abs(), dir.y.abs());
+        if rise <= run * EA_LEVEL_SLOPE {
+            Self::Level
+        } else if rise <= run * EA_SHALLOW_SLOPE {
+            Self::Shallow
+        } else if rise < run * EA_STEEP_SLOPE {
+            Self::Middle
+        } else {
+            Self::Upright
+        }
+    }
+
+    const fn label_on_link(self) -> bool {
+        matches!(self, Self::Level | Self::Shallow)
+    }
+}
 
 impl Renderer {
     /// Communication Messages as Enterprise Architect 17.2 draws them:
     /// every Message at the middle of its link, moved by its stored offset
-    /// (`SX`, `SY`), its label centred there and its arrow pointing the
-    /// way it goes, coloured by its group. Beside a level link the label
-    /// sits on the line and the arrow follows it; beside an upright link
-    /// the arrow runs 10 px off the line behind the label, which sits on
-    /// the other side.
+    /// (`SX`, `SY`), coloured by its group, its arrow parallel to the link
+    /// and pointing the way the Message goes. On a link rising at most 0.5
+    /// the label is centred there, on a steeper one beside the link; the
+    /// arrow's place follows the link's slope ([`LinkPlacement`]).
     fn link_messages_ea(
         &self,
         scene: &DiagramScene,
@@ -355,14 +398,14 @@ impl Renderer {
     ) -> Vec<DrawOp> {
         let mut ops = Vec::new();
         let (mid, dir) = oa_layout::middle_anchor(routed);
-        let horizontal = dir.y.abs() <= dir.x.abs();
+        let placement = LinkPlacement::of(dir);
         let style = TextStyle::new(profile.font_family, profile.font_size_pt);
         let metrics = self.fonts().line_metrics(&style);
         let mut small = profile.clone();
         (small.arrow_length, small.arrow_half_width) = EA_HEAD;
         for m in &c.messages {
             #[expect(clippy::cast_precision_loss, reason = "small offsets")]
-            let (x0, y0) = (
+            let at = Point::new(
                 mid.x.floor() + m.offset.0 as f64,
                 mid.y.floor() + m.offset.1 as f64,
             );
@@ -375,41 +418,24 @@ impl Renderer {
             } else {
                 0.0
             };
-            // Pixel edges of the shaft, from tail to tip, and of the label.
-            let (tail, tip, left) = if horizontal {
-                // Enterprise Architect halves the label's width in whole
-                // pixels on both sides.
-                let half = (w / 2.0).floor();
-                let left = x0 - half;
-                let y = y0 + 0.5;
-                if d.x >= 0.0 {
-                    let a = x0 + half + EA_LEVEL_GAP;
-                    (Point::new(a, y), Point::new(a + EA_ARROW, y), left)
-                } else {
-                    // The pixel edge right of the tail's column.
-                    let a = left - EA_LEVEL_GAP + 1.0;
-                    (Point::new(a, y), Point::new(a - EA_ARROW, y), left)
-                }
+            // Enterprise Architect halves the label's width in whole pixels
+            // on both sides of a label on the link.
+            let half = (w / 2.0).floor();
+            let left = if placement.label_on_link() {
+                at.x - half
             } else if d.y >= 0.0 {
-                let x = x0 + EA_UPRIGHT_OFF + 0.5;
-                let near = y0 - EA_UPRIGHT_NEAR + 1.0;
-                (Point::new(x, near - EA_ARROW), Point::new(x, near), x0 - w)
+                at.x - w
             } else {
-                let x = x0 - EA_UPRIGHT_OFF + 0.5;
-                let near = y0 + EA_UPRIGHT_NEAR;
-                (Point::new(x, near + EA_ARROW), Point::new(x, near), x0)
+                at.x
             };
-            let along = if horizontal {
-                Point::new((tip.x - tail.x).signum(), 0.0)
-            } else {
-                Point::new(0.0, (tip.y - tail.y).signum())
-            };
+            let (tail, tip) = ea_message_arrow(placement, at, d, half, left, w);
+            let length = tail.distance_to(tip);
             let solid = Stroke::solid(color, 1.0);
             if m.reply {
                 let (on, off) = EA_REPLY_DASH;
-                for (from, to) in [(0.0, on), (on + off, EA_ARROW)] {
+                for (from, to) in [(0.0, on), (on + off, length)] {
                     let mut p = Path::new();
-                    p.move_to(tail + along * from).line_to(tail + along * to);
+                    p.move_to(tail + d * from).line_to(tail + d * to);
                     ops.push(DrawOp::Stroke {
                         path: p,
                         stroke: solid.clone(),
@@ -428,12 +454,12 @@ impl Renderer {
             } else {
                 EndMarker::OpenArrow
             };
-            ops.extend(marker_ops(marker, tip, along, color, 1.0, &small));
+            ops.extend(marker_ops(marker, tip, d, color, 1.0, &small));
             if !labelled {
                 continue;
             }
-            // The label's middle is a pixel below the arrow.
-            let top = (y0 + 0.5 - metrics.height / 2.0).round();
+            // The label's middle is a pixel below the Message's point.
+            let top = (at.y + 0.5 - metrics.height / 2.0).round();
             ops.push(DrawOp::Text {
                 origin: Point::new(left, top + metrics.ascent),
                 text: m.label.clone(),
@@ -444,6 +470,114 @@ impl Renderer {
         ops
     }
 }
+
+/// The tail and tip of a Message's arrow as Enterprise Architect 17.2
+/// places it (probe communication diagrams at 100 percent, links from
+/// level to upright): `at` is the Message's point, `d` the way it goes
+/// along the link, `half`, `left` and `w` the label's half width,
+/// left edge and width. The arrow is parallel to the link, 24 px long
+/// along a level or upright one and 22 px along a sloping one.
+fn ea_message_arrow(
+    placement: LinkPlacement,
+    at: Point,
+    d: Point,
+    half: f64,
+    left: f64,
+    w: f64,
+) -> (Point, Point) {
+    let forward = d.x >= 0.0;
+    let down = d.y >= 0.0;
+    let length = if d.x == 0.0 || d.y == 0.0 {
+        EA_ARROW
+    } else {
+        EA_SLOPED_ARROW
+    };
+    let back = |tip: Point| (tip - d * length, tip);
+    match placement {
+        // Past the label on the line, its tail where a level link's would
+        // be: 13 px past the half width, on the pixel row below the point.
+        LinkPlacement::Level => {
+            let x = if forward {
+                at.x + half + EA_LEVEL_GAP
+            } else {
+                at.x - half - EA_LEVEL_GAP + 1.0
+            };
+            let tail = Point::new(x, at.y + 0.5);
+            (tail, tail + d * length)
+        }
+        // Going down, the arrow points at the label's lower near corner,
+        // 5 px before it, unless that takes its tail more than 55 px from
+        // the point; then it runs below the label, from 35.5 px before the
+        // point and 18 px below it. Going up it ends 8 px before the point
+        // and 17 px below it.
+        LinkPlacement::Shallow => {
+            let s = if forward { 1.0 } else { -1.0 };
+            if down {
+                let near = if forward { left } else { left + w };
+                let (tail, tip) = back(Point::new(
+                    near - s * EA_SHALLOW_TIP.0,
+                    at.y + EA_SHALLOW_TIP.1,
+                ));
+                if (tail.x - at.x).abs() <= EA_SHALLOW_REACH {
+                    (tail, tip)
+                } else {
+                    let (before, below) = EA_SHALLOW_BELOW;
+                    let tail = Point::new(at.x - s * before, at.y + below);
+                    (tail, tail + d * length)
+                }
+            } else {
+                back(Point::new(
+                    at.x - s * EA_SHALLOW_UP.0,
+                    at.y + EA_SHALLOW_UP.1,
+                ))
+            }
+        }
+        // 11 px off the link on the left of the way the Message goes,
+        // ending 8.5 px before the point on a link falling to the right and
+        // 19.5 px on one rising to the right.
+        LinkPlacement::Middle => {
+            let side = Point::new(d.y, -d.x);
+            let before = if d.x * d.y > 0.0 {
+                EA_MIDDLE_BEFORE.0
+            } else {
+                EA_MIDDLE_BEFORE.1
+            };
+            back(at - d * before + side * EA_MIDDLE_OFF)
+        }
+        // As beside an upright link, 10 px across from the link at the
+        // height of the tip, a pixel less far right on a sloping link.
+        LinkPlacement::Upright => {
+            let y = if down {
+                at.y - EA_UPRIGHT_NEAR + 1.0
+            } else {
+                at.y + EA_UPRIGHT_NEAR
+            };
+            let across = if down {
+                EA_UPRIGHT_OFF
+            } else {
+                -EA_UPRIGHT_OFF
+            };
+            let pixel = if d.x == 0.0 { 0.5 } else { -0.5 };
+            let x = at.x + (y - at.y) * d.x / d.y + across + pixel;
+            back(Point::new(x, y))
+        }
+    }
+}
+
+/// Going down a shallow link: the tip's distance before the label's near
+/// edge and below the Message's point.
+const EA_SHALLOW_TIP: (f64, f64) = (5.0, 5.0);
+/// The farthest a shallow arrow's tail goes from the Message's point
+/// before the arrow moves below the label.
+const EA_SHALLOW_REACH: f64 = 55.0;
+/// The tail of an arrow below the label: before and below the point.
+const EA_SHALLOW_BELOW: (f64, f64) = (35.5, 18.0);
+/// Going up a shallow link: the tip before and below the point.
+const EA_SHALLOW_UP: (f64, f64) = (8.0, 17.0);
+/// Beside a middle link: the tip's distance before the point on a link
+/// falling and rising to the right, and its distance from the link.
+const EA_MIDDLE_BEFORE: (f64, f64) = (8.5, 19.5);
+const EA_MIDDLE_OFF: f64 = 11.0;
 
 /// The colour of the group a Communication Message's number starts with,
 /// from `colors`, repeating.
