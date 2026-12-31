@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="35" height="53" viewBox="0 0 35 53">
+<svg xmlns="http://www.w3.org/2000/svg" width="35" height="54" viewBox="0 0 35 54">
   <defs>
     <linearGradient id="lg0" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="25" y2="10">
       <stop offset="0" stop-color="#FDFAF7"/>
       <stop offset="1" stop-color="#F6EADE"/>
     </linearGradient>
   </defs>
-  <rect width="35" height="53" fill="#FFFFFF"/>
+  <rect width="35" height="54" fill="#FFFFFF"/>
   <g id="e">
     <path d="M13 13 L27 13 L27 27 L13 27 Z" fill="#D1D1D1"/>
     <path d="M10 10 L25 10 L25 25 L10 25 Z" fill="url(#lg0)"/>
     <path d="M10.5 10.5 L24.5 10.5 L24.5 24.5 L10.5 24.5 Z" fill="none" stroke="#9A8484" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="15" y="38" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">p</text>
+    <text x="15" y="39" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">p</text>
   </g>
 </svg>

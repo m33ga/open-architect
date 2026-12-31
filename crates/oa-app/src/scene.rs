@@ -633,6 +633,10 @@ impl<'a> Projector<'a> {
             e.name.clone()
         };
         let mut content = ElementContent::new(kind, name);
+        // An Interface drawn as a ball: Enterprise Architect stores
+        // `Lollipop=1` in the placement's style.
+        content.circle_notation =
+            kind == ElementKind::Interface && object.style.0.get_bool("Lollipop") == Some(true);
         if kind == ElementKind::Placeholder {
             content.keyword = Some(e.element_type.to_string());
         }
@@ -693,9 +697,20 @@ impl<'a> Projector<'a> {
         // `Sequence` is 1-based with the lowest value in front; the scene
         // draws lower z first.
         el.z = i32::try_from(-object.z_order).unwrap_or(i32::MIN);
-        el.embedded = meta.needs_owner(e.element_type.as_str())
-            && e.parent
-                .is_some_and(|parent| ctx.elements.contains_key(&parent));
+        // Enterprise Architect 17.2 draws a Part inside its classifier flat
+        // and without a shadow, but Ports and exposed interfaces on their
+        // owner's border with the gradient and shadow of other elements.
+        let owner_shown = e
+            .parent
+            .is_some_and(|parent| ctx.elements.contains_key(&parent));
+        el.embedded = owner_shown
+            && match kind {
+                ElementKind::Part => true,
+                ElementKind::Port
+                | ElementKind::ProvidedInterface
+                | ElementKind::RequiredInterface => false,
+                _ => meta.needs_owner(e.element_type.as_str()),
+            };
         el.appearance = Self::appearance(object, e);
         Ok(el)
     }

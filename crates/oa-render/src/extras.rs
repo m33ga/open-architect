@@ -19,10 +19,11 @@ use oa_text::TextStyle;
 use crate::build::{Placed, Renderer};
 use crate::scene::{DiagramScene, SceneConnector};
 
-/// Radius of the Assembly ball (FR-VIS-163).
-const ASSEMBLY_BALL: f64 = 6.0;
-/// Radius of the Assembly socket around the ball.
-const ASSEMBLY_SOCKET: f64 = 9.0;
+/// Radius of the Assembly ball (FR-VIS-163): 14 px across with its
+/// outline in Enterprise Architect 17.2 at 100 percent.
+const ASSEMBLY_BALL: f64 = 6.5;
+/// Radius of the Assembly socket around the ball: 21 px across.
+const ASSEMBLY_SOCKET: f64 = 10.5;
 /// Padding of qualifier text in its box.
 const QUALIFIER_PAD: f64 = 4.0;
 /// Distance of a Communication Message arrow from its link
@@ -391,21 +392,20 @@ fn side_of(owner: Rect, point: Point) -> Side {
     }
 }
 
-/// The Assembly ball and socket at the middle of the line (FR-VIS-163,
-/// `d-assembly.png`): the line from the source (the required end) stops at
-/// the socket, the line to the target (the provided end) starts at the
-/// ball.
+/// The Assembly ball and socket at the middle of the line's middle segment
+/// as Enterprise Architect 17.2 places them (FR-VIS-163, `d-assembly.png`;
+/// of an even number of segments the later one): the line from the source
+/// (the required end) stops at the socket, the line to the target (the
+/// provided end) starts at the ball, filled flat with the element fill.
 fn assembly(routed: &mut Route, profile: &VisualProfile, stroke: &Stroke) -> Vec<DrawOp> {
     let pts = routed.points.clone();
-    let (m, d) = routed.middle();
-    // The segment holding the middle point.
-    let i = pts
-        .windows(2)
-        .position(|w| {
-            let len = w[0].distance_to(w[1]);
-            (w[0].distance_to(m) + m.distance_to(w[1]) - len).abs() < 1e-6
-        })
-        .unwrap_or(0);
+    let i = (pts.len() - 1) / 2;
+    let (a, b) = (pts[i], pts[i + 1]);
+    let d = (b - a).normalize();
+    // Enterprise Architect centres the symbol on a pixel corner, half a
+    // pixel before the middle of a line drawn through pixel centres.
+    let mid = a.midpoint(b);
+    let m = Point::new(mid.x.floor(), mid.y.floor());
     let mut path = Path::new();
     let mut first = pts[..=i].to_vec();
     first.push(m - d * ASSEMBLY_SOCKET);
@@ -427,7 +427,7 @@ fn assembly(routed: &mut Route, profile: &VisualProfile, stroke: &Stroke) -> Vec
     vec![
         DrawOp::Fill {
             path: ball.clone(),
-            paint: Paint::Solid(profile.paper),
+            paint: Paint::Solid(profile.element_fill),
         },
         DrawOp::Stroke {
             path: ball,

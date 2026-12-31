@@ -7,7 +7,7 @@ use super::{
     Align, NativeShape, ShapeContext, TextLine, border_rect, display_name, layout_lines,
     lines_height, lines_width, stereotype_text, wrapped,
 };
-use crate::{CompartmentKind, DrawOp, ElementContent, Paint, Stroke};
+use crate::{CompartmentKind, DrawOp, ElementContent, Stroke};
 
 /// Gap between an icon and its label below.
 const LABEL_GAP: f64 = 3.0;
@@ -58,32 +58,27 @@ fn label_lines(ctx: &ShapeContext<'_>, el: &ElementContent) -> Vec<TextLine> {
             Align::Center,
         ));
     }
-    // Interface balls carry a regular weight name (FR-VIS-164).
-    let style = if el.circle_notation {
-        ctx.style.font.clone()
-    } else {
-        ctx.name_style(el)
-    };
+    // Interface balls carry a bold name like other elements (FR-VIS-165).
     lines.push(TextLine::new(
         display_name(ctx, el),
-        style,
+        ctx.name_style(el),
         ctx.style.text,
         Align::Center,
     ));
     lines
 }
 
-fn label_below(ctx: &ShapeContext<'_>, el: &ElementContent, rect: Rect, ops: &mut Vec<DrawOp>) {
+fn label_below(
+    ctx: &ShapeContext<'_>,
+    el: &ElementContent,
+    rect: Rect,
+    gap: f64,
+    ops: &mut Vec<DrawOp>,
+) {
     let lines = label_lines(ctx, el);
     let w = lines_width(ctx.fonts, &lines);
     let cx = rect.center().x;
-    let (text, _) = layout_lines(
-        ctx.fonts,
-        &lines,
-        cx - w / 2.0,
-        w,
-        rect.bottom() + LABEL_GAP,
-    );
+    let (text, _) = layout_lines(ctx.fonts, &lines, cx - w / 2.0, w, rect.bottom() + gap);
     ops.extend(text);
 }
 
@@ -148,7 +143,7 @@ impl NativeShape for ActorShape {
         ops.push(DrawOp::Stroke { path: body, stroke });
         // A lifeline head carries its name under the figure.
         let label_rect = if el.head { f } else { rect };
-        label_below(ctx, el, label_rect, &mut ops);
+        label_below(ctx, el, label_rect, LABEL_GAP, &mut ops);
         ops
     }
 
@@ -290,10 +285,24 @@ impl NativeShape for UseCaseShape {
 #[derive(Debug)]
 pub(crate) struct InterfaceCircleShape;
 
+/// Height of the name line under an Interface drawn as a circle: the ball
+/// fills the bounds above it (Enterprise Architect 17.2 at 100 percent: a
+/// 26 px ball in a 100 x 40 px Interface, 6 px in a 40 x 20 px one, its
+/// name right under it).
+const LOLLIPOP_NAME_BAND: f64 = 14.0;
+/// The smallest ball of an Interface drawn as a circle.
+const LOLLIPOP_MIN: f64 = 4.0;
+
 impl InterfaceCircleShape {
     fn circle(rect: Rect) -> Rect {
-        let d = rect.width().min(rect.height());
-        Rect::new(rect.center().x - d / 2.0, rect.top(), d, d)
+        let d = rect
+            .width()
+            .min(rect.height() - LOLLIPOP_NAME_BAND)
+            .max(LOLLIPOP_MIN);
+        // Like Enterprise Architect's other outlines the ball covers one
+        // pixel more than its size: its outline runs through the pixels
+        // `d` apart.
+        Rect::new(rect.center().x - d / 2.0, rect.top(), d + 1.0, d + 1.0)
     }
 }
 
@@ -308,7 +317,7 @@ impl NativeShape for InterfaceCircleShape {
         }
         ops.push(DrawOp::Fill {
             path: p,
-            paint: Paint::Solid(ctx.style.fill_start),
+            paint: ctx.style.fill_paint(c),
         });
         let mut b = Path::new();
         b.ellipse(border_rect(c, ctx.style.line_width));
@@ -316,7 +325,7 @@ impl NativeShape for InterfaceCircleShape {
             path: b,
             stroke: ctx.style.border(),
         });
-        label_below(ctx, el, c, &mut ops);
+        label_below(ctx, el, c, 0.0, &mut ops);
         ops
     }
 
