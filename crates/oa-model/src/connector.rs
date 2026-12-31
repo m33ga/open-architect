@@ -680,8 +680,15 @@ impl EndForm {
                 owned: false,
                 ..directed(false)
             },
+            // Enterprise Architect's editor makes the part's end navigable
+            // and leaves the whole's unspecified (its model patterns), so
+            // the aggregation is drawn with the diamond alone.
+            T::Aggregation => Self {
+                source: Navigability::Navigable,
+                target: Navigability::Unspecified,
+                ..directed(false)
+            },
             T::Abstraction
-            | T::Aggregation
             | T::CommunicationPath
             | T::InformationFlow
             | T::Nesting
@@ -857,7 +864,11 @@ mod tests {
         );
         assert_eq!(c.target.navigable_flag, Some(1));
         let a = Connector::new(ConnectorType::Aggregation, ElementId(1), ElementId(2));
-        assert_eq!(a.target.navigability(), Navigability::Navigable);
+        assert_eq!(
+            a.source.style.to_string(),
+            "Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Navigable;"
+        );
+        assert_eq!(a.target.navigability(), Navigability::Unspecified);
         assert_eq!(a.target.navigable_flag, Some(0));
         assert_eq!(a.direction, Direction::SourceToDestination);
     }
