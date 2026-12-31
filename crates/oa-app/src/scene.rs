@@ -153,17 +153,10 @@ fn direction(d: &oa_model::Direction) -> Direction {
     }
 }
 
-/// The routing style of a link: the `Mode`, refined by `TREE` for the tree
-/// and lateral styles EA stores as Mode 3 (research section 14.1).
+/// The routing style of a link: the `Mode`, refined by `TREE` for the tree,
+/// lateral and orthogonal styles EA stores as Mode 3 (research section 14.1).
 fn line_style(link: &DiagramLink) -> LineStyle {
-    match link.style.tree() {
-        Some("V") => return LineStyle::TreeVertical,
-        Some("H") => return LineStyle::TreeHorizontal,
-        Some("LV") => return LineStyle::LateralVertical,
-        Some("LH") => return LineStyle::LateralHorizontal,
-        _ => {}
-    }
-    match link.style.line_style() {
+    match crate::exec::stored_line_style(link) {
         Some(codec::LineStyle::AutoRouting) => LineStyle::AutoRouting,
         Some(codec::LineStyle::Custom) => LineStyle::CustomLine,
         Some(codec::LineStyle::TreeVertical) => LineStyle::TreeVertical,

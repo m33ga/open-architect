@@ -692,6 +692,8 @@ fn activity_elements_are_stored_as_enterprise_architect_writes_them() {
         &[
             element(ElementType::ObjectNode, "Parcel", "parcel"),
             element(ElementType::ActivityPartition, "Courier", "lane"),
+            element(ElementType::Action, "Pack", "pack"),
+            element(ElementType::Action, "Abort", "abort"),
             Command::CreateDiagram {
                 owner: Ref::parse("Model"),
                 diagram_type: DiagramType::Activity,
@@ -701,7 +703,7 @@ fn activity_elements_are_stored_as_enterprise_architect_writes_them() {
             },
             Command::AddToDiagram {
                 diagram: Ref::parse("$d"),
-                elements: ["$parcel", "$lane"]
+                elements: ["$parcel", "$lane", "$pack", "$abort"]
                     .iter()
                     .map(|e| Placement {
                         element: Ref::parse(e),
@@ -715,12 +717,17 @@ fn activity_elements_are_stored_as_enterprise_architect_writes_them() {
                     })
                     .collect(),
             },
+            connector(ConnectorType::InterruptFlow, "$pack", "$abort"),
         ],
     )
     .unwrap();
     let model = s.model();
     let root = model.root_packages().unwrap()[0].id;
     let elements = model.package_elements(root).unwrap();
+    // An interrupt flow is a direct line, on the connector and its link.
+    let pack = elements.iter().find(|e| e.name == "Pack").unwrap();
+    let interrupt = model.element_connectors(pack.id).unwrap().remove(0);
+    assert_eq!(interrupt.route_style, 1);
     let parcel = elements.iter().find(|e| e.name == "Parcel").unwrap();
     assert_eq!(parcel.element_type, ElementType::Object);
     let lane = elements.iter().find(|e| e.name == "Courier").unwrap();
@@ -728,4 +735,6 @@ fn activity_elements_are_stored_as_enterprise_architect_writes_them() {
     let objects = model.diagram_objects(diagram.id).unwrap();
     let placed = objects.iter().find(|o| o.element == lane.id).unwrap();
     assert!(placed.style.0.to_string().starts_with("Dockable=on;DUID="));
+    let link = model.diagram_links(diagram.id).unwrap().remove(0);
+    assert!(link.style.0.to_string().starts_with("Mode=1;"));
 }

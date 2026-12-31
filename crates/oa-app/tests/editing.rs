@@ -486,6 +486,32 @@ fn fr_dgm_504_line_styles_switch_both_ways() {
     assert_eq!(reported(&s), Some(Stored::LateralHorizontal.code()));
     s.undo().unwrap();
     assert_eq!(style(&s), oa_layout::LineStyle::Direct);
+    // The orthogonal styles are stored as Enterprise Architect 17.2 keeps
+    // them on a line without bends: a custom line with TREE=OS or TREE=OR.
+    let stored = |s: &Session| {
+        let d = s.query().diagram(&diagram()).unwrap();
+        let id = s.model().find_diagram(&d.summary.guid).unwrap().unwrap().id;
+        s.model().diagram_links(id).unwrap()[0].style.0.to_string()
+    };
+    for (line, drawn, tree) in [
+        (
+            Stored::OrthogonalSquare,
+            oa_layout::LineStyle::OrthogonalSquare,
+            "OS",
+        ),
+        (
+            Stored::OrthogonalRounded,
+            oa_layout::LineStyle::OrthogonalRounded,
+            "OR",
+        ),
+    ] {
+        set(&mut s, line);
+        assert_eq!(style(&s), drawn);
+        assert_eq!(reported(&s), Some(line.code()));
+        let text = stored(&s);
+        assert!(text.starts_with("Mode=3;"), "{text}");
+        assert!(text.contains(&format!("TREE={tree};")), "{text}");
+    }
 }
 
 /// Lifelines dropped at a point, as the Toolbox does: on a sequence
