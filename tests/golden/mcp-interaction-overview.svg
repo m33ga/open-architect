@@ -53,24 +53,24 @@
   </g>
   <g id="link-1">
     <path d="M155.5 30.5 L155.5 100.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M150 85.5 L155.5 100.5 L161 85.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M149.5 85.5 L155.5 100.5 L161.5 85.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="link-2">
     <path d="M155.5 180.5 L155.5 250.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M150 235.5 L155.5 250.5 L161 235.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M149.5 235.5 L155.5 250.5 L161.5 235.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="link-3">
     <path d="M147.5 282.5 L96.5 360.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M100.105 344.936 L96.5 360.5 L109.312 350.955" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="112" y="336" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">[yes]</text>
+    <path d="M99.687 344.662 L96.5 360.5 L109.731 351.229" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="112" y="334" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">[yes]</text>
   </g>
   <g id="link-4">
     <path d="M162.5 282.5 L213.5 360.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M200.688 350.955 L213.5 360.5 L209.895 344.936" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="180" y="336" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">[no]</text>
+    <path d="M200.269 351.229 L213.5 360.5 L210.313 344.662" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="180" y="334" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">[no]</text>
   </g>
   <g id="link-5">
     <path d="M70.5 440.5 L70.5 510.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M65 495.5 L70.5 510.5 L76 495.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M64.5 495.5 L70.5 510.5 L76.5 495.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

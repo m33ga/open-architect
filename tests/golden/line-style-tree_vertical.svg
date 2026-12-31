@@ -19,9 +19,9 @@
     <path d="M254.5 190.5 L335.5 190.5 C337.709 190.5 339.5 192.291 339.5 194.5 L339.5 255.5 C339.5 257.709 337.709 259.5 335.5 259.5 L254.5 259.5 C252.291 259.5 250.5 257.709 250.5 255.5 L250.5 194.5 C250.5 192.291 252.291 190.5 254.5 190.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="connector-0">
-    <path d="M55.5 80.5 L55.5 170.5 L295.5 170.5 L295.5 190.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M295.5 190.5 L288.5 175.5 L302.5 175.5 Z" fill="#FFFFFF"/>
-    <path d="M295.5 190.5 L288.5 175.5 L302.5 175.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="145" y="162" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">tree_vertical</text>
+    <path d="M55.5 80.5 L55.5 140.5 L295.5 140.5 L295.5 190.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M295.5 190.5 L289.5 174.5 L301.5 174.5 Z" fill="#FFFFFF"/>
+    <path d="M295.5 190.5 L289.5 174.5 L301.5 174.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="145" y="134" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">tree_vertical</text>
   </g>
 </svg>

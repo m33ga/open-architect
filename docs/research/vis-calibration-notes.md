@@ -163,6 +163,17 @@ With Enterprise Architect installed, its exports replace the documentation scree
 | Deployment icons | a black outlined document for Artifacts; «server» and «DeploymentSpecification» as keywords | blue document icon, server icon, «deployment spec» | as measured |
 | Text in saved images (FR-VIS-304) | the 100 percent layout scaled (13.67 px em at 137 percent) | laid out again at the em rounded (14 px), whole pixel origins | as measured |
 | Text smoothing (FR-VIS-008) | ClearType: analytic coverage at three samples per pixel, 1-2-3-2-1 filter, contrast exponent 0.8; unhinted outlines | GDI ClearType: six bilevel samples per pixel across, one down; each stripe counts a one pixel window (seven levels); blend at gamma 1.2; black on white levels 00, 3A, 66, 90, B6, DB, FF; glyphs hinted by the font | as measured; hinted for the sub-pixel target without vertical supersampling |
+| Auto Routing (FR-VIS-223) | an L from the centres, horizontal first | from the exit to the entry of the straight line between the attach points; an L across a horizontal and a vertical side, a Z through the middle of the gap otherwise | as measured |
+| Orthogonal lines without line points (FR-VIS-232) | Auto Routing | vertical through the exit, horizontal level with the entry, cut back to the elements | as measured |
+| Orthogonal Rounded radius (FR-VIS-232) | 10 px, corners not on whole pixels | 6 px, straight parts on whole pixels | as measured |
+| Tree styles (FR-VIS-227) | bus 20 px from the target | bus 50 px before the target's side facing the source, the end in that side's middle | as measured |
+| Lateral styles (FR-VIS-230) | Lateral Vertical leaving vertically | Lateral Vertical entering vertically (across first) | as measured |
+| Line jumps (FR-VIS-238) | radius 4 px, up on horizontal lines, left on vertical ones | radius 6 px, to the right-hand side of travel | as measured |
+| End markers (FR-VIS-243 to FR-VIS-245) | arrowhead half-width 5.5; triangle 15 by 14; diamond 20 by 11; hollow ones white | arrowhead half-width 6; triangle 16 by 12; diamond 19 by 10; hollow ones #FCF2E3 | as measured |
+| Aggregation arrowheads (FR-VIS-244) | at the part when the direction points to it | at a navigable end the direction points to; beyond the diamond at the whole | as measured |
+| Middle labels (FR-VIS-257) | 4 px from the line, lines left-aligned and stacked upwards | 2 px; the first line in place, further lines below; centred unless the label stores `ALN=0` or `ALN=2` | as measured |
+| End labels (FR-VIS-258) | by the line's slope: 3 px along, 5 px beside horizontal and 8 px beside vertical lines | by the side of the element the end lies on (see the measurements) | as measured, within 0 px in ten directions |
+| Public role scope (FR-VIS-264) | always `+` | only with `SPT=1` in the diagram's `StyleEx` | as measured |
 
 Icons are drawn by Open Architect at the measured geometry, not copied: the type icons of Package contents, the Artifact and «server» corner icons and the «subsystem» fork are plain UML symbols built from rectangles, lines and ellipses (`type_icons.rs`). Only their cell size, offsets and colours come from the exports, which are third party material (decision D-12). They match Enterprise Architect on the probe diagrams about as well as copied pixels would: q-tabs 0.9595 exact, against 0.9600 for the exported pixels.
 

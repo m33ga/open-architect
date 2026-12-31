@@ -67,12 +67,12 @@
   </g>
   <g id="link-1">
     <path d="M55.5 150.5 L55.5 80.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M55.5 80.5 L61 95.5 L50 95.5 Z" fill="#4B4B4B"/>
-    <path d="M55.5 80.5 L61 95.5 L50 95.5 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M55.5 80.5 L61.5 95.5 L49.5 95.5 Z" fill="#4B4B4B"/>
+    <path d="M55.5 80.5 L61.5 95.5 L49.5 95.5 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="link-2">
     <path d="M245.5 150.5 L245.5 80.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M245.5 80.5 L251 95.5 L240 95.5 Z" fill="#4B4B4B"/>
-    <path d="M245.5 80.5 L251 95.5 L240 95.5 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M245.5 80.5 L251.5 95.5 L239.5 95.5 Z" fill="#4B4B4B"/>
+    <path d="M245.5 80.5 L251.5 95.5 L239.5 95.5 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

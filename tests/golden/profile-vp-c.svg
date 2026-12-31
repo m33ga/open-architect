@@ -104,9 +104,9 @@
   </g>
   <g id="connector-0">
     <path d="M295.5 84.5 L125.5 92.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M125.5 92.5 L135.213 86.507 L145.475 91.501 L135.762 97.494 Z" fill="#5A5A5A"/>
-    <path d="M125.5 92.5 L135.213 86.507 L145.475 91.501 L135.762 97.494 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="275" y="101" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">1..*</text>
+    <path d="M125.5 92.5 L134.754 87.059 L144.479 91.607 L135.225 97.048 Z" fill="#5A5A5A"/>
+    <path d="M125.5 92.5 L134.754 87.059 L144.479 91.607 L135.225 97.048 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="274" y="100" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">1..*</text>
     <text x="128" y="108" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">1</text>
   </g>
   <g id="connector-1">

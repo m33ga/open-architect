@@ -250,8 +250,8 @@
   </g>
   <g id="connector-2">
     <path d="M236 491.5 L289.5 491.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="239" y="508" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">1</text>
-    <text x="269" y="508" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">0..1</text>
+    <text x="238" y="507" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">1</text>
+    <text x="268" y="507" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">0..1</text>
     <path d="M190 483 L236 483 L236 501 L190 501 Z" fill="#FFFFFF"/>
     <path d="M190.5 483.5 L235.5 483.5 L235.5 500.5 L190.5 500.5 Z" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
     <text x="194" y="495" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">account</text>
@@ -259,15 +259,15 @@
   <g id="connector-3">
     <path d="M599.5 291.5 L559.5 291.5" fill="none" stroke="#69738C" stroke-width="1" stroke-dasharray="7 3" stroke-miterlimit="10"/>
     <path d="M574.5 286 L559.5 291.5 L574.5 297" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="562" y="283" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">subject</text>
+    <text x="562" y="285" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">subject</text>
   </g>
   <g id="connector-4">
     <path d="M229.5 311.5 L269.5 311.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="240" y="303" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">axle</text>
+    <text x="240" y="305" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">axle</text>
   </g>
   <g id="connector-5">
     <path d="M106.5 349.5 L150.5 326.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M139.803 338.367 L150.5 326.5 L134.667 328.639" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="108" y="349" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">«delegate»</text>
+    <path d="M139.755 338.323 L150.5 326.5 L134.659 328.575" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="108" y="347" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">«delegate»</text>
   </g>
 </svg>

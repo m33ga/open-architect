@@ -24,13 +24,20 @@ pub enum EndMarker {
     OpenArrow,
     /// A closed arrowhead filled with the line colour.
     FilledArrow,
-    /// A closed triangle filled with the paper colour (Generalization,
-    /// Realization; FR-VIS-245).
+    /// A closed triangle filled with the profile's marker fill
+    /// (Generalization, Realization; FR-VIS-245).
     HollowTriangle,
-    /// A diamond filled with the paper colour (Aggregation; FR-VIS-244).
+    /// A diamond filled with the profile's marker fill (Aggregation;
+    /// FR-VIS-244).
     HollowDiamond,
     /// A diamond filled with the line colour (Composition; FR-VIS-244).
     FilledDiamond,
+    /// A hollow diamond with an open arrowhead pointing at it from beyond
+    /// its far corner: an Aggregation navigable toward the whole.
+    HollowDiamondArrow,
+    /// A filled diamond with an open arrowhead beyond it: a Composition
+    /// navigable toward the whole.
+    FilledDiamondArrow,
     /// A circle with a plus (Nesting; FR-VIS-250).
     CirclePlus,
     /// A small cross near a non-navigable end.
@@ -39,12 +46,14 @@ pub enum EndMarker {
 
 impl EndMarker {
     /// Every marker that draws something.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 9] = [
         Self::OpenArrow,
         Self::FilledArrow,
         Self::HollowTriangle,
         Self::HollowDiamond,
         Self::FilledDiamond,
+        Self::HollowDiamondArrow,
+        Self::FilledDiamondArrow,
         Self::CirclePlus,
         Self::Cross,
     ];
@@ -191,15 +200,33 @@ impl ConnectorTypeDef {
                 }
             }
             ConnectorKind::Aggregation | ConnectorKind::Composition => {
-                // The diamond sits at the whole (target) end, so a
-                // direction toward the target adds nothing there; only
-                // navigation toward the part draws an arrowhead at the
-                // source (Table VIS-T5, `d-compose.png`).
-                if matches!(
-                    direction,
-                    Direction::TargetToSource | Direction::BiDirectional
-                ) {
+                // Enterprise Architect 17.2 draws an arrowhead at an end
+                // that is navigable and that the direction points to: at
+                // the part for the form its automation writes (Destination
+                // -> Source, source navigable; the example model's
+                // `Activity and Object Flow Breakdown`), and beyond the
+                // diamond at the whole for the form its editor writes
+                // (Source -> Destination, target navigable; `Order
+                // Management Hierarchy`), but none for a navigable end the
+                // direction leaves (`Automotive Domain Breakdown`).
+                let toward = |forward: bool| {
+                    direction == Direction::BiDirectional
+                        || direction
+                            == if forward {
+                                Direction::SourceToTarget
+                            } else {
+                                Direction::TargetToSource
+                            }
+                };
+                if toward(false) && navigability.0 == Navigability::Navigable {
                     source = EndMarker::OpenArrow;
+                }
+                if toward(true) && navigability.1 == Navigability::Navigable {
+                    target = match target {
+                        EndMarker::HollowDiamond => EndMarker::HollowDiamondArrow,
+                        EndMarker::FilledDiamond => EndMarker::FilledDiamondArrow,
+                        other => other,
+                    };
                 }
                 if options.aggregations_reversed {
                     std::mem::swap(&mut source, &mut target);
@@ -214,12 +241,14 @@ impl ConnectorTypeDef {
     }
 }
 
-/// Size of a hollow triangle (Table VIS-T5: about 15 long, 14 wide).
-const TRIANGLE_LENGTH: f64 = 15.0;
-const TRIANGLE_HALF_WIDTH: f64 = 7.0;
-/// Diamond size (FR-VIS-244).
-const DIAMOND_LENGTH: f64 = 20.0;
-const DIAMOND_HALF_WIDTH: f64 = 5.5;
+/// Size of a hollow triangle: 16 px long and 12 px across in Enterprise
+/// Architect 17.2's exports at 100 percent (22 and 16 at 137 percent).
+const TRIANGLE_LENGTH: f64 = 16.0;
+const TRIANGLE_HALF_WIDTH: f64 = 6.0;
+/// Diamond size (FR-VIS-244): 19 px long and 10 px across at 100 percent
+/// (26 and 14 at 137 percent).
+const DIAMOND_LENGTH: f64 = 19.0;
+const DIAMOND_HALF_WIDTH: f64 = 5.0;
 /// Nesting circle diameter (FR-VIS-250).
 const NESTING_DIAMETER: f64 = 18.0;
 /// Distance of the non-navigable cross from the end.
@@ -244,6 +273,7 @@ pub fn marker_ops(
         ..Stroke::solid(color, width)
     };
     let paper = Paint::Solid(profile.paper);
+    let hollow = Paint::Solid(profile.marker_fill);
     let line_fill = Paint::Solid(color);
     let closed = |points: &[Point]| {
         let mut p = Path::new();
@@ -281,10 +311,28 @@ pub fn marker_ops(
             vec![
                 DrawOp::Fill {
                     path: p.clone(),
-                    paint: paper,
+                    paint: hollow,
                 },
                 DrawOp::Stroke { path: p, stroke },
             ]
+        }
+        EndMarker::HollowDiamondArrow | EndMarker::FilledDiamondArrow => {
+            let diamond = if marker == EndMarker::HollowDiamondArrow {
+                EndMarker::HollowDiamond
+            } else {
+                EndMarker::FilledDiamond
+            };
+            let mut ops = marker_ops(diamond, tip, dir, color, width, profile);
+            let beyond = tip + back * DIAMOND_LENGTH;
+            ops.extend(marker_ops(
+                EndMarker::OpenArrow,
+                beyond,
+                dir,
+                color,
+                width,
+                profile,
+            ));
+            ops
         }
         EndMarker::HollowDiamond | EndMarker::FilledDiamond => {
             let mid = tip + back * (DIAMOND_LENGTH / 2.0);
@@ -297,7 +345,7 @@ pub fn marker_ops(
             let fill = if marker == EndMarker::FilledDiamond {
                 line_fill
             } else {
-                paper
+                hollow
             };
             vec![
                 DrawOp::Fill {
@@ -401,17 +449,30 @@ mod tests {
     }
 
     #[test]
-    fn aggregation_direction_toward_the_whole_draws_only_the_diamond() {
+    fn aggregation_arrowheads_need_a_navigable_end_the_direction_points_to() {
         let def = ConnectorTypeDef::of(ConnectorKind::Composition);
         let o = ConnectorOptions::default();
         let none = (Navigability::Unspecified, Navigability::Unspecified);
+        let part = (Navigability::Navigable, Navigability::Unspecified);
+        let whole = (Navigability::NonNavigable, Navigability::Navigable);
         assert_eq!(
             def.end_markers(Direction::SourceToTarget, none, &o),
             (EndMarker::None, EndMarker::FilledDiamond)
         );
+        // The form Enterprise Architect's automation writes.
         assert_eq!(
-            def.end_markers(Direction::TargetToSource, none, &o),
+            def.end_markers(Direction::TargetToSource, part, &o),
             (EndMarker::OpenArrow, EndMarker::FilledDiamond)
+        );
+        // A navigable part the direction leaves.
+        assert_eq!(
+            def.end_markers(Direction::SourceToTarget, part, &o),
+            (EndMarker::None, EndMarker::FilledDiamond)
+        );
+        // The form its editor writes: the arrowhead beyond the diamond.
+        assert_eq!(
+            def.end_markers(Direction::SourceToTarget, whole, &o),
+            (EndMarker::None, EndMarker::FilledDiamondArrow)
         );
     }
 
@@ -468,7 +529,7 @@ mod tests {
     }
 
     #[test]
-    fn fr_vis_244_diamond_is_twenty_by_eleven() {
+    fn fr_vis_244_diamond_is_nineteen_by_ten() {
         let p = VisualProfile::get(ProfileId::Classic);
         let ops = marker_ops(
             EndMarker::FilledDiamond,
@@ -482,18 +543,15 @@ mod tests {
             panic!("diamond is filled");
         };
         let b = path.bounds().unwrap();
-        assert!((b.width() - 20.0).abs() < 1e-9);
-        assert!((b.height() - 11.0).abs() < 1e-9);
+        assert!((b.width() - 19.0).abs() < 1e-9);
+        assert!((b.height() - 10.0).abs() < 1e-9);
     }
 
     #[test]
-    fn fr_vis_245_hollow_markers_use_the_paper_colour() {
-        let p = VisualProfile::get(ProfileId::Classic);
-        for marker in [
-            EndMarker::HollowTriangle,
-            EndMarker::HollowDiamond,
-            EndMarker::CirclePlus,
-        ] {
+    fn fr_vis_245_hollow_markers_use_the_marker_fill() {
+        let p = VisualProfile::get(ProfileId::Standard);
+        assert_eq!(p.marker_fill, Color::hex(0xFC_F2E3));
+        for marker in [EndMarker::HollowTriangle, EndMarker::HollowDiamond] {
             let ops = marker_ops(
                 marker,
                 Point::ORIGIN,
@@ -505,7 +563,7 @@ mod tests {
             let DrawOp::Fill { paint, .. } = &ops[0] else {
                 panic!("{marker:?} is filled");
             };
-            assert_eq!(paint.base_color(), p.paper);
+            assert_eq!(paint.base_color(), p.marker_fill);
         }
     }
 }

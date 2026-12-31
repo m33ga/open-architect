@@ -8,13 +8,30 @@
 use oa_geom::{Point, Rect, Size};
 use serde::{Deserialize, Serialize};
 
-use crate::Route;
+use crate::{EndSide, Route};
 
-/// Gap between a middle label and the line (FR-VIS-257).
-pub const MIDDLE_GAP: f64 = 4.0;
+/// Gap between a middle label and the line (FR-VIS-257): Enterprise
+/// Architect 17.2 keeps the name's ink 5 px above the line at 100 percent.
+pub const MIDDLE_GAP: f64 = 2.0;
 /// Distance of an end label anchor from the attach point along the line
-/// (FR-VIS-258, provisional).
+/// for extra labels and self loops (FR-VIS-258).
 pub const END_ALONG: f64 = 3.0;
+/// Space between the end and the role label right-aligned left of a line
+/// at the top or bottom side of an element (FR-VIS-258).
+const END_ROLE_GAP: f64 = 9.0;
+/// Space between the end and the multiplicity label right of a line at the
+/// top or bottom side of an element (FR-VIS-258).
+const END_MULTIPLICITY_GAP: f64 = 7.0;
+/// Space between an end and the bottom of the labels above it (FR-VIS-258).
+const END_ABOVE: f64 = 6.0;
+/// Space between an end and the top of the labels below it (FR-VIS-258).
+const END_BELOW: f64 = 4.0;
+/// Space between an end on the left side of an element and the right of
+/// its labels (FR-VIS-258).
+const END_ALONG_LEFT: f64 = 4.0;
+/// Space between an end on the right side of an element and the left of
+/// its labels (FR-VIS-258).
+const END_ALONG_RIGHT: f64 = 2.0;
 /// Perpendicular gap between an end label and the line (FR-VIS-258).
 pub const END_GAP: f64 = 5.0;
 /// Perpendicular gap between an end label and a vertical line, wide enough
@@ -268,7 +285,7 @@ pub fn place_label_clear(
         lines.iter().map(|l| l.width).fold(0.0, f64::max),
         lines.iter().map(|l| l.height).sum(),
     );
-    let default = place_label(route, slot, size);
+    let default = place_lines(route, slot, lines);
     if route.self_loop || matches!(slot, LabelSlot::SourceExtra | LabelSlot::TargetExtra) {
         return default;
     }
@@ -304,7 +321,7 @@ pub fn place_label_clear(
         LabelSlot::TargetTop => LabelSlot::TargetBottom,
         _ => LabelSlot::TargetTop,
     };
-    let flipped = place_label(route, opposite, size);
+    let flipped = place_lines(route, opposite, lines);
     candidates.push(flipped);
     let pts = &route.points;
     match slot {
@@ -356,6 +373,81 @@ pub fn place_label_clear(
     candidates.into_iter().find(clear).unwrap_or(default)
 }
 
+/// The default box of a role (`top`) or multiplicity label at a connector
+/// end, as Enterprise Architect 17.2 places them at 100 percent
+/// (`docs/research/vis-measurements.md`, "Connector labels"): by the side
+/// of the element the end lies on, whatever the slope of the line. At an
+/// end on the top or bottom side both labels stand beyond the end, the role
+/// right-aligned left of the line and the multiplicity right of it; at an
+/// end on the left or right side both extend away from the element, the
+/// role above the line and the multiplicity below it.
+fn place_end(end: Point, edge: EndSide, at_source: bool, top: bool, size: Size) -> Rect {
+    let (w, h) = (size.width, size.height);
+    match edge {
+        EndSide::Top | EndSide::Bottom => {
+            // A line leaving its source upwards keeps both labels 5 px
+            // closer to it; one arriving at its target from below keeps the
+            // multiplicity 4 px further out.
+            let up_from_source = at_source && edge == EndSide::Top;
+            let y = if edge == EndSide::Bottom {
+                end.y + END_BELOW
+            } else if at_source {
+                end.y - END_ABOVE + 1.0 - h
+            } else {
+                end.y - END_ABOVE - h
+            };
+            let x = if top {
+                let gap = if up_from_source {
+                    END_ROLE_GAP - 5.0
+                } else {
+                    END_ROLE_GAP
+                };
+                end.x - gap - w
+            } else if up_from_source {
+                end.x + END_MULTIPLICITY_GAP - 5.0
+            } else if !at_source && edge == EndSide::Bottom {
+                end.x + END_MULTIPLICITY_GAP + 4.0
+            } else {
+                end.x + END_MULTIPLICITY_GAP
+            };
+            Rect::new(x, y, w, h)
+        }
+        EndSide::Left | EndSide::Right => {
+            let x = if edge == EndSide::Left {
+                end.x - END_ALONG_LEFT - w
+            } else {
+                end.x + END_ALONG_RIGHT
+            };
+            let y = if top {
+                end.y - END_ABOVE - h
+            } else {
+                end.y + END_BELOW
+            };
+            Rect::new(x, y, w, h)
+        }
+    }
+}
+
+/// The default box of a label made of `lines` (their sizes, stacked) in
+/// `slot` along `route`. Enterprise Architect 17.2 places a name label
+/// above the line by its first line and lets further lines run down over
+/// the line (the `trigger [guard]` over `/effect` of a long transition
+/// label), so a label in `LabelSlot::MiddleTop` keeps the top of a
+/// one-line label.
+pub fn place_lines(route: &Route, slot: LabelSlot, lines: &[Size]) -> Rect {
+    let size = Size::new(
+        lines.iter().map(|l| l.width).fold(0.0, f64::max),
+        lines.iter().map(|l| l.height).sum(),
+    );
+    match (slot, lines.first()) {
+        (LabelSlot::MiddleTop, Some(first)) if !route.self_loop => {
+            let r = place_label(route, slot, Size::new(size.width, first.height));
+            Rect::new(r.left(), r.top(), size.width, size.height)
+        }
+        _ => place_label(route, slot, size),
+    }
+}
+
 /// The default box of a label of `size` in `slot` along `route`.
 pub fn place_label(route: &Route, slot: LabelSlot, size: Size) -> Rect {
     if route.self_loop {
@@ -373,6 +465,21 @@ pub fn place_label(route: &Route, slot: LabelSlot, size: Size) -> Rect {
             } else {
                 (route.end(), route.target_direction)
             };
+            if matches!(
+                slot,
+                LabelSlot::SourceTop
+                    | LabelSlot::SourceBottom
+                    | LabelSlot::TargetTop
+                    | LabelSlot::TargetBottom
+            ) {
+                let edge = if at_source {
+                    route.source_side
+                } else {
+                    route.target_side
+                };
+                let top = matches!(slot, LabelSlot::SourceTop | LabelSlot::TargetTop);
+                return place_end(end, edge, at_source, top, size);
+            }
             // Direction pointing away from the element along the line.
             let away = -inward;
             let mut along = END_ALONG;
@@ -420,8 +527,8 @@ mod tests {
         let size = Size::new(40.0, 15.0);
         let top = place_label(&r, LabelSlot::MiddleTop, size);
         let bottom = place_label(&r, LabelSlot::MiddleBottom, size);
-        assert!((top.bottom() - 31.0).abs() < 1e-9, "{top:?}");
-        assert!((bottom.top() - 39.0).abs() < 1e-9, "{bottom:?}");
+        assert!((top.bottom() - 33.0).abs() < 1e-9, "{top:?}");
+        assert!((bottom.top() - 37.0).abs() < 1e-9, "{bottom:?}");
         assert!((top.center().x - 195.0).abs() < 1e-9);
     }
 
@@ -431,13 +538,37 @@ mod tests {
         let size = Size::new(30.0, 15.0);
         let role = place_label(&r, LabelSlot::SourceTop, size);
         let mult = place_label(&r, LabelSlot::SourceBottom, size);
-        assert!((role.left() - 93.0).abs() < 1e-9, "{role:?}");
+        assert!((role.left() - 92.0).abs() < 1e-9, "{role:?}");
         assert!(role.bottom() <= 35.0 && mult.top() >= 35.0);
         let target_role = place_label(&r, LabelSlot::TargetTop, size);
         assert!(
-            (target_role.right() - 297.0).abs() < 1e-9,
+            (target_role.right() - 296.0).abs() < 1e-9,
             "{target_role:?}"
         );
+    }
+
+    /// FR-VIS-258: at the top and bottom sides the labels stand beyond the
+    /// end on either side of the line, whatever its slope, with Enterprise
+    /// Architect's offsets for a line leaving its source upwards and one
+    /// arriving at its target from below.
+    #[test]
+    fn fr_vis_258_end_labels_follow_the_side_of_the_end() {
+        let a = Outline::Rect(Rect::new(0.0, 300.0, 100.0, 60.0));
+        let b = Outline::Rect(Rect::new(200.0, 0.0, 100.0, 60.0));
+        let r = route(&RouteRequest::new(&a, &b, LineStyle::Direct));
+        let size = Size::new(30.0, 15.0);
+        let (start, end) = (r.start(), r.end());
+        assert!((start.y - 300.0).abs() < 1e-9 && (end.y - 60.0).abs() < 1e-9);
+        let role = place_label(&r, LabelSlot::SourceTop, size);
+        let mult = place_label(&r, LabelSlot::SourceBottom, size);
+        assert!((role.right() - (start.x - 4.0)).abs() < 1e-9, "{role:?}");
+        assert!((mult.left() - (start.x + 2.0)).abs() < 1e-9, "{mult:?}");
+        assert!((role.bottom() - 295.0).abs() < 1e-9, "{role:?}");
+        let role = place_label(&r, LabelSlot::TargetTop, size);
+        let mult = place_label(&r, LabelSlot::TargetBottom, size);
+        assert!((role.right() - (end.x - 9.0)).abs() < 1e-9, "{role:?}");
+        assert!((mult.left() - (end.x + 11.0)).abs() < 1e-9, "{mult:?}");
+        assert!((mult.top() - 64.0).abs() < 1e-9, "{mult:?}");
     }
 
     #[test]

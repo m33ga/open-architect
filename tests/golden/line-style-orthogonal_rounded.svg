@@ -19,9 +19,9 @@
     <path d="M254.5 190.5 L335.5 190.5 C337.709 190.5 339.5 192.291 339.5 194.5 L339.5 255.5 C339.5 257.709 337.709 259.5 335.5 259.5 L254.5 259.5 C252.291 259.5 250.5 257.709 250.5 255.5 L250.5 194.5 C250.5 192.291 252.291 190.5 254.5 190.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="connector-0">
-    <path d="M100 45 L160 45 C165.523 45 170 49.477 170 55 L170 130 C170 135.523 174.477 140 180 140 L285 140 C290.523 140 295 144.477 295 150 L295 190" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M295 190 L288 175 L302 175 Z" fill="#FFFFFF"/>
-    <path d="M295 190 L288 175 L302 175 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="121" y="131" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">orthogonal_rounded</text>
+    <path d="M100.5 45.5 L164.5 45.5 C167.814 45.5 170.5 48.186 170.5 51.5 L170.5 134.5 C170.5 137.814 173.186 140.5 176.5 140.5 L289.5 140.5 C292.814 140.5 295.5 143.186 295.5 146.5 L295.5 190.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M295.5 190.5 L289.5 174.5 L301.5 174.5 Z" fill="#FFFFFF"/>
+    <path d="M295.5 190.5 L289.5 174.5 L301.5 174.5 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="121" y="134" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">orthogonal_rounded</text>
   </g>
 </svg>

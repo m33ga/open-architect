@@ -59,12 +59,12 @@
   </g>
   <g id="link-1">
     <path d="M55.5 280.5 L55.5 210.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
-    <path d="M55.5 210.5 L62.5 225.5 L48.5 225.5 Z" fill="#FFFFFF"/>
-    <path d="M55.5 210.5 L62.5 225.5 L48.5 225.5 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M55.5 210.5 L61.5 226.5 L49.5 226.5 Z" fill="#FCF2E3"/>
+    <path d="M55.5 210.5 L61.5 226.5 L49.5 226.5 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="link-2">
     <path d="M55.5 70.5 L55.5 140.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
-    <path d="M50 125.5 L55.5 140.5 L61 125.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="44" y="120" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">«use»</text>
+    <path d="M49.5 125.5 L55.5 140.5 L61.5 125.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="44" y="118" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">«use»</text>
   </g>
 </svg>

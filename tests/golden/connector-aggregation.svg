@@ -32,13 +32,13 @@
   </g>
   <g id="connector-0">
     <path d="M100.5 45.5 L290.5 45.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M290.5 45.5 L280.5 51 L270.5 45.5 L280.5 40 Z" fill="#FFFBF0"/>
-    <path d="M290.5 45.5 L280.5 51 L270.5 45.5 L280.5 40 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="104" y="37" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+part</text>
-    <text x="104" y="60" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">0..*</text>
-    <text x="104" y="73" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">{ordered}</text>
-    <text x="184" y="38" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">owns</text>
-    <text x="252" y="37" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+whole</text>
-    <text x="282" y="60" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">1</text>
+    <path d="M290.5 45.5 L281 50.5 L271.5 45.5 L281 40.5 Z" fill="#FFFBF0"/>
+    <path d="M290.5 45.5 L281 50.5 L271.5 45.5 L281 40.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="103" y="36" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+part</text>
+    <text x="120" y="59" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">0..*</text>
+    <text x="103" y="72" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">{ordered}</text>
+    <text x="184" y="40" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">owns</text>
+    <text x="251" y="36" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">+whole</text>
+    <text x="281" y="59" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">1</text>
   </g>
 </svg>

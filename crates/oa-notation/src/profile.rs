@@ -206,6 +206,10 @@ pub struct VisualProfile {
     pub arrow_length: f64,
     /// Open arrowhead half width.
     pub arrow_half_width: f64,
+    /// Fill of hollow triangles and diamonds at connector ends: Enterprise
+    /// Architect 17.2 fills them with its default element fill, whatever
+    /// the element's own colour.
+    pub marker_fill: Color,
     /// Per family fills (Element Group Style, Table VIS-T3); empty when the
     /// profile uses the standard fill for every element.
     pub family_fills: &'static [(ElementFamily, FamilyFill)],
@@ -397,7 +401,8 @@ impl VisualProfile {
                 divider: None,
                 dash: [7.0, 4.0],
                 arrow_length: 15.0,
-                arrow_half_width: 5.5,
+                arrow_half_width: 6.0,
+                marker_fill: Color::hex(0xFC_F2E3),
                 family_fills: &[],
                 package_tab: None,
                 frame: FrameStyle {
@@ -453,6 +458,7 @@ impl VisualProfile {
                 dash: [8.0, 3.0],
                 arrow_length: 15.0,
                 arrow_half_width: 5.0,
+                marker_fill: Color::hex(0xFF_FBF0),
                 family_fills: &[],
                 package_tab: None,
                 frame: FrameStyle {
@@ -508,6 +514,7 @@ impl VisualProfile {
                 dash: [7.0, 3.0],
                 arrow_length: 15.0,
                 arrow_half_width: 5.5,
+                marker_fill: Color::WHITE,
                 family_fills: VP_B_FAMILIES,
                 package_tab: Some(FamilyFill {
                     start: Color::hex(0xFA_F3F0),
@@ -563,6 +570,7 @@ impl VisualProfile {
                 dash: [7.0, 3.0],
                 arrow_length: 15.0,
                 arrow_half_width: 5.5,
+                marker_fill: Color::WHITE,
                 family_fills: &[],
                 package_tab: None,
                 frame: FrameStyle {
@@ -608,6 +616,7 @@ impl VisualProfile {
                 dash: [7.0, 3.0],
                 arrow_length: 15.0,
                 arrow_half_width: 5.5,
+                marker_fill: Color::WHITE,
                 family_fills: VP_D_FAMILIES,
                 package_tab: None,
                 frame: FrameStyle {

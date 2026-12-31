@@ -198,7 +198,7 @@
   </g>
   <g id="connector-6">
     <path d="M194.5 201.5 L194.5 354.5 L350.5 354.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="250" y="347" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">web page</text>
+    <text x="250" y="349" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">web page</text>
     <path d="M325.5 369.5 L348.5 369.5" fill="none" stroke="#017501" stroke-width="1" stroke-miterlimit="10"/>
     <path d="M348.5 369.5 L339.5 375 L339.5 364 Z" fill="#017501"/>
     <path d="M348.5 369.5 L339.5 375 L339.5 364 Z" fill="none" stroke="#017501" stroke-width="1" stroke-miterlimit="10"/>

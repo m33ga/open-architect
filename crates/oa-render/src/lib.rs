@@ -50,7 +50,7 @@ pub use raster::{
     rasterize_with, to_png, to_png_hinted, to_png_with,
 };
 pub use scene::{
-    ConnectorAppearance, ConnectorEnd, DiagramOptions, DiagramScene, Lifeline, LinkMessage,
-    RenderMode, SceneConnector, SceneElement, SceneMessage, SequenceDiagramOptions,
+    ConnectorAppearance, ConnectorEnd, DiagramOptions, DiagramScene, LabelAlign, Lifeline,
+    LinkMessage, RenderMode, SceneConnector, SceneElement, SceneMessage, SequenceDiagramOptions,
 };
 pub use svg::{SvgOptions, SvgText, num, path_data, to_svg};

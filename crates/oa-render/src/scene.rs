@@ -337,6 +337,21 @@ pub struct ConnectorAppearance {
     pub width: Option<f64>,
 }
 
+/// Horizontal alignment of the lines of a connector label within its box
+/// (the stored `ALN` of a label: 0 left, 1 centre, 2 right).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LabelAlign {
+    /// Lines start at the left of the box.
+    Left,
+    /// Lines are centred: what Enterprise Architect 17.2 writes for a new
+    /// label, and how it draws a label without stored settings.
+    #[default]
+    Centre,
+    /// Lines end at the right of the box.
+    Right,
+}
+
 /// A connector between two elements.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SceneConnector {
@@ -391,6 +406,9 @@ pub struct SceneConnector {
     /// (FR-VIS-259).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub label_offsets: BTreeMap<LabelSlot, Point>,
+    /// Line alignment of labels that store one other than centred.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub label_align: BTreeMap<LabelSlot, LabelAlign>,
     /// Appearance overrides.
     #[serde(default, skip_serializing_if = "is_default")]
     pub appearance: ConnectorAppearance,
@@ -438,6 +456,7 @@ impl SceneConnector {
             target_end: ConnectorEnd::default(),
             labels: BTreeMap::new(),
             label_offsets: BTreeMap::new(),
+            label_align: BTreeMap::new(),
             appearance: ConnectorAppearance::default(),
             weight: String::new(),
             trigger: String::new(),

@@ -27,7 +27,8 @@ use oa_notation::{
     ElementKind, Feature, Navigability, NotationRegistry,
 };
 use oa_render::{
-    ConnectorAppearance, ConnectorEnd, DiagramOptions, DiagramScene, SceneConnector, SceneElement,
+    ConnectorAppearance, ConnectorEnd, DiagramOptions, DiagramScene, LabelAlign, SceneConnector,
+    SceneElement,
 };
 use oa_repo::{ChangeKind, ItemRef, ModelChange, ModelRead};
 
@@ -157,12 +158,19 @@ fn color(c: Colorref) -> Option<Color> {
     c.rgb().map(|(r, g, b)| Color::rgb(r, g, b))
 }
 
-/// The visibility symbol prefix of a role name (FR-VIS-264).
-fn role_text(end: &StoredEnd) -> String {
+/// The visibility symbol prefix of a role name (FR-VIS-264). The public
+/// `+` shows only on diagrams that store `SPT=1` in `StyleEx`, which
+/// Enterprise Architect 17.2 writes on a new diagram: the example model's
+/// `Actual Organizations` diagram, without it, shows `member` where its
+/// `Domain Modeling` diagram shows `+billing`.
+fn role_text(end: &StoredEnd, public_scope: bool) -> String {
     if end.role.is_empty() {
         return String::new();
     }
-    let symbol = format::visibility(&end.access).map_or("", oa_notation::Visibility::symbol);
+    let symbol = match format::visibility(&end.access) {
+        Some(oa_notation::Visibility::Public) if !public_scope => "",
+        v => v.map_or("", oa_notation::Visibility::symbol),
+    };
     format!("{symbol}{}", end.role)
 }
 
@@ -262,6 +270,14 @@ fn labels(geometry: &LinkGeometry, all_hidden: bool, c: &mut SceneConnector) {
         if label.hidden() {
             c.labels.insert(target, String::new());
         }
+        let align = match label.alignment() {
+            Some(0) => Some(LabelAlign::Left),
+            Some(2) => Some(LabelAlign::Right),
+            _ => None,
+        };
+        if let Some(align) = align {
+            c.label_align.insert(target, align);
+        }
         let (ox, oy) = label.offset();
         if ox != 0 || oy != 0 {
             c.label_offsets
@@ -298,6 +314,11 @@ fn reversed(mut c: SceneConnector) -> SceneConnector {
     c.labels = c.labels.into_iter().map(|(k, v)| (swap(k), v)).collect();
     c.label_offsets = c
         .label_offsets
+        .into_iter()
+        .map(|(k, v)| (swap(k), v))
+        .collect();
+    c.label_align = c
+        .label_align
         .into_iter()
         .map(|(k, v)| (swap(k), v))
         .collect();
@@ -458,7 +479,12 @@ impl<'a> Projector<'a> {
                 // (research section 9.1); they are projected below.
                 continue;
             }
-            match self.connector(&link, &c, &placed)? {
+            match self.connector(
+                &link,
+                &c,
+                &placed,
+                d.style_ex.get_bool("SPT").unwrap_or(false),
+            )? {
                 Ok(sc) => {
                     links.insert(c.id, sc.id.clone());
                     scene.connectors.push(sc);
@@ -607,7 +633,13 @@ impl<'a> Projector<'a> {
                 if link.hidden || uml::is_message(&c) {
                     return Ok(None);
                 }
-                let Ok(sc) = self.connector(&link, &c, &placed)? else {
+                let Ok(sc) = self.connector(
+                    &link,
+                    &c,
+                    &placed,
+                    d.style_ex.get_bool("SPT").unwrap_or(false),
+                )?
+                else {
                     return Ok(None);
                 };
                 match projection
@@ -1040,6 +1072,7 @@ impl<'a> Projector<'a> {
         link: &DiagramLink,
         c: &Connector,
         placed: &[Placed<'_>],
+        public_scope: bool,
     ) -> AppResult<Result<SceneConnector, String>> {
         let Some(kind) = self.connector_kind(c) else {
             return Ok(Err(format!(
@@ -1091,7 +1124,7 @@ impl<'a> Projector<'a> {
                 constraint.push_str("ordered");
             }
             *out = ConnectorEnd {
-                role: role_text(end),
+                role: role_text(end, public_scope),
                 multiplicity: end.multiplicity.clone(),
                 constraint,
                 navigability: navigability(end),

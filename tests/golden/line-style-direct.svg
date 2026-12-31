@@ -20,8 +20,8 @@
   </g>
   <g id="connector-0">
     <path d="M99.5 78.5 L250.5 191.5" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M250.5 191.5 L234.3 188.1 L242.7 176.9 Z" fill="#FFFFFF"/>
-    <path d="M250.5 191.5 L234.3 188.1 L242.7 176.9 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="161" y="126" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">direct</text>
+    <path d="M250.5 191.5 L234.095 186.717 L241.285 177.11 Z" fill="#FFFFFF"/>
+    <path d="M250.5 191.5 L234.095 186.717 L241.285 177.11 Z" fill="none" stroke="#5A5A5A" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="161" y="128" font-family="Calibri" font-size="12" fill="#3C3C3C" xml:space="preserve">direct</text>
   </g>
 </svg>
