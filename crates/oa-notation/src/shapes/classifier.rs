@@ -45,6 +45,11 @@ const LIFELINE_NAME_TOP: f64 = 3.0;
 pub(crate) const NAME_HPAD: f64 = 4.0;
 /// Depth of the Node 3D effect (FR-VIS-160, provisional).
 pub(crate) const NODE_DEPTH: f64 = 8.0;
+/// The room a Component or Artifact keeps for its corner icon beside the
+/// name, measured on Enterprise Architect 17.2 at 100 percent: the name
+/// is centred 10.5 px left of the middle and wraps within the width less
+/// twice this room.
+const ICON_NAME_ROOM: f64 = 21.0;
 /// Inset of corner icons (Table VIS-T4).
 pub(crate) const ICON_INSET: f64 = 5.0;
 /// Where the Artifact document starts: 18 px before the right edge, 7 px
@@ -442,7 +447,14 @@ impl NativeShape for ClassifierShape {
             clip
         }));
         // Name compartment.
-        let text_width = body.width() - 2.0 * NAME_HPAD;
+        let (text_left, text_width) = if matches!(self.icon, Icon::Component | Icon::Artifact) {
+            (
+                body.left() + ICON_NAME_ROOM / 2.0,
+                body.width() - 2.0 * ICON_NAME_ROOM,
+            )
+        } else {
+            (body.left() + NAME_HPAD, body.width() - 2.0 * NAME_HPAD)
+        };
         let name_lines = self.name_lines(ctx, el, text_width);
         let compartments: Vec<CompartmentLayout> = Self::visible_compartments(ctx, el)
             .iter()
@@ -469,13 +481,7 @@ impl NativeShape for ClassifierShape {
         } else {
             body.top() + pad
         };
-        let (text_ops, _) = layout_lines(
-            ctx.fonts,
-            &name_lines,
-            body.left() + NAME_HPAD,
-            text_width,
-            name_top,
-        );
+        let (text_ops, _) = layout_lines(ctx.fonts, &name_lines, text_left, text_width, name_top);
         ops.extend(text_ops);
         // Feature compartments.
         let mut y = body.top() + pad + name_h + below;

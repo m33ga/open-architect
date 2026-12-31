@@ -154,6 +154,9 @@ With Enterprise Architect installed, its exports replace the documentation scree
 | Assembly (FR-VIS-163) | ball 12 px, socket 18 px, white ball at the route's middle | ball 13 px and socket 21 px apart (outline pixels), the ball filled with the element fill, at the middle of the middle segment | as measured |
 | Circle notation (FR-VIS-165) | never read; ball the bounds' width | `Lollipop=1` in the placement's style; ball at most the height less 14 px, with the gradient | as measured |
 | Parts in their classifier | gradient and shadow | flat, no shadow, a line above them closing the classifier's compartments | as measured |
+| Page extent with Port labels (FR-VIS-303) | the drawn label text | the label's stored box, nearer the element | as measured |
+| Component and Artifact names | centred in the whole width | centred clear of the corner icon, wrapped within the width less 42 px | as measured |
+| Conjugated Port | `name: Type` | `name: ~Type` | as measured |
 | Package contents icons (FR-VIS-137) | class, component, interface and folder drawn from rectangles, the class icon for every other kind | an icon per kind, drawn by Open Architect as the plain UML symbol at the cell size, offsets and colours measured on the exports (not copied from them) | as measured |
 | Package edges and width (FR-VIS-156, FR-VIS-158) | right and bottom lines inside the stored bounds, the stored width | lines a pixel outside; at least the tab plus 10 px or the widest contents line plus 3 px | as measured |
 | Deployment icons | a black outlined document for Artifacts; «server» and «DeploymentSpecification» as keywords | blue document icon, server icon, «deployment spec» | as measured |

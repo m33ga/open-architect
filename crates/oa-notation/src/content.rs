@@ -244,6 +244,10 @@ pub struct ElementContent {
     /// FR-VIS-203).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label_offset: Option<oa_geom::Point>,
+    /// The size Enterprise Architect keeps for that label (`LBL` `CX`/`CY`),
+    /// which it counts when it sizes a saved image (FR-VIS-161).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label_size: Option<oa_geom::Size>,
     /// The label of an embedded element or icon is hidden (`LBL` `HDN=1`).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub label_hidden: bool,
@@ -515,6 +519,7 @@ impl ElementContent {
             template_parameters: Vec::new(),
             rectangle_notation: false,
             label_offset: None,
+            label_size: None,
             label_hidden: false,
             head: false,
             participant: false,
