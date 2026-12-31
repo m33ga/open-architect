@@ -275,13 +275,13 @@
   </g>
   <g id="connector-0">
     <path d="M295.5 84.5 L125.5 92.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M125.5 92.5 L135.213 86.507 L145.475 91.501 L135.762 97.494 Z" fill="#69738C"/>
-    <path d="M125.5 92.5 L135.213 86.507 L145.475 91.501 L135.762 97.494 Z" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M125.5 92.5 L134.754 87.059 L144.479 91.607 L135.225 97.048 Z" fill="#69738C"/>
+    <path d="M125.5 92.5 L134.754 87.059 L144.479 91.607 L135.225 97.048 Z" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
     <g fill="#595959">
-      <use href="#g44" transform="translate(275 101) scale(0.012)"/>
-      <use href="#g43" transform="translate(281 101) scale(0.012)"/>
-      <use href="#g43" transform="translate(284 101) scale(0.012)"/>
-      <use href="#g45" transform="translate(287 101) scale(0.012)"/>
+      <use href="#g44" transform="translate(274 100) scale(0.012)"/>
+      <use href="#g43" transform="translate(280 100) scale(0.012)"/>
+      <use href="#g43" transform="translate(283 100) scale(0.012)"/>
+      <use href="#g45" transform="translate(286 100) scale(0.012)"/>
     </g>
     <g fill="#595959">
       <use href="#g44" transform="translate(128 108) scale(0.012)"/>

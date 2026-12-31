@@ -15,8 +15,9 @@ use oa_geom::{Path, Point, segment_intersection};
 const ZIGZAG_HALF: f64 = 8.0;
 /// Offset of the lightning corners from the line.
 const ZIGZAG_HEIGHT: f64 = 7.0;
-/// Radius of a line jump hoop (FR-VIS-238: about 4 px [unverified]).
-pub const JUMP_RADIUS: f64 = 4.0;
+/// Radius of a line jump hoop (FR-VIS-238): 6 px in Enterprise Architect
+/// 17.2's exports at 100 percent.
+pub const JUMP_RADIUS: f64 = 6.0;
 
 /// The polyline of an Interrupt Flow: the route with a lightning bolt in
 /// the middle of its middle segment (`d-interruptflow.png`): straight from
@@ -53,8 +54,10 @@ pub fn interrupt_zigzag(points: &[Point]) -> Vec<Point> {
 }
 
 /// The path of a polyline that hops over the crossings with `earlier`
-/// polylines: a semicircle of `radius` bulging up on horizontal segments
-/// and to the left on vertical ones (FR-VIS-237, FR-VIS-238). Crossings
+/// polylines: a semicircle of `radius` bulging to the right-hand side of
+/// the direction of travel, as Enterprise Architect 17.2 draws it (up on a
+/// line running left, down on one running right, left on one running
+/// down; FR-VIS-237, FR-VIS-238). Crossings
 /// closer than two radii to a vertex or to another crossing are skipped.
 pub fn jump_path(points: &[Point], earlier: &[Vec<Point>], radius: f64) -> Path {
     let mut path = Path::new();
@@ -83,11 +86,8 @@ pub fn jump_path(points: &[Point], earlier: &[Vec<Point>], radius: f64) -> Path 
             .collect();
         hits.sort_by(f64::total_cmp);
         let mut last = f64::NEG_INFINITY;
-        let bulge = if d.y.abs() > d.x.abs() {
-            Point::new(-1.0, 0.0)
-        } else {
-            Point::new(0.0, -1.0)
-        };
+        // Screen y grows downwards: the right-hand side of `d`.
+        let bulge = Point::new(-d.y, d.x);
         for t in hits {
             if t - last < 2.0 * radius {
                 continue;
@@ -126,11 +126,12 @@ mod tests {
         assert_eq!(interrupt_zigzag(&short), short.to_vec());
     }
 
-    /// FR-VIS-237, FR-VIS-238: a horizontal line crossing a vertical one
-    /// hops upwards over it; without crossings the path is the polyline.
+    /// FR-VIS-237, FR-VIS-238: a line running left hops upwards over a
+    /// crossing, one running down to the left; without crossings the path
+    /// is the polyline.
     #[test]
-    fn fr_vis_238_jump_bulges_upwards() {
-        let line = [Point::new(0.0, 50.0), Point::new(100.0, 50.0)];
+    fn fr_vis_238_jump_bulges_to_the_right_hand_side() {
+        let line = [Point::new(100.0, 50.0), Point::new(0.0, 50.0)];
         let other = vec![vec![Point::new(50.0, 0.0), Point::new(50.0, 100.0)]];
         let p = jump_path(&line, &other, JUMP_RADIUS);
         let b = p.bounds().unwrap();
@@ -146,5 +147,11 @@ mod tests {
         let across = vec![line.to_vec()];
         let v = jump_path(&vertical, &across, JUMP_RADIUS).bounds().unwrap();
         assert!((v.left() - (50.0 - JUMP_RADIUS)).abs() < 0.5, "{v:?}");
+        let rightward = [Point::new(0.0, 50.0), Point::new(100.0, 50.0)];
+        let down = jump_path(&rightward, &other, JUMP_RADIUS).bounds().unwrap();
+        assert!(
+            (down.bottom() - (50.0 + JUMP_RADIUS)).abs() < 0.5,
+            "{down:?}"
+        );
     }
 }

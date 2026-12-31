@@ -52,11 +52,11 @@
   </g>
   <g id="link-1">
     <path d="M92.5 81.5 L133.5 150.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
-    <path d="M121.014 140.533 L133.5 150.5 L130.417 134.824" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="95" y="130" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">«import»</text>
+    <path d="M120.679 140.67 L133.5 150.5 L130.996 134.54" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="95" y="128" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">«import»</text>
   </g>
   <g id="link-2">
     <path d="M218.5 81.5 L177.5 150.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
-    <path d="M180.583 134.824 L177.5 150.5 L189.986 140.533" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M180.004 134.54 L177.5 150.5 L190.321 140.67" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

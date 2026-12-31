@@ -122,20 +122,20 @@
     <path d="M225.5 95.5 L395.5 91.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
     <text x="228" y="87" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">+buyer</text>
     <text x="228" y="110" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">1</text>
-    <text x="298" y="87" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">places</text>
-    <text x="363" y="84" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">+orders</text>
-    <text x="377" y="107" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">0..*</text>
+    <text x="298" y="89" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">places</text>
+    <text x="362" y="83" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">+orders</text>
+    <text x="376" y="106" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">0..*</text>
   </g>
   <g id="link-2">
     <path d="M130.5 243.5 L130.5 153.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M130.5 153.5 L137.5 168.5 L123.5 168.5 Z" fill="#FFFFFF"/>
-    <path d="M130.5 153.5 L137.5 168.5 L123.5 168.5 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M130.5 153.5 L136.5 169.5 L124.5 169.5 Z" fill="#FCF2E3"/>
+    <path d="M130.5 153.5 L136.5 169.5 L124.5 169.5 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="link-3">
     <path d="M485.5 223.5 L501.5 133.5" fill="none" stroke="#B0B0B0" stroke-width="1" stroke-dasharray="4 3" stroke-miterlimit="10"/>
   </g>
   <g id="link-4">
     <path d="M570.5 133.5 L690.5 223.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
-    <path d="M675.2 218.9 L690.5 223.5 L681.8 210.1" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M674.9 219.3 L690.5 223.5 L682.1 209.7" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

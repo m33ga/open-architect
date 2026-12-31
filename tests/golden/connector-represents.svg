@@ -33,6 +33,6 @@
   <g id="connector-0">
     <path d="M100.5 45.5 L290.5 45.5" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="8 3" stroke-miterlimit="10"/>
     <path d="M275.5 50.5 L290.5 45.5 L275.5 40.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="164" y="59" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">«represents»</text>
+    <text x="164" y="57" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">«represents»</text>
   </g>
 </svg>

@@ -33,7 +33,7 @@
   <g id="connector-0">
     <path d="M100.5 45.5 L290.5 45.5" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="8 3" stroke-miterlimit="10"/>
     <path d="M275.5 50.5 L290.5 45.5 L275.5 40.5" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="179" y="59" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">«flow»</text>
-    <text x="179" y="72" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Invoice</text>
+    <text x="181" y="57" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">«flow»</text>
+    <text x="179" y="70" font-family="Tahoma" font-size="10" fill="#000000" xml:space="preserve">Invoice</text>
   </g>
 </svg>

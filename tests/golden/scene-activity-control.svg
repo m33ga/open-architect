@@ -160,7 +160,7 @@
   <g id="connector-2">
     <path d="M305.5 107.5 L345.5 107.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
     <path d="M330.5 113 L345.5 107.5 L330.5 102" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="306" y="123" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">[invalid]</text>
+    <text x="306" y="121" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">[invalid]</text>
   </g>
   <g id="connector-3">
     <path d="M435.5 107.5 L475.5 107.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
@@ -172,9 +172,9 @@
   </g>
   <g id="connector-5">
     <path d="M284.5 126.5 L283.5 227.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M278.251 212.41 L283.5 227.5 L289.249 212.594" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="257" y="152" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">[valid]</text>
-    <text x="257" y="168" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">{weight=1}</text>
+    <path d="M278.149 212.446 L283.5 227.5 L289.148 212.555" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="269" y="170" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">[valid]</text>
+    <text x="257" y="186" font-family="Calibri" font-size="12" fill="#595959" xml:space="preserve">{weight=1}</text>
   </g>
   <g id="connector-6">
     <path d="M286.5 237.5 L325.5 237.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
@@ -182,7 +182,7 @@
   </g>
   <g id="connector-7">
     <path d="M283.5 297.5 L325.5 301.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M309.97 305.251 L325.5 301.5 L311.226 294.323" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M310.046 305.553 L325.5 301.5 L311.089 294.603" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="connector-8">
     <path d="M415.5 236.5 L475.5 235.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
@@ -190,7 +190,7 @@
   </g>
   <g id="connector-9">
     <path d="M427.5 304.5 L485.5 302.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M470.725 308.58 L485.5 302.5 L470.297 297.588" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M470.698 308.514 L485.5 302.5 L470.319 297.52" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="connector-10">
     <path d="M511.5 302.5 L555.5 302.5 L565.5 309.5 L561.5 295.5 L571.5 302.5 L615.5 302.5" fill="none" stroke="#69738C" stroke-width="1" stroke-miterlimit="10"/>

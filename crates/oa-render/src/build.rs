@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 use oa_geom::{Affine, Outline, Path, PathEl, Point, Rect, Size};
-use oa_layout::{LabelSlot, LineStyle, RouteRequest, place_label, place_label_clear, route};
+use oa_layout::{LabelSlot, LineStyle, RouteRequest, place_label_clear, place_lines, route};
 use oa_notation::{
     Color, ConnectorTypeDef, DrawOp, ElementKind, ElementStyle, LinePattern, NotationRegistry,
     Paint, ProfileId, ShapeContext, ShapeOptions, Stroke, VisualProfile, marker_ops,
@@ -87,6 +87,8 @@ struct Only<'a> {
 struct Placement<'a> {
     slot: LabelSlot,
     offset: Point,
+    /// Alignment of the lines in the label's box.
+    align: crate::scene::LabelAlign,
     /// Element bounds a label in its default position keeps clear of.
     obstacles: &'a [Rect],
 }
@@ -648,6 +650,7 @@ impl Renderer {
                 let placed = Placement {
                     slot,
                     offset: moved,
+                    align: c.label_align.get(&slot).copied().unwrap_or_default(),
                     obstacles,
                 };
                 let rect = self.label_ops(scene, profile, routed, placed, &text, &style, &mut ops);
@@ -674,7 +677,6 @@ impl Renderer {
         let w = widths.iter().copied().fold(0.0, f64::max);
         #[expect(clippy::cast_precision_loss, reason = "few lines")]
         let h = metrics.height * lines.len() as f64;
-        let size = Size::new(w, h);
         let line_sizes: Vec<Size> = widths
             .iter()
             .map(|&lw| Size::new(lw, metrics.height))
@@ -685,10 +687,22 @@ impl Renderer {
         let rect = if placement.offset == Point::default() {
             place_label_clear(routed, placement.slot, &line_sizes, placement.obstacles)
         } else {
-            place_label(routed, placement.slot, size)
+            place_lines(routed, placement.slot, &line_sizes)
                 .translate(placement.offset.x, placement.offset.y)
         };
         let (left, top) = (rect.left().round(), rect.top().round());
+        // Where each line starts in the box (`ALN`): Enterprise Architect
+        // 17.2 centres the lines of a label without stored settings and of
+        // the labels it writes; older models store left-aligned labels
+        // (`PlayerState`: `PlaySong` over `/this.currentSong=...`).
+        let starts: Vec<f64> = widths
+            .iter()
+            .map(|&lw| match placement.align {
+                crate::scene::LabelAlign::Left => left,
+                crate::scene::LabelAlign::Centre => left + ((w - lw) / 2.0).round(),
+                crate::scene::LabelAlign::Right => left + (w - lw).round(),
+            })
+            .collect();
         if scene.options.opaque_labels {
             // Each line hides what lies under its own text only
             // (FR-VIS-262): "Account Limit Reached [HighPriority]" over the
@@ -696,8 +710,8 @@ impl Renderer {
             // visible in `exampleofastatemachineorstatechart.png`.
             let mut p = Path::new();
             let mut y = top;
-            for &lw in &widths {
-                p.rect(Rect::new(left, y, lw.ceil(), metrics.height));
+            for (&lw, &x) in widths.iter().zip(&starts) {
+                p.rect(Rect::new(x, y, lw.ceil(), metrics.height));
                 y += metrics.height;
             }
             ops.push(DrawOp::Fill {
@@ -706,11 +720,9 @@ impl Renderer {
             });
         }
         let mut y = top;
-        // Lines of a label are left aligned (`exampleofastatemachineorstatechart.png`
-        // "/SendMessage", `d-message.png` "1.2" over "Message()").
-        for line in &lines {
+        for (line, &x) in lines.iter().zip(&starts) {
             ops.push(DrawOp::Text {
-                origin: Point::new(left, y + metrics.ascent),
+                origin: Point::new(x, y + metrics.ascent),
                 text: (*line).to_owned(),
                 style: style.clone(),
                 color: profile.label_text,
@@ -1067,14 +1079,15 @@ fn label_texts(
 
 /// Moves the vertices of a polyline route onto pixel centres (odd widths)
 /// or pixel edges (even widths), so that thin orthogonal lines cover whole
-/// pixels (FR-VIS-006).
+/// pixels (FR-VIS-006); the corners of a rounded route are rounded again
+/// from the moved vertices.
 fn snap_route(routed: &mut oa_layout::Route, width: f64) {
     let polyline = routed
         .path
         .elements()
         .iter()
         .all(|el| matches!(el, PathEl::MoveTo(_) | PathEl::LineTo(_)));
-    if !polyline {
+    if !polyline && routed.corner_radius <= 0.0 {
         return;
     }
     #[expect(
@@ -1084,12 +1097,8 @@ fn snap_route(routed: &mut oa_layout::Route, width: f64) {
     let odd = (width.round() as i64) % 2 == 1;
     let offset = if odd { 0.5 } else { 0.0 };
     let snap = |p: Point| Point::new(p.x.floor() + offset, p.y.floor() + offset);
-    for p in &mut routed.points {
-        *p = snap(*p);
-    }
-    let mut path = Path::new();
-    path.polyline(&routed.points);
-    routed.path = path;
+    let points = routed.points.iter().map(|p| snap(*p)).collect();
+    routed.set_points(points);
 }
 
 /// Converts drawing operations into display list items.

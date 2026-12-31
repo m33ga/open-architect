@@ -32,12 +32,12 @@
   </g>
   <g id="link-1">
     <path d="M70.5 70.5 L70.5 140.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M65 125.5 L70.5 140.5 L76 125.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="61" y="99" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">open</text>
+    <path d="M64.5 125.5 L70.5 140.5 L76.5 125.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="61" y="101" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">open</text>
   </g>
   <g id="link-2">
     <path d="M40.5 140.5 L40.5 70.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M46 85.5 L40.5 70.5 L35 85.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="31" y="99" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">close</text>
+    <path d="M46.5 85.5 L40.5 70.5 L34.5 85.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="31" y="101" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">close</text>
   </g>
 </svg>

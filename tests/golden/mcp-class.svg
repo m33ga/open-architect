@@ -74,17 +74,17 @@
   </g>
   <g id="link-1">
     <path d="M72.5 290.5 L107.5 220.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <path d="M107.5 220.5 L107.947 231.904 L98.556 238.389 L98.109 226.985 Z" fill="#4B4B4B"/>
-    <path d="M107.5 220.5 L107.947 231.904 L98.556 238.389 L98.109 226.985 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
-    <text x="82" y="285" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">1..*</text>
+    <path d="M107.5 220.5 L107.724 231.233 L99.003 237.494 L98.779 226.761 Z" fill="#4B4B4B"/>
+    <path d="M107.5 220.5 L107.724 231.233 L99.003 237.494 L98.779 226.761 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <text x="75" y="283" font-family="Calibri" font-size="10" fill="#000000" xml:space="preserve">1..*</text>
   </g>
   <g id="link-2">
     <path d="M125.5 150.5 L125.5 80.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
-    <path d="M125.5 80.5 L132.5 95.5 L118.5 95.5 Z" fill="#FFFFFF"/>
-    <path d="M125.5 80.5 L132.5 95.5 L118.5 95.5 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M125.5 80.5 L131.5 96.5 L119.5 96.5 Z" fill="#FCF2E3"/>
+    <path d="M125.5 80.5 L131.5 96.5 L119.5 96.5 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
   </g>
   <g id="link-3">
     <path d="M142.5 220.5 L177.5 290.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
-    <path d="M165.872 279.543 L177.5 290.5 L175.711 274.624" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M165.425 279.767 L177.5 290.5 L176.158 274.4" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

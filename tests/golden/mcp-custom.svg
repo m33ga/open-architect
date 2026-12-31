@@ -33,7 +33,7 @@
   </g>
   <g id="link-1">
     <path d="M55.5 140.5 L55.5 70.5" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-dasharray="7 4" stroke-miterlimit="10"/>
-    <path d="M55.5 70.5 L62.5 85.5 L48.5 85.5 Z" fill="#FFFFFF"/>
-    <path d="M55.5 70.5 L62.5 85.5 L48.5 85.5 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M55.5 70.5 L61.5 86.5 L49.5 86.5 Z" fill="#FCF2E3"/>
+    <path d="M55.5 70.5 L61.5 86.5 L49.5 86.5 Z" fill="none" stroke="#4B4B4B" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>

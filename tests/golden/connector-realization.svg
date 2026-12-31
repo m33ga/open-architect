@@ -32,7 +32,7 @@
   </g>
   <g id="connector-0">
     <path d="M100.5 45.5 L290.5 45.5" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="8 3" stroke-miterlimit="10"/>
-    <path d="M290.5 45.5 L275.5 52.5 L275.5 38.5 Z" fill="#FFFBF0"/>
-    <path d="M290.5 45.5 L275.5 52.5 L275.5 38.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
+    <path d="M290.5 45.5 L274.5 51.5 L274.5 39.5 Z" fill="#FFFBF0"/>
+    <path d="M290.5 45.5 L274.5 51.5 L274.5 39.5 Z" fill="none" stroke="#000000" stroke-width="1" stroke-miterlimit="10"/>
   </g>
 </svg>
