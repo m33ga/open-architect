@@ -101,6 +101,9 @@ pub struct ElementStyle {
     /// Whether names may be bold: `false` when the element's own font
     /// says regular (FR-VIS-015).
     pub bold_names: bool,
+    /// Whether the element has a font face of its own (FR-VIS-015), which
+    /// widens the visibility column of its features (FR-VIS-124).
+    pub own_font: bool,
     /// Corner radius of rectangular outlines.
     pub corner_radius: f64,
     /// Paper colour behind the element.
@@ -214,6 +217,7 @@ impl ElementStyle {
             shadow,
             font,
             bold_names: overrides.font_bold != Some(false),
+            own_font: overrides.font_family.is_some(),
             corner_radius: profile.corner_radius,
             paper: profile.paper,
         }
