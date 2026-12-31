@@ -221,7 +221,9 @@ fn fr_repo_152_connectors_store_both_ends() {
         )
         .unwrap();
     assert_eq!(raw.0, 2);
-    assert!(raw.1.contains("Navigable=Navigable;"));
+    // The whole's end is left unspecified, as Enterprise Architect's
+    // editor leaves it.
+    assert!(raw.1.contains("Navigable=Unspecified;"));
 }
 
 /// FR-REPO-149 to FR-REPO-151: diagrams, placements in EA coordinates and
